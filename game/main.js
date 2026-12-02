@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import {createBodyProfiles,shapeFromBMI,BODY_PROFILES_KEY} from './body-profile.mjs';
+import {createBodyProfiles,calculateBMI,shapeFromBMI,BODY_PROFILES_KEY} from './body-profile.mjs';
+import {createWeightLinks,readLatestLocalWeight,WEIGHT_LINKS_KEY} from './health-weight-link.mjs';
 import {openBodyProfileDialog} from './body-profile-dialog.mjs';
 import {createCompanionFollow} from './companion-follow.mjs';
 import {createCharacterMotion} from './character-motion.mjs';
@@ -75,15 +76,29 @@ import planterUrl from '../assets/2d/garden-planter.webp';
 if(import.meta.env.PROD && 'serviceWorker' in navigator)
  navigator.serviceWorker.register(new URL('../sw.js',location.href)).catch(()=>{});
 
-const $=id=>document.getElementById(id), bodyProfiles=createBodyProfiles(), store=createFarmCalendarStore(), terrainStore=createFarmTerrainStore(), buildingStore=createBuildingStore();
+const $=id=>document.getElementById(id), bodyProfiles=createBodyProfiles(), weightLinks=createWeightLinks(), store=createFarmCalendarStore(), terrainStore=createFarmTerrainStore(), buildingStore=createBuildingStore();
 let profiles=null, profileEditorOpen=false, save, terrain, buildings, world, target=null, destination=null, route=[], toastTimer, currentCrop='carrot', room=null, selectedPlot=null, pendingFarmAction=null, movingFurniture=null, localStateUnavailable=false;
 const BLOCKERS=[[525,492,300,38],[1480,475,380,165],[360,510,28,22],[870,540,28,22],[250,720,28,22],[920,750,28,22],[185,1010,28,22],[1000,1110,28,22],[1810,570,28,22],[2000,1090,28,22],[1700,1100,28,22],[1350,1300,28,22],[2200,1450,28,22],[360,1450,28,22]];
 function cancelNavigation(){target=null;destination=null;route=[];pendingFarmAction=null}
 function navigateTo(point){if(!world?.navigator||!world.player?.body)return false;const body=world.player.body,offset={x:body.center.x-world.player.x,y:body.center.y-world.player.y};const start={x:body.center.x,y:body.center.y},end={x:point.x+offset.x,y:point.y+offset.y};const path=world.navigator.findPath(start,end);if(!path){cancelNavigation();toast('那里暂时无法到达，请换个位置试试。');return false}destination={...point};route=path.map(p=>({x:p.x-offset.x,y:p.y-offset.y}));target=route.shift()||null;world.blockedFor=0;return true}
 try{save=store.load();terrain=terrainStore.load();buildings=buildingStore.load()}catch(e){$('notice').textContent=e.message;throw e}
-function reloadBodyProfiles(){try{profiles=bodyProfiles.load()}catch(e){profiles=null;toast(e.message)}}
+let profileReadSequence=0;
+async function reloadBodyProfiles(){
+ const sequence=++profileReadSequence;let base,links;
+ try{base=bodyProfiles.load();links=weightLinks.load();if(links.self==='manual'&&links.partner==='manual')profiles=base}catch(e){profiles=null;toast(e.message);return}
+ try{
+  const resolved=await Promise.all(['self','partner'].map(async role=>{
+   if(links[role]==='manual')return base[role];
+   const latest=await readLatestLocalWeight(links[role]);const weightKg=latest?.weightKg??null;
+   return {...base[role],weightKg,bmi:calculateBMI({heightCm:base[role].heightCm,weightKg})};
+  }));
+  if(sequence===profileReadSequence)profiles={schemaVersion:1,self:resolved[0],partner:resolved[1]};
+ }catch(e){if(sequence===profileReadSequence){profiles=null;toast(e.message)}}
+}
 reloadBodyProfiles();
-window.addEventListener('storage',e=>{if(e.key===BODY_PROFILES_KEY||e.key===null)reloadBodyProfiles()});
+window.addEventListener('storage',e=>{if(e.key===BODY_PROFILES_KEY||e.key===WEIGHT_LINKS_KEY||e.key===null)reloadBodyProfiles()});
+window.addEventListener('focus',()=>reloadBodyProfiles());
+if(typeof BroadcastChannel==='function'){const channel=new BroadcastChannel('couplefit-local-health-changes');channel.onmessage=e=>{if(e.data==='records-changed')reloadBodyProfiles()}}
 function farmStances(plot){return [{x:plot.x-58,y:plot.y},{x:plot.x+58,y:plot.y}]}
 function isAtFarmStance(plot){return farmStances(plot).some(point=>Math.hypot(point.x-world.player.x,point.y-world.player.y)<16)}
 function approachPlot(plot){
@@ -271,7 +286,7 @@ $('crop').onchange=e=>{currentCrop=e.target.value};
 function petRoomView(state){return {schemaVersion:1,revision:state.revision,inventory:state.inventory,plots:Object.fromEntries(Object.entries(state.plots).map(([id,p])=>[id,{crop:p.crop,watered:p.watered}])),pet:state.pet}}
 $('pet-room').onclick=()=>{if(room)return;world?.stopFarmAction();cancelNavigation();room=openPetRoom({catUrl,catSheetUrl,state:petRoomView(save),onAction:type=>{if(!commit({type}))throw Error('照护未保存');return petRoomView(save)},onClose:()=>{room=null}})};
 function show(title,content){world?.stopFarmAction();cancelNavigation();$('dialog-content').replaceChildren();const h=document.createElement('h2');h.id='dialog-title';h.textContent=title;const p=document.createElement('p');p.textContent=content;$('dialog-content').append(h);if(content)$('dialog-content').append(p);$('dialog').showModal()}
-$('body-profile').onclick=()=>{world?.stopFarmAction();world?.stopCompanionWalk();cancelNavigation();profileEditorOpen=true;try{openBodyProfileDialog({repository:bodyProfiles,onChange:next=>{profiles=next},onClose:()=>{profileEditorOpen=false}})}catch(e){profileEditorOpen=false;toast('人物资料暂时无法打开。')}};
+$('body-profile').onclick=()=>{world?.stopFarmAction();world?.stopCompanionWalk();cancelNavigation();profileEditorOpen=true;try{openBodyProfileDialog({repository:bodyProfiles,weightLinks,readLatestWeight:readLatestLocalWeight,onChange:()=>reloadBodyProfiles(),onLinkChange:()=>reloadBodyProfiles(),onClose:()=>{profileEditorOpen=false}})}catch(e){profileEditorOpen=false;toast('人物资料暂时无法打开。')}};
 $('game-date').onclick=()=>{show(`第 ${save.calendar.year} 年 · ${SEASON_NAMES[save.calendar.season]}天 ${save.calendar.day} 日`,'给作物浇水后，进入下一天会生长。游戏时间只在你主动选择后推进。');const next=document.createElement('button');next.id='next-day';next.textContent='休息，进入下一天';next.onclick=()=>{try{save=store.load();sync();if(commit({type:'advanceDay'})){$('dialog').close();toast('新的一天开始了。')}}catch(e){toast(e.message)}};$('dialog-content').append(next)};
 $('bag').onclick=()=>{
  refreshLocalState();if(localStateUnavailable){toast('本机存档无法读取，已暂停修改，请检查后重试。');return}

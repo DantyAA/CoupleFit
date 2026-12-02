@@ -24,6 +24,7 @@ $('form').onsubmit=async e=>{
  try{
   r.photos=await Promise.all([...(old?.photos||[]),...incoming].map(imageBytes));
   await putRecord(r);
+  try{if(typeof BroadcastChannel==='function'){const channel=new BroadcastChannel('couplefit-local-health-changes');channel.postMessage('records-changed');channel.close()}}catch{}
   $('status').textContent='已保存';selected=[];$('photos').value='';$('preview').replaceChildren();$('photoCount').textContent='尚未选择截图';load();
  }catch(err){$('status').textContent='保存失败：'+(err?.name?err.name+' · ':'')+(err?.message||'请重试')}
  finally{button.disabled=false;$('photos').disabled=false}
