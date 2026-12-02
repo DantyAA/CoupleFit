@@ -60,6 +60,15 @@ test('receipt validation uses the transmitted command even if caller later mutat
  const original={...command},promise=createSharedHomeClient({client}).apply(original);original.x=11;release();
  assert.equal((await promise).item.x,10);
 });
+test('bound writes send actor and couple and reject a mismatched receipt',async()=>{
+ const {createSharedHomeClient}=await load;const couple='00000000-0000-4000-8000-000000000005';let sent;
+ const home=createSharedHomeClient({client:fake(async(name,args)=>{sent={name,args};return {data:{version:3,item:{id,kind:'bench',x:10,y:15},actorId:user,coupleId:couple}}})});
+ assert.equal((await home.applyBound(command,{expectedUserId:user,expectedCoupleId:couple})).version,3);
+ assert.equal(sent.name,'cf_home_apply_bound');assert.equal(sent.args.p_expected_actor,user);assert.equal(sent.args.p_expected_couple,couple);
+ const wrong=createSharedHomeClient({client:fake(async()=>({data:{version:3,item:{id,kind:'bench',x:10,y:15},actorId:user,coupleId:id}}))});
+ await assert.rejects(wrong.applyBound(command,{expectedUserId:user,expectedCoupleId:couple}),code('OUTCOME_UNKNOWN'));
+ await assert.rejects(home.applyBound(command,{expectedUserId:user}),code('INVALID_COMMAND'));
+});
 test('logout during an in-flight write reports an uncertain outcome',async()=>{
  const {createSharedHomeClient}=await load;let client;client=fake(async()=>{client.setUser(null);return {data:{version:3,item:{id,kind:'bench',x:10,y:15}}}});
  await assert.rejects(createSharedHomeClient({client}).apply(command),code('OUTCOME_UNKNOWN'));

@@ -28,14 +28,22 @@ export function createSharedHomeClient({client}={}){
   try{return validate(result?.data)}catch(cause){
    // The mutation may already have committed even when its response cannot be
    // decoded. Only the original request can safely confirm that outcome.
-   if(name==='cf_home_apply'&&cause instanceof SharedHomeError&&cause.code==='INVALID_RESPONSE')fail('OUTCOME_UNKNOWN','共享家园响应无效，操作结果尚未确认；请使用原请求重试。',cause);
+   if((name==='cf_home_apply'||name==='cf_home_apply_bound')&&cause instanceof SharedHomeError&&cause.code==='INVALID_RESPONSE')fail('OUTCOME_UNKNOWN','共享家园响应无效，操作结果尚未确认；请使用原请求重试。',cause);
    throw cause;
   }
  }
+ function validateReceipt(value,params){const result=checkResult(value);
+  if(result.version!==params.p_expected_version+1||result.item.id.toLowerCase()!==params.p_item_id.toLowerCase()||result.item.x!==params.p_x||result.item.y!==params.p_y)fail('INVALID_RESPONSE','共享家园回执与请求不一致。');return result;
+ }
  return Object.freeze({read(){return invoke('cf_home_snapshot',{},checkSnapshot)},async apply(command,{expectedUserId}={}){
   const params=validateCommand(command);if(expectedUserId!==undefined&&!uuid(expectedUserId))fail('INVALID_COMMAND','请求账号无效。');
-  return invoke('cf_home_apply',params,value=>{const result=checkResult(value);
-   if(result.version!==params.p_expected_version+1||result.item.id.toLowerCase()!==params.p_item_id.toLowerCase()||result.item.x!==params.p_x||result.item.y!==params.p_y)fail('INVALID_RESPONSE','共享家园回执与请求不一致。');return result;
-  },expectedUserId);
+  return invoke('cf_home_apply',params,value=>validateReceipt(value,params),expectedUserId);
+ },async applyBound(command,{expectedUserId,expectedCoupleId}={}){
+  const params=validateCommand(command);if(!uuid(expectedUserId)||!uuid(expectedCoupleId))fail('INVALID_COMMAND','请求账号或情侣关系无效。');
+  const actor=expectedUserId.toLowerCase(),couple=expectedCoupleId.toLowerCase();
+  return invoke('cf_home_apply_bound',{...params,p_expected_actor:actor,p_expected_couple:couple},value=>{
+   if(!uuid(value?.actorId)||!uuid(value?.coupleId)||value.actorId.toLowerCase()!==actor||value.coupleId.toLowerCase()!==couple)fail('INVALID_RESPONSE','共享家园回执身份不一致。');
+   return validateReceipt(value,params);
+  },actor);
  }});
 }

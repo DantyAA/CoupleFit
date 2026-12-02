@@ -10,11 +10,11 @@ class PendingError extends Error { constructor(code,message,cause) { super(messa
 const fail=(code,message,cause)=>{throw new PendingError(code,message,cause)};
 const copyCommand=c=>({requestId:c.requestId,expectedVersion:c.expectedVersion,action:c.action,itemId:c.itemId,x:c.x,y:c.y});
 
-/** home.apply MUST enforce expectedUserId immediately before its RPC and check
+/** home.applyBound MUST enforce expectedUserId and expectedCoupleId immediately before its RPC and check
  * identity afterwards. The lock prevents cooperating tabs from racing; it does
  * not protect against storage eviction, browser crashes, or external writers. */
 export function createSharedHomePending({storage,locks,client,home}={}) {
- if (!storage || typeof storage.getItem !== 'function' || typeof storage.setItem !== 'function' || typeof storage.removeItem !== 'function' || typeof locks?.request !== 'function' || typeof client?.auth?.getUser !== 'function' || typeof home?.apply !== 'function') throw new TypeError('Storage, Web Locks, authenticated client and bound home client required');
+ if (!storage || typeof storage.getItem !== 'function' || typeof storage.setItem !== 'function' || typeof storage.removeItem !== 'function' || typeof locks?.request !== 'function' || typeof client?.auth?.getUser !== 'function' || typeof home?.applyBound !== 'function') throw new TypeError('Storage, Web Locks, authenticated client and bound home client required');
  async function identity() {
   let response; try { response=await client.auth.getUser(); } catch (cause) { fail('AUTH_UNAVAILABLE','无法确认登录状态。',cause); }
   const id=response?.data?.user?.id;
@@ -25,27 +25,30 @@ export function createSharedHomePending({storage,locks,client,home}={}) {
   let raw; try {raw=storage.getItem(KEY);} catch(cause) {fail('STORAGE_UNAVAILABLE','无法读取待确认操作。',cause);}
   if(raw===null) return null;
   let value; try {value=JSON.parse(raw);} catch(cause) {fail('STORAGE_CORRUPT','待确认操作损坏，已保留原始数据。',cause);}
-  if(!value || typeof value!=='object' || Array.isArray(value) || Object.keys(value).sort().join(',')!=='accountId,command,schemaVersion' || value.schemaVersion!==1 || !uuid(value.accountId) || !validCommand(value.command)) fail('STORAGE_CORRUPT','待确认操作损坏，已保留原始数据。');
-  return {accountId:value.accountId.toLowerCase(),command:copyCommand(value.command)};
+  if(!value || typeof value!=='object' || Array.isArray(value) || !uuid(value.accountId) || !validCommand(value.command)) fail('STORAGE_CORRUPT','待确认操作损坏，已保留原始数据。');
+  const keys=Object.keys(value).sort().join(',');
+  if(value.schemaVersion===1 && keys==='accountId,command,schemaVersion') return {accountId:value.accountId.toLowerCase(),command:copyCommand(value.command),legacy:true};
+  if(value.schemaVersion!==2 || keys!=='accountId,command,coupleId,schemaVersion' || !uuid(value.coupleId)) fail('STORAGE_CORRUPT','待确认操作损坏，已保留原始数据。');
+  return {accountId:value.accountId.toLowerCase(),coupleId:value.coupleId.toLowerCase(),command:copyCommand(value.command)};
  }
- function write(value) {try {storage.setItem(KEY,JSON.stringify({schemaVersion:1,...value}));} catch(cause) {fail('STORAGE_UNAVAILABLE','无法保存待确认操作，未发送请求。',cause);}}
+ function write(value) {try {storage.setItem(KEY,JSON.stringify({schemaVersion:2,...value}));} catch(cause) {fail('STORAGE_UNAVAILABLE','无法保存待确认操作，未发送请求。',cause);}}
  function owned(value,id) {if(value && value.accountId!==id) fail('ACCOUNT_MISMATCH','请切回原账号确认之前的操作。');return value;}
  const locked=fn=>locks.request(LOCK,{mode:'exclusive'},fn);
  async function run(value,id) {
   // Bound apply is responsible for confirming the authenticated principal used
   // by the RPC itself; checking here alone would leave an account-switch race.
-  const result=await home.apply(copyCommand(value.command),{expectedUserId:id});
+  const result=await home.applyBound(copyCommand(value.command),{expectedUserId:id,expectedCoupleId:value.coupleId});
   let after; try {after=await identity();} catch(cause) {fail('OUTCOME_UNKNOWN','结果已返回，但无法确认账号；请用原账号重试。',cause);}
   if(after!==id) fail('ACCOUNT_CHANGED','账号已切换，请用原账号确认操作。');
   // Do not erase unexpected edits by non-cooperating code.
   let current; try {current=read();} catch {return {result,pendingCleared:false};}
-  if(!current || current.accountId!==id || JSON.stringify(current.command)!==JSON.stringify(value.command)) return {result,pendingCleared:false};
+  if(!current || current.accountId!==id || current.coupleId!==value.coupleId || JSON.stringify(current.command)!==JSON.stringify(value.command)) return {result,pendingCleared:false};
   try {storage.removeItem(KEY);} catch {return {result,pendingCleared:false};}
   return {result,pendingCleared:true};
  }
  return Object.freeze({
   async read() {return locked(async()=>{const id=await identity();const value=owned(read(),id);return value?copyCommand(value.command):null;});},
-  async submit(command) {if(!validCommand(command)) fail('INVALID_COMMAND','共享家园操作无效。');const snapshot=copyCommand(command);return locked(async()=>{const id=await identity();if(owned(read(),id)) fail('PENDING_EXISTS','请先确认之前的操作。');const value={accountId:id,command:snapshot};write(value);return run(value,id);});},
-  async retry() {return locked(async()=>{const id=await identity();const value=owned(read(),id);if(!value) fail('NO_PENDING','没有待确认的操作。');return run(value,id);});}
+  async submit(command,{coupleId}={}) {if(!uuid(coupleId)) fail('INVALID_COUPLE','情侣关系无效。');if(!validCommand(command)) fail('INVALID_COMMAND','共享家园操作无效。');const snapshot=copyCommand(command);return locked(async()=>{const id=await identity();if(owned(read(),id)) fail('PENDING_EXISTS','请先确认之前的操作。');const value={accountId:id,coupleId:coupleId.toLowerCase(),command:snapshot};write(value);return run(value,id);});},
+  async retry() {return locked(async()=>{const id=await identity();const value=owned(read(),id);if(!value) fail('NO_PENDING','没有待确认的操作。');if(value.legacy) fail('LEGACY_UNBOUND','旧操作未绑定情侣关系，已保留，不能自动重试。');return run(value,id);});}
  });
 }
