@@ -7,7 +7,7 @@ alter table public.cf_daily_credits
   add column goal_version integer,
   add constraint cf_daily_credit_goal_pair check ((stage_start is null)=(goal_version is null)),
   add constraint cf_daily_credit_goal_ref foreign key (user_id,stage_start,goal_version)
-    references public.cf_stage_goals(user_id,stage_start,version) on delete cascade;
+    references public.cf_stage_goals(user_id,stage_start,version);
 
 create or replace function public.cf_claim_daily_credit(p_kind text)
 returns jsonb
