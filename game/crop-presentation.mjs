@@ -1,0 +1,11 @@
+import {CROPS} from './overworld-systems.mjs';
+/** Derived visual only: completed watered days determine growth; watering
+ * today darkens the soil, but does not make the crop grow before next day. */
+export function cropPresentation(plot){
+ if(!plot||typeof plot.crop!=='string'||!Object.hasOwn(CROPS,plot.crop)||!Number.isInteger(plot.watered)||plot.watered<0||plot.watered>CROPS[plot.crop].waters||typeof plot.wateredToday!=='boolean')throw new TypeError('Invalid crop presentation');
+ const {crop,watered,wateredToday}=plot,required=CROPS[crop].waters;
+ const ripe=watered>=required;
+ const texture=ripe?crop:watered===0?'seedling':`${crop}-young`;
+ const size=ripe?{width:58,height:54}:watered===0?{width:40,height:38}:required===3&&watered===1?{width:44,height:42}:{width:51,height:48};
+ return {texture,...size,soilTint:wateredToday?0xc8b19a:0xffffff};
+}
