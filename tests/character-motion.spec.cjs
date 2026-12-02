@@ -52,10 +52,15 @@ test('companion uses a front-facing walk with alternating steps while following 
     s.partner.setPosition(800,800);s.partnerMotion.reset({x:800,y:800});
   });
   await expect.poll(() => page.evaluate(() => window.CoupleFit2D.game.scene.getScene('farm').companionWalk?.anims.currentAnim?.key)).toBe('walk-female-front');
-  await expect.poll(() => page.evaluate(() => {
-    const walk=window.CoupleFit2D.game.scene.getScene('farm').companionWalk;
-    return walk?.anims.currentAnim?.key==='walk-female-front' && Number(walk.frame.name)>=2 && walk.flipX;
-  }),{timeout:5000,intervals:[30]}).toBe(true);
+  const frames = await page.evaluate(() => new Promise(resolve => {
+    const seen = []; const timer = setInterval(() => {
+      const walk=window.CoupleFit2D.game.scene.getScene('farm').companionWalk;
+      if (walk?.anims.currentAnim?.key==='walk-female-front') seen.push({frame:Number(walk.frame.name),flip:walk.flipX});
+    }, 30);
+    setTimeout(() => { clearInterval(timer); resolve(seen); }, 1200);
+  }));
+  expect(new Set(frames.map(item => item.frame))).toEqual(new Set([0,1,2,3]));
+  expect(frames.every(item => !item.flip)).toBe(true);
 });
 
 test('walking pose follows movement, stops when blocked, and preserves action facing', async ({page}) => {

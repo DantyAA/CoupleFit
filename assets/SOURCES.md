@@ -157,3 +157,7 @@ Khronos validator 结果：两款 **0 errors，各 6 warnings**，报告已保�
 ## 2D 农田状态图标（2026-12-02）
 
 `2d/crop-thirsty.svg` 和 `2d/crop-ready.svg` 为本项目绘制的原创矢量图，分别用于提示待浇水和可收获。它们不包含第三方素材。
+
+## 女性角色正面行走候选帧（2026-12-03）
+
+`2d/avatar-female-walk-front-v2.png` 使用内置 imagegen 参考项目既有 `2d/avatar-female-walk-front.webp` 编辑生成，四帧透明图用于替代正面行走时整张人物镜像；保留旧素材以便比对。此素材为过渡候选，不代表最终动画验收。
