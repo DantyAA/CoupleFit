@@ -9,14 +9,17 @@ test('the visible atmosphere follows the saved calendar across a season change',
  const summer=await page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').seasonParticles[0].color);
  const treesBefore=await page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').treeSprites.map(({sprite})=>({x:sprite.x,y:sprite.y,width:sprite.displayWidth,key:sprite.texture.key})));
  expect(treesBefore.every(tree=>tree.key==='cherry')).toBe(true);
+ expect(await page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').ground.displayTexture.key)).toBe('grass');
  await page.locator('#game-date').click();await page.locator('#next-day').click();
  await expect(page.locator('#game-date')).toHaveText('秋 · 1日');
  const treesAfter=await page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').treeSprites.map(({sprite})=>({x:sprite.x,y:sprite.y,width:sprite.displayWidth,key:sprite.texture.key})));
  expect(treesAfter).toEqual(treesBefore.map(tree=>({...tree,key:'tree-autumn'})));
+ expect(await page.evaluate(()=>{const ground=window.CoupleFit2D.game.scene.getScene('farm').ground;return {key:ground.displayTexture.key,width:ground.width,height:ground.height}})).toEqual({key:'grass-autumn',width:2400,height:1800});
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').seasonParticles[0].color)).not.toBe(summer);
  await page.reload();
  await expect(page.locator('#game-date')).toHaveText('秋 · 1日');
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.game.scene.getScene('farm')?.treeSprites?.[0]?.sprite.texture.key)).toBe('tree-autumn');
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.game.scene.getScene('farm')?.ground?.displayTexture.key)).toBe('grass-autumn');
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.game.scene.getScene('farm')?.seasonParticles?.[0]?.color)).not.toBe(summer);
 });
 
