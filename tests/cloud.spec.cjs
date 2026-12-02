@@ -91,3 +91,66 @@ test('local records remain accessible and exportable while signed in',async({pag
  expect(JSON.parse(data)).toMatchObject([{who:'男方',date:'2020-01-01',weight:160,photos:[]}]);
  await expect(page.locator('#history')).toContainText('150');
 });
+
+test('cloud save refuses to write when fresh records cannot be read',async({page})=>{
+ await page.route('**/*',async route=>{
+  const url=new URL(route.request().url());
+  if(url.hostname==='127.0.0.1')return route.continue();
+  if(url.pathname.includes('/npm/@supabase/supabase-js@'))return route.fulfill({contentType:'application/javascript',body:`
+   let reads=0; window.cloudTestWrites=0;
+   export function createClient(){return {
+    auth:{getUser:async()=>({data:{user:{id:'test-self'}}})},
+    from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'男方'}})}),order:async()=>++reads===1?{data:[]}:{data:null,error:{message:'offline'}}}),upsert:async()=>{window.cloudTestWrites++;return {error:null}}})
+   }}
+  `});
+  return route.abort();
+ });
+ await page.goto('/');await expect(page.locator('#mode')).toHaveText('云端同步 · 男方');
+ await expect.poll(()=>page.evaluate(()=>window.cfData.getRecords().length)).toBe(0);
+ await page.locator('[data-tab=check]').click();await page.locator('#weight').fill('160');await page.locator('#notes').fill('测试记录');
+ await page.locator('#form button').click();
+ await expect(page.locator('#status')).toContainText('无法读取最新云端记录');
+ await expect(page.locator('#weight')).toHaveValue('160');await expect(page.locator('#notes')).toHaveValue('测试记录');
+ expect(await page.evaluate(()=>window.cloudTestWrites)).toBe(0);
+});
+
+test('cloud save asks before updating a record created after the page loaded',async({page})=>{
+ await page.route('**/*',async route=>{
+  const url=new URL(route.request().url());
+  if(url.hostname==='127.0.0.1')return route.continue();
+  if(url.pathname.includes('/npm/@supabase/supabase-js@'))return route.fulfill({contentType:'application/javascript',body:`
+   let reads=0;window.cloudTestWrites=0;
+   export function createClient(){return {
+    auth:{getUser:async()=>({data:{user:{id:'test-self'}}})},
+    from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'男方'}})}),order:async()=>({data:++reads===1?[]:[{user_id:'test-self',day:document.getElementById('date').value,weight:150,photos:['existing-photo']}]})}),upsert:async()=>{window.cloudTestWrites++;return {error:null}}})
+   }}
+  `});
+  return route.abort();
+ });
+ await page.goto('/');await expect(page.locator('#mode')).toHaveText('云端同步 · 男方');
+ await expect.poll(()=>page.evaluate(()=>window.cfData.getRecords().length)).toBe(0);
+ await page.locator('[data-tab=check]').click();await page.locator('#weight').fill('160');
+ let confirmation='';page.once('dialog',async dialog=>{confirmation=dialog.message();await dialog.dismiss()});await page.locator('#form button').click();
+ await expect.poll(()=>confirmation).toContain('保留原截图');
+ expect(await page.evaluate(()=>window.cloudTestWrites)).toBe(0);await expect(page.locator('#weight')).toHaveValue('160');
+});
+
+test('a refresh failure after a successful cloud write does not report the save as failed',async({page})=>{
+ await page.route('**/*',async route=>{
+  const url=new URL(route.request().url());
+  if(url.hostname==='127.0.0.1')return route.continue();
+  if(url.pathname.includes('/npm/@supabase/supabase-js@'))return route.fulfill({contentType:'application/javascript',body:`
+   let reads=0;window.cloudTestWrites=0;
+   export function createClient(){return {
+    auth:{getUser:async()=>({data:{user:{id:'test-self'}}})},
+    from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'男方'}})}),order:async()=>++reads<3?{data:[]}:{data:null,error:{message:'offline'}}}),upsert:async()=>{window.cloudTestWrites++;return {error:null}}})
+   }}
+  `});
+  return route.abort();
+ });
+ await page.goto('/');await expect(page.locator('#mode')).toHaveText('云端同步 · 男方');
+ await expect.poll(()=>page.evaluate(()=>window.cfData.getRecords().length)).toBe(0);
+ await page.locator('[data-tab=check]').click();await page.locator('#weight').fill('160');await page.locator('#form button').click();
+ await expect(page.locator('#status')).toHaveText('云端保存成功，列表暂时无法刷新。');
+ expect(await page.evaluate(()=>window.cloudTestWrites)).toBe(1);
+});
