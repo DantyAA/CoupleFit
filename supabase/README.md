@@ -53,6 +53,6 @@ node --test tests/ledger-contract.test.cjs tests/couple-access.test.cjs
 
 ## 健康宠物成长快照客户端（尚未接入）
 
-`game/pet-growth-client.mjs` 只读 `cf_game_snapshot()`：调用前后检查登录用户与显式预期账号，校验版本、余额、宠物等级/阶段/技能与纪念物一致性；不会上传本机档案、发奖、消费或访问原始健康记录。`tests/pet-growth-client.test.cjs` 在一次性 PGlite 数据库执行相关迁移并检查双成员隔离，以及客户端拒绝账号切换和异常响应。
+`game/pet-growth-client.mjs` 只读 `cf_game_snapshot_bound()`：调用前后检查登录用户与显式预期账号，校验版本、余额、宠物等级/阶段/技能与纪念物一致性；不会上传本机档案、发奖、消费或访问原始健康记录。`tests/pet-growth-client.test.cjs` 在一次性 PGlite 数据库执行相关迁移并检查双成员隔离，以及客户端拒绝账号切换和异常响应。
 
-该 RPC 尚未部署或接入游戏界面。当前快照由服务端依据 `auth.uid()` 计算，但响应不含服务端绑定的用户 ID；前后检查不能证明请求期间没有发生切换后又切回。接入前需制定绑定身份的服务端接口、审计现网表与 RLS、解决两套账本和宠物身份映射，并在真实 Postgres/Supabase 环境验证；不要以本机模拟测试宣称跨端同步完成。
+`20261202170000_pet_snapshot_bound.sql` 增加只读绑定接口：请求包含预期账号，服务端与 `auth.uid()` 比较，并返回该身份及快照；旧接口仍保留兼容。客户端验证返回身份，前后检查仅用于判断当前页面账号，不能检测切换后又切回。接口尚未部署或接入游戏界面；接入前仍需审计现网表与 RLS、解决两套账本和宠物身份映射，并在真实 Postgres/Supabase 环境验证，不要以本机模拟测试宣称跨端同步完成。

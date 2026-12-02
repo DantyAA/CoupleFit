@@ -29,9 +29,10 @@ export function createPetGrowthClient({client}={}){
   return Object.freeze({async read({expectedUserId}={}){
     if(!uuid(expectedUserId))fail('INVALID_REQUEST','需要明确当前账号。');
     const expected=expectedUserId.toLowerCase();const before=await identity();if(before!==expected)fail('ACCOUNT_CHANGED','当前账号已改变，请重新登录。');
-    let result;try{result=await client.rpc('cf_game_snapshot',{})}catch(cause){fail('UNAVAILABLE','宠物成长暂时无法读取。',cause)}
+    let result;try{result=await client.rpc('cf_game_snapshot_bound',{p_expected_actor:expected})}catch(cause){fail('UNAVAILABLE','宠物成长暂时无法读取。',cause)}
     const after=await identity();if(after!==expected)fail('ACCOUNT_CHANGED','当前账号已改变，请重新读取。');
     if(result?.error)fail('UNAVAILABLE','宠物成长暂时无法读取。',result.error);
-    return {userId:expected,...snapshot(result?.data)};
+    if(!uuid(result?.data?.actor_id)||result.data.actor_id.toLowerCase()!==expected)fail('INVALID_RESPONSE','宠物成长数据的账号不一致。');
+    return {userId:expected,...snapshot(result.data.snapshot)};
   }});
 }
