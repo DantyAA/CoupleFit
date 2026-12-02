@@ -122,7 +122,17 @@ const legacyPlots=Array.from({length:12},(_,i)=>({id:`field-${i+1}`,x:410+(i%4)*
 function plotById(id){return legacyPlots.find(p=>p.id===id)||tileFromId(id||'')}
 function soilExists(id){return terrain.tiles.includes(id)||Boolean(save.plots[id])}
 function allPlots(){const ids=new Set([...terrain.tiles,...Object.keys(save.plots)]);return [...ids].map(plotById).filter(Boolean)}
-function updatePlotInfo(){const p=plotById(selectedPlot);if(!p){$('plot-info').textContent='点击草地选择地块';return}const crop=save.plots[p.id];const object=buildings?.objects.find(o=>o.tileId===p.id);let detail=object?`${BUILDINGS[object.kind].name} · 可以收回`:soilExists(p.id)?'已开垦 · 可播种':canTill(p)?'草地 · 可以锄地':'这里不能开垦或建造';if(crop){const c=CROPS[crop.crop];detail=crop.watered>=c.waters?`${c.name} · 已成熟 · 收获 ${harvestYield(crop.crop,save.calendar.season)} 个${c.bonusSeasons.includes(save.calendar.season)?'（当季 +1）':''}`:`${c.name} · ${crop.wateredToday?'今日已浇水':'需要浇水'} · 生长 ${crop.watered}/${c.waters}天`}const near=world&&Phaser.Math.Distance.Between(world.player.x,world.player.y,p.x,p.y)<95;const text=`${detail}${near?'':' · 走近后操作'}`;if($('plot-info').textContent!==text)$('plot-info').textContent=text}
+function updatePlotInfo(){
+ const p=plotById(selectedPlot);let suggested=null;
+ if(!p){$('plot-info').textContent='点击草地选择地块';for(const id of ['till','plant','water','harvest']){$(id).removeAttribute('data-suggested');$(id).removeAttribute('aria-description')}return}
+ const crop=save.plots[p.id],object=buildings?.objects.find(o=>o.tileId===p.id);let detail=object?`${BUILDINGS[object.kind].name} · 可以收回`:soilExists(p.id)?'已开垦 · 可播种':canTill(p)?'草地 · 可以锄地':'这里不能开垦或建造';
+ if(crop){const c=CROPS[crop.crop];detail=crop.watered>=c.waters?`${c.name} · 已成熟 · 收获 ${harvestYield(crop.crop,save.calendar.season)} 个${c.bonusSeasons.includes(save.calendar.season)?'（当季 +1）':''}`:`${c.name} · ${crop.wateredToday?'今日已浇水':'需要浇水'} · 生长 ${crop.watered}/${c.waters}天`}
+ const near=world&&Phaser.Math.Distance.Between(world.player.x,world.player.y,p.x,p.y)<95;const text=`${detail}${near?'':' · 走近后操作'}`;if($('plot-info').textContent!==text)$('plot-info').textContent=text;
+ if($('build-controls').hidden&&!object&&!localStateUnavailable){const candidate=crop?(crop.watered>=CROPS[crop.crop].waters?'harvest':crop.wateredToday?null:'water'):soilExists(p.id)?'plant':'till';
+  try{if(candidate&&!preflightCropAction(candidate,p,currentCrop))suggested=candidate}catch{/* Invalid snapshots never produce an action shortcut. */}}
+ for(const id of ['till','plant','water','harvest']){if(id===suggested){if($(id).dataset.suggested!=='true'){$(id).setAttribute('data-suggested','true');$(id).setAttribute('aria-description','当前地块建议使用')}}else{$(id).removeAttribute('data-suggested');$(id).removeAttribute('aria-description')}}
+}
+
 function observeMemory(id){try{createIslandMemories().observe(id)}catch{/* Farm progress remains valid even when the optional journal cannot be written. */}}
 function commit(command){try{save=store.commit(command,{expectedRevision:save.revision});const memoryId=({pet:'first_hello',feed:'first_hello',play:'first_hello',gift:'first_hello',plant:'garden_beginning',harvest:'harvest_day'})[command.type];if(memoryId)observeMemory(memoryId);sync();return true}catch(e){toast(e.message);if(e.code==='REVISION_CONFLICT'){save=store.load();sync()}return false}}
 class FarmScene extends Phaser.Scene{
@@ -273,7 +283,7 @@ function refreshBuildPreview(){
  if(size)world.buildPreviewSprite.setPosition(p.x,p.y).setTexture(side?'bench-side':kind).setOrigin(.5,.8).setDisplaySize(...size).setAlpha(.75).setTint(result.ok?0xffffff:0xffaaaa).setDepth(p.y+2).setVisible(true);else world.buildPreviewSprite.setVisible(false);
 }
 function updateBuildMode(){const moving=Boolean(movingFurniture);$('build-place').hidden=moving;$('build-kind').hidden=moving;document.querySelector('label[for=build-kind]').hidden=moving;$('build-remove').hidden=moving;$('build-rotate').hidden=moving;$('build-cancel').hidden=!moving;$('build-move').textContent=moving?'放到这里':'移动家具';refreshBuildPreview()}
-$('toggle-build').onclick=()=>{const panel=$('build-controls');panel.hidden=!panel.hidden;world?.drawResources();updateGatherInfo();refreshBuildPreview();$('toggle-build').setAttribute('aria-expanded',String(!panel.hidden));if(panel.hidden){if(['build','adjust'].includes(world?.actionKind))world.stopFarmAction();movingFurniture=null;updateBuildMode()}else toast('选择草地建造，也可拖动附近家具。')};
+$('toggle-build').onclick=()=>{const panel=$('build-controls');panel.hidden=!panel.hidden;world?.drawResources();updateGatherInfo();refreshBuildPreview();$('toggle-build').setAttribute('aria-expanded',String(!panel.hidden));updatePlotInfo();if(panel.hidden){if(['build','adjust'].includes(world?.actionKind))world.stopFarmAction();movingFurniture=null;updateBuildMode()}else toast('选择草地建造，也可拖动附近家具。')};
 $('build-cancel').onclick=()=>{if(world?.actionKind==='adjust')world.stopFarmAction();movingFurniture=null;updateBuildMode();toast('已取消移动家具。')};
 function buildActors(){return {player:{x:world.player.body.center.x,y:world.player.body.center.y,radius:20},partner:{x:world.partner.x,y:world.partner.y+20,radius:20},cat:{x:world.cat.x,y:world.cat.y+18,radius:18}}}
 function adjustFurniture(command,p){
@@ -358,7 +368,7 @@ $('reclaim-soil').onclick=()=>{
 };
 $('build-kind').onchange=()=>refreshBuildPreview();
 $('build-place').onclick=()=>buildCommand('place');$('build-remove').onclick=()=>buildCommand('remove');
-$('crop').onchange=e=>{currentCrop=e.target.value};
+$('crop').onchange=e=>{currentCrop=e.target.value;updatePlotInfo()};
 function petRoomView(state){return {schemaVersion:1,revision:state.revision,inventory:state.inventory,dishes:state.dishes,plots:Object.fromEntries(Object.entries(state.plots).map(([id,p])=>[id,{crop:p.crop,watered:p.watered}])),pet:state.pet}}
 $('pet-room').onclick=()=>{if(room)return;world?.stopFarmAction();cancelNavigation();let healthCatView=null;try{healthCatView=createLocalHealthCatView()}catch{}let memories=null;try{memories=createIslandMemories()}catch{}room=openPetRoom({catUrl,catSheetUrl,state:petRoomView(save),healthCatView,memoryJournal:memories?{load:()=>memories.load(),save:(id,revision)=>memories.save(id,{farm:petRoomView(store.load()),expectedRevision:revision})}:null,onVisitPlot:kind=>{
  try{save=store.load();terrain=terrainStore.load();buildings=buildingStore.load();
