@@ -154,3 +154,22 @@ test('a refresh failure after a successful cloud write does not report the save 
  await expect(page.locator('#status')).toHaveText('云端保存成功，列表暂时无法刷新。');
  expect(await page.evaluate(()=>window.cloudTestWrites)).toBe(1);
 });
+
+test('an uncertain database write never deletes photos that may be referenced',async({page})=>{
+ await page.route('**/*',async route=>{
+  const url=new URL(route.request().url());if(url.hostname==='127.0.0.1')return route.continue();
+  if(url.pathname.includes('/npm/@supabase/supabase-js@'))return route.fulfill({contentType:'application/javascript',body:`
+   window.cloudTest={uploads:0,removes:0,writes:0};
+   export function createClient(){return {auth:{getUser:async()=>({data:{user:{id:'test-self'}}})},
+    from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'男方'}})}),order:async()=>({data:[]})}),upsert:async()=>{window.cloudTest.writes++;throw Error('connection lost')}}),
+    storage:{from:()=>({upload:async()=>{window.cloudTest.uploads++;return {error:null}},remove:async()=>{window.cloudTest.removes++;return {error:null}}})}
+   }}
+  `});return route.abort();
+ });
+ await page.goto('/');await expect(page.locator('#mode')).toHaveText('云端同步 · 男方');
+ await page.locator('[data-tab=check]').click();await page.locator('#weight').fill('160');
+ await page.locator('#photos').setInputFiles({name:'test.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=','base64')});
+ await page.locator('#form button').click();await expect(page.locator('#status')).toContainText('结果暂未确认');
+ expect(await page.evaluate(()=>window.cloudTest)).toEqual({uploads:1,removes:0,writes:1});
+ await expect(page.locator('#weight')).toHaveValue('160');await expect(page.locator('#photoCount')).toContainText('1');
+});
