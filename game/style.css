@@ -60,3 +60,5 @@ dialog h2{color:#68442e;line-height:1.35;font-size:21px;margin:4px 30px 14px 0}d
 .build-controls select{flex:1;min-width:132px;min-height:44px;border:2px solid #bd8d65;border-radius:10px;background:#fff0d5;color:#704a32;font:inherit;font-weight:700;padding:6px 8px}
 .build-controls select:focus-visible{outline:3px solid #fff0a5;outline-offset:2px}
 .build-controls label[hidden],.build-controls select[hidden]{display:none}
+/* Keep the selected ground visible on short phone screens while building. */
+#app:has(#build-controls:not([hidden])) .status,#app:has(#build-controls:not([hidden])) .plot-info{display:none}
