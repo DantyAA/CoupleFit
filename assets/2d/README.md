@@ -15,3 +15,5 @@
 `avatar-male-water-v2.webp` is a four-frame imagegen prototype based on `avatar-male.webp`, with the can and droplets to the character's side, converted to WebP quality 90. Frame alignment and the relationship between the droplets and selected plot still require in-game review; it is not a final-quality animation.
 
 `avatar-male-walk.webp` and `avatar-male-harvest.webp` are imagegen-generated four-frame prototypes based on `avatar-male.webp` (543×724 per frame, WebP quality 90). The walking frames face sideways and are mirrored for leftward movement; they are also used for vertical travel. Harvesting is cancellable before the state update. Frame consistency, directional coverage, alignment and real-device visual quality still need refinement; female character movement is not animated.
+
+`resource-stones.webp` is an imagegen-generated decorative stone pickup sprite (2026-12-02, WebP quality 90). It is a local prototype asset, without collision; existing tilled land or furniture hides overlapping pickup points.

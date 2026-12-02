@@ -9,6 +9,7 @@ test('place a bench, preserve it on reload, and reclaim its materials',async({pa
  expect(await page.evaluate(()=>window.CoupleFit2D.getState().buildings.materials.wood)).toBe(8);
  await page.locator('#till').click();await expect(page.locator('#notice')).toContainText('这里有家具');
  await page.reload();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().buildings?.objects.length)).toBe(1);
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();
  await select();await page.locator('#toggle-build').click();await page.locator('#build-remove').click();
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().buildings.objects.length)).toBe(0);
  expect(await page.evaluate(()=>window.CoupleFit2D.getState().buildings.materials.wood)).toBe(12);
