@@ -386,7 +386,7 @@ $('reclaim-soil').onclick=()=>{
 $('build-kind').onchange=()=>refreshBuildPreview();
 $('build-place').onclick=()=>buildCommand('place');$('build-remove').onclick=()=>buildCommand('remove');
 $('crop').onchange=e=>{currentCrop=e.target.value;updatePlotInfo()};
-function petRoomView(state){return {schemaVersion:1,revision:state.revision,inventory:state.inventory,dishes:state.dishes,plots:Object.fromEntries(Object.entries(state.plots).map(([id,p])=>[id,{crop:p.crop,watered:p.watered}])),pet:state.pet}}
+function petRoomView(state){return {schemaVersion:1,revision:state.revision,inventory:state.inventory,dishes:state.dishes,plots:Object.fromEntries(Object.entries(state.plots).map(([id,p])=>[id,{crop:p.crop,watered:p.watered,wateredToday:p.wateredToday}])),pet:state.pet}}
 $('pet-room').onclick=()=>{if(room)return;world?.stopFarmAction();cancelNavigation();let healthCatView=null;try{healthCatView=createLocalHealthCatView()}catch{}let memories=null;try{memories=createIslandMemories()}catch{}room=openPetRoom({catUrl,catSheetUrl,state:petRoomView(save),healthCatView,memoryJournal:memories?{load:()=>memories.load(),save:(id,revision)=>memories.save(id,{farm:petRoomView(store.load()),expectedRevision:revision})}:null,onVisitPlot:kind=>{
  try{save=store.load();terrain=terrainStore.load();legacySoil=legacySoilStore.load();buildings=buildingStore.load();
   if(kind==='pond-walk'){
@@ -394,10 +394,10 @@ $('pet-room').onclick=()=>{if(room)return;world?.stopFarmAction();cancelNavigati
    if(Math.hypot(world.player.x-pondBank.x,world.player.y-pondBank.y)>16&&!navigateTo(pondBank))throw Error('池塘边暂时无法到达，请调整路径。');
    selectedPlot=null;sync();toast('一起去池塘边走走。');return true;
   }
-  const plots=Object.entries(save.plots).filter(([,plot])=>kind==='garden-walk'||(kind==='harvest-time'&&plot.watered>=CROPS[plot.crop].waters))
+  const plots=Object.entries(save.plots).filter(([,plot])=>kind==='garden-walk'||(kind==='harvest-time'&&plot.watered>=CROPS[plot.crop].waters)||(kind==='water-time'&&plot.watered<CROPS[plot.crop].waters&&!plot.wateredToday))
    .map(([id])=>plotById(id)).filter(Boolean).sort((a,b)=>Math.hypot(a.x-world.player.x,a.y-world.player.y)-Math.hypot(b.x-world.player.x,b.y-world.player.y));
   if(!plots.length)throw Error('菜园状态已变化，暂时没有可前往的作物。');
-  for(const plot of plots){if(isAtFarmStance(plot)||approachPlot(plot)){selectedPlot=plot.id;sync();toast(kind==='harvest-time'?'一起去看看成熟的作物。':'一起去菜园走走。');return true}}
+  for(const plot of plots){if(isAtFarmStance(plot)||approachPlot(plot)){selectedPlot=plot.id;sync();toast(kind==='harvest-time'?'一起去看看成熟的作物。':kind==='water-time'?'一起去照看待浇水的作物。':'一起去菜园走走。');return true}}
   throw Error('这些作物暂时无法到达，请调整路径。');
  }catch(e){throw Error(e.message||'菜园暂时无法读取。')}
  },onAction:(type,item)=>{if(!commit(type==='gift'?{type,item}:{type}))throw Error('照护未保存，请检查所选收获并重试');return petRoomView(save)},onClose:()=>{room=null}})};

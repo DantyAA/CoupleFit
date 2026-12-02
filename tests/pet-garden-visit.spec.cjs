@@ -29,3 +29,16 @@ test('walk with the cat to the pond without spending or changing farm progress',
  await expect.poll(()=>page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');return Math.hypot(s.cat.x-s.player.x,s.cat.y-s.player.y)}),{timeout:15000}).toBeLessThan(140);
  expect(await page.evaluate(()=>window.CoupleFit2D.getState().save)).toEqual(before);
 });
+
+test('cat can guide the player to a thirsty crop without watering or spending',async({page})=>{
+ await page.addInitScript(()=>{
+  localStorage.setItem('couplefit-farm-terrain-v1',JSON.stringify({schemaVersion:1,revision:1,tiles:['tile-10-15']}));
+  localStorage.setItem('couplefit-overworld-2d-v1',JSON.stringify({schemaVersion:1,revision:1,inventory:{carrotSeed:5,strawberrySeed:3,pumpkinSeed:2,carrot:0,strawberry:0,pumpkin:0},plots:{'tile-10-15':{crop:'carrot',watered:0}},pet:{affection:0,interactions:0,lastAction:null}}));
+ });
+ await page.goto('http://127.0.0.1:5173/game/');await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+ const before=await page.evaluate(()=>window.CoupleFit2D.getState().save);
+ await page.locator('#pet-room').click();await expect(page.getByText('有作物今天还没浇水，可以一起去看看。')).toBeVisible();
+ await page.getByRole('button',{name:'去看待浇水作物'}).click();
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().selectedPlot)).toBe('tile-10-15');
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().save)).toEqual(before);
+});
