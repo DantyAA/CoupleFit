@@ -1,8 +1,9 @@
-import carrotImage from '../assets/2d/carrot.webp';
-import strawberryImage from '../assets/2d/strawberry.webp';
-import pumpkinImage from '../assets/2d/pumpkin.webp';
-import treeImage from '../assets/2d/cherry-tree.webp';
+import carrotImage from '../assets/2d/inventory-carrot.webp';
+import strawberryImage from '../assets/2d/inventory-strawberry.webp';
+import pumpkinImage from '../assets/2d/inventory-pumpkin.webp';
+import woodImage from '../assets/2d/inventory-wood.webp';
 import stoneImage from '../assets/2d/resource-stones.webp';
+import seedPacketImage from '../assets/2d/inventory-seed-packet.webp';
 
 const crops = [
   {id: 'carrot', name: '胡萝卜', image: carrotImage},
@@ -52,7 +53,9 @@ export function createInventoryView({inventory, materials, currentCrop, onSelect
     button.setAttribute('aria-label', `${crop.name}种子，${inventory[`${crop.id}Seed`]} 个${currentCrop === crop.id ? '，已选择' : ''}`);
     const visual = document.createElement('span');
     visual.className = 'inventory-item__art inventory-item__art--seed';
-    visual.append(art(crop.image));
+    const packet=art(seedPacketImage);packet.className='inventory-item__packet';
+    const badge=art(crop.image);badge.className='inventory-item__crop-badge';
+    visual.append(packet,badge);
     const name = document.createElement('span');
     name.className = 'inventory-item__name';
     name.textContent = `${crop.name}种子`;
@@ -96,7 +99,7 @@ export function createInventoryView({inventory, materials, currentCrop, onSelect
   const produceGrid = section('收获', '种植成熟后收获；现有作物也可作为宠物礼物。');
   for (const crop of crops) readonlyItem(produceGrid, crop.name, crop.image, inventory[crop.id]);
   const materialGrid = section('建造材料', '在岛上拾取，可用于建造家具。');
-  readonlyItem(materialGrid, '木材', treeImage, materials.wood);
+  readonlyItem(materialGrid, '木材', woodImage, materials.wood);
   readonlyItem(materialGrid, '石材', stoneImage, materials.stone);
   return root;
 }

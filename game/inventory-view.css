@@ -9,7 +9,8 @@
 .inventory-item__art{height:53px;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .inventory-item__art img{width:64px;height:53px;object-fit:contain;filter:drop-shadow(0 2px 1px #7d604533)}
 .inventory-item__art--seed{position:relative}
-.inventory-item__art--seed img{width:51px;height:45px}
+.inventory-item__art--seed img.inventory-item__packet{width:57px;height:53px}
+.inventory-item__art--seed img.inventory-item__crop-badge{position:absolute;width:25px;height:25px;object-fit:contain;bottom:0;right:calc(50% - 30px);filter:drop-shadow(0 1px 1px #5e412d99)}
 .inventory-item__name{font-size:12px;font-weight:700;line-height:1.2}
 .inventory-item__count{font-size:12px;line-height:1.2;color:#8b6648;font-variant-numeric:tabular-nums}
 .inventory-item__selected{display:none;font-size:10px;color:#945a31;font-weight:700;line-height:1.2}
