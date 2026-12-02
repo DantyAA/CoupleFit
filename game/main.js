@@ -171,7 +171,7 @@ class FarmScene extends Phaser.Scene{
  for(const [x,y,w,h] of BLOCKERS){const blocker=this.add.zone(x,y,w,h);this.physics.add.existing(blocker,true);this.physics.add.collider(this.player,blocker)}
  this.anims.create({key:'cat-idle-blink',frames:this.anims.generateFrameNumbers('cat-blink',{frames:[0,1,2,3,0]}),frameRate:10,repeat:0});this.cat=this.add.sprite(665,625,'cat-blink',0).setDisplaySize(54,50).setDepth(625);this.catNextBlink=0;this.catFollow=createCompanionFollow({speed:130,stopDistance:60,resumeDistance:90});this.cameras.main.centerOn(this.player.x,this.player.y+155);this.cameras.main.startFollow(this.player,true,.08,.08);this.cameras.main.setFollowOffset(0,-155);this.cameras.main.setScroll(this.player.x-this.cameras.main.width/2,this.player.y+155-this.cameras.main.height/2);this.cameras.main.setZoom(1);this.keys=this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT');const mapTap=p=>{if(this.cat.getBounds().contains(p.worldX,p.worldY)){$('pet-room').click();return}interruptWorkForMovement();this.stopFarmAction();const legacy=legacyPlots.find(q=>soilExists(q.id)&&Math.abs(q.x-p.worldX)<24&&Math.abs(q.y-p.worldY)<24);const tile=tileAt(p.worldX,p.worldY);const plot=legacy||((!$('build-controls').hidden||canTill(tile)||tile&&soilExists(tile.id))?tile:null);selectedPlot=plot?.id??null;if(plot&&(legacy||canTill(plot)||soilExists(plot.id))){const dx=this.player.x-plot.x,dy=this.player.y-plot.y,d=Math.hypot(dx,dy);if(d>80)approachPlot(plot);else cancelNavigation()}else if(!plot)navigateTo({x:p.worldX,y:p.worldY});this.drawPlots();updatePlotInfo();refreshBuildPreview()};
  this.input.on('pointerdown',p=>{if(p.event.target.tagName!=='CANVAS'||room||profileEditorOpen||$('dialog').open)return;
-  const tile=tileAt(p.worldX,p.worldY),object=!$('build-controls').hidden&&!movingFurniture&&!this.actionSprite&&!pendingFarmAction&&tile&&buildings.objects.find(o=>o.tileId===tile.id);
+  const tile=tileAt(p.worldX,p.worldY),object=!$('build-controls').hidden&&!movingFurniture&&!this.actionSprite&&!pendingFarmAction&&!pendingFarmWrite&&tile&&buildings.objects.find(o=>o.tileId===tile.id);
   if(object&&Math.hypot(this.player.x-tile.x,this.player.y-tile.y)<95){this.furnitureDrag={pointerId:p.id,startX:p.x,startY:p.y,id:object.id,source:tile.id,dragging:false};return}mapTap(p);
  });
  this.input.on('pointermove',p=>{const drag=this.furnitureDrag;if(!drag||drag.pointerId!==p.id||!p.isDown)return;if($('build-controls').hidden||room||profileEditorOpen||$('dialog').open){this.furnitureDrag=null;if(drag.dragging){movingFurniture=null;updateBuildMode()}return}
@@ -283,7 +283,28 @@ for(const type of ['till','plant','water','harvest'])$(type).onclick=()=>action(
 function resourceNodeVisible(node){return node.kind==='wood'||(!allPlots().some(p=>Math.hypot(p.x-node.x,p.y-node.y)<65)&&!buildings.objects.some(o=>{const p=tileFromId(o.tileId);return p&&Math.hypot(p.x-node.x,p.y-node.y)<65}))}
 function nearestResource(){if(!world?.player)return null;return Object.entries(RESOURCE_NODES).filter(([,node])=>resourceNodeVisible(node)).map(([id,node])=>({id,node,distance:Math.hypot(world.player.x-node.x,world.player.y-node.y)})).sort((a,b)=>a.distance-b.distance)[0]||null}
 function updateGatherInfo(){const el=$('gather-info');if(!el||!save||!buildings)return;const near=nearestResource();let text='走近树木或石料堆拾取材料';if(near&&near.distance<=100){const wait=Math.max(0,(buildings.resourceReadyDays[near.id]??0)-resourceDay(save.calendar));text=`附近：${near.node.kind==='wood'?'落枝':'石料'} · ${wait?`还需 ${wait} 天恢复`:'可以拾取'}`}if(el.textContent!==text)el.textContent=text}
-$('gather').onclick=()=>{if(!world||world.actionSprite||pendingFarmAction){toast('正在操作，请稍等。');return}try{save=store.load();terrain=terrainStore.load();legacySoil=legacySoilStore.load();buildings=buildingStore.load();sync();const near=nearestResource();if(!near||near.distance>100){toast('走近标记的树木或石料堆。');return}const wait=(buildings.resourceReadyDays[near.id]??0)-resourceDay(save.calendar);if(wait>0){toast(`这里需要再休息 ${wait} 天。`);return}const id=near.id;world.playFarmAction('harvest',near.node,()=>{try{save=store.load();terrain=terrainStore.load();legacySoil=legacySoilStore.load();buildings=buildingStore.load();const node=RESOURCE_NODES[id];if(!resourceNodeVisible(node))throw Error('这里已有农田或家具，暂时无法拾取。');buildings=buildingStore.commit({type:'gather',nodeId:id},{expectedRevision:buildings.revision,calendar:save.calendar,playerPosition:{x:world.player.x,y:world.player.y}});sync();toast(`拾取了 ${node.amount} 份${node.kind==='wood'?'木材':'石材'}。`)}catch(e){toast(e.message)}});toast('正在拾取材料。')}catch(e){toast(e.message)}};
+function sceneRevisions(){return {farm:save.revision,terrain:terrain.revision,legacy:legacySoil.revision,buildings:buildings.revision}}
+async function commitSceneChange(expected,validate,mutate){
+ const pending={cancelled:false};pendingFarmWrite=pending;
+ try{await withFarmWriteLock(()=>{
+  if(pending.cancelled||document.hidden||room||profileEditorOpen||$('dialog').open)throw Error('操作已取消，请重新操作。');
+  save=store.load();terrain=terrainStore.load();legacySoil=legacySoilStore.load();buildings=buildingStore.load();
+  if(save.revision!==expected.farm||terrain.revision!==expected.terrain||legacySoil.revision!==expected.legacy||buildings.revision!==expected.buildings)throw Error('场景已变化，请重新操作。');
+  validate();mutate();
+ })}catch(e){toast(e.message||'操作未保存。');try{refreshLocalState()}catch{}}finally{if(pendingFarmWrite===pending)pendingFarmWrite=null}
+}
+$('gather').onclick=()=>{
+ if(!world||world.actionSprite||pendingFarmAction||pendingFarmWrite){toast('正在操作，请稍等。');return}
+ try{save=store.load();terrain=terrainStore.load();legacySoil=legacySoilStore.load();buildings=buildingStore.load();sync();
+  const near=nearestResource();if(!near||near.distance>100){toast('走近标记的树木或石料堆。');return}
+  const wait=(buildings.resourceReadyDays[near.id]??0)-resourceDay(save.calendar);if(wait>0){toast(`这里需要再休息 ${wait} 天。`);return}
+  const id=near.id,expected=sceneRevisions();
+  world.playFarmAction('harvest',near.node,()=>commitSceneChange(expected,()=>{
+   const node=RESOURCE_NODES[id];if($('build-controls').hidden||Math.hypot(world.player.x-node.x,world.player.y-node.y)>100)throw Error('位置已改变，请走近材料。');
+   if(!resourceNodeVisible(node))throw Error('这里已有农田或家具，暂时无法拾取。');
+  },()=>{const node=RESOURCE_NODES[id];buildings=buildingStore.commit({type:'gather',nodeId:id},{expectedRevision:expected.buildings,calendar:save.calendar,playerPosition:{x:world.player.x,y:world.player.y}});sync();toast(`拾取了 ${node.amount} 份${node.kind==='wood'?'木材':'石材'}。`)}));toast('正在拾取材料。');
+ }catch(e){toast(e.message)}
+};
 // Companion and cat are currently sprites rather than physics bodies; use
 // conservative foot positions until their collision bodies are introduced.
 function furnitureOccupiedByActors(object){const items=[object];return furnitureOverlapsActor(items,world.player.body.center,20)||furnitureOverlapsActor(items,{x:world.partner.x,y:world.partner.y+20},20)||furnitureOverlapsActor(items,{x:world.cat.x,y:world.cat.y+18},18)}
@@ -307,25 +328,21 @@ function refreshBuildPreview(){
 }
 function updateBuildMode(){const moving=Boolean(movingFurniture);$('build-place').hidden=moving;$('build-kind').hidden=moving;document.querySelector('label[for=build-kind]').hidden=moving;$('build-remove').hidden=moving;$('build-rotate').hidden=moving;$('build-cancel').hidden=!moving;$('build-move').textContent=moving?'放到这里':'移动家具';refreshBuildPreview()}
 $('toggle-build').onclick=()=>{if(pendingFarmWrite)pendingFarmWrite.cancelled=true;const panel=$('build-controls');panel.hidden=!panel.hidden;world?.drawResources();updateGatherInfo();refreshBuildPreview();$('toggle-build').setAttribute('aria-expanded',String(!panel.hidden));updatePlotInfo();if(panel.hidden){if(['build','adjust'].includes(world?.actionKind))world.stopFarmAction();movingFurniture=null;updateBuildMode()}else toast('选择草地建造，也可拖动附近家具。')};
-$('build-cancel').onclick=()=>{if(world?.actionKind==='adjust')world.stopFarmAction();movingFurniture=null;updateBuildMode();toast('已取消移动家具。')};
+$('build-cancel').onclick=()=>{if(pendingFarmWrite)pendingFarmWrite.cancelled=true;if(world?.actionKind==='adjust')world.stopFarmAction();movingFurniture=null;updateBuildMode();toast('已取消移动家具。')};
 function buildActors(){return {player:{x:world.player.body.center.x,y:world.player.body.center.y,radius:20},partner:{x:world.partner.x,y:world.partner.y+20,radius:20},cat:{x:world.cat.x,y:world.cat.y+18,radius:18}}}
 function adjustFurniture(command,p){
  const preview=previewBuildPlacement({command,buildings,occupiedPlots:allPlots(),actors:buildActors()});
  if(!preview.ok){toast(preview.message);return}
- const revisions={farm:save.revision,terrain:terrain.revision,buildings:buildings.revision};
- world.playFarmAction('adjust',p,()=>{
-  try{
-   if($('build-controls').hidden||selectedPlot!==p.id||Math.hypot(world.player.x-p.x,world.player.y-p.y)>=95||(command.type==='move'&&movingFurniture!==command.id))throw Error('位置已改变，请重新选择。');
-   save=store.load();terrain=terrainStore.load();legacySoil=legacySoilStore.load();buildings=buildingStore.load();
-   if(save.revision!==revisions.farm||terrain.revision!==revisions.terrain||buildings.revision!==revisions.buildings)throw Error('场景已变化，请重新操作。');
-   const current=previewBuildPlacement({command,buildings,occupiedPlots:allPlots(),actors:buildActors()});if(!current.ok)throw Error(current.message);
-   buildings=buildingStore.commit(command,{expectedRevision:revisions.buildings,occupiedPlots:allPlots()});
-   if(command.type==='move')movingFurniture=null;updateBuildMode();world.refreshFurnitureCollision();sync();toast(command.type==='move'?'家具移动好了。':'长椅转了个方向。');
-  }catch(e){toast(e.message);try{refreshLocalState()}catch{}}
- });toast(command.type==='move'?'正在调整家具位置。':'正在调整长椅方向。');
+ const revisions=sceneRevisions();
+ world.playFarmAction('adjust',p,()=>commitSceneChange(revisions,()=>{
+  if($('build-controls').hidden||selectedPlot!==p.id||Math.hypot(world.player.x-p.x,world.player.y-p.y)>=95||(command.type==='move'&&movingFurniture!==command.id))throw Error('位置已改变，请重新选择。');
+  const current=previewBuildPlacement({command,buildings,occupiedPlots:allPlots(),actors:buildActors()});if(!current.ok)throw Error(current.message);
+ },()=>{buildings=buildingStore.commit(command,{expectedRevision:revisions.buildings,occupiedPlots:allPlots()});
+  if(command.type==='move')movingFurniture=null;updateBuildMode();world.refreshFurnitureCollision();sync();toast(command.type==='move'?'家具移动好了。':'长椅转了个方向。');
+ }));toast(command.type==='move'?'正在调整家具位置。':'正在调整长椅方向。');
 }
 $('build-move').onclick=()=>{
- if(!world||world.actionSprite||pendingFarmAction){toast('正在操作，请稍等。');return}
+ if(!world||world.actionSprite||pendingFarmAction||pendingFarmWrite){toast('正在操作，请稍等。');return}
  const p=plotById(selectedPlot);if(!p||!p.id.startsWith('tile-')){toast('请先选择草地上的位置。');return}
  if(Math.hypot(world.player.x-p.x,world.player.y-p.y)>=95){toast('走近选择的位置后再操作。');return}
  try{
@@ -336,13 +353,13 @@ $('build-move').onclick=()=>{
  }catch(e){toast(e.message)}
 };
 $('build-rotate').onclick=()=>{
- if(!world||world.actionSprite||pendingFarmAction){toast('正在操作，请稍等。');return}
+ if(!world||world.actionSprite||pendingFarmAction||pendingFarmWrite){toast('正在操作，请稍等。');return}
  const p=plotById(selectedPlot);if(!p||!p.id.startsWith('tile-')){toast('请先选择一张已放置的长椅。');return}
  if(Math.hypot(world.player.x-p.x,world.player.y-p.y)>=95){toast('走近长椅后再旋转。');return}
  try{save=store.load();terrain=terrainStore.load();legacySoil=legacySoilStore.load();buildings=buildingStore.load();const object=buildings.objects.find(o=>o.tileId===p.id);if(!object||object.kind!=='bench'){toast('请选择一张已放置的长椅。');return}adjustFurniture({type:'rotate',id:object.id},p)}catch(e){toast(e.message)}
 };
 function buildCommand(type){
- if(!world||world.actionSprite||pendingFarmAction){toast('正在操作，请稍等。');return}
+ if(!world||world.actionSprite||pendingFarmAction||pendingFarmWrite){toast('正在操作，请稍等。');return}
  const p=plotById(selectedPlot);if(!p||!p.id.startsWith('tile-')){toast('请先选择草地上的位置。');return}
  if(Phaser.Math.Distance.Between(world.player.x,world.player.y,p.x,p.y)>=95){toast('走近选择的位置后再操作。');return}
  try{
@@ -353,16 +370,11 @@ function buildCommand(type){
    const actors={player:{x:world.player.body.center.x,y:world.player.body.center.y,radius:20},partner:{x:world.partner.x,y:world.partner.y+20,radius:20},cat:{x:world.cat.x,y:world.cat.y+18,radius:18}};
    const preview=previewBuildPlacement({command,buildings,occupiedPlots:allPlots(),actors});if(!preview.ok){toast(preview.message);return}
   }
-  const revisions={farm:save.revision,terrain:terrain.revision,buildings:buildings.revision};
-  world.playFarmAction('build',p,()=>{
-   try{
-    if($('build-controls').hidden||selectedPlot!==p.id||Math.hypot(world.player.x-p.x,world.player.y-p.y)>=95)throw Error('位置已改变，请重新选择。');
-    save=store.load();terrain=terrainStore.load();legacySoil=legacySoilStore.load();buildings=buildingStore.load();
-    if(save.revision!==revisions.farm||terrain.revision!==revisions.terrain||buildings.revision!==revisions.buildings)throw Error('场景已变化，请重新操作。');
-    if(type==='place'&&furnitureOccupiedByActors({id:'preview',kind,tileId:p.id}))throw Error('先让人物和团团离开家具位置。');
-    buildings=buildingStore.commit(command,{expectedRevision:revisions.buildings,occupiedPlots:allPlots()});world.refreshFurnitureCollision();sync();toast(type==='place'?`${BUILDINGS[kind].name}放好了。`:'家具已收回，材料已返还。');
-   }catch(e){toast(e.message);try{refreshLocalState()}catch{}}
-  });toast(type==='place'?'正在摆放家具。':'正在收回家具。');
+  const revisions=sceneRevisions();
+  world.playFarmAction('build',p,()=>commitSceneChange(revisions,()=>{
+   if($('build-controls').hidden||selectedPlot!==p.id||Math.hypot(world.player.x-p.x,world.player.y-p.y)>=95)throw Error('位置已改变，请重新选择。');
+   if(type==='place'&&furnitureOccupiedByActors({id:'preview',kind,tileId:p.id}))throw Error('先让人物和团团离开家具位置。');
+  },()=>{buildings=buildingStore.commit(command,{expectedRevision:revisions.buildings,occupiedPlots:allPlots()});world.refreshFurnitureCollision();sync();toast(type==='place'?`${BUILDINGS[kind].name}放好了。`:'家具已收回，材料已返还。')}));toast(type==='place'?'正在摆放家具。':'正在收回家具。');
  }catch(e){toast(e.message)}
 }
 // Mutations start only after the animation and lock acquisition. A pending
