@@ -42,7 +42,7 @@ test('local numeric records, independent trend series and all screen widths',asy
   await page.locator('#fat').fill(fat);
   await page.locator('#form button').click();
   await expect(page.locator('#status')).toHaveText('已保存');
-  await expect.poll(async()=>await page.evaluate(()=>window.cfLocal.getRecords().some(r=>r.date===date&&r.who===who&&r.weight===weight))).toBeTruthy();
+  await expect.poll(async()=>await page.evaluate(({date,who,weight})=>window.cfLocal.getRecords().some(r=>r.date===date&&r.who===who&&Number(r.weight)===Number(weight)),{date,who,weight})).toBeTruthy();
  }
  await save('男方','2026-11-01','160','25');
  await save('男方','2026-11-04','159.5','');
@@ -63,3 +63,4 @@ test('local numeric records, independent trend series and all screen widths',asy
   await page.screenshot({path:test.info().outputPath(tab+'.png'),fullPage:true});
  }
 });
+test('couple interactions persist and remain independent of weight',async({page})=>{await page.route('https://cdn.jsdelivr.net/**',r=>r.abort());await page.goto('/');await expect(page.locator('#loveCount')).toContainText('0');await page.locator('#hug').click();await expect(page.locator('#loveCount')).toContainText('1');const before=await page.locator('#loveNote').textContent();await page.locator('#nextNote').click();await expect(page.locator('#loveNote')).not.toHaveText(before);await page.locator('[data-mood=疲惫]').click();await expect(page.locator('#moodReply')).toContainText('休息');await page.locator('#wishInput').fill('一起看电影');await page.locator('#wishForm button').click();await expect(page.locator('#wishes')).toContainText('一起看电影');await page.reload();await expect(page.locator('#loveCount')).toContainText('1');await expect(page.locator('#wishes')).toContainText('一起看电影');await page.locator('#wishes input').check();await expect(page.locator('#wishes input')).toBeChecked();await page.locator('#wishes button').click();await expect(page.locator('#wishes')).toBeEmpty();});
