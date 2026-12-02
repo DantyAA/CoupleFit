@@ -2,6 +2,15 @@ import {getPetGardenActivities} from './pet-adventures.mjs';
 import {CROPS} from './overworld-systems.mjs';
 import {COOKING_RECIPES} from './farm-calendar-store.mjs';
 import {MEMORIES,availableMemories} from './island-memories.mjs';
+import pondArt from '../assets/2d/farm-pond.webp';
+import cottageArt from '../assets/2d/cottage.webp';
+import seedlingArt from '../assets/2d/seedling.webp';
+import waterArt from '../assets/2d/carrot-young.webp';
+import ripeArt from '../assets/2d/strawberry.webp';
+import carrotArt from '../assets/2d/inventory-carrot.webp';
+import catArt from '../assets/2d/silver-cat.png';
+
+const ACTIVITY_ART={'pond-walk':pondArt,'kitchen-walk':cottageArt,'garden-walk':seedlingArt,'water-time':waterArt,'harvest-time':ripeArt,'farm-gift':carrotArt,'shared-moment':catArt};
 
 /** A local care view; the caller owns persistence and action results. */
 export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJournal, onAction, onVisitPlot, onClose}={}) {
@@ -84,11 +93,13 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJo
     activities.replaceChildren();
     const heading=document.createElement('h3');heading.textContent='和团团的农场时光';activities.append(heading);
     for(const item of getPetGardenActivities(current).activities){
-      const row=document.createElement('p');const label=document.createElement('strong');label.textContent=item.title;
-      const hint=document.createElement('span');hint.textContent=item.hint;row.append(label,hint);
+      const row=document.createElement('article');row.className='pet-room-activity';
+      const art=document.createElement('img');art.className='pet-room-activity-art';art.src=ACTIVITY_ART[item.id];art.alt='';art.decoding='async';
+      const content=document.createElement('div');content.className='pet-room-activity-content';const label=document.createElement('strong');label.textContent=item.title;
+      const hint=document.createElement('span');hint.textContent=item.hint;content.append(label,hint);row.append(art,content);
       if(item.available&&typeof onVisitPlot==='function'&&['garden-walk','water-time','harvest-time','pond-walk','kitchen-walk'].includes(item.id)){
         const visit=document.createElement('button');visit.type='button';visit.className='pet-room-visit';visit.textContent=item.id==='harvest-time'?'去看成熟作物':item.id==='water-time'?'去看待浇水作物':item.id==='pond-walk'?'一起去池塘':item.id==='kitchen-walk'?'一起去厨房':'一起去菜园';
-        visit.addEventListener('click',()=>{if(busy||closed)return;try{if(onVisitPlot(item.id)!==false)dismiss()}catch(error){feedback.textContent=error.message||'暂时无法前往菜园。'}});row.append(visit);
+        visit.addEventListener('click',()=>{if(busy||closed)return;try{if(onVisitPlot(item.id)!==false)dismiss()}catch(error){feedback.textContent=error.message||'暂时无法前往目的地。'}});content.append(visit);
       }
       activities.append(row);
     }
