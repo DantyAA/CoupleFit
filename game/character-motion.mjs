@@ -53,3 +53,15 @@ export function playWalkDirection(sprite, key) {
   sprite.play(key, true);
   if (wasWalking && Number.isFinite(progress)) animation.setProgress(progress);
 }
+
+/** Ease changes of direction while a control is held; releasing stops at once. */
+export function steerManualVelocity(current, input, delta, speed = 175) {
+  const length = Math.hypot(input.x, input.y);
+  if (!length) return {x: 0, y: 0};
+  const desired = {x: input.x / length * speed, y: input.y / length * speed};
+  const dx = desired.x - current.x, dy = desired.y - current.y;
+  const distance = Math.hypot(dx, dy);
+  const step = 1400 * Math.max(0, Math.min(delta || 0, 50)) / 1000;
+  if (!distance || distance <= step) return desired;
+  return {x: current.x + dx / distance * step, y: current.y + dy / distance * step};
+}

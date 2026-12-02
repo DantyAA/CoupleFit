@@ -86,3 +86,16 @@ test('direction changes preserve the stride phase without restarting an unchange
   playWalkDirection(sprite,'walk-male-front');
   assert.equal(restored,null);
 });
+
+test('manual steering eases turns, normalizes diagonal input and stops on release', async () => {
+  const {steerManualVelocity} = await import('../game/character-motion.mjs');
+  const first = steerManualVelocity({x:0,y:0},{x:1,y:1},16);
+  assert.ok(first.x > 0 && Math.abs(first.x - first.y) < 0.001);
+  let velocity = {x:175,y:0};
+  velocity = steerManualVelocity(velocity,{x:-1,y:0},16);
+  assert.ok(velocity.x > 0 && velocity.x < 175);
+  for (let i=0;i<30;i++) velocity = steerManualVelocity(velocity,{x:-1,y:0},16);
+  assert.deepEqual(velocity,{x:-175,y:0});
+  assert.deepEqual(steerManualVelocity(velocity,{x:0,y:0},16),{x:0,y:0});
+  assert.ok(Math.hypot(...Object.values(steerManualVelocity({x:0,y:0},{x:1,y:0},10000))) <= 70);
+});
