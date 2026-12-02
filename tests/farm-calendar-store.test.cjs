@@ -143,3 +143,12 @@ test('a prepared dish makes a picnic memory in the same farm transaction',async(
  const result=store.commit({type:'gift',item:'carrot_soup'},{expectedRevision:cooked.revision});assert.equal(result.dishes.carrot_soup,0);assert.equal(result.inventory.strawberry,1);assert.equal(result.pet.interactions,1);assert.equal(result.pet.affection,2);
  const saved=storage.getItem(FARM_CALENDAR_SAVE_KEY);assert.throws(()=>store.commit({type:'gift',item:'carrot_soup'},{expectedRevision:result.revision}),{code:'NO_HARVEST'});assert.equal(storage.getItem(FARM_CALENDAR_SAVE_KEY),saved);
 });
+
+test('rain waters existing and newly planted crops once without changing old snapshots',async()=>{
+ const [{createFarmCalendarStore,FARM_CALENDAR_SAVE_KEY}]=await modulePromise;
+ const storage=memory(),store=createFarmCalendarStore({storage}),state=store.load();state.calendar.day=5;
+ state.plots.a={crop:'carrot',watered:0,wateredToday:false};state.plots.b={crop:'carrot',watered:2,wateredToday:false};storage.setItem(FARM_CALENDAR_SAVE_KEY,JSON.stringify(state));
+ let s=store.commit({type:'advanceDay'});assert.equal(s.calendar.day,6);assert.equal(s.plots.a.wateredToday,true);assert.equal(s.plots.a.watered,0);assert.equal(s.plots.b.wateredToday,false);
+ s=store.commit({type:'plant',plotId:'c',crop:'carrot'});assert.equal(s.plots.c.wateredToday,true);assert.throws(()=>store.commit({type:'water',plotId:'c'}),{code:'ALREADY_WATERED'});
+ s=store.commit({type:'advanceDay'});assert.equal(s.calendar.day,7);assert.equal(s.plots.a.watered,1);assert.equal(s.plots.c.watered,1);assert.equal(s.plots.a.wateredToday,false);assert.deepEqual(store.load(),s);
+});

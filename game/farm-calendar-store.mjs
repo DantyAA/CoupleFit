@@ -4,6 +4,7 @@
  */
 import {CROPS, OVERWORLD_SAVE_KEY, createOverworldStore} from './overworld-systems.mjs';
 import {CALENDAR_SAVE_KEY, createCalendarStore, SEASONS, DAYS_PER_SEASON} from './calendar.mjs';
+import {weatherForDay} from './weather.mjs';
 
 export const LEGACY_FARM_CALENDAR_SAVE_KEY = 'couplefit-farm-calendar-v2';
 export const FARM_CALENDAR_SAVE_KEY = 'couplefit-farm-calendar-v3';
@@ -81,7 +82,7 @@ export function createFarmCalendarStore({storage} = {}) {
           if (Object.hasOwn(state.plots,command.plotId)) fail('PLOT_OCCUPIED','这块地已种植。');
           if (Object.keys(state.plots).length >= 1000) fail('PLOT_LIMIT','当前种植地块已满。');
           const def=CROPS[command.crop]; if (state.inventory[def.seed]<1) fail('INSUFFICIENT_SEEDS','种子不足。');
-          state.inventory[def.seed]--; state.plots[command.plotId]={crop:command.crop,watered:0,wateredToday:false}; break;
+          state.inventory[def.seed]--; state.plots[command.plotId]={crop:command.crop,watered:0,wateredToday:weatherForDay(state.calendar)==='rain'}; break;
         }
         case 'water': case 'harvest': {
           if (!exact(command,['type','plotId']) || !validId(command.plotId)) fail('INVALID_COMMAND','地块参数无效。');
@@ -110,7 +111,7 @@ export function createFarmCalendarStore({storage} = {}) {
           if (cal.day === DAYS_PER_SEASON && cal.season === 'winter' && cal.year === Number.MAX_SAFE_INTEGER) fail('CALENDAR_LIMIT','游戏日历已达到年份上限。');
           if (cal.day < DAYS_PER_SEASON) cal.day++;
           else { const index=SEASONS.indexOf(cal.season); cal.day=1; cal.season=SEASONS[(index+1)%SEASONS.length]; if (index===SEASONS.length-1) cal.year++; }
-          for (const plot of Object.values(state.plots)) { if (plot.wateredToday) plot.watered=Math.min(CROPS[plot.crop].waters,plot.watered+1); plot.wateredToday=false; }
+          for (const plot of Object.values(state.plots)) { if (plot.wateredToday) plot.watered=Math.min(CROPS[plot.crop].waters,plot.watered+1); plot.wateredToday=weatherForDay(cal)==='rain'&&plot.watered<CROPS[plot.crop].waters; }
           break;
         }
         case 'cook': {

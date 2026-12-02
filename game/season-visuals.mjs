@@ -13,12 +13,12 @@ const random = n => { const x=Math.sin(n*127.1+311.7)*43758.5453123; return x-Ma
 const wrap = (v, max) => ((v%max)+max)%max;
 
 /** A renderer may use its own refined particle texture for each kind. */
-export function seasonalAtmosphere({season,width,height,timeMs=0,reducedMotion=false}={}) {
-  if (!Object.hasOwn(STYLES,season)) throw new RangeError('Unknown season');
+export function seasonalAtmosphere({season,width,height,timeMs=0,reducedMotion=false,weather='clear'}={}) {
+  if (!Object.hasOwn(STYLES,season)||!['clear','rain'].includes(weather)) throw new RangeError('Unknown season or weather');
   if (![width,height].every(n=>Number.isFinite(n)&&n>0&&n<=16384) || !Number.isFinite(timeMs) || timeMs<0)
     throw new RangeError('Invalid viewport or time');
   if (reducedMotion) return [];
-  const style=STYLES[season];
+  const style=weather==='rain'?{kind:'rain',count:24,colors:[0xddebf0,0xc9dfe7],speed:120,sway:3,size:3,opacity:.40}:STYLES[season];
   // A hard limit avoids covering the game or overloading large desktop screens.
   const count=Math.min(28,Math.max(1,Math.round(style.count*Math.min(1.5,width*height/(390*844)))));
   const seconds=(timeMs%3_600_000)/1000;

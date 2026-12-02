@@ -55,3 +55,13 @@ test('spring changes to summer artwork and keeps it after reload',async({page})=
  await page.reload();
  await expect.poll(()=>page.evaluate(()=>{const s=window.CoupleFit2D?.game.scene.getScene('farm');return [s?.ground?.displayTexture.key,s?.treeSprites?.[0]?.sprite.texture.key]})).toEqual(['grass-summer','tree-summer']);
 });
+
+test('rainy days water crops, show rain and persist without advancing real time',async({page})=>{
+ const state=structuredClone(beforeAutumn);state.calendar={year:1,season:'spring',day:5};state.plots={'tile-10-15':{crop:'carrot',watered:0,wateredToday:false}};
+ await page.addInitScript(s=>localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify(s)),state);await page.goto('/game/');
+ await page.locator('#game-date').click();await page.locator('#next-day').click();await expect(page.locator('#game-date')).toHaveText('春 · 6日');await expect(page.locator('#game-weather')).toContainText('小雨');
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15'].wateredToday)).toBe(true);
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').seasonParticles?.[0]?.kind)).toBe('rain');await page.screenshot({path:test.info().outputPath('rain.png')});
+ await page.reload();await expect(page.locator('#game-weather')).toContainText('小雨');expect(await page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15'].wateredToday)).toBe(true);
+ await page.locator('#game-date').click();await expect(page.getByRole('dialog')).toContainText('今日小雨');await page.locator('#next-day').click();expect(await page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15'].watered)).toBe(1);
+});
