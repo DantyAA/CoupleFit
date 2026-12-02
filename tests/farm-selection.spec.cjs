@@ -1,0 +1,33 @@
+const {test,expect}=require('@playwright/test');
+test.use({baseURL:'http://127.0.0.1:5173'});
+test('selecting a plot targets that plot and shows its current growth',async({page})=>{
+ await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();
+ await expect.poll(()=>page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');return Math.abs((s.cameras.main.scrollX+s.cameras.main.width/2)-s.player.x)})).toBeLessThan(3);
+ const point=await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm'),c=s.cameras.main;return{x:538-c.scrollX,y:720-c.scrollY}});
+ await page.mouse.click(point.x,point.y);await expect(page.locator('#plot-info')).toContainText('菜地 3');
+ await expect.poll(()=>page.evaluate(()=>{const p=window.CoupleFit2D.getState().player;return Math.hypot(p.x-538,p.y-720)}),{timeout:10000}).toBeLessThan(90);
+ await page.locator('#plant').click();await expect(page.locator('#plot-info')).toContainText('胡萝卜');
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.plots['field-3']?.crop)).toBe('carrot');
+});
+test('opening pet care stops movement in the background',async({page})=>{
+ await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();
+ await page.evaluate(()=>window.CoupleFit2D.moveTo(1200,600));await page.waitForTimeout(300);await page.locator('#pet-room').click();
+ const start=await page.evaluate(()=>window.CoupleFit2D.getState().player);await page.waitForTimeout(800);const end=await page.evaluate(()=>window.CoupleFit2D.getState().player);
+ expect(Math.hypot(end.x-start.x,end.y-start.y)).toBeLessThan(5);
+ await expect(page.getByRole('region',{name:'农场陪伴提示'})).toBeVisible();
+});
+test('playing with the pet costs no crops and is saved',async({page})=>{
+ await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();
+ const before=await page.evaluate(()=>window.CoupleFit2D.getState().save.inventory);
+ await page.locator('#pet-room').click();await page.getByRole('button',{name:'陪团团玩'}).click();
+ await expect(page.getByText('你陪团团玩了一会儿。')).toBeVisible();
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().save.inventory)).toEqual(before);
+ await page.reload();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().save.pet.lastAction)).toBe('play');
+});
+test('cat close-up has a blink animation and respects reduced motion',async({page})=>{
+ await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();await page.locator('#pet-room').click();
+ const sprite=page.getByRole('img',{name:'银渐层团团的近景'});await expect(sprite).toBeVisible();
+ expect(await sprite.evaluate(el=>getComputedStyle(el).animationName)).toBe('cat-blink');
+ const positions=await sprite.evaluate(el=>{const a=el.getAnimations()[0];a.pause();a.currentTime=0;const start=getComputedStyle(el).backgroundPositionX;a.currentTime=4650;return[start,getComputedStyle(el).backgroundPositionX]});
+ expect(positions[0]).not.toBe(positions[1]);await page.emulateMedia({reducedMotion:'reduce'});expect(await sprite.evaluate(el=>getComputedStyle(el).animationName)).toBe('none');
+});

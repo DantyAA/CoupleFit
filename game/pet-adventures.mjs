@@ -1,0 +1,24 @@
+import {CROPS} from './overworld-systems.mjs';
+
+/**
+ * A read-only view of the *current* local farm, not a quest or reward ledger.
+ * In particular, a moment becoming unavailable later is not a missed-day
+ * penalty: it simply means its present conditions no longer hold.
+ */
+export function getPetGardenActivities(state) {
+  if (!state || state.schemaVersion !== 1 || !state.plots || !state.inventory || !state.pet) {
+    throw new TypeError('需要有效的本机农场存档');
+  }
+  const plots = Object.values(state.plots);
+  const planted = plots.length > 0;
+  const ready = plots.some(plot => CROPS[plot.crop] && plot.watered >= CROPS[plot.crop].waters);
+  const harvest = Object.values(CROPS).some(crop => state.inventory[crop.produce] > 0);
+  const lastGift = state.pet.lastAction === 'gift';
+  const activities = [
+    {id:'garden-walk', title:'一起逛菜园', available:planted, hint:planted ? '菜园有新芽了，带团团来看看。' : '先在菜地种下一颗种子。'},
+    {id:'harvest-time', title:'和团团看收成', available:ready, hint:ready ? '有作物成熟了，可以去菜地收获。' : '给作物浇水，等它成熟。'},
+    {id:'farm-gift', title:'把收获做成礼物', available:harvest, hint:harvest ? '在团团的小屋选择「送收获礼物」。' : '收获作物后，可以送团团一份礼物。'},
+    {id:'shared-moment', title:'刚刚的陪伴', available:lastGift, hint:lastGift ? '团团收到了你用农场收获准备的礼物。' : '给团团送一份农场礼物，留下此刻的陪伴。'}
+  ];
+  return {activities, next: harvest ? 'farm-gift' : ready ? 'harvest-time' : planted ? 'garden-walk' : 'garden-walk'};
+}

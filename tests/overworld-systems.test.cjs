@@ -46,3 +46,10 @@ test('farm produce can become a pet gift without charging basic care',async()=>{
  const state=store.commit({type:'gift'});
  assert.equal(state.inventory.strawberry,1);assert.equal(state.pet.lastAction,'gift');assert.equal(store.load().pet.interactions,2);
 });
+
+test('play is free and persists as a pet interaction',async()=>{
+ const {createOverworldStore}=await import('../game/overworld-systems.mjs');
+ const storage=memory(),store=createOverworldStore({storage});
+ const before=store.load(),after=store.commit({type:'play'});
+ assert.deepEqual(after.inventory,before.inventory);assert.equal(after.pet.lastAction,'play');assert.equal(store.load().pet.interactions,1);
+});

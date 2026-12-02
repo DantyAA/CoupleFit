@@ -30,7 +30,7 @@ function validate(state) {
     && Object.entries(state.plots).every(([id,plot])=>plotIdValid(id) && exact(plot,['crop','watered'])
       && Object.hasOwn(CROPS,plot.crop) && integer(plot.watered) && plot.watered<=CROPS[plot.crop].waters)
     && exact(state.pet,['affection','interactions','lastAction']) && integer(state.pet.affection) && state.pet.affection<=100
-    && integer(state.pet.interactions) && (state.pet.lastAction===null || ['pet','feed','gift'].includes(state.pet.lastAction));
+    && integer(state.pet.interactions) && (state.pet.lastAction===null || ['pet','feed','gift','play'].includes(state.pet.lastAction));
   if (!valid) fail('CORRUPT_SAVE','存档格式异常，原内容已保留。');
   return state;
 }
@@ -73,7 +73,7 @@ export function createOverworldStore({storage}={}) {
           if(!item) fail('NO_HARVEST','先去菜地收获，再制作一份小礼物。');
           state.inventory[item]--;state.pet.affection=Math.min(100,state.pet.affection+2);state.pet.interactions++;state.pet.lastAction='gift';break;
         }
-        case 'pet': case 'feed': {
+        case 'pet': case 'feed': case 'play': {
           if(!exact(command,['type'])) fail('INVALID_COMMAND','照护参数无效。');
           // Basic care is always available and never consumes scarce produce.
           state.pet.affection=Math.min(100,state.pet.affection+1);state.pet.interactions++;state.pet.lastAction=command.type;break;
