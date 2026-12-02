@@ -1,7 +1,7 @@
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
 const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable_Uwj6ZDUgUtkJ9w-UCinUCQ_wAglezjG');const $=id=>document.getElementById(id);let member=null,user=null,cloudRows=[];const msg=s=>$('authStatus').textContent=s;
 
- // Independent cloud pet adoption and profile editing. No localStorage writes, credits, or economy spends.
+ // Independent cloud pet adoption, profile editing and deterministic keepsake redemption. No localStorage writes or automatic rewards.
  // A successful health login does not imply the game migrations are deployed.
  let gameReadVersion=0, gameAccountVersion=0, gameSnapshot=null, gameBusy=false;
  const gameNames={'1f430':'兔兔','1f431':'猫咪','1f436':'小狗','1f43b':'小熊','1f43c':'熊猫','1f98a':'狐狸','1f427':'企鹅','1f439':'仓鼠','1f9a6':'水獭'};
@@ -41,6 +41,12 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
        const button=document.createElement('button');button.type='submit';button.textContent='保存云端名字';
        input.disabled=button.disabled=gameBusy;form.append(label,button);li.append(form);
        form.onsubmit=e=>{e.preventDefault();void renameGamePet(pet,input.value)};
+       const redeem=document.createElement('button');redeem.type='button';redeem.className='cloud-keepsake';
+       redeem.textContent=pet.keepsake?'已收藏成长纪念挂饰':data.care.tokens<1?'纪念挂饰 · 需要1枚星徽':'兑换成长纪念挂饰 · 1枚星徽';
+       redeem.dataset.locked=String(pet.keepsake||data.care.tokens<1);
+       redeem.disabled=gameBusy||redeem.dataset.locked==='true';
+       redeem.onclick=()=>void redeemGameKeepsake(pet);
+       li.append(redeem);
        $('cloudPetList').append(li);
      }
      if(!data.pets.length){const li=document.createElement('li');li.textContent='云端暂无已领养宠物；本机宠物未被迁移。';$('cloudPetList').append(li);}
@@ -61,7 +67,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
  }
  function setGameBusy(busy){
    gameBusy=busy;
-   for(const el of $('cloudPetData').querySelectorAll('button,select,input'))el.disabled=busy;
+   for(const el of $('cloudPetData').querySelectorAll('button,select,input'))el.disabled=busy||el.dataset.locked==='true';
    $('cloudPetRefresh').disabled=busy||!user||!member;
  }
  $('cloudAdoptForm').onsubmit=async e=>{
@@ -103,6 +109,24 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
    }catch(error){
      if(!current())return;
      $('cloudPetActionStatus').textContent=error?.code==='40001'?'另一设备已修改名字；正在刷新，请核对后自行决定是否修改。':'未能确认改名结果，已请求刷新；不会自动覆盖或重试。';
+   }finally{
+     if(current()){try{await refreshGamePreview()}finally{if(current())setGameBusy(false)}}
+   }
+ }
+ async function redeemGameKeepsake(pet){
+   if(gameBusy||!gameSnapshot||!user||!member||!gameSnapshot.pets.includes(pet)||pet.keepsake||gameSnapshot.care.tokens<1)return;
+   const account=gameAccountVersion,owner=user.id;
+   const current=()=>account===gameAccountVersion&&user?.id===owner&&!!member;
+   setGameBusy(true);$('cloudPetActionStatus').textContent='正在兑换永久纪念挂饰…';
+   try{
+     const {data,error}=await sb.rpc('cf_redeem_care_keepsake',{p_species:pet.species});
+     if(!current())return;
+     if(error)throw error;
+     if(data?.species!==pet.species||data.keepsake!==true||typeof data.inserted!=='boolean')throw Error('unexpected keepsake response');
+     $('cloudPetActionStatus').textContent=data.inserted?'永久纪念挂饰兑换已确认。':'该宠物已收藏纪念挂饰，不重复扣除星徽。';
+   }catch(error){
+     if(!current())return;
+     $('cloudPetActionStatus').textContent='未能确认兑换结果，已请求刷新；请核对收藏和星徽，不会自动重试。';
    }finally{
      if(current()){try{await refreshGamePreview()}finally{if(current())setGameBusy(false)}}
    }
