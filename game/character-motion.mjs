@@ -4,7 +4,7 @@
 export function createCharacterMotion({stationaryGraceMs = 90} = {}) {
   let previous = null, stillMs = 0, facingLeft = false, walking = false, speed = 0, direction = 'side';
   return {
-    reset(position) { previous = position ? {...position} : null; stillMs = 0; walking = false; speed = 0; direction = 'side'; },
+    reset(position, {preserveDirection = false} = {}) { previous = position ? {...position} : null; stillMs = 0; walking = false; speed = 0; if (!preserveDirection) direction = 'side'; },
     update({position, movingIntent, delta}) {
       const dx = previous ? position.x - previous.x : 0;
       const dy = previous ? position.y - previous.y : 0;
@@ -38,6 +38,6 @@ export function createCharacterMotion({stationaryGraceMs = 90} = {}) {
       }
       return {walking, facingLeft, speed, direction};
     },
-    face(left) { facingLeft = Boolean(left); }
+    face(left) { facingLeft = Boolean(left); direction = 'side'; }
   };
 }

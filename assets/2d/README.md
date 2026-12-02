@@ -49,3 +49,5 @@
 - `avatar-male-walk-front.webp`、`avatar-female-walk-back.webp`：内置 OpenAI imagegen 分别参考既有男女侧向行走素材生成的四帧原型，提示其保留发型、服装、比例和画风，表现面向镜头或背向镜头的交替步伐；透明 WebP，每帧 543×724。帧间衔接和停步转身仍需完善。
 
 - `avatar-female-walk-front.webp`：内置 OpenAI imagegen 参考女性侧向行走图生成的四帧正向行走原型，提示其保留发型、蝴蝶结、服装、比例与细腻画风，透明 WebP，每帧 543×724。原始候选的左右迈步不完整，播放时镜像后半个循环模拟交替；仍需专业逐帧修整与真实设备验收。
+
+- `avatar-male-idle-back.webp`、`avatar-female-idle-back.webp`：使用内置 OpenAI imagegen 分别参考既有男性站姿和女性背向行走图制作的背向待机原型。提示其保留人物发型、服装、体型和画风，双脚自然站立，透明背景；转换为 WebP，与原站姿具有相同像素尺寸。侧向待机及转身过渡仍未完成。
