@@ -1,0 +1,67 @@
+/** Navigation-only companion following. Positions are navigation centres in
+ * world pixels, not sprite top-lefts. The scene owns rendering and animation.
+ * No timers or persistent data are created by this controller. */
+const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const validPoint = p => p && Number.isFinite(p.x) && Number.isFinite(p.y);
+
+export function createCompanionFollow({speed = 105, stopDistance = 85, resumeDistance = 115,
+  targetMovement = 36, replanMs = 650, retryMs = 1800} = {}) {
+  if (![speed, stopDistance, resumeDistance, targetMovement, replanMs, retryMs].every(Number.isFinite) ||
+      speed <= 0 || stopDistance <= 0 || resumeDistance <= stopDistance || targetMovement <= 0 || replanMs <= 0 || retryMs < replanMs)
+    throw new TypeError('Invalid companion follow options');
+  let navigator, route = [], lastLeader, lastPlan = -Infinity, following = false, blocked = false;
+
+  function plan(nav, position, leader, now) {
+    lastPlan = now;
+    lastLeader = {...leader};
+    route = [];
+    // Start on the follower's side of the leader; try neighbouring positions
+    // if that spot is obstructed. This avoids aiming inside the player.
+    const angle = Math.atan2(position.y - leader.y, position.x - leader.x);
+    for (const offset of [0, 1, -1, 2, -2, 3, -3, 4]) {
+      const a = angle + offset * Math.PI / 4;
+      const goal = {x:leader.x + Math.cos(a) * stopDistance, y:leader.y + Math.sin(a) * stopDistance};
+      if (!nav.isWalkable(goal)) continue;
+      const candidate = nav.findPath(position, goal);
+      if (candidate?.length) { route = candidate.map(p => ({...p})); break; }
+    }
+    blocked = !route.length;
+  }
+
+  function update({position, leader, now, delta, navigator: nav}) {
+    if (!validPoint(position) || !validPoint(leader) || !Number.isFinite(now) || !Number.isFinite(delta) || delta < 0 ||
+        !nav || typeof nav.isWalkable !== 'function' || typeof nav.segmentClear !== 'function' || typeof nav.findPath !== 'function')
+      throw new TypeError('Invalid companion follow input');
+    const current = {...position};
+    if (navigator !== nav) { navigator = nav; route = []; lastPlan = -Infinity; lastLeader = undefined; blocked = false; }
+    if (!nav.isWalkable(current)) { route = []; blocked = true; return {position:current, moving:false, blocked:true}; }
+    const separation = distance(current, leader);
+    if (separation <= stopDistance || (!following && separation <= resumeDistance)) {
+      following = false; route = []; blocked = false;
+      return {position:current, moving:false, blocked:false};
+    }
+    following = true;
+    const elapsed = now - lastPlan;
+    if (elapsed < 0) { route = []; lastPlan = -Infinity; }
+    const due = now - lastPlan;
+    const shifted = !lastLeader || distance(leader, lastLeader) >= targetMovement;
+    if ((shifted && due >= replanMs) || (!route.length && due >= (blocked ? retryMs : replanMs)))
+      plan(nav, current, leader, now);
+    // The navigator can be refreshed while walking; never traverse even one
+    // frame of an invalid segment. Limit long background-tab deltas.
+    let remaining = speed * Math.min(delta, 100) / 1000;
+    while (route.length && remaining > 0) {
+      const next = route[0];
+      if (!nav.segmentClear(current, next)) { route = []; blocked = true; break; }
+      const d = distance(current, next);
+      if (d < 0.001) { route.shift(); continue; }
+      const amount = Math.min(d, remaining);
+      current.x += (next.x - current.x) * amount / d;
+      current.y += (next.y - current.y) * amount / d;
+      remaining -= amount;
+      if (amount === d) route.shift();
+    }
+    return {position:current, moving:distance(current, position) > 0.001, blocked};
+  }
+  return {update};
+}

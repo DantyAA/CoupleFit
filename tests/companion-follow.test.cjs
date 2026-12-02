@@ -1,0 +1,66 @@
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+let createNavigator, createCompanionFollow;
+test.before(async () => {
+  ({createNavigator} = await import('../game/pathfinding.mjs'));
+  ({createCompanionFollow} = await import('../game/companion-follow.mjs'));
+});
+
+test('walks around a house without crossing it and stops near the player', () => {
+  const nav = createNavigator({width:500,height:500,radius:12,cellSize:12,
+    obstacles:[{x:180,y:120,width:120,height:200}]});
+  const follow = createCompanionFollow();
+  let position = {x:110,y:220}; const leader = {x:380,y:220}; let moving = false;
+  for (let i = 0; i < 1000; i++) {
+    const result = follow.update({position,leader,now:i*50,delta:50,navigator:nav});
+    assert.ok(nav.segmentClear(position,result.position));
+    moving ||= result.moving; position = result.position;
+  }
+  assert.ok(moving);
+  assert.ok(Math.hypot(position.x-leader.x,position.y-leader.y) <= 86);
+});
+
+test('no route means waiting, and a changed navigation snapshot allows recovery', () => {
+  const wall = createNavigator({width:400,height:400,radius:10,cellSize:10,
+    obstacles:[{x:195,y:0,width:10,height:400}]});
+  const free = createNavigator({width:400,height:400,radius:10});
+  const follow = createCompanionFollow(); const position = {x:80,y:200}, leader = {x:320,y:200};
+  let result = follow.update({position,leader,now:0,delta:50,navigator:wall});
+  assert.deepEqual(result,{position,moving:false,blocked:true});
+  result = follow.update({position,leader,now:50,delta:50,navigator:free});
+  assert.equal(result.moving,true);
+  assert.ok(free.segmentClear(position,result.position));
+});
+
+test('a new obstacle invalidates the route before movement and an invalid start stays still', () => {
+  const open = createNavigator({width:400,height:400,radius:10});
+  const wall = createNavigator({width:400,height:400,radius:10,cellSize:10,
+    obstacles:[{x:195,y:0,width:10,height:400}]});
+  const follow = createCompanionFollow(); const leader={x:320,y:200};
+  const first=follow.update({position:{x:80,y:200},leader,now:0,delta:50,navigator:open});
+  const next=follow.update({position:first.position,leader,now:50,delta:50,navigator:wall});
+  assert.deepEqual(next.position,first.position); assert.equal(next.blocked,true);
+  const inside=follow.update({position:{x:200,y:200},leader,now:100,delta:50,navigator:wall});
+  assert.deepEqual(inside.position,{x:200,y:200}); assert.equal(inside.blocked,true);
+});
+
+test('target changes are rate limited, long frame times cannot cause jumps', () => {
+  const real=createNavigator({width:1000,height:1000}); let calls=0;
+  const nav={...real,findPath(...args){calls++;return real.findPath(...args)}};
+  const follow=createCompanionFollow(); let position={x:100,y:200};
+  for(let i=0;i<10;i++) {
+    const r=follow.update({position,leader:{x:500+i*20,y:200},now:i*50,delta:1000,navigator:nav});
+    assert.ok(Math.hypot(r.position.x-position.x,r.position.y-position.y)<=10.501);
+    position=r.position;
+  }
+  assert.equal(calls,1);
+  follow.update({position,leader:{x:800,y:200},now:700,delta:50,navigator:nav});
+  assert.equal(calls,2);
+});
+
+test('hysteresis prevents following from restarting for small player movement', () => {
+  const nav=createNavigator({width:500,height:500}); const follow=createCompanionFollow();
+  const position={x:100,y:100};
+  for (const x of [190,205,212]) assert.equal(follow.update({position,leader:{x,y:100},now:x,delta:30,navigator:nav}).moving,false);
+  assert.equal(follow.update({position,leader:{x:230,y:100},now:230,delta:30,navigator:nav}).moving,true);
+});

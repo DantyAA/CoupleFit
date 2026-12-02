@@ -20,3 +20,22 @@ test('manual movement is stopped by the bench physics body',async({page})=>{
  const player=await page.evaluate(()=>window.CoupleFit2D.getState().player);
  expect(player.x).toBeGreaterThan(430);expect(player.x).toBeLessThan(475);
 });
+test('placing furniture cannot cover either companion or cat',async({page})=>{
+ await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();
+ const point=await page.evaluate(()=>{const c=window.CoupleFit2D.game.scene.getScene('farm').cameras.main;return{x:504-c.scrollX,y:744-c.scrollY}});await page.mouse.click(point.x,point.y);
+ await expect.poll(()=>page.evaluate(()=>{const p=window.CoupleFit2D.getState().player;return Math.hypot(p.x-504,p.y-744)}),{timeout:10000}).toBeLessThan(90);
+ await page.locator('#toggle-build').click();
+ for(const actor of ['partner','cat']){
+  await page.evaluate(actor=>{const s=window.CoupleFit2D.game.scene.getScene('farm');s.partner.setPosition(800,800);s.cat.setPosition(800,800);s[actor].setPosition(504,724);document.querySelector('#build-place').click()},actor);
+  await expect(page.locator('#notice')).toContainText('离开家具位置');
+  expect(await page.evaluate(()=>window.CoupleFit2D.getState().buildings.objects.length)).toBe(0);
+ }
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().buildings.materials.wood)).toBe(12);
+});
+test('companion follows around a bench without crossing its footprint',async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem('couplefit-building-v1',JSON.stringify({schemaVersion:1,revision:1,nextId:2,materials:{wood:8,stone:8},objects:[{id:'object-1',kind:'bench',tileId:'tile-10-15'}]})));
+ await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();
+ await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');s.partner.setPosition(420,724);s.player.body.reset(600,744)});
+ const samples=[];await expect.poll(async()=>{const p=await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');return{x:s.partner.x,y:s.partner.y+20}});samples.push(p);return Math.hypot(p.x-600,p.y-744)},{timeout:12000,intervals:[100]}).toBeLessThan(115);
+ expect(samples.length).toBeGreaterThan(2);expect(samples.some(p=>p.x>=454&&p.x<=554&&p.y>=715&&p.y<=773)).toBe(false);
+});

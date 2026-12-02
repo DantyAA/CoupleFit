@@ -19,3 +19,5 @@
 `resource-stones.webp` is an imagegen-generated decorative stone pickup sprite (2026-12-02, WebP quality 90). It is a local prototype asset, without collision; existing tilled land or furniture hides overlapping pickup points.
 
 `garden-lantern.webp` and `garden-planter.webp` are imagegen-generated 2D prototype props based on `garden-bench.webp` (2026-12-02, WebP quality 90). Their in-game scale, placement silhouettes and lighting remain subject to art review; the lantern's glow is part of the sprite, not dynamic lighting.
+
+`avatar-female-walk.webp` is a four-frame imagegen prototype based on `avatar-female.webp` (543×724 per frame, WebP quality 90). It is a sideways walking cycle mirrored to face left; up/down movement, frame consistency, transitions and final-quality animation remain open work.
