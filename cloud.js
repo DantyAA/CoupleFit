@@ -47,6 +47,17 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
        redeem.disabled=gameBusy||redeem.dataset.locked==='true';
        redeem.onclick=()=>void redeemGameKeepsake(pet);
        li.append(redeem);
+       // Only expose unique purchases here: an ambiguous response cannot double-charge.
+       const purchases=document.createElement('div');purchases.className='cloud-purchases';
+       for(const item of ['scarf','trip']){
+         const purchase=document.createElement('button');purchase.type='button';purchase.className='cloud-buy-'+item;
+         const state=gamePurchaseState(data,pet,item);
+         purchase.textContent=state.label;purchase.dataset.locked=String(!state.allowed);
+         purchase.disabled=gameBusy||!state.allowed;
+         purchase.onclick=()=>void buyGameItem(pet,item);
+         purchases.append(purchase);
+       }
+       li.append(purchases);
        $('cloudPetList').append(li);
      }
      if(!data.pets.length){const li=document.createElement('li');li.textContent='云端暂无已领养宠物；本机宠物未被迁移。';$('cloudPetList').append(li);}
@@ -134,6 +145,45 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
    }catch(error){
      if(!current())return;
      $('cloudPetActionStatus').textContent='未能确认兑换结果，已请求刷新；请核对收藏和星徽，不会自动重试。';
+   }finally{
+     if(current()){try{await refreshGamePreview()}finally{if(current())setGameBusy(false)}}
+   }
+ }
+ function gamePurchaseState(s,p,item){
+   if(item==='scarf'){
+     if(p.scarf)return {allowed:false,label:'已永久解锁围巾'};
+     if(p.xp<10)return {allowed:false,label:'围巾 · 需要10经验'};
+     if(s.coins<3)return {allowed:false,label:'围巾 · 需要3颗星星'};
+     return {allowed:true,label:'永久解锁围巾 · 3颗星星'};
+   }
+   if(item==='trip'){
+     if(p.trip_day!==null&&!(typeof p.trip_day==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(p.trip_day)&&p.trip_day<=s.server_day))return {allowed:false,label:'旅行记录暂不可用'};
+     if(p.trip_day===s.server_day)return {allowed:false,label:'已记录今日旅行'};
+     if(p.xp<30)return {allowed:false,label:'旅行 · 需要30经验'};
+     if(s.coins<2)return {allowed:false,label:'旅行 · 需要2颗星星'};
+     return {allowed:true,label:'记录宠物旅行 · 2颗星星'};
+   }
+   return {allowed:false,label:'未知道具'};
+ }
+ async function buyGameItem(pet,item){
+   const s=gameSnapshot;
+   if(gameBusy||!s||!user||!member||!s.pets.includes(pet)||!gamePurchaseState(s,pet,item).allowed)return;
+   // UUID + server uniqueness constrain the permanent outfit and per-day travel.
+   // Repeatable treats intentionally remain unavailable until durable pending-request recovery exists.
+   const request=crypto.randomUUID(),day=s.server_day,cost=item==='scarf'?3:2;
+   const account=gameAccountVersion,owner=user.id;
+   const current=()=>account===gameAccountVersion&&user?.id===owner&&!!member;
+   setGameBusy(true);$('cloudPetActionStatus').textContent='正在确认云端道具消费…';
+   try{
+     const {data,error}=await sb.rpc('cf_spend_game_resource',{p_request:request,p_species:pet.species,p_item:item,p_day:day});
+     if(!current())return;
+     if(error)throw error;
+     const spend=data?.spend;
+     if(typeof data?.inserted!=='boolean'||spend?.request_id!==request||spend.user_id!==owner||spend.species!==pet.species||spend.item!==item||spend.day!==day||spend.coins!==cost||spend.food!==0)throw Error('unexpected spend response');
+     $('cloudPetActionStatus').textContent=item==='scarf'?'云端围巾永久解锁已确认。':'云端旅行记录已确认；正式旅行场景尚未开放。';
+   }catch(error){
+     if(!current())return;
+     $('cloudPetActionStatus').textContent='未能确认消费结果，已请求刷新；请核对云端余额和记录，不会自动重试。';
    }finally{
      if(current()){try{await refreshGamePreview()}finally{if(current())setGameBusy(false)}}
    }
