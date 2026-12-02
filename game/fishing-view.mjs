@@ -13,6 +13,8 @@ export function createFishingView({onCast, onReel, onClose}) {
   scene.setAttribute('aria-hidden', 'true');
   scene.innerHTML = '<span class="fishing-view__reeds fishing-view__reeds--left"></span><span class="fishing-view__reeds fishing-view__reeds--right"></span><span class="fishing-view__waterline fishing-view__waterline--one"></span><span class="fishing-view__waterline fishing-view__waterline--two"></span><span class="fishing-view__float"><span></span></span>';
 
+  const angler = document.createElement('span');
+  angler.className = 'fishing-view__angler'; angler.setAttribute('aria-hidden', 'true'); scene.append(angler);
   const catchArt = document.createElement('img');
   catchArt.className = 'fishing-view__catch'; catchArt.src = fishImage; catchArt.alt = ''; catchArt.hidden = true; scene.append(catchArt);
 

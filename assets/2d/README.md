@@ -29,3 +29,5 @@
 - `inventory-fish.webp`：使用 OpenAI 图像生成制作的临时通用鱼图标，透明 WebP；当前三种鱼共用，后续需制作各鱼种独立素材。
 
 - `farm-pond.webp`：使用 OpenAI imagegen 参考现有小屋美术风格生成的透明池塘素材，缩放为 768px 宽 WebP；静态原型，岸边与碰撞需继续视觉调校。
+
+- `avatar-male-fishing.webp`：参考现有人物用 OpenAI imagegen 制作的四帧抛竿原型（每帧 543×724），用于钓鱼面板；仍需正式动作制作与多体型、多方向适配。

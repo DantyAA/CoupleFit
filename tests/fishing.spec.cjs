@@ -8,6 +8,7 @@ test('fish at the pond, collect once, and retain the catch after reload',async({
  await expect(page.locator('#fish')).toBeVisible();
  await page.locator('#fish').click();
  await page.getByRole('button',{name:'抛竿',exact:true}).click();
+ await expect(page.locator('.fishing-view__angler')).toBeVisible();
  await expect(page.getByRole('button',{name:'收竿',exact:true})).toBeEnabled({timeout:7000});
  await page.getByRole('button',{name:'收竿',exact:true}).click();
  await expect(page.getByText(/钓到了.*已放入背包/)).toBeVisible();
@@ -37,4 +38,12 @@ test('pond collision prevents walking through the water from the south bank',asy
  const pos=await page.evaluate(()=>window.CoupleFit2D.getState().player);
  expect(pos.y).toBeGreaterThan(550);expect(pos.y).toBeLessThan(615);
  await expect(page.locator('#fish')).toBeVisible();
+});
+
+test('fishing respects reduced motion',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/game/');
+ await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+ await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');s.player.setPosition(1480,630);s.player.body.reset(1480,630)});
+ await page.locator('#fish').click();await page.getByRole('button',{name:'抛竿',exact:true}).click();
+ await expect(page.locator('.fishing-view__angler')).toHaveCSS('animation-name','none');
 });

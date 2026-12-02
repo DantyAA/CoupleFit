@@ -9,3 +9,13 @@
 .fishing-view__catch{position:absolute;z-index:2;left:50%;top:8px;transform:translateX(-50%);width:130px;height:90px;object-fit:contain;filter:drop-shadow(0 3px 3px #426e6155)}
 .fishing-view__catch[hidden]{display:none}
 .fishing-view[data-phase=caught] .fishing-view__waterline,.fishing-view[data-phase=caught] .fishing-view__float{opacity:.15}
+
+.fishing-view__angler{position:absolute;z-index:2;left:12px;bottom:-3px;width:90px;height:120px;background-image:url('../assets/2d/avatar-male-fishing.webp');background-size:400% 100%;background-repeat:no-repeat;background-position:0% 0%;pointer-events:none}
+.fishing-view[data-phase=waiting] .fishing-view__angler{animation:cast-rod .65s steps(3,end) forwards}
+.fishing-view[data-phase=ready] .fishing-view__angler,.fishing-view[data-phase=caught] .fishing-view__angler{background-position:100% 0%}
+@keyframes cast-rod{from{background-position:0% 0%}to{background-position:100% 0%}}
+@media(prefers-reduced-motion:reduce){.fishing-view[data-phase=waiting] .fishing-view__angler{animation:none;background-position:100% 0%}}
+@media(max-width:360px){.fishing-view__angler{width:72px;height:96px;left:10px}}
+/* The angler sprite already includes the float; align ripples with the line. */
+.fishing-view__float{display:none}
+.fishing-view__waterline{left:31%}
