@@ -13,3 +13,5 @@
 `avatar-male-plant.webp` is a four-frame imagegen prototype using the same reference, converted to WebP quality 90; it plays after planting. The pose transition and interaction alignment still need refinement. `garden-bench.webp` is an independently generated imagegen asset converted to WebP quality 90 for the local placement prototype.
 
 `avatar-male-water-v2.webp` is a four-frame imagegen prototype based on `avatar-male.webp`, with the can and droplets to the character's side, converted to WebP quality 90. Frame alignment and the relationship between the droplets and selected plot still require in-game review; it is not a final-quality animation.
+
+`avatar-male-walk.webp` and `avatar-male-harvest.webp` are imagegen-generated four-frame prototypes based on `avatar-male.webp` (543×724 per frame, WebP quality 90). The walking frames face sideways and are mirrored for leftward movement; they are also used for vertical travel. Harvesting is cancellable before the state update. Frame consistency, directional coverage, alignment and real-device visual quality still need refinement; female character movement is not animated.

@@ -75,6 +75,8 @@ export function createFarmCalendarStore({storage} = {}) {
             plot.wateredToday=true;
           } else {
             if (plot.watered < def.waters) fail('CROP_NOT_READY','作物还在生长，需要浇水并等到新的一天。');
+            if (state.inventory[def.produce] > Number.MAX_SAFE_INTEGER-def.yield || state.inventory[def.seed] === Number.MAX_SAFE_INTEGER)
+              fail('INVENTORY_LIMIT','库存已达到上限，暂时无法收获。');
             state.inventory[def.produce]+=def.yield; state.inventory[def.seed]++; delete state.plots[command.plotId];
           } break;
         }
@@ -91,10 +93,12 @@ export function createFarmCalendarStore({storage} = {}) {
           if (!exact(command,['type'])) fail('INVALID_COMMAND','照护参数无效。');
           const item=['strawberry','carrot','pumpkin'].find(key=>state.inventory[key]>0);
           if (!item) fail('NO_HARVEST','先去菜地收获，再制作一份小礼物。');
+          if (state.pet.interactions === Number.MAX_SAFE_INTEGER) fail('INTERACTION_LIMIT','陪伴记录已达到上限。');
           state.inventory[item]--; state.pet.affection=Math.min(100,state.pet.affection+2); state.pet.interactions++; state.pet.lastAction='gift'; break;
         }
         case 'pet': case 'feed': case 'play': {
           if (!exact(command,['type'])) fail('INVALID_COMMAND','照护参数无效。');
+          if (state.pet.interactions === Number.MAX_SAFE_INTEGER) fail('INTERACTION_LIMIT','陪伴记录已达到上限。');
           state.pet.affection=Math.min(100,state.pet.affection+1); state.pet.interactions++; state.pet.lastAction=command.type; break;
         }
         default: fail('INVALID_COMMAND','未知操作。');

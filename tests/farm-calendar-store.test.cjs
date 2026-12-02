@@ -3,6 +3,19 @@ const assert=require('node:assert/strict');
 const modulePromise=Promise.all([import('../game/farm-calendar-store.mjs'),import('../game/overworld-systems.mjs'),import('../game/calendar.mjs')]);
 function memory(){const data=new Map();return {data,getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};}
 
+test('exhausted inventory or interaction counters refuse mutation without misreporting a corrupt save',async()=>{
+ const [{createFarmCalendarStore,FARM_CALENDAR_SAVE_KEY}]=await modulePromise;
+ const storage=memory(),store=createFarmCalendarStore({storage});
+ const state=store.load();state.plots.field={crop:'carrot',watered:2,wateredToday:false};
+ for(const [field,value] of [['carrot',Number.MAX_SAFE_INTEGER-1],['carrotSeed',Number.MAX_SAFE_INTEGER]]){
+  const snapshot=structuredClone(state);snapshot.inventory[field]=value;const raw=JSON.stringify(snapshot);storage.setItem(FARM_CALENDAR_SAVE_KEY,raw);
+  assert.throws(()=>store.commit({type:'harvest',plotId:'field'}),{code:'INVENTORY_LIMIT'});assert.equal(storage.getItem(FARM_CALENDAR_SAVE_KEY),raw);
+ }
+ state.pet.interactions=Number.MAX_SAFE_INTEGER;state.inventory.carrot=1;const raw=JSON.stringify(state);storage.setItem(FARM_CALENDAR_SAVE_KEY,raw);
+ for(const type of ['pet','feed','play','gift']) assert.throws(()=>store.commit({type}),{code:'INTERACTION_LIMIT'});
+ assert.equal(storage.getItem(FARM_CALENDAR_SAVE_KEY),raw);
+});
+
 test('watering once per day and advancing days grows and harvests crops',async()=>{
  const [{createFarmCalendarStore}]=await modulePromise, storage=memory(), store=createFarmCalendarStore({storage});
  store.commit({type:'plant',plotId:'tile-2-2',crop:'carrot'});

@@ -33,3 +33,9 @@ test('read, write and observed concurrent changes are reported without success',
  let reads=0,written=false;const store=createFarmTerrainStore({storage:{getItem(){return ++reads===1?null:JSON.stringify({schemaVersion:1,revision:1,tiles:['tile-2-2']})},setItem(){written=true}}});
  assert.throws(()=>store.till('tile-0-1'),{code:'REVISION_CONFLICT'});assert.equal(written,false);
 });
+test('revision exhaustion keeps the original terrain and reports the actual limit',async()=>{
+ const {createFarmTerrainStore,FARM_TERRAIN_SAVE_KEY}=await mod,storage=memory();
+ const raw=JSON.stringify({schemaVersion:1,revision:Number.MAX_SAFE_INTEGER,tiles:[]});storage.setItem(FARM_TERRAIN_SAVE_KEY,raw);
+ assert.throws(()=>createFarmTerrainStore({storage}).till('tile-1-1'),{code:'REVISION_LIMIT'});
+ assert.equal(storage.getItem(FARM_TERRAIN_SAVE_KEY),raw);
+});

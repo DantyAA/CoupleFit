@@ -51,6 +51,7 @@ export function createFarmTerrainStore({storage} = {}) {
       }
       if (state.tiles.includes(tileId)) fail('ALREADY_TILLED', '这块土地已经开垦。');
       if (state.tiles.length >= 1000) fail('TILE_LIMIT', '可开垦地块已达到上限。');
+      if (state.revision === Number.MAX_SAFE_INTEGER) fail('REVISION_LIMIT', '土地存档已达到版本上限，原内容已保留。');
       state.tiles.push(tileId);
       state.revision++;
       validate(state);

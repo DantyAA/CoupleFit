@@ -77,3 +77,27 @@ test('watering animation is cancellable and applies water on completion',async({
  await page.locator('#close').click();await page.locator('#water').click();
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15'].wateredToday),{timeout:10000}).toBe(true);
 });
+
+test('walking plays frames and returns to idle with the last facing direction',async({page})=>{
+ await page.goto('/game/');
+ await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.game.scene.getScene('farm').player))).toBe(true);
+ await page.keyboard.down('ArrowLeft');
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').walkSprite?.anims.currentAnim?.key)).toBe('walk-male');
+ expect(await page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').walkSprite.flipX)).toBe(true);
+ await page.keyboard.up('ArrowLeft');
+ await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D.game.scene.getScene('farm').walkSprite))).toBe(false);
+ expect(await page.evaluate(()=>{const p=window.CoupleFit2D.game.scene.getScene('farm').player;return p.visible&&p.flipX})).toBe(true);
+});
+test('harvest only commits after its animation and can be interrupted',async({page})=>{
+ await page.addInitScript(()=>{
+  localStorage.setItem('couplefit-farm-terrain-v1',JSON.stringify({schemaVersion:1,revision:1,tiles:['tile-10-15']}));
+  localStorage.setItem('couplefit-overworld-2d-v1',JSON.stringify({schemaVersion:1,revision:1,inventory:{carrotSeed:5,strawberrySeed:3,pumpkinSeed:2,carrot:0,strawberry:0,pumpkin:0},plots:{'tile-10-15':{crop:'carrot',watered:2}},pet:{affection:0,interactions:0,lastAction:null}}));
+ });
+ await selectPlot(page);await page.locator('#harvest').click();
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').actionSprite?.anims.currentAnim?.key),{timeout:10000,intervals:[50]}).toBe('farm-harvest');
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().save.inventory.carrot)).toBe(0);
+ await page.locator('#help').click();await page.waitForTimeout(900);
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().save.inventory.carrot)).toBe(0);
+ await page.locator('#close').click();await page.locator('#harvest').click();
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.inventory.carrot),{timeout:10000}).toBe(2);
+});

@@ -71,3 +71,36 @@ test('malformed and newer saves, storage failure and conflicting writes fail saf
  let reads=0,written=false;const racing=createBuildingStore({storage:{getItem(){return ++reads===1?null:'changed'},setItem(){written=true}}});
  assert.throws(()=>racing.commit({type:'place',kind:'bench',tileId:'tile-10-15'},{occupiedPlots:[]}),{code:'REVISION_CONFLICT'});assert.equal(written,false);
 });
+
+test('resource collection migrates old saves and persists cooldown with material reward',async()=>{
+ const {createBuildingStore,BUILDING_SAVE_KEY,RESOURCE_NODES}=await modulePromise,storage=memory();
+ const old={schemaVersion:1,revision:3,nextId:2,materials:{wood:7,stone:8},objects:[{id:'object-1',kind:'bench',tileId:'tile-10-15'}]};
+ const original=JSON.stringify(old);storage.setItem(BUILDING_SAVE_KEY,original);
+ const store=createBuildingStore({storage}),day=n=>({year:1,season:'spring',day:n});
+ assert.deepEqual(store.load().resourceReadyDays,{});assert.equal(storage.getItem(BUILDING_SAVE_KEY),original);
+ const node=RESOURCE_NODES['tree-west'];
+ let s=store.commit({type:'gather',nodeId:'tree-west'},{expectedRevision:3,calendar:day(1),playerPosition:{x:node.x,y:node.y}});
+ assert.deepEqual(s.materials,{wood:10,stone:8});assert.equal(s.resourceReadyDays['tree-west'],3);assert.deepEqual(s.objects,old.objects);
+ const before=storage.getItem(BUILDING_SAVE_KEY);
+ for(const n of [1,2,3])assert.throws(()=>store.commit({type:'gather',nodeId:'tree-west'},{calendar:day(n),playerPosition:node}),{code:'RESOURCE_RESTING'});
+ assert.equal(storage.getItem(BUILDING_SAVE_KEY),before);
+ s=store.commit({type:'gather',nodeId:'tree-west'},{expectedRevision:s.revision,calendar:day(4),playerPosition:node});
+ assert.equal(s.materials.wood,13);assert.equal(s.resourceLastDay,3);
+ assert.throws(()=>store.commit({type:'gather',nodeId:'stone-south'},{calendar:day(2),playerPosition:RESOURCE_NODES['stone-south']}),{code:'DAY_ROLLBACK'});
+ assert.deepEqual(createBuildingStore({storage}).load(),s);
+});
+
+test('resource collection checks location, day and conflicts before writing',async()=>{
+ const {createBuildingStore,BUILDING_SAVE_KEY,RESOURCE_NODES,resourceDay}=await modulePromise,storage=memory(),store=createBuildingStore({storage});
+ const cmd={type:'gather',nodeId:'stone-south'},node=RESOURCE_NODES[cmd.nodeId],calendar={year:1,season:'winter',day:28};
+ assert.equal(resourceDay(calendar),111);assert.equal(resourceDay({year:2,season:'spring',day:1}),112);
+ assert.throws(()=>store.commit(cmd,{calendar,playerPosition:{x:node.x+101,y:node.y}}),{code:'TOO_FAR'});
+ assert.throws(()=>store.commit(cmd,{calendar:{year:1,season:'winter',day:29},playerPosition:node}),{code:'INVALID_DAY'});
+ assert.throws(()=>store.commit({type:'gather',nodeId:'unknown'},{calendar,playerPosition:node}),{code:'INVALID_COMMAND'});
+ assert.throws(()=>store.commit(cmd,{expectedRevision:2,calendar,playerPosition:node}),{code:'REVISION_CONFLICT'});
+ assert.equal(storage.getItem(BUILDING_SAVE_KEY),null);
+ const s=store.commit(cmd,{calendar,playerPosition:node});assert.deepEqual(s.materials,{wood:12,stone:10});
+ assert.equal(s.resourceReadyDays[cmd.nodeId],113);
+ assert.throws(()=>store.commit(cmd,{calendar:{year:2,season:'spring',day:1},playerPosition:node}),{code:'RESOURCE_RESTING'});
+ assert.equal(store.commit(cmd,{calendar:{year:2,season:'spring',day:2},playerPosition:node}).materials.stone,12);
+});
