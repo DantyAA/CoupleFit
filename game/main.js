@@ -365,28 +365,40 @@ function buildCommand(type){
   });toast(type==='place'?'正在摆放家具。':'正在收回家具。');
  }catch(e){toast(e.message)}
 }
+// Mutations start only after the animation and lock acquisition. A pending
+// request is invalidated by movement, blur, selection or closing the panel.
+async function commitLandChange(p,expected,mutate){
+ const pending={cancelled:false};pendingFarmWrite=pending;
+ try{await withFarmWriteLock(()=>{
+  if(pending.cancelled||document.hidden||room||profileEditorOpen||$('dialog').open||$('build-controls').hidden||selectedPlot!==p.id||!isAtFarmStance(p))throw Error('位置已改变，请重新选择土地。');
+  save=store.load();terrain=terrainStore.load();legacySoil=legacySoilStore.load();buildings=buildingStore.load();
+  if(save.revision!==expected.farm||terrain.revision!==expected.terrain||legacySoil.revision!==expected.legacy||buildings.revision!==expected.buildings)throw Error('农场已变化，请重新操作。');
+  mutate();sync();
+ })}catch(e){refreshLocalState();toast(e.message||'土地操作未保存。')}finally{if(pendingFarmWrite===pending)pendingFarmWrite=null}
+}
 $('clear-crop').onclick=()=>{
- const p=plotById(selectedPlot);if(!p||!world||world.actionSprite||pendingFarmAction){toast('请先选择作物并等待当前操作结束。');return}
+ const p=plotById(selectedPlot);if(!p||!world||world.actionSprite||pendingFarmAction||pendingFarmWrite){toast('请先选择作物并等待当前操作结束。');return}
  if(!isAtFarmStance(p)){toast('先走近这块土地，再清理作物。');return}
  try{
-  save=store.load();terrain=terrainStore.load();const plot=save.plots[p.id];if(!plot){sync();toast('这块地没有作物。');return}
+  save=store.load();terrain=terrainStore.load();legacySoil=legacySoilStore.load();buildings=buildingStore.load();const plot=save.plots[p.id];if(!plot){sync();toast('这块地没有作物。');return}
   if(!confirm(`清理${CROPS[plot.crop].name}？作物和已投入的种子不会返还。`))return;
-  const revision=save.revision;
-  world.playFarmAction('till',p,()=>{try{
-   if($('build-controls').hidden||selectedPlot!==p.id||!isAtFarmStance(p))throw Error('位置已改变，请重新选择。');
-   save=store.load();if(save.revision!==revision)throw Error('农场已变化，请重新确认。');
-   preserveImplicitSoil(p.id);save=store.commit({type:'clearCrop',plotId:p.id},{expectedRevision:revision});sync();toast('作物已清理，土地可以重新播种。');
-  }catch(e){refreshLocalState();toast(e.message)}});
-  toast('正在清理作物。');
+  const expected={farm:save.revision,terrain:terrain.revision,legacy:legacySoil.revision,buildings:buildings.revision};
+  world.playFarmAction('till',p,()=>commitLandChange(p,expected,()=>{
+   if(!save.plots[p.id]||save.plots[p.id].crop!==plot.crop)throw Error('作物已变化，请重新确认。');
+   preserveImplicitSoil(p.id);save=store.commit({type:'clearCrop',plotId:p.id},{expectedRevision:expected.farm});toast('作物已清理，土地可以重新播种。');
+  }));toast('正在清理作物。');
  }catch(e){toast(e.message)}
 };
 $('reclaim-soil').onclick=()=>{
  const p=plotById(selectedPlot);if(!p||!p.id.startsWith('tile-')){toast('请先选择已开垦的空地。');return}
- if(world.actionSprite||pendingFarmAction){toast('正在操作，请稍等。');return}
+ if(world.actionSprite||pendingFarmAction||pendingFarmWrite){toast('正在操作，请稍等。');return}
  if(!isAtFarmStance(p)){toast('先走近这块土地，再恢复草地。');return}
- try{save=store.load();terrain=terrainStore.load();legacySoil=legacySoilStore.load();if(!terrain.tiles.includes(p.id)||legacySoil.plots.includes(p.id)||Object.hasOwn(save.plots,p.id)){sync();toast('这块土地不是可恢复的空地。');return}
-  const expected={farm:save.revision,terrain:terrain.revision};
-  world.playFarmAction('till',p,()=>{try{if($('build-controls').hidden||selectedPlot!==p.id||!isAtFarmStance(p))throw Error('位置已改变，请重新选择土地。');save=store.load();terrain=terrainStore.load();legacySoil=legacySoilStore.load();if(save.revision!==expected.farm||terrain.revision!==expected.terrain||legacySoil.plots.includes(p.id))throw Error('农场已变化，请重新操作。');terrain=terrainStore.reclaim(p.id,{expectedRevision:expected.terrain,occupiedPlotIds:Object.keys(save.plots)});sync();toast('土地恢复成草地了。')}catch(e){refreshLocalState();toast(e.message)}});toast('正在整理土地。');
+ try{save=store.load();terrain=terrainStore.load();legacySoil=legacySoilStore.load();buildings=buildingStore.load();if(!terrain.tiles.includes(p.id)||legacySoil.plots.includes(p.id)||Object.hasOwn(save.plots,p.id)){sync();toast('这块土地不是可恢复的空地。');return}
+  const expected={farm:save.revision,terrain:terrain.revision,legacy:legacySoil.revision,buildings:buildings.revision};
+  world.playFarmAction('till',p,()=>commitLandChange(p,expected,()=>{
+   if(legacySoil.plots.includes(p.id)||Object.hasOwn(save.plots,p.id))throw Error('农场已变化，请重新操作。');
+   terrain=terrainStore.reclaim(p.id,{expectedRevision:expected.terrain,occupiedPlotIds:Object.keys(save.plots)});toast('土地恢复成草地了。');
+  }));toast('正在整理土地。');
  }catch(e){toast(e.message)}
 };
 $('build-kind').onchange=()=>refreshBuildPreview();
