@@ -24,6 +24,7 @@ import {createFishingStore,FISH} from './fishing-store.mjs';
 import {exportLocalFarm} from './farm-export.mjs';
 import {createFishingView} from './fishing-view.mjs';
 import {createIslandAlbum,ISLAND_ALBUM_LIMIT,ISLAND_ALBUM_BACKUP_MAX_BYTES} from './island-album.mjs';
+import {createIslandMemories} from './island-memories.mjs';
 import './fishing-view.css';
 import './inventory-view.css';
 import catUrl from '../assets/2d/silver-cat.png';
@@ -343,7 +344,7 @@ $('build-kind').onchange=()=>refreshBuildPreview();
 $('build-place').onclick=()=>buildCommand('place');$('build-remove').onclick=()=>buildCommand('remove');
 $('crop').onchange=e=>{currentCrop=e.target.value};
 function petRoomView(state){return {schemaVersion:1,revision:state.revision,inventory:state.inventory,dishes:state.dishes,plots:Object.fromEntries(Object.entries(state.plots).map(([id,p])=>[id,{crop:p.crop,watered:p.watered}])),pet:state.pet}}
-$('pet-room').onclick=()=>{if(room)return;world?.stopFarmAction();cancelNavigation();let healthCatView=null;try{healthCatView=createLocalHealthCatView()}catch{}room=openPetRoom({catUrl,catSheetUrl,state:petRoomView(save),healthCatView,onVisitPlot:kind=>{
+$('pet-room').onclick=()=>{if(room)return;world?.stopFarmAction();cancelNavigation();let healthCatView=null;try{healthCatView=createLocalHealthCatView()}catch{}let memories=null;try{memories=createIslandMemories()}catch{}room=openPetRoom({catUrl,catSheetUrl,state:petRoomView(save),healthCatView,memoryJournal:memories?{load:()=>memories.load(),save:(id,revision)=>memories.save(id,{farm:petRoomView(store.load()),expectedRevision:revision})}:null,onVisitPlot:kind=>{
  try{save=store.load();terrain=terrainStore.load();buildings=buildingStore.load();
   if(kind==='pond-walk'){
    const pondBank={x:1480,y:630};

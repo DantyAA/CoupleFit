@@ -1,9 +1,10 @@
 import {getPetGardenActivities} from './pet-adventures.mjs';
 import {CROPS} from './overworld-systems.mjs';
 import {COOKING_RECIPES} from './farm-calendar-store.mjs';
+import {MEMORIES,availableMemories} from './island-memories.mjs';
 
 /** A local care view; the caller owns persistence and action results. */
-export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, onAction, onVisitPlot, onClose}={}) {
+export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJournal, onAction, onVisitPlot, onClose}={}) {
   const opener = document.activeElement;
   const shade = document.createElement('div');
   shade.className = 'pet-room-shade';
@@ -93,7 +94,19 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, onAction
     }
   }
   renderActivities(state);
-  dialog.append(header,portrait,description,bond,feedback,buttons,giftLabel,giftHint,activities,growth,note); shade.append(dialog); document.body.append(shade);
+  const journal=document.createElement('section');journal.className='pet-room-journal';journal.setAttribute('aria-label','小岛陪伴手记');
+  function renderJournal(current,message=''){
+    journal.replaceChildren();const heading=document.createElement('h3');heading.textContent='小岛陪伴手记';journal.append(heading);
+    const status=document.createElement('p');status.setAttribute('role','status');status.textContent=message||'记录真实发生的瞬间，随时都可以回来看看。';journal.append(status);
+    try{if(!memoryJournal)throw Error('本机手记暂不可用。');const saved=memoryJournal.load(),available=availableMemories(current);
+      for(const [id,item] of Object.entries(MEMORIES)){const card=document.createElement('article');const title=document.createElement('strong');title.textContent=item.title;const text=document.createElement('p');const done=saved.saved.includes(id);text.textContent=done?item.story:item.hint;card.append(title,text);
+        if(!done){const button=document.createElement('button');button.type='button';button.textContent=available[id]?'保存这个瞬间':'尚未发生';button.disabled=!available[id];button.setAttribute('aria-label',`保存这个瞬间：${item.title}`);button.onclick=()=>{try{memoryJournal.save(id,saved.revision);renderJournal(current,'已收进本机手记。')}catch(error){renderJournal(current,error.message||'手记未保存。')}};card.append(button)}
+        journal.append(card);
+      }
+    }catch(error){status.textContent=error.message||'手记暂时无法读取。'}
+  }
+  renderJournal(state);
+  dialog.append(header,portrait,description,bond,feedback,buttons,giftLabel,giftHint,activities,journal,growth,note); shade.append(dialog); document.body.append(shade);
   let closed = false, busy = false;
   function dismiss() {
     if (closed) return;
@@ -119,7 +132,7 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, onAction
     busy=true; portrait.disabled=true;pat.disabled=true; feed.disabled=true; play.disabled=true; gift.disabled=true;giftSelect.disabled=true;
     try {
       const nextState=await onAction(kind,kind==='gift'?giftSelect.value:undefined);
-      if (!closed && nextState) {renderBond(nextState);renderActivities(nextState);renderGiftChoices(nextState)}
+      if (!closed && nextState) {renderBond(nextState);renderActivities(nextState);renderGiftChoices(nextState);renderJournal(nextState)}
       if (!closed && kind==='pet' && catSprite) {catSprite.classList.remove('pet-room-cat-sprite--response');void catSprite.offsetWidth;catSprite.classList.add('pet-room-cat-sprite--response')}
       if (!closed) feedback.textContent = kind === 'pet' ? '团团收到了你的温柔抚摸。' : kind === 'gift' ? picnic?`准备了${giftName}，记录了一次陪伴。`:`${giftName||'农场收获'}变成了一份陪伴礼物。` : kind === 'play' ? '你陪团团玩了一会儿。' : '团团享受了一次照护时光。';
     } catch (error) {

@@ -55,3 +55,16 @@ test('care room displays saved affection and updates it only after a successful 
  await page.getByRole('button',{name:'轻轻摸摸'}).click();await expect(bond).toContainText('亲密 1 / 100 · 相伴 1 次');await expect(page.getByRole('meter',{name:'团团的亲密度'})).toHaveJSProperty('value',1);
  await page.reload();await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);await page.locator('#pet-room').click();await expect(page.getByRole('region',{name:'团团的陪伴记录'})).toContainText('亲密 1 / 100 · 相伴 1 次');await page.screenshot({path:test.info().outputPath('cat-bond.png')});
 });
+
+test('a real pet interaction can be saved as an optional local keepsake',async({page})=>{
+ await page.goto(gameUrl);await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);await page.locator('#pet-room').click();
+ const journal=page.getByRole('region',{name:'小岛陪伴手记'}),save=journal.getByRole('button',{name:'保存这个瞬间：初次相伴'});await expect(save).toBeDisabled();
+ await page.getByRole('button',{name:'轻轻摸摸'}).click();await expect(save).toBeEnabled();await save.click();await expect(journal).toContainText('你与团团有了第一次相伴');await journal.screenshot({path:test.info().outputPath('island-journal.png')});
+ await page.reload();await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);await page.locator('#pet-room').click();await expect(page.getByRole('region',{name:'小岛陪伴手记'})).toContainText('你与团团有了第一次相伴');
+});
+
+test('damaged keepsake storage is preserved and does not block basic pet care',async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem('couplefit-island-memories-v1','{bad'));await page.goto(gameUrl);await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);await page.locator('#pet-room').click();
+ await expect(page.getByRole('region',{name:'小岛陪伴手记'})).toContainText('原内容已保留');await page.getByRole('button',{name:'轻轻摸摸'}).click();await expect(page.getByRole('region',{name:'团团的陪伴记录'})).toContainText('亲密 1 / 100');
+ expect(await page.evaluate(()=>localStorage.getItem('couplefit-island-memories-v1'))).toBe('{bad');
+});
