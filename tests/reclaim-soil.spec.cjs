@@ -25,3 +25,17 @@ test('a crop appearing during the animation is not removed',async({page})=>{
  expect(state.terrain.tiles).toContain('tile-10-15');expect(state.save.plots['tile-10-15'].crop).toBe('carrot');
  await expect(page.locator('#reclaim-soil')).toBeHidden();
 });
+test('a changed terrain revision is not silently reclaimed',async({page})=>{
+ await setup(page);await page.locator('#reclaim-soil').click();
+ await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D.game.scene.getScene('farm').actionSprite)),{intervals:[20]}).toBe(true);
+ await page.evaluate(()=>{const key='couplefit-farm-terrain-v1';const terrain=JSON.parse(localStorage.getItem(key));terrain.revision++;localStorage.setItem(key,JSON.stringify(terrain))});
+ await expect(page.locator('#notice')).toContainText('农场已变化');
+ const terrain=await page.evaluate(()=>JSON.parse(localStorage.getItem('couplefit-farm-terrain-v1')));
+ expect(terrain.revision).toBe(2);expect(terrain.tiles).toContain('tile-10-15');
+});
+test('closing the building panel during restoration preserves the soil',async({page})=>{
+ await setup(page);await page.locator('#reclaim-soil').click();
+ await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D.game.scene.getScene('farm').actionSprite)),{intervals:[20]}).toBe(true);
+ await page.locator('#toggle-build').click();await expect(page.locator('#notice')).toContainText('位置已改变');
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('couplefit-farm-terrain-v1')).tiles)).toContain('tile-10-15');
+});

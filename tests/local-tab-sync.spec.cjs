@@ -45,6 +45,19 @@ test('an external change cancels an unfinished farm action',async({context})=>{
  expect(await first.evaluate(()=>window.CoupleFit2D.getState().terrain.tiles)).not.toContain('tile-10-15');
 });
 
+test('a terrain change in the same tab invalidates an unfinished till action',async({page})=>{
+ await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+ await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');s.player.setPosition(562,744);s.player.body.reset(562,744)});
+ const point=await page.evaluate(()=>{const c=window.CoupleFit2D.game.scene.getScene('farm').cameras.main;return{x:504-c.scrollX,y:744-c.scrollY}});
+ await page.mouse.click(point.x,point.y);await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().selectedPlot)).toBe('tile-10-15');
+ await page.locator('#till').click();await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D.game.scene.getScene('farm').actionSprite)),{intervals:[20]}).toBe(true);
+ await page.evaluate(()=>localStorage.setItem('couplefit-farm-terrain-v1',JSON.stringify({schemaVersion:1,revision:1,tiles:['tile-9-15']})));
+ await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D.game.scene.getScene('farm').actionSprite))).toBe(false);
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().terrain.revision)).toBe(1);
+ await expect(page.locator('#notice')).toContainText('农场已变化');
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('couplefit-farm-terrain-v1')))).toEqual({schemaVersion:1,revision:1,tiles:['tile-9-15']});
+});
+
 test('corrupt external save keeps the last scene and bytes, blocks writes, and recovers after repair',async({context})=>{
  const {first,second}=await openTabs(context);
  const original=await first.evaluate(()=>window.CoupleFit2D.getState());
