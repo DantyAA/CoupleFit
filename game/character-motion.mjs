@@ -2,9 +2,9 @@
  * The short grace period avoids flicker on frames without a physics step.
  */
 export function createCharacterMotion({stationaryGraceMs = 90} = {}) {
-  let previous = null, stillMs = 0, facingLeft = false, walking = false, speed = 0, direction = 'side';
+  let previous = null, stillMs = 0, facingLeft = false, walking = false, speed = 0, direction = 'front';
   return {
-    reset(position, {preserveDirection = false} = {}) { previous = position ? {...position} : null; stillMs = 0; walking = false; speed = 0; if (!preserveDirection) direction = 'side'; },
+    reset(position, {preserveDirection = false} = {}) { previous = position ? {...position} : null; stillMs = 0; walking = false; speed = 0; if (!preserveDirection) direction = 'front'; },
     update({position, movingIntent, delta}) {
       const dx = previous ? position.x - previous.x : 0;
       const dy = previous ? position.y - previous.y : 0;

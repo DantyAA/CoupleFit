@@ -20,7 +20,7 @@ test('body proportions follow walk animation and return to idle without changing
  await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.game.scene.getScene('farm').selfBodyLayer?.displayWidth)).toBeGreaterThan(105);
  await page.keyboard.down('ArrowRight');await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').selfBodyLayer?.texture.key)).toBe('male-walk');
  const sizes=await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');return{head:s.walkSprite.displayWidth,body:s.selfBodyLayer.displayWidth}});expect(sizes.head).toBeCloseTo(105);expect(sizes.body).toBeGreaterThan(sizes.head);
- await page.keyboard.up('ArrowRight');await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').selfBodyLayer?.texture.key)).toBe('male');
+ await page.keyboard.up('ArrowRight');await expect.poll(()=>page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');return [s.player.texture.key,s.selfBodyLayer?.texture.key]})).toEqual(['male-idle-side','male-idle-side']);
 });
 test('another tab updates local avatar proportions without a reload',async({page,context})=>{
  await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();
