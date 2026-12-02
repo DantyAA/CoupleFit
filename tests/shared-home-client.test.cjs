@@ -69,6 +69,19 @@ test('bound writes send actor and couple and reject a mismatched receipt',async(
  await assert.rejects(wrong.applyBound(command,{expectedUserId:user,expectedCoupleId:couple}),code('OUTCOME_UNKNOWN'));
  await assert.rejects(home.applyBound(command,{expectedUserId:user}),code('INVALID_COMMAND'));
 });
+test('bound snapshot verifies the actor and exposes the confirmed couple',async()=>{
+ const {createSharedHomeClient}=await load;const couple='00000000-0000-4000-8000-000000000005';let sent;
+ const home=createSharedHomeClient({client:fake(async(name,args)=>{sent={name,args};return {data:{actorId:user,coupleId:couple,version:2,items:[{id,kind:'bench',x:10,y:15}]}}})});
+ assert.deepEqual(await home.readBound({expectedUserId:user}),{version:2,items:[{id,kind:'bench',x:10,y:15}],actorId:user,coupleId:couple});
+ assert.deepEqual(sent,{name:'cf_home_snapshot_bound',args:{p_expected_actor:user,p_expected_couple:null}});
+ await home.readBound({expectedUserId:user,expectedCoupleId:couple});assert.equal(sent.args.p_expected_couple,couple);
+ await assert.rejects(home.readBound({expectedUserId:user,expectedCoupleId:id}),code('INVALID_RESPONSE'));
+ const wrong=createSharedHomeClient({client:fake(async()=>({data:{actorId:id,coupleId:couple,version:2,items:[]}}))});
+ await assert.rejects(wrong.readBound({expectedUserId:user}),code('INVALID_RESPONSE'));
+ const duplicate=createSharedHomeClient({client:fake(async()=>({data:{actorId:user,coupleId:couple,version:2,items:[{id,kind:'bench',x:10,y:15},{id,kind:'bench',x:11,y:15}]}}))});
+ await assert.rejects(duplicate.readBound({expectedUserId:user}),code('INVALID_RESPONSE'));
+ await assert.rejects(home.readBound({expectedUserId:'invalid'}),code('INVALID_COMMAND'));
+});
 test('logout during an in-flight write reports an uncertain outcome',async()=>{
  const {createSharedHomeClient}=await load;let client;client=fake(async()=>{client.setUser(null);return {data:{version:3,item:{id,kind:'bench',x:10,y:15}}}});
  await assert.rejects(createSharedHomeClient({client}).apply(command),code('OUTCOME_UNKNOWN'));

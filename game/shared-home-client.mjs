@@ -8,7 +8,7 @@ const fail=(code,message,cause)=>{throw new SharedHomeError(code,message,cause)}
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const integer=v=>Number.isSafeInteger(v)&&v>=0;
 const item=v=>v&&typeof v==='object'&&uuid(v.id)&&['bench','lantern','planter'].includes(v.kind)&&((v.x===null&&v.y===null)||(integer(v.x)&&v.x<=49&&integer(v.y)&&v.y<=36));
-function checkSnapshot(value){if(!value||!integer(value.version)||!Array.isArray(value.items)||!value.items.every(item))fail('INVALID_RESPONSE','共享家园返回的数据无效。');return {version:value.version,items:value.items.map(({id,kind,x,y})=>({id,kind,x,y}))}}
+function checkSnapshot(value){if(!value||!integer(value.version)||!Array.isArray(value.items)||!value.items.every(item)||new Set(value.items.map(x=>x.id.toLowerCase())).size!==value.items.length)fail('INVALID_RESPONSE','共享家园返回的数据无效。');return {version:value.version,items:value.items.map(({id,kind,x,y})=>({id,kind,x,y}))}}
 function checkResult(value){if(!value||!integer(value.version)||!item(value.item))fail('INVALID_RESPONSE','共享家园返回的数据无效。');const {id,kind,x,y}=value.item;return {version:value.version,item:{id,kind,x,y}}}
 function validateCommand(command){
  if(!command||typeof command!=='object'||Array.isArray(command)||Object.keys(command).sort().join(',')!=='action,expectedVersion,itemId,requestId,x,y'||!uuid(command.requestId)||!uuid(command.itemId)||!integer(command.expectedVersion)||!['place','move','remove'].includes(command.action))fail('INVALID_COMMAND','共享家园操作无效。');
@@ -35,7 +35,13 @@ export function createSharedHomeClient({client}={}){
  function validateReceipt(value,params){const result=checkResult(value);
   if(result.version!==params.p_expected_version+1||result.item.id.toLowerCase()!==params.p_item_id.toLowerCase()||result.item.x!==params.p_x||result.item.y!==params.p_y)fail('INVALID_RESPONSE','共享家园回执与请求不一致。');return result;
  }
- return Object.freeze({read(){return invoke('cf_home_snapshot',{},checkSnapshot)},async apply(command,{expectedUserId}={}){
+ return Object.freeze({read(){return invoke('cf_home_snapshot',{},checkSnapshot)},async readBound({expectedUserId,expectedCoupleId}={}){
+  if(!uuid(expectedUserId)||(expectedCoupleId!==undefined&&!uuid(expectedCoupleId)))fail('INVALID_COMMAND','请求账号或情侣关系无效。');const actor=expectedUserId.toLowerCase(),couple=expectedCoupleId?.toLowerCase()??null;
+  return invoke('cf_home_snapshot_bound',{p_expected_actor:actor,p_expected_couple:couple},value=>{
+   if(!uuid(value?.actorId)||value.actorId.toLowerCase()!==actor||!uuid(value?.coupleId)||(couple&&value.coupleId.toLowerCase()!==couple))fail('INVALID_RESPONSE','共享家园身份无效。');
+   return {...checkSnapshot(value),actorId:actor,coupleId:value.coupleId.toLowerCase()};
+  },actor);
+ },async apply(command,{expectedUserId}={}){
   const params=validateCommand(command);if(expectedUserId!==undefined&&!uuid(expectedUserId))fail('INVALID_COMMAND','请求账号无效。');
   return invoke('cf_home_apply',params,value=>validateReceipt(value,params),expectedUserId);
  },async applyBound(command,{expectedUserId,expectedCoupleId}={}){
