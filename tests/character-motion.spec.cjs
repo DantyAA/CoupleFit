@@ -25,6 +25,21 @@ test('companion uses her back-facing walk while following north', async ({page})
   await expect.poll(() => page.evaluate(() => window.CoupleFit2D.game.scene.getScene('farm').companionWalk?.anims.currentAnim?.key)).toBe('walk-female-back');
 });
 
+test('companion uses a front-facing walk with alternating steps while following south', async ({page}) => {
+  await page.goto('http://127.0.0.1:5173/game/');
+  await expect.poll(() => page.evaluate(() => Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+  await page.evaluate(() => {
+    const s=window.CoupleFit2D.game.scene.getScene('farm');
+    s.player.setPosition(800,1200);s.player.body.reset(800,1200);
+    s.partner.setPosition(800,800);s.partnerMotion.reset({x:800,y:800});
+  });
+  await expect.poll(() => page.evaluate(() => window.CoupleFit2D.game.scene.getScene('farm').companionWalk?.anims.currentAnim?.key)).toBe('walk-female-front');
+  await expect.poll(() => page.evaluate(() => {
+    const walk=window.CoupleFit2D.game.scene.getScene('farm').companionWalk;
+    return walk?.anims.currentAnim?.key==='walk-female-front' && Number(walk.frame.name)>=2 && walk.flipX;
+  }),{timeout:5000,intervals:[30]}).toBe(true);
+});
+
 test('walking pose follows movement, stops when blocked, and preserves action facing', async ({page}) => {
   await page.goto('http://127.0.0.1:5173/game/');
   await expect.poll(() => page.evaluate(() => Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
