@@ -13,7 +13,15 @@ export function createClient(){
  from(name){if(name==='cf_members')return {select:()=>({eq:()=>({maybeSingle:async()=>{if(window.cfMockMemberWait)await window.cfMockMemberWait;return {data:{role:'男方'}}}})})};
  if(name==='cf_records')return {select:()=>({order:async()=>{if(window.cfMockRecordsWait)await window.cfMockRecordsWait;return {data:window.cfMockRecords||[],error:null}}})};
  throw Error('unexpected fixture table '+name)},
- rpc:async(name,args)=>{window.cfMockRpcCalls.push(name);window.cfMockRpcArgs.push(args);if(name==='cf_home_snapshot_bound')return window.cfMockHome||{error:{code:'PGRST202'}};if(name.startsWith('cf_couple_')||name==='cf_create_couple_bound'||name==='cf_create_couple_invite_bound'||name==='cf_join_couple_bound'){if(!window.cfMockCouple)return {error:{code:'PGRST202'}};if(args.p_expected_actor!==user.id)return {error:{code:'42501'}};const state=window.cfMockCouple;if(name==='cf_couple_status_bound')return {data:{actorId:user.id,...state}};if(name==='cf_create_couple_bound'){state.coupleId='00000000-0000-4000-8000-000000000002';state.slot=1;return {data:{actorId:user.id,coupleId:state.coupleId}}}if(name==='cf_create_couple_invite_bound')return {data:{actorId:user.id,coupleId:state.coupleId,invite:'a'.repeat(64)}};if(name==='cf_join_couple_bound'){state.coupleId='00000000-0000-4000-8000-000000000002';state.slot=2;state.paired=true;return {data:{actorId:user.id,coupleId:state.coupleId}}}}if(name==='cf_adopt_game_pet_bound'){if(window.cfMockWaitAdopt)await window.cfMockWaitAdopt;if(window.cfMockAdoptError)return {error:{code:'network'}};if(args.p_expected_actor!==user.id)return {error:{code:'42501'}};const pets=window.cfMockSnapshot.data.snapshot.pets;let pet=pets.find(p=>p.species===args.p_species);if(!pet){pet={species:args.p_species,display_name:null,profile_revision:0,xp:0,level:1,life_stage:'young',skills:['basic_care'],adopted_at:'2026-12-01T00:00:00Z',trip_day:null,scarf:false,keepsake:false};pets.push(pet)}return {data:{actor_id:user.id,pet:{...pet,user_id:user.id}}}}return window.cfMockSnapshot||{error:{code:'PGRST202'}}}
+ rpc:async(name,args)=>{window.cfMockRpcCalls.push(name);window.cfMockRpcArgs.push(args);if(name==='cf_home_snapshot_bound')return window.cfMockHome||{error:{code:'PGRST202'}};if(name.startsWith('cf_couple_')||name==='cf_create_couple_bound'||name==='cf_create_couple_invite_bound'||name==='cf_join_couple_bound'){if(!window.cfMockCouple)return {error:{code:'PGRST202'}};if(args.p_expected_actor!==user.id)return {error:{code:'42501'}};const state=window.cfMockCouple;if(name==='cf_couple_status_bound')return {data:{actorId:user.id,...state}};if(name==='cf_create_couple_bound'){state.coupleId='00000000-0000-4000-8000-000000000002';state.slot=1;return {data:{actorId:user.id,coupleId:state.coupleId}}}if(name==='cf_create_couple_invite_bound')return {data:{actorId:user.id,coupleId:state.coupleId,invite:'a'.repeat(64)}};if(name==='cf_join_couple_bound'){state.coupleId='00000000-0000-4000-8000-000000000002';state.slot=2;state.paired=true;return {data:{actorId:user.id,coupleId:state.coupleId}}}}if(name==='cf_adopt_game_pet_bound'){if(window.cfMockWaitAdopt)await window.cfMockWaitAdopt;if(window.cfMockAdoptError)return {error:{code:'network'}};if(args.p_expected_actor!==user.id)return {error:{code:'42501'}};const pets=window.cfMockSnapshot.data.snapshot.pets;let pet=pets.find(p=>p.species===args.p_species);if(!pet){pet={species:args.p_species,display_name:null,profile_revision:0,xp:0,level:1,life_stage:'young',skills:['basic_care'],adopted_at:'2026-12-01T00:00:00Z',trip_day:null,scarf:false,keepsake:false};pets.push(pet)}return {data:{actor_id:user.id,pet:{...pet,user_id:user.id}}}}if(name==='cf_rename_game_pet_bound'){
+ if(window.cfMockWaitRename)await window.cfMockWaitRename;
+ if(window.cfMockRenameError)return {error:{code:'network'}};
+ if(args.p_expected_actor!==user.id)return {error:{code:'42501'}};
+ const pet=window.cfMockSnapshot.data.snapshot.pets.find(p=>p.species===args.p_species);
+ if(!pet)return {error:{code:'42501'}};
+ if(pet.display_name!==args.p_name){if(pet.profile_revision!==args.p_revision)return {error:{code:'40001'}};pet.display_name=args.p_name;pet.profile_revision++}
+ return {data:{actor_id:user.id,pet:{species:pet.species,display_name:pet.display_name,profile_revision:pet.profile_revision}}};
+ }return structuredClone(window.cfMockSnapshot||{error:{code:'PGRST202'}})}
  };
 }
 `;
@@ -393,4 +401,34 @@ test('couple setup joins only after an explicit valid invite',async({page})=>{
  expect(await page.evaluate(()=>window.cfMockRpcCalls.includes('cf_join_couple_bound'))).toBe(false);
  await page.locator('#coupleRefresh').click();await page.locator('#coupleToken').fill('a'.repeat(64));await page.locator('#coupleJoin button').click();await expect(page.locator('#coupleStatus')).toHaveText('双人家园已绑定。');await expect(page.locator('#coupleToken')).toHaveValue('');
  expect(await page.evaluate(()=>JSON.stringify(localStorage))).not.toContain('a'.repeat(64));
+});
+
+
+test('bound cloud pet rename detects stale edits without touching local resources',async({page})=>{
+ await mockSdk(page,true);
+ await page.addInitScript(()=>{window.cfMockSnapshot={data:{actor_id:'00000000-0000-4000-8000-000000000001',snapshot:{schema_version:1,server_day:'2026-12-02',coins:4,food:1,care:{care_days:0,tokens:0,earned:0,spent:0,keepsakes:[]},pets:[{species:'1f430',display_name:'初始名字',profile_revision:0,xp:30,level:2,life_stage:'growing',skills:['basic_care','travel'],adopted_at:'2026-12-01T00:00:00Z',trip_day:null,scarf:false,keepsake:false},{species:'1f431',display_name:'另一只',profile_revision:0,xp:0,level:1,life_stage:'young',skills:['basic_care'],adopted_at:'2026-12-01T00:00:00Z',trip_day:null,scarf:false,keepsake:false}]}}}});
+ await page.goto('/');await page.locator('[data-destination=garden]').click();
+ const form=page.locator('.cloud-rename-form').first(),input=form.locator('input'),button=form.locator('button');
+ await expect(input).toHaveValue('初始名字');const localBefore=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await input.fill('甲'.repeat(25));await button.click();await expect(page.locator('#cloudPetActionStatus')).toContainText('1至24');
+ await input.fill('新名字');await button.click();await expect(page.locator('#cloudPetActionStatus')).toContainText('云端名字已确认');await expect(input).toHaveValue('新名字');
+ await expect(page.locator('.cloud-rename-form').nth(1).locator('input')).toHaveValue('另一只');
+ await page.evaluate(()=>{const p=window.cfMockSnapshot.data.snapshot.pets[0];p.display_name='另一设备';p.profile_revision++});
+ await input.fill('过期修改');await button.click();await expect(page.locator('#cloudPetActionStatus')).toContainText('另一设备已修改');await expect(input).toHaveValue('另一设备');
+ await page.evaluate(()=>{window.cfMockRenameError=true});await input.fill('网络故障');await button.click();await expect(page.locator('#cloudPetActionStatus')).toContainText('不会自动覆盖或重试');await expect(input).toHaveValue('另一设备');
+ expect(await page.evaluate(()=>window.cfMockRpcArgs.filter(x=>x?.p_revision!==undefined).map(x=>x.p_expected_actor))).toEqual(Array(3).fill('00000000-0000-4000-8000-000000000001'));
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(localBefore);
+});
+
+test('logout ignores a pending cloud pet rename result',async({page})=>{
+ await mockSdk(page,true);
+ await page.addInitScript(()=>{window.cfMockWaitRename=new Promise(resolve=>window.cfResolveRename=resolve);window.cfMockSignOutWait=new Promise(resolve=>window.cfResolveSignOut=resolve);window.cfMockSnapshot={data:{actor_id:'00000000-0000-4000-8000-000000000001',snapshot:{schema_version:1,server_day:'2026-12-02',coins:0,food:0,care:{care_days:0,tokens:0,earned:0,spent:0,keepsakes:[]},pets:[{species:'1f431',display_name:'初始',profile_revision:0,xp:0,level:1,life_stage:'young',skills:['basic_care'],adopted_at:'2026-12-01T00:00:00Z',trip_day:null,scarf:false,keepsake:false}]}}}});
+ await page.goto('/');await page.locator('[data-destination=garden]').click();
+ await page.locator('.cloud-rename-form input').fill('团团');await page.locator('.cloud-rename-form button').click();
+ await expect(page.locator('.cloud-rename-form button')).toBeDisabled();
+ await page.locator('[data-destination=home]').first().click();await page.locator('#accountToggle').click();await page.locator('#logout').click();
+ await page.evaluate(()=>window.cfResolveRename());
+ await expect(page.locator('#cloudPetStatus')).toHaveText('已退出云端档案预览。');await expect(page.locator('#cloudPetData')).toBeHidden();
+ expect(await page.evaluate(()=>window.cfMockRpcCalls.filter(x=>x==='cf_game_snapshot_bound').length)).toBe(1);
+ await page.evaluate(()=>window.cfResolveSignOut());
 });

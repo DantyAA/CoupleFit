@@ -23,7 +23,14 @@ async function refreshGamePreview(){
   const names=gameNames;
   const stages={young:'幼年期',growing:'成长期',mature:'成熟期',companion:'陪伴期'};
   $('cloudPetWallet').textContent='星星 '+data.coins+' · 零食 '+data.food+' · 星徽 '+data.care.tokens;
-  for(const pet of data.pets){const li=document.createElement('li');li.textContent=(pet.name||names[pet.species])+' · Lv.'+pet.level+' · '+pet.xp+' XP · '+stages[pet.stage]+(pet.scarf?' · 已解锁围巾':'')+(pet.keepsake?' · 已收藏挂饰':'');$('cloudPetList').append(li)}
+  for(const pet of data.pets){
+   const li=document.createElement('li');li.textContent=(pet.name||names[pet.species])+' · Lv.'+pet.level+' · '+pet.xp+' XP · '+stages[pet.stage]+(pet.scarf?' · 已解锁围巾':'')+(pet.keepsake?' · 已收藏挂饰':'');
+   const form=document.createElement('form');form.className='cloud-rename-form';
+   const label=document.createElement('label');label.textContent='修改 '+(pet.name||names[pet.species])+' 的名字';
+   const input=document.createElement('input');input.type='text';input.required=true;input.maxLength=48;input.value=pet.name||names[pet.species];input.autocomplete='off';label.append(input);
+   const button=document.createElement('button');button.type='submit';button.textContent='保存云端名字';input.disabled=button.disabled=gameBusy;
+   form.append(label,button);li.append(form);form.onsubmit=e=>{e.preventDefault();void renameGamePet(pet,input.value)};$('cloudPetList').append(li);
+  }
   if(!data.pets.length){const li=document.createElement('li');li.textContent='云端暂无已领养宠物；本机宠物未被迁移。';$('cloudPetList').append(li)}
   gameSnapshot=data;const select=$('cloudSpecies');select.replaceChildren();
   for(const [id,label] of Object.entries(gameNames)){if(data.pets.some(p=>p.species===id))continue;const option=document.createElement('option');option.value=id;option.textContent=label;select.append(option)}
@@ -35,7 +42,7 @@ async function refreshGamePreview(){
   clearGamePreview(missing?'云端成长服务尚未部署；本机档案保持原样。':error?.code==='INVALID_RESPONSE'?'云端档案版本不兼容，未读取余额。':'暂时无法读取云端档案；未将错误当作零余额。',true);
  }
 }
-function setGameBusy(busy){gameBusy=busy;for(const el of $('cloudAdoptForm').querySelectorAll('button,select'))el.disabled=busy;$('cloudPetRefresh').disabled=busy||!user||!member}
+function setGameBusy(busy){gameBusy=busy;for(const el of $('cloudPetData').querySelectorAll('button,select,input'))el.disabled=busy;$('cloudPetRefresh').disabled=busy||!user||!member}
 $('cloudAdoptForm').onsubmit=async e=>{
  e.preventDefault();const species=$('cloudSpecies').value;
  if(gameBusy||!gameSnapshot||!user||!member||!Object.hasOwn(gameNames,species)||gameSnapshot.pets.some(p=>p.species===species))return;
@@ -45,6 +52,21 @@ $('cloudAdoptForm').onsubmit=async e=>{
  catch{if(!current())return;$('cloudPetActionStatus').textContent='未能确认领养结果，已请求刷新；请核对云端档案后再操作。'}
  finally{if(current()){try{await refreshGamePreview()}finally{if(current())setGameBusy(false)}}}
 };
+async function renameGamePet(pet,rawName){
+ if(gameBusy||!gameSnapshot||!user||!member||!gameSnapshot.pets.includes(pet))return;
+ const name=rawName.trim(),length=Array.from(name).length;
+ if(length<1||length>24||/[\u0000-\u001f\u007f-\u009f]/u.test(name)){$('cloudPetActionStatus').textContent='请输入1至24个字符，不含控制字符。';return}
+ if(name===pet.name){$('cloudPetActionStatus').textContent='名字未变化。';return}
+ const account=gameAccountVersion,owner=user.id,current=()=>account===gameAccountVersion&&user?.id===owner&&!!member;
+ setGameBusy(true);$('cloudPetActionStatus').textContent='正在保存云端名字…';
+ try{
+  const {data,error}=await sb.rpc('cf_rename_game_pet_bound',{p_expected_actor:owner,p_species:pet.species,p_name:name,p_revision:pet.revision});
+  if(!current())return;if(error)throw error;
+  if(data?.actor_id!==owner||data?.pet?.species!==pet.species||data.pet.display_name!==name||!Number.isSafeInteger(data.pet.profile_revision)||data.pet.profile_revision<=pet.revision)throw Error('unexpected rename response');
+  $('cloudPetActionStatus').textContent='云端名字已确认。';
+ }catch(error){if(!current())return;$('cloudPetActionStatus').textContent=error?.code==='40001'?'另一设备已修改名字；正在刷新，请核对后自行决定是否修改。':'未能确认改名结果，已请求刷新；不会自动覆盖或重试。'}
+ finally{if(current()){try{await refreshGamePreview()}finally{if(current())setGameBusy(false)}}}
+}
 $('cloudPetRefresh').onclick=()=>{if(!gameBusy){$('cloudPetActionStatus').textContent='';void refreshGamePreview()}};
 let coupleReadVersion=0,coupleState=null,coupleBusy=false;
 function resetCouple(message,enabled=false){++coupleReadVersion;coupleState=null;coupleBusy=false;$('coupleRefresh').disabled=!enabled;$('coupleCreate').hidden=true;$('coupleInvite').hidden=true;$('coupleJoin').hidden=true;$('coupleToken').value='';$('coupleSecret').value='';$('coupleSecretLabel').hidden=true;$('coupleStatus').textContent=message}
