@@ -17,6 +17,7 @@ import {cropPresentation} from './crop-presentation.mjs';
 import {seasonalAtmosphere} from './season-visuals.mjs';
 import {weatherForDay,nextWeather} from './weather.mjs';
 import {createFarmCalendarStore,FARM_CALENDAR_SAVE_KEY,LEGACY_FARM_CALENDAR_SAVE_KEY,COOKING_RECIPES,harvestYield} from './farm-calendar-store.mjs';
+import {withFarmWriteLock} from './farm-write-lock.mjs';
 import {createKitchenView} from './kitchen-view.mjs';
 import {openPetRoom} from './pet-room.mjs';
 import {createLocalHealthCatView} from './local-health-cat.mjs';
@@ -400,7 +401,7 @@ $('pet-room').onclick=()=>{if(room)return;world?.stopFarmAction();cancelNavigati
   for(const plot of plots){if(isAtFarmStance(plot)||approachPlot(plot)){selectedPlot=plot.id;sync();toast(kind==='harvest-time'?'一起去看看成熟的作物。':kind==='water-time'?'一起去照看待浇水的作物。':'一起去菜园走走。');return true}}
   throw Error('这些作物暂时无法到达，请调整路径。');
  }catch(e){throw Error(e.message||'菜园暂时无法读取。')}
- },onAction:(type,item)=>{if(!commit(type==='gift'?{type,item}:{type}))throw Error('照护未保存，请检查所选收获并重试');return petRoomView(save)},onClose:()=>{room=null}})};
+ },onAction:async(type,item)=>{const activeRoom=room;return withFarmWriteLock(()=>{if(!activeRoom||room!==activeRoom||document.hidden)throw Error('照护窗口已关闭，操作没有保存。');save=store.load();if(!commit(type==='gift'?{type,item}:{type}))throw Error('照护未保存，请检查所选收获并重试');return petRoomView(save)})},onClose:()=>{room=null}})};
 function show(title,content){world?.stopFarmAction();cancelNavigation();$('dialog-content').replaceChildren();const h=document.createElement('h2');h.id='dialog-title';h.textContent=title;const p=document.createElement('p');p.textContent=content;$('dialog-content').append(h);if(content)$('dialog-content').append(p);$('dialog').showModal()}
 $('body-profile').onclick=()=>{world?.stopFarmAction();world?.stopCompanionWalk();cancelNavigation();profileEditorOpen=true;try{openBodyProfileDialog({repository:bodyProfiles,weightLinks,readLatestWeight:readLatestLocalWeight,onChange:()=>reloadBodyProfiles(),onLinkChange:()=>reloadBodyProfiles(),onClose:()=>{profileEditorOpen=false}})}catch(e){profileEditorOpen=false;toast('人物资料暂时无法打开。')}};
 $('game-date').onclick=()=>{refreshLocalState();if(localStateUnavailable){toast('本机存档无法读取，已暂停修改，请检查后重试。');return}const counts={water:0,ready:0,watered:0};for(const plot of Object.values(save.plots)){const indicator=cropPresentation(plot).indicator;if(indicator==='needs-water')counts.water++;else if(indicator==='ready')counts.ready++;else counts.watered++}show(`第 ${save.calendar.year} 年 · ${SEASON_NAMES[save.calendar.season]}天 ${save.calendar.day} 日`,`${weatherForDay(save.calendar)==='rain'?'今日小雨：新播种的作物会自动浇水。':'今日天气晴朗。'}游戏时间只在你主动选择后推进。春季草莓、春秋胡萝卜、秋季南瓜收获时额外获得 1 个；其他季节也能正常种植。`);const summary=document.createElement('p');summary.id='day-farm-summary';summary.textContent=Object.keys(save.plots).length?`今日农事：${counts.water} 块待浇水 · ${counts.watered} 块已浇水 · ${counts.ready} 块可收获。已浇水的作物会在新的一天生长。`:'田地里还没有作物，开垦后可以播种。';$('dialog-content').append(summary);
