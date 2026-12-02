@@ -31,9 +31,9 @@ test('rejects roads, occupied furniture and both legacy and tile farm plots',asy
 
 test('insufficient materials and stale revisions never change the save',async()=>{
  const {createBuildingStore,BUILDING_SAVE_KEY}=await modulePromise,storage=memory(),store=createBuildingStore({storage});
- for(const id of ['tile-7-15','tile-8-15','tile-9-15'])store.commit({type:'place',kind:'bench',tileId:id},{occupiedPlots:[]});
+ for(const id of ['tile-7-15','tile-9-15','tile-11-15'])store.commit({type:'place',kind:'bench',tileId:id},{occupiedPlots:[]});
  const before=storage.getItem(BUILDING_SAVE_KEY);
- assert.throws(()=>store.commit({type:'place',kind:'bench',tileId:'tile-10-15'},{occupiedPlots:[]}),{code:'INSUFFICIENT_MATERIALS'});
+ assert.throws(()=>store.commit({type:'place',kind:'bench',tileId:'tile-10-17'},{occupiedPlots:[]}),{code:'INSUFFICIENT_MATERIALS'});
  assert.throws(()=>store.commit({type:'remove',id:'object-1'},{expectedRevision:0}),{code:'REVISION_CONFLICT'});
  assert.equal(storage.getItem(BUILDING_SAVE_KEY),before);
 });
@@ -59,7 +59,29 @@ test('moving checks the destination and revision without charging or losing furn
 test('placement validation fails closed on malformed furniture snapshots',async()=>{
  const {checkBuildingPlacement}=await modulePromise;
  for(const objects of [[null],[{}],[{id:'object-1',tileId:'bad'}]])
-  assert.equal(checkBuildingPlacement('tile-10-15',{objects,occupiedPlots:[]}).code,'INVALID_OCCUPANCY');
+  assert.equal(checkBuildingPlacement('tile-10-15',{kind:'bench',objects,occupiedPlots:[]}).code,'INVALID_OCCUPANCY');
+});
+
+test('furniture placement checks actual footprints and preserves overlapping legacy layouts',async()=>{
+ const {createBuildingStore,BUILDING_SAVE_KEY,checkBuildingPlacement}=await modulePromise,storage=memory(),store=createBuildingStore({storage});
+ const legacy={schemaVersion:1,revision:0,nextId:3,materials:{wood:4,stone:8},objects:[
+  {id:'object-1',kind:'bench',tileId:'tile-9-15'}, {id:'object-2',kind:'bench',tileId:'tile-10-15'}]};
+ storage.setItem(BUILDING_SAVE_KEY,JSON.stringify(legacy));
+ assert.deepEqual(store.load().objects,legacy.objects);
+ const before=storage.getItem(BUILDING_SAVE_KEY);
+ assert.throws(()=>store.commit({type:'place',kind:'bench',tileId:'tile-11-15'},{occupiedPlots:[]}),{code:'OCCUPIED'});
+ assert.throws(()=>store.commit({type:'move',id:'object-1',tileId:'tile-11-15'},{occupiedPlots:[]}),{code:'OCCUPIED'});
+ assert.equal(storage.getItem(BUILDING_SAVE_KEY),before);
+ const moved=store.commit({type:'move',id:'object-1',tileId:'tile-7-15'},{occupiedPlots:[]});
+ assert.equal(moved.objects[0].tileId,'tile-7-15');
+ assert.equal(checkBuildingPlacement('tile-8-15',{kind:'lantern',objects:moved.objects,occupiedPlots:[]}).ok,true);
+ assert.equal(checkBuildingPlacement('tile-7-15',{kind:'bench',objects:moved.objects,ignoreId:'object-1',occupiedPlots:[]}).ok,true);
+ assert.equal(checkBuildingPlacement('tile-8-15',{objects:[],occupiedPlots:[]}).code,'INVALID_OCCUPANCY');
+ assert.equal(store.commit({type:'remove',id:'object-2'}).objects.length,1);
+ const store2=createBuildingStore({storage:memory()});
+ const s=store2.commit({type:'place',kind:'bench',tileId:'tile-9-15'},{occupiedPlots:[]});
+ assert.throws(()=>store2.commit({type:'place',kind:'bench',tileId:'tile-10-15'},{occupiedPlots:[]}),{code:'OCCUPIED'});
+ assert.equal(store2.commit({type:'place',kind:'lantern',tileId:'tile-10-15'},{expectedRevision:s.revision,occupiedPlots:[]}).objects.length,2);
 });
 
 test('malformed and newer saves, storage failure and conflicting writes fail safely',async()=>{

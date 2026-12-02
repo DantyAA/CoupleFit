@@ -3,6 +3,7 @@
  * a fresh snapshot of occupied farm plots; cross-key/tab checks are not atomic.
  */
 import {canTill, tileFromId} from './farm-geometry.mjs';
+import {furnitureObstacles} from './furniture-collision.mjs';
 
 export const BUILDING_SAVE_KEY = 'couplefit-building-v1';
 export const BUILDINGS = Object.freeze({
@@ -52,12 +53,15 @@ export function resourceDay(calendar){
 }
 /** Farm plots must include both tilled tiles and legacy planted plots, as
  * world coordinates. Conservative 48px padding keeps their artwork clear. */
-export function checkBuildingPlacement(tileId,{objects=[],occupiedPlots=[],ignoreId}={}){
+export function checkBuildingPlacement(tileId,{kind,objects=[],occupiedPlots=[],ignoreId}={}){
   const tile=typeof tileId==='string'?tileFromId(tileId):null;
   if(!tile||!canTill(tile))return {ok:false,code:'INVALID_GROUND',message:'请选择远离道路、水面和树木的草地。'};
-  if(!Array.isArray(objects)||objects.some(o=>!o||!validId(o.id)||typeof o.tileId!=='string'||!tileFromId(o.tileId))||!Array.isArray(occupiedPlots)||occupiedPlots.some(p=>!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)))
+  if(typeof kind!=='string'||!Object.hasOwn(BUILDINGS,kind)||!Array.isArray(objects)||objects.some(o=>!o||!validId(o.id)||typeof o.kind!=='string'||!Object.hasOwn(BUILDINGS,o.kind)||typeof o.tileId!=='string'||!tileFromId(o.tileId))||!Array.isArray(occupiedPlots)||occupiedPlots.some(p=>!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)))
     return {ok:false,code:'INVALID_OCCUPANCY',message:'无法确认当前土地是否空闲。'};
   if(objects.some(o=>o.id!==ignoreId&&o.tileId===tileId))return {ok:false,code:'OCCUPIED',message:'这里已经摆放了家具。'};
+  const [candidate]=furnitureObstacles([{id:'candidate',kind,tileId}]);
+  if(furnitureObstacles(objects.filter(o=>o.id!==ignoreId)).some(r=>candidate.x<=r.x+r.width&&candidate.x+candidate.width>=r.x&&candidate.y<=r.y+r.height&&candidate.y+candidate.height>=r.y))
+    return {ok:false,code:'OCCUPIED',message:'这里太靠近其他家具了。'};
   if(occupiedPlots.some(p=>Math.abs(p.x-tile.x)<48&&Math.abs(p.y-tile.y)<48))return {ok:false,code:'FARM_OCCUPIED',message:'这里靠近农田或作物，请选择其他草地。'};
   return {ok:true,tile};
 }
@@ -72,10 +76,10 @@ export function createBuildingStore({storage}={}){
       const raw=read(),state=decode(raw);
       if(expectedRevision!==undefined&&(!integer(expectedRevision)||expectedRevision!==state.revision))fail('REVISION_CONFLICT','建造存档已更新，请重新读取。');
       if(!command||typeof command!=='object'||Array.isArray(command))fail('INVALID_COMMAND','未知建造操作。');
-      const requirePlacement=(tileId,ignoreId)=>{
+      const requirePlacement=(tileId,kind,ignoreId)=>{
         // Explicitly require a farm snapshot; omitting it silently risks crops.
         if(!Array.isArray(occupiedPlots))fail('INVALID_OCCUPANCY','无法确认当前土地是否空闲。');
-        const result=checkBuildingPlacement(tileId,{objects:state.objects,occupiedPlots,ignoreId});
+        const result=checkBuildingPlacement(tileId,{kind,objects:state.objects,occupiedPlots,ignoreId});
         if(!result.ok)fail(result.code,result.message);
       };
       if(command.type==='gather'){
@@ -89,7 +93,7 @@ export function createBuildingStore({storage}={}){
         state.resourceReadyDays[command.nodeId]=day+node.respawnDays;state.resourceLastDay=day;
       }else if(command.type==='place'){
         if(!exact(command,['type','kind','tileId'])||typeof command.kind!=='string'||!Object.hasOwn(BUILDINGS,command.kind))fail('INVALID_COMMAND','家具类型无效。');
-        requirePlacement(command.tileId);
+        requirePlacement(command.tileId,command.kind);
         if(state.objects.length>=1000||state.nextId>=999999999)fail('OBJECT_LIMIT','家具数量已达上限。');
         const cost=BUILDINGS[command.kind].cost;
         if(state.materials.wood<cost.wood||state.materials.stone<cost.stone)fail('INSUFFICIENT_MATERIALS','材料不足。');
@@ -98,7 +102,7 @@ export function createBuildingStore({storage}={}){
       }else if(command.type==='move'){
         if(!exact(command,['type','id','tileId'])||!validId(command.id))fail('INVALID_COMMAND','家具参数无效。');
         const object=state.objects.find(o=>o.id===command.id);if(!object)fail('NOT_FOUND','家具不存在。');
-        requirePlacement(command.tileId,object.id);object.tileId=command.tileId;
+        requirePlacement(command.tileId,object.kind,object.id);object.tileId=command.tileId;
       }else if(command.type==='remove'){
         if(!exact(command,['type','id'])||!validId(command.id))fail('INVALID_COMMAND','家具参数无效。');
         const i=state.objects.findIndex(o=>o.id===command.id);if(i<0)fail('NOT_FOUND','家具不存在。');

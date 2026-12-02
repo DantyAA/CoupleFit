@@ -1,0 +1,20 @@
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+test('walking follows displacement and settles when blocked or released', async () => {
+  const {createCharacterMotion} = await import('../game/character-motion.mjs');
+  const motion = createCharacterMotion();
+  motion.reset({x:0,y:0});
+  assert.equal(motion.update({position:{x:2,y:0},movingIntent:true,delta:16}).walking,true);
+  assert.equal(motion.update({position:{x:2,y:0},movingIntent:true,delta:16}).walking,true);
+  assert.equal(motion.update({position:{x:2,y:0},movingIntent:true,delta:90}).walking,false);
+  assert.equal(motion.update({position:{x:2,y:0},movingIntent:false,delta:16}).walking,false);
+});
+test('facing follows horizontal travel and persists on vertical travel or an action', async () => {
+  const {createCharacterMotion} = await import('../game/character-motion.mjs');
+  const motion = createCharacterMotion();
+  motion.reset({x:10,y:0});
+  assert.equal(motion.update({position:{x:8,y:0},movingIntent:true,delta:16}).facingLeft,true);
+  assert.equal(motion.update({position:{x:8,y:3},movingIntent:true,delta:16}).facingLeft,true);
+  motion.face(false);
+  assert.equal(motion.update({position:{x:8,y:3},movingIntent:false,delta:16}).facingLeft,false);
+});

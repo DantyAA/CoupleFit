@@ -44,7 +44,7 @@ export function previewBuildPlacement({command,buildings,occupiedPlots,actors}={
     if(!source)return fail('NOT_FOUND','家具不存在。');
     kind=source.kind;ignoreId=source.id;
   }
-  const placement=checkBuildingPlacement(command.tileId,{objects,occupiedPlots,ignoreId});
+  const placement=checkBuildingPlacement(command.tileId,{kind,objects,occupiedPlots,ignoreId});
   if(!placement.ok)return placement;
   const candidate={id:ignoreId??'preview',kind,tileId:command.tileId};
   if(['player','partner','cat'].some(name=>furnitureOverlapsActor([candidate],actors[name],actors[name].radius)))

@@ -27,6 +27,11 @@ test('moving ignores its own tile and does not charge materials',()=>{
   assert.equal(run({type:'move',id:'object-1',tileId:'tile-10-20'},{buildings}).ok,true);
   assert.equal(run({type:'move',id:'object-2',tileId:'tile-10-20'},{buildings}).code,'NOT_FOUND');
 });
+test('preview respects furniture footprints while allowing a narrow adjacent object',()=>{
+  assert.equal(run(place('tile-8-20','bench')).code,'OCCUPIED');
+  assert.equal(run(place('tile-8-20','lantern')).ok,true);
+  assert.equal(run({type:'move',id:'object-1',tileId:'tile-8-20'}).ok,true);
+});
 test('missing and malformed snapshots fail closed and input is not modified',()=>{
   const buildings=state(),positions=actors(),plots=[];
   const before=JSON.stringify({buildings,positions,plots});
