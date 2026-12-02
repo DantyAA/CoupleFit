@@ -13,7 +13,7 @@ export function createClient(){
  from(name){if(name==='cf_members')return {select:()=>({eq:()=>({maybeSingle:async()=>{if(window.cfMockMemberWait)await window.cfMockMemberWait;return {data:{role:'男方'}}}})})};
  if(name==='cf_records')return {select:()=>({order:async()=>{if(window.cfMockRecordsWait)await window.cfMockRecordsWait;return {data:window.cfMockRecords||[],error:null}}})};
  throw Error('unexpected fixture table '+name)},
- rpc:async(name,args)=>{window.cfMockRpcCalls.push(name);window.cfMockRpcArgs.push(args);if(name==='cf_adopt_game_pet_bound'){if(window.cfMockWaitAdopt)await window.cfMockWaitAdopt;if(window.cfMockAdoptError)return {error:{code:'network'}};if(args.p_expected_actor!==user.id)return {error:{code:'42501'}};const pets=window.cfMockSnapshot.data.snapshot.pets;let pet=pets.find(p=>p.species===args.p_species);if(!pet){pet={species:args.p_species,display_name:null,profile_revision:0,xp:0,level:1,life_stage:'young',skills:['basic_care'],adopted_at:'2026-12-01T00:00:00Z',trip_day:null,scarf:false,keepsake:false};pets.push(pet)}return {data:{actor_id:user.id,pet:{...pet,user_id:user.id}}}}return window.cfMockSnapshot||{error:{code:'PGRST202'}}}
+ rpc:async(name,args)=>{window.cfMockRpcCalls.push(name);window.cfMockRpcArgs.push(args);if(name==='cf_home_snapshot_bound')return window.cfMockHome||{error:{code:'PGRST202'}};if(name==='cf_adopt_game_pet_bound'){if(window.cfMockWaitAdopt)await window.cfMockWaitAdopt;if(window.cfMockAdoptError)return {error:{code:'network'}};if(args.p_expected_actor!==user.id)return {error:{code:'42501'}};const pets=window.cfMockSnapshot.data.snapshot.pets;let pet=pets.find(p=>p.species===args.p_species);if(!pet){pet={species:args.p_species,display_name:null,profile_revision:0,xp:0,level:1,life_stage:'young',skills:['basic_care'],adopted_at:'2026-12-01T00:00:00Z',trip_day:null,scarf:false,keepsake:false};pets.push(pet)}return {data:{actor_id:user.id,pet:{...pet,user_id:user.id}}}}return window.cfMockSnapshot||{error:{code:'PGRST202'}}}
  };
 }
 `;
@@ -365,4 +365,15 @@ test('late health rows cannot repopulate the page after logout',async({page})=>{
  await page.goto('/');await expect(page.locator('#mode')).toContainText('云端同步');await page.locator('#accountToggle').click();await page.locator('#logout').click();
  await page.evaluate(()=>window.cfResolveRecords());await expect(page.locator('#history')).toBeEmpty();await expect(page.locator('#latest')).toBeEmpty();
  await page.evaluate(()=>window.cfResolveSignOut());
+});
+
+
+test('shared home preview is explicit, account-bound and keeps the local farm unchanged',async({page})=>{
+ await mockSdk(page,true);await page.goto('/');await page.locator('[data-destination=garden]').click();
+ await expect(page.locator('#cloudHomeRead')).toBeEnabled();const before=await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage)));
+ await page.evaluate(()=>{window.cfMockHome={data:{actorId:'00000000-0000-4000-8000-000000000001',coupleId:'00000000-0000-4000-8000-000000000002',version:2,items:[{id:'00000000-0000-4000-8000-000000000003',kind:'bench',x:5,y:8},{id:'00000000-0000-4000-8000-000000000004',kind:'lantern',x:null,y:null}]}}});
+ await page.locator('#cloudHomeRead').click();await expect(page.locator('#cloudHomeList')).toContainText('长椅 · 位置 6, 9');await expect(page.locator('#cloudHomeList')).toContainText('灯笼 · 已收起');await page.locator('#cloudHomePreview').screenshot({path:test.info().outputPath('shared-home-preview.png')});
+ expect(await page.evaluate(()=>window.cfMockRpcArgs.at(-1))).toEqual({p_expected_actor:'00000000-0000-4000-8000-000000000001',p_expected_couple:null});
+ await page.evaluate(()=>window.cfMockHome.data.actorId='00000000-0000-4000-8000-000000000005');await page.locator('#cloudHomeRead').click();await expect(page.locator('#cloudHomeList')).toBeEmpty();await expect(page.locator('#cloudHomeStatus')).toContainText('无法读取');
+ expect(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage)))).toEqual(before);
 });
