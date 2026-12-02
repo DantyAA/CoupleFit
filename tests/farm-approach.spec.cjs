@@ -134,3 +134,10 @@ test('direction pad reports cancelling a queued farm action',async({page})=>{
  expect(await page.evaluate(()=>window.CoupleFit2D.getState().pendingFarmAction)).toBeNull();
  expect(await page.evaluate(()=>window.CoupleFit2D.getState().terrain.tiles)).not.toContain('tile-10-15');
 });
+
+test('invalid remote actions explain the problem before the player walks to the land',async({page})=>{
+ await selectPlot(page);
+ const before=await page.evaluate(()=>window.CoupleFit2D.getState().save);
+ await page.locator('#water').click();await expect(page.locator('#notice')).toContainText('先锄地');
+ const state=await page.evaluate(()=>window.CoupleFit2D.getState());expect(state.pendingFarmAction).toBeNull();expect(state.destination).toBeNull();expect(state.save).toEqual(before);
+});

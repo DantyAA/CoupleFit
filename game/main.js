@@ -204,7 +204,28 @@ function playCheckedCropAction(type,p,crop){
   action(type,crop,true);
  }catch(e){refreshLocalState();toast(e.message)}});
 }
-function action(type,crop=currentCrop,finish=false){if(!world)return;const p=plotById(selectedPlot);if(!p){toast('先点击一块草地或已种植的地块。');return}if(world.actionSprite||pendingFarmAction){toast('正在操作，请稍等。');return}if(!isAtFarmStance(p)){cancelNavigation();if(approachPlot(p)){pendingFarmAction={type,plotId:p.id,crop};toast('正在走向土地，靠近后开始操作。')}return}cancelNavigation();try{save=store.load();terrain=terrainStore.load();buildings=buildingStore.load();sync()}catch(e){toast(e.message);return}if(type==='till'){try{buildings=buildingStore.load()}catch(e){toast(e.message);return}try{if(plotOverlapsFurniture(p,buildings.objects)){toast('这里有家具，请先收回。');return}}catch{toast('无法确认家具位置，请稍后再试。');return}if(soilExists(p.id)){toast('这块土地已经开垦。');return}if(!canTill(p)){toast('这里只能走路或休息，不能开垦。');return}if(!finish){playCheckedCropAction('till',p,crop);toast('正在开垦土地。');return}try{terrain=terrainStore.till(p.id,{expectedRevision:terrain.revision});sync();toast('土地开垦好了，可以播种。')}catch(e){toast(e.message);if(e.code==='REVISION_CONFLICT')terrain=terrainStore.load()}return}if(!soilExists(p.id)){toast('先锄地，再播种。');return}if(type==='plant'&&!finish){if(save.plots[p.id]){toast('这块地已种植。');return}if(!CROPS[crop]||save.inventory[CROPS[crop].seed]<1){toast('种子不足。');return}playCheckedCropAction('plant',p,crop);toast('正在播种。');return}if(type==='water'&&!finish){const plot=save.plots[p.id];if(!plot){toast('这块地还没有作物。');return}if(plot.watered>=CROPS[plot.crop].waters){toast('作物已经成熟，可以收获。');return}if(plot.wateredToday){toast('今天已经浇过水了。');return}playCheckedCropAction('water',p,crop);toast('正在浇水。');return}if(type==='harvest'&&!finish){const plot=save.plots[p.id];if(!plot){toast('这块地还没有作物。');return}if(plot.watered<CROPS[plot.crop].waters){toast('作物还没有成熟。');return}playCheckedCropAction('harvest',p,crop);toast('正在收获。');return}let command=type==='plant'?{type,plotId:p.id,crop}:{type,plotId:p.id};const harvestAmount=type==='harvest'&&save.plots[p.id]?harvestYield(save.plots[p.id].crop,save.calendar.season):0;if(commit(command)){toast(type==='plant'?'种子种好了。':type==='water'?'浇过水了。':`收获了 ${harvestAmount} 个作物。`)} }
+function preflightCropAction(type,p,crop){
+ const plot=save.plots[p.id];
+ if(type==='till'){
+  if(plotOverlapsFurniture(p,buildings.objects))return '这里有家具，请先收回。';
+  if(soilExists(p.id))return '这块土地已经开垦。';
+  if(!canTill(p))return '这里只能走路或休息，不能开垦。';
+  return null;
+ }
+ if(!soilExists(p.id))return '先锄地，再播种。';
+ if(type==='plant'){
+  if(plot)return '这块地已种植。';
+  if(!CROPS[crop]||save.inventory[CROPS[crop].seed]<1)return '种子不足。';
+ }else if(type==='water'||type==='harvest'){
+  if(!plot)return '这块地还没有作物。';
+  const ready=plot.watered>=CROPS[plot.crop].waters;
+  if(type==='water'&&ready)return '作物已经成熟，可以收获。';
+  if(type==='water'&&plot.wateredToday)return '今天已经浇过水了。';
+  if(type==='harvest'&&!ready)return '作物还没有成熟。';
+ }
+ return null;
+}
+function action(type,crop=currentCrop,finish=false){if(!world)return;const p=plotById(selectedPlot);if(!p){toast('先点击一块草地或已种植的地块。');return}if(world.actionSprite||pendingFarmAction){toast('正在操作，请稍等。');return}if(!isAtFarmStance(p)){cancelNavigation();try{save=store.load();terrain=terrainStore.load();buildings=buildingStore.load();sync();const problem=preflightCropAction(type,p,crop);if(problem){toast(problem);return}}catch(e){toast(e.message||'农田暂时无法读取。');return}if(approachPlot(p)){pendingFarmAction={type,plotId:p.id,crop};toast('正在走向土地，靠近后开始操作。')}return}cancelNavigation();try{save=store.load();terrain=terrainStore.load();buildings=buildingStore.load();sync()}catch(e){toast(e.message);return}if(type==='till'){try{buildings=buildingStore.load()}catch(e){toast(e.message);return}try{if(plotOverlapsFurniture(p,buildings.objects)){toast('这里有家具，请先收回。');return}}catch{toast('无法确认家具位置，请稍后再试。');return}if(soilExists(p.id)){toast('这块土地已经开垦。');return}if(!canTill(p)){toast('这里只能走路或休息，不能开垦。');return}if(!finish){playCheckedCropAction('till',p,crop);toast('正在开垦土地。');return}try{terrain=terrainStore.till(p.id,{expectedRevision:terrain.revision});sync();toast('土地开垦好了，可以播种。')}catch(e){toast(e.message);if(e.code==='REVISION_CONFLICT')terrain=terrainStore.load()}return}if(!soilExists(p.id)){toast('先锄地，再播种。');return}if(type==='plant'&&!finish){if(save.plots[p.id]){toast('这块地已种植。');return}if(!CROPS[crop]||save.inventory[CROPS[crop].seed]<1){toast('种子不足。');return}playCheckedCropAction('plant',p,crop);toast('正在播种。');return}if(type==='water'&&!finish){const plot=save.plots[p.id];if(!plot){toast('这块地还没有作物。');return}if(plot.watered>=CROPS[plot.crop].waters){toast('作物已经成熟，可以收获。');return}if(plot.wateredToday){toast('今天已经浇过水了。');return}playCheckedCropAction('water',p,crop);toast('正在浇水。');return}if(type==='harvest'&&!finish){const plot=save.plots[p.id];if(!plot){toast('这块地还没有作物。');return}if(plot.watered<CROPS[plot.crop].waters){toast('作物还没有成熟。');return}playCheckedCropAction('harvest',p,crop);toast('正在收获。');return}let command=type==='plant'?{type,plotId:p.id,crop}:{type,plotId:p.id};const harvestAmount=type==='harvest'&&save.plots[p.id]?harvestYield(save.plots[p.id].crop,save.calendar.season):0;if(commit(command)){toast(type==='plant'?'种子种好了。':type==='water'?'浇过水了。':`收获了 ${harvestAmount} 个作物。`)} }
 for(const type of ['till','plant','water','harvest'])$(type).onclick=()=>action(type);
 // Stones are decorative pickup points, not new solid obstacles. Hide a point
 // if an older farm or furniture save already occupies its footprint.
