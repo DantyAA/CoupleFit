@@ -48,3 +48,31 @@ test('deleting a stale selection cannot remove a replacement photo',async({page}
   let rejected=false;try{await album.remove(id,{expectedCreatedAt:before.createdAt,expectedDataUrl:before.dataUrl})}catch{rejected=true}const remaining=await album.list();return {rejected,count:remaining.length,createdAt:remaining[0].createdAt};
  });expect(result).toEqual({rejected:true,count:1,createdAt:11});
 });
+
+test('album backup imports atomically, skips duplicates and preserves originals on invalid or full backup',async({page})=>{
+ await page.goto('/game/');const result=await page.evaluate(async()=>{
+  const {createIslandAlbum}=await import('/game/island-album.mjs');const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=';
+  const album=createIslandAlbum({now:()=>10});await album.add(png);const backup=await album.exportBackup();backup.photos.push({createdAt:11,dataUrl:png});
+  const first=await album.importBackup(backup),again=await album.importBackup(backup);const before=await album.list();
+  let invalid=false,full=false;try{await album.importBackup({...backup,photos:[{createdAt:12,dataUrl:'bad'}]})}catch{invalid=true}
+  try{await album.importBackup({...backup,photos:Array.from({length:20},(_,i)=>({createdAt:i+100,dataUrl:png}))})}catch{full=true}
+  return {first,again,invalid,full,unchanged:JSON.stringify(before)===JSON.stringify(await album.list())};
+ });expect(result).toEqual({first:{added:1,skipped:1},again:{added:0,skipped:2},invalid:true,full:true,unchanged:true});
+});
+
+test('album backup can be exported and restored without replacing existing photos',async({page})=>{
+ await page.goto('/game/');await page.evaluate(async()=>{const {createIslandAlbum}=await import('/game/island-album.mjs');await createIslandAlbum({now:()=>10}).add('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=')});
+ await page.locator('#help').click();await page.getByRole('button',{name:'查看小岛相册'}).click();
+ const downloadPromise=page.waitForEvent('download');await page.getByRole('button',{name:'导出相册备份'}).click();const download=await downloadPromise;expect(download.suggestedFilename()).toBe('couplefit-island-album.json');
+ const backup=JSON.parse(await fs.readFile(await download.path(),'utf8'));expect(backup.photos).toHaveLength(1);backup.photos.push({...backup.photos[0],createdAt:11});
+ page.once('dialog',d=>d.accept());await page.locator('.island-album input[type=file]').setInputFiles({name:'album.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
+ await expect(page.getByRole('status').filter({hasText:'已导入 1 张，跳过 1 张重复照片'})).toBeVisible();await expect(page.getByRole('img',{name:'保存的小岛照片'})).toHaveCount(2);
+});
+
+test('cancelling an album restore leaves existing photos untouched',async({page})=>{
+ await page.goto('/game/');await page.locator('#help').click();await page.getByRole('button',{name:'查看小岛相册'}).click();
+ const backup={format:'couplefit-island-album',version:1,photos:[{createdAt:10,dataUrl:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII='}]};
+ page.once('dialog',d=>d.dismiss());await page.locator('.island-album input[type=file]').setInputFiles({name:'album.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
+ await expect(page.getByRole('img',{name:'保存的小岛照片'})).toHaveCount(0);
+ expect(await page.evaluate(async()=>(await (await import('/game/island-album.mjs')).createIslandAlbum().list()).length)).toBe(0);
+});

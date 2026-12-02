@@ -4,6 +4,9 @@ export const ISLAND_ALBUM_LIMIT=20;
 const MAX_DATA_LENGTH=8_000_000;
 const validImage=value=>typeof value==='string'&&value.length<=MAX_DATA_LENGTH&&value.startsWith('data:image/png;base64,iVBORw0KGgo')&&/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(value);
 const validId=id=>Number.isSafeInteger(id)&&id>0;
+const validTime=n=>Number.isSafeInteger(n)&&n>=0&&Number.isFinite(new Date(n).getTime());
+const validPhoto=p=>p&&validTime(p.createdAt)&&validImage(p.dataUrl);
+export const ISLAND_ALBUM_BACKUP_MAX_BYTES=ISLAND_ALBUM_LIMIT*MAX_DATA_LENGTH+10000;
 const fail=(message)=>{throw Error(message)};
 export function createIslandAlbum({indexedDB=globalThis.indexedDB,now=()=>Date.now()}={}){
  if(!indexedDB||typeof indexedDB.open!=='function')fail('本机相册不可用。');
@@ -26,6 +29,18 @@ export function createIslandAlbum({indexedDB=globalThis.indexedDB,now=()=>Date.n
    done(photos.sort((a,b)=>b.id-a.id));};req.onerror=()=>abort('读取相册失败。')})},
   async add(dataUrl){if(!validImage(dataUrl))fail('相片格式无效或文件过大。');const createdAt=now();if(!Number.isSafeInteger(createdAt)||createdAt<0||!Number.isFinite(new Date(createdAt).getTime()))fail('保存时间无效。');
    return run('readwrite',(store,done,abort)=>{const count=store.count();count.onsuccess=()=>{if(count.result>=ISLAND_ALBUM_LIMIT)return abort('相册已满，请先删除不需要的照片。');const req=store.add({createdAt,dataUrl});req.onsuccess=()=>done(req.result);req.onerror=()=>abort('相片未保存，设备空间可能不足。')};count.onerror=()=>abort('读取相册失败。')})},
-  async remove(id,{expectedCreatedAt,expectedDataUrl}={}){if(!validId(id)||!Number.isSafeInteger(expectedCreatedAt)||!validImage(expectedDataUrl))fail('相片信息无效。');return run('readwrite',(store,done,abort)=>{const req=store.get(id);req.onsuccess=()=>{if(!req.result)return abort('相片已不存在。');if(req.result.createdAt!==expectedCreatedAt||req.result.dataUrl!==expectedDataUrl)return abort('相片已变化，请重新查看后再删除。');const del=store.delete(id);del.onsuccess=()=>done(true);del.onerror=()=>abort('相片未删除。')};req.onerror=()=>abort('读取相册失败。')})}
+  async remove(id,{expectedCreatedAt,expectedDataUrl}={}){if(!validId(id)||!Number.isSafeInteger(expectedCreatedAt)||!validImage(expectedDataUrl))fail('相片信息无效。');return run('readwrite',(store,done,abort)=>{const req=store.get(id);req.onsuccess=()=>{if(!req.result)return abort('相片已不存在。');if(req.result.createdAt!==expectedCreatedAt||req.result.dataUrl!==expectedDataUrl)return abort('相片已变化，请重新查看后再删除。');const del=store.delete(id);del.onsuccess=()=>done(true);del.onerror=()=>abort('相片未删除。')};req.onerror=()=>abort('读取相册失败。')})},
+  async exportBackup(){const photos=await this.list();return {format:'couplefit-island-album',version:1,photos:photos.map(({createdAt,dataUrl})=>({createdAt,dataUrl}))}},
+  async importBackup(backup){
+   if(!backup||backup.format!=='couplefit-island-album'||backup.version!==1||!Array.isArray(backup.photos)||backup.photos.length>ISLAND_ALBUM_LIMIT||backup.photos.some(p=>!validPhoto(p)))fail('相册备份格式无效，未导入任何照片。');
+   return run('readwrite',(store,done,abort)=>{const req=store.getAll();req.onerror=()=>abort('读取相册失败。');req.onsuccess=()=>{
+    const existing=req.result;if(!Array.isArray(existing)||existing.length>ISLAND_ALBUM_LIMIT||existing.some(p=>!validId(p.id)||!validPhoto(p)))return abort('相册资料异常，原内容已保留。');
+    const seen=new Set(existing.map(p=>JSON.stringify([p.createdAt,p.dataUrl]))),add=[];
+    for(const p of backup.photos){const key=JSON.stringify([p.createdAt,p.dataUrl]);if(!seen.has(key)){seen.add(key);add.push({createdAt:p.createdAt,dataUrl:p.dataUrl})}}
+    if(existing.length+add.length>ISLAND_ALBUM_LIMIT)return abort('相册空间不足，未导入任何照片。');
+    for(const photo of add){const insert=store.add(photo);insert.onerror=()=>abort('照片未导入，设备空间可能不足。')}
+    done({added:add.length,skipped:backup.photos.length-add.length});
+   }})
+  }
  });
 }

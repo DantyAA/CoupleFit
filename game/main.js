@@ -22,7 +22,7 @@ import {createInventoryView} from './inventory-view.mjs';
 import {createFishingStore,FISH} from './fishing-store.mjs';
 import {exportLocalFarm} from './farm-export.mjs';
 import {createFishingView} from './fishing-view.mjs';
-import {createIslandAlbum,ISLAND_ALBUM_LIMIT} from './island-album.mjs';
+import {createIslandAlbum,ISLAND_ALBUM_LIMIT,ISLAND_ALBUM_BACKUP_MAX_BYTES} from './island-album.mjs';
 import './fishing-view.css';
 import './inventory-view.css';
 import catUrl from '../assets/2d/silver-cat.png';
@@ -375,9 +375,22 @@ $('fish').onclick=()=>{
 const activeAlbumSaves=new Set();
 function openIslandAlbum(){
  if($('dialog').open)$('dialog').close();
- show('小岛相册',`照片仅保存在本机浏览器中，最多 ${ISLAND_ALBUM_LIMIT} 张，不会自动上传；清除浏览器数据会删除照片，可另存到设备。`);
+ show('小岛相册',`照片仅保存在本机浏览器中，最多 ${ISLAND_ALBUM_LIMIT} 张，不会自动上传；清除浏览器数据会删除照片，可导出备份转移到其他设备。`);
  const root=document.createElement('div');root.className='island-album';const status=document.createElement('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');root.append(status);$('dialog-content').append(root);
  let album;try{album=createIslandAlbum()}catch{status.textContent='本机相册不可用。';return}
+ const controls=document.createElement('div');controls.className='island-photo-actions';
+ const exportButton=document.createElement('button');exportButton.type='button';exportButton.textContent='导出相册备份';
+ const importButton=document.createElement('button');importButton.type='button';importButton.textContent='导入相册备份';
+ const picker=document.createElement('input');picker.type='file';picker.accept='application/json,.json';picker.hidden=true;
+ controls.append(exportButton,importButton,picker);root.prepend(controls);
+ exportButton.onclick=async()=>{exportButton.disabled=true;try{const backup=await album.exportBackup();const url=URL.createObjectURL(new Blob([JSON.stringify(backup)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='couplefit-island-album.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);if(root.isConnected)status.textContent='相册备份已生成，请保存到安全位置。'}catch(e){if(root.isConnected)status.textContent=e.message||'备份未生成。'}finally{exportButton.disabled=false}};
+ importButton.onclick=()=>picker.click();
+ picker.onchange=async()=>{const file=picker.files?.[0];picker.value='';if(!file)return;if(file.size>ISLAND_ALBUM_BACKUP_MAX_BYTES){status.textContent='备份文件过大，未导入任何照片。';return}
+  importButton.disabled=true;try{let backup;try{backup=JSON.parse(await file.text())}catch{throw Error('无法读取备份文件，未导入任何照片。')}
+   if(!root.isConnected||!$('dialog').open)return;if(!confirm('将备份中的照片加入本机相册？现有照片会保留，重复照片会跳过。'))return;
+   const result=await album.importBackup(backup);await render();if(root.isConnected)status.textContent=`已导入 ${result.added} 张，跳过 ${result.skipped} 张重复照片。`;
+  }catch(e){if(root.isConnected)status.textContent=e.message||'相册未导入。'}finally{importButton.disabled=false}
+ };
  async function render(){try{
   if(activeAlbumSaves.size){status.textContent='正在保存照片…';await Promise.allSettled([...activeAlbumSaves])}
   const photos=await album.list();if(!root.isConnected||!$('dialog').open)return;
