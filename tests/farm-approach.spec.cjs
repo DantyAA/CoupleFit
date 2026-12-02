@@ -7,6 +7,17 @@ async function selectPlot(page){
  await page.mouse.click(point.x,point.y);
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().selectedPlot)).toBe('tile-10-15');
 }
+test('tapping nearby and distant empty grass moves to the tapped point while selecting land',async({page})=>{
+ await page.goto('/game/');
+ await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+ await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');s.player.body.reset(440,744);s.player.setPosition(440,744);s.characterMotion.reset({x:440,y:744});s.cameras.main.stopFollow();s.cameras.main.centerOn(504,800)});
+ for(const target of [{x:504,y:744,id:'tile-10-15'},{x:552,y:840,id:'tile-11-17'}]){
+  const point=await page.evaluate(({x,y})=>{const c=window.CoupleFit2D.game.scene.getScene('farm').cameras.main;return {x:x-c.scrollX,y:y-c.scrollY}},target);
+  await page.mouse.click(point.x,point.y);
+  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().selectedPlot)).toBe(target.id);
+  await expect.poll(()=>page.evaluate(({x,y})=>{const p=window.CoupleFit2D.getState().player;return Math.hypot(p.x-x,p.y-y)},target),{timeout:10000}).toBeLessThan(9);
+ }
+});
 test('farm action walks to the selected land and executes on arrival',async({page})=>{
  await selectPlot(page);
  await page.locator('#till').click();
