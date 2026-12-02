@@ -84,3 +84,38 @@ test('choose a lantern, place it with its own cost, persist and reclaim it',asyn
  await page.reload();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();await choose();await page.locator('#toggle-build').click();
  await expect(page.locator('#plot-info')).toContainText('庭院灯');await page.locator('#build-remove').click();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().buildings.materials)).toEqual({wood:12,stone:8});
 });
+
+test('drag a nearby piece of furniture onto a valid tile without spending materials',async({page})=>{
+ await page.addInitScript(()=>{if(!localStorage.getItem('couplefit-building-v1'))localStorage.setItem('couplefit-building-v1',JSON.stringify({schemaVersion:1,revision:1,nextId:2,materials:{wood:8,stone:8},objects:[{id:'object-1',kind:'bench',tileId:'tile-10-15'}]}))});
+ await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();
+ const coords=await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');s.player.setPosition(480,810);s.player.body.reset(480,810);s.partner.setPosition(800,1000);s.cat.setPosition(850,1000);s.cameras.main.stopFollow();s.cameras.main.centerOn(480,900);const c=s.cameras.main;return{a:{x:504-c.scrollX,y:744-c.scrollY},b:{x:456-c.scrollX,y:744-c.scrollY}}});
+ await page.locator('#toggle-build').click();await page.mouse.move(coords.a.x,coords.a.y);await page.mouse.down();await page.mouse.move(coords.b.x,coords.b.y,{steps:5});
+ expect((await page.evaluate(()=>window.CoupleFit2D.getState().buildings)).objects[0].tileId).toBe('tile-10-15');await page.mouse.up();
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().buildings.objects[0].tileId),{timeout:10000}).toBe('tile-9-15');expect((await page.evaluate(()=>window.CoupleFit2D.getState().buildings)).materials).toEqual({wood:8,stone:8});
+ await page.reload();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().buildings?.objects[0]?.tileId)).toBe('tile-9-15');
+});
+
+test('losing focus during a furniture drag preserves the original placement',async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem('couplefit-building-v1',JSON.stringify({schemaVersion:1,revision:1,nextId:2,materials:{wood:8,stone:8},objects:[{id:'object-1',kind:'bench',tileId:'tile-10-15'}]})));
+ await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();
+ const coords=await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');s.player.setPosition(480,810);s.player.body.reset(480,810);s.partner.setPosition(800,1000);s.cat.setPosition(850,1000);s.cameras.main.stopFollow();s.cameras.main.centerOn(480,900);const c=s.cameras.main;return{a:{x:504-c.scrollX,y:744-c.scrollY},b:{x:456-c.scrollX,y:744-c.scrollY}}});
+ await page.locator('#toggle-build').click();await page.mouse.move(coords.a.x,coords.a.y);await page.mouse.down();await page.mouse.move(coords.b.x,coords.b.y,{steps:5});await page.evaluate(()=>window.dispatchEvent(new Event('blur')));await page.mouse.up();
+ expect((await page.evaluate(()=>window.CoupleFit2D.getState().buildings)).objects[0].tileId).toBe('tile-10-15');expect((await page.evaluate(()=>window.CoupleFit2D.getState().buildings)).revision).toBe(1);
+});
+
+test('touch dragging moves nearby furniture on a touch-capable browser',async({page,browserName})=>{
+ test.skip(browserName!=='chromium','Touch gesture injection requires Chromium DevTools.');
+ await page.addInitScript(()=>{if(!localStorage.getItem('couplefit-building-v1'))localStorage.setItem('couplefit-building-v1',JSON.stringify({schemaVersion:1,revision:1,nextId:2,materials:{wood:8,stone:8},objects:[{id:'object-1',kind:'bench',tileId:'tile-10-15'}]}))});
+ await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();
+ const coords=await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');s.player.setPosition(480,810);s.player.body.reset(480,810);s.partner.setPosition(800,1000);s.cat.setPosition(850,1000);s.cameras.main.stopFollow();s.cameras.main.centerOn(480,900);const c=s.cameras.main;return{a:{x:504-c.scrollX,y:744-c.scrollY},b:{x:456-c.scrollX,y:744-c.scrollY}}});
+ await page.locator('#toggle-build').click();const cdp=await page.context().newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[coords.a]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[coords.b]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().buildings.objects[0].tileId),{timeout:10000}).toBe('tile-9-15');await cdp.detach();
+});
+
+test('dragging onto a blocked tile leaves furniture and materials untouched',async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem('couplefit-building-v1',JSON.stringify({schemaVersion:1,revision:1,nextId:2,materials:{wood:8,stone:8},objects:[{id:'object-1',kind:'bench',tileId:'tile-10-15'}]})));
+ await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();
+ const coords=await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');s.player.setPosition(480,810);s.player.body.reset(480,810);s.partner.setPosition(800,1000);s.cat.setPosition(850,1000);s.cameras.main.stopFollow();s.cameras.main.centerOn(480,900);const c=s.cameras.main;return{a:{x:504-c.scrollX,y:744-c.scrollY},b:{x:504-c.scrollX,y:792-c.scrollY}}});
+ await page.locator('#toggle-build').click();await page.mouse.move(coords.a.x,coords.a.y);await page.mouse.down();await page.mouse.move(coords.b.x,coords.b.y,{steps:5});await page.mouse.up();
+ await expect(page.locator('#notice')).toContainText('先让人物和团团离开家具位置');const state=await page.evaluate(()=>window.CoupleFit2D.getState().buildings);expect(state.objects[0].tileId).toBe('tile-10-15');expect(state.materials).toEqual({wood:8,stone:8});expect(state.revision).toBe(1);
+});
