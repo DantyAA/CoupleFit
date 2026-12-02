@@ -425,6 +425,11 @@ $('crop').onchange=e=>{currentCrop=e.target.value;updatePlotInfo()};
 function petRoomView(state){return {schemaVersion:1,revision:state.revision,inventory:state.inventory,dishes:state.dishes,plots:Object.fromEntries(Object.entries(state.plots).map(([id,p])=>[id,{crop:p.crop,watered:p.watered,wateredToday:p.wateredToday}])),pet:state.pet}}
 $('pet-room').onclick=()=>{if(room)return;if(pendingFarmWrite)pendingFarmWrite.cancelled=true;world?.stopFarmAction();cancelNavigation();let healthCatView=null;try{healthCatView=createLocalHealthCatView()}catch{}let memories=null;try{memories=createIslandMemories()}catch{}room=openPetRoom({catUrl,catSheetUrl,state:petRoomView(save),healthCatView,memoryJournal:memories?{load:()=>memories.load(),save:(id,revision)=>{const activeRoom=room,generation=modalWriteGeneration;return withFarmWriteLock(()=>{if(!activeRoom||room!==activeRoom||document.hidden||generation!==modalWriteGeneration)throw Error('手记保存已取消，请重试。');return memories.save(id,{farm:petRoomView(store.load()),expectedRevision:revision})})}}:null,onVisitPlot:kind=>{
  try{save=store.load();terrain=terrainStore.load();legacySoil=legacySoilStore.load();buildings=buildingStore.load();
+  if(kind==='kitchen-walk'){
+   const kitchenDoor={x:525,y:620};
+   if(Math.hypot(world.player.x-525,world.player.y-555)>110&&!navigateTo(kitchenDoor))throw Error('小屋附近暂时无法到达，请调整路径。');
+   selectedPlot=null;sync();toast('和团团一起回小屋看看食谱。');return true;
+  }
   if(kind==='pond-walk'){
    const pondBank={x:1480,y:630};
    if(Math.hypot(world.player.x-pondBank.x,world.player.y-pondBank.y)>16&&!navigateTo(pondBank))throw Error('池塘边暂时无法到达，请调整路径。');

@@ -42,3 +42,25 @@ test('cat can guide the player to a thirsty crop without watering or spending',a
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().selectedPlot)).toBe('tile-10-15');
  expect(await page.evaluate(()=>window.CoupleFit2D.getState().save)).toEqual(before);
 });
+
+test('walk to the kitchen with the cat, cook, and choose a picnic explicitly',async({page})=>{
+ const legacy={schemaVersion:2,revision:4,inventory:{carrotSeed:6,strawberrySeed:3,pumpkinSeed:2,carrot:2,strawberry:0,pumpkin:0},plots:{},pet:{affection:0,interactions:0,lastAction:null},calendar:{year:1,season:'spring',day:1}};
+ await page.addInitScript(value=>localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify(value)),legacy);
+ await page.goto('http://127.0.0.1:5173/game/');await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+ await page.evaluate(()=>{const scene=window.CoupleFit2D.game.scene.getScene('farm');scene.player.setPosition(880,900);scene.player.body.reset(880,900)});
+ const before=await page.evaluate(()=>window.CoupleFit2D.getState().save);
+ await page.locator('#pet-room').click();await page.getByRole('button',{name:'一起去厨房'}).click();
+ await expect(page.getByRole('dialog',{name:'和团团待一会儿'})).toHaveCount(0);
+ await expect(page.locator('#kitchen')).toBeVisible({timeout:20000});
+ await expect.poll(()=>page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');return Math.hypot(s.cat.x-s.player.x,s.cat.y-s.player.y)}),{timeout:15000}).toBeLessThan(150);
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().save)).toEqual(before);
+ await page.locator('#kitchen').click();await page.getByRole('button',{name:'制作胡萝卜汤'}).click();
+ await expect(page.getByRole('status').filter({hasText:'胡萝卜汤做好了'})).toBeVisible();
+ await page.getByRole('button',{name:'带料理去陪团团'}).click();
+ await expect(page.getByRole('dialog',{name:'和团团待一会儿'})).toBeVisible();
+ expect((await page.evaluate(()=>window.CoupleFit2D.getState().save)).dishes.carrot_soup).toBe(1);
+ await page.getByLabel('选择农场礼物').selectOption('carrot_soup');await page.getByRole('button',{name:'送收获礼物'}).click();
+ await expect(page.getByText('准备了胡萝卜汤，记录了一次陪伴。')).toBeVisible();
+ const after=await page.evaluate(()=>window.CoupleFit2D.getState().save);expect(after.dishes.carrot_soup).toBe(0);expect(after.pet.interactions).toBe(1);
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('couplefit-farm-calendar-v2')))).toEqual(legacy);
+});
