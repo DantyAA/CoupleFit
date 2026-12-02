@@ -152,3 +152,27 @@ test('rain waters existing and newly planted crops once without changing old sna
  s=store.commit({type:'plant',plotId:'c',crop:'carrot'});assert.equal(s.plots.c.wateredToday,true);assert.throws(()=>store.commit({type:'water',plotId:'c'}),{code:'ALREADY_WATERED'});
  s=store.commit({type:'advanceDay'});assert.equal(s.calendar.day,7);assert.equal(s.plots.a.watered,1);assert.equal(s.plots.c.watered,1);assert.equal(s.plots.a.wateredToday,false);assert.deepEqual(store.load(),s);
 });
+
+test('strawberries regrow after harvest without duplicating seeds or losing old save compatibility',async()=>{
+ const [{createFarmCalendarStore,FARM_CALENDAR_SAVE_KEY}]=await modulePromise;
+ const storage=memory(),store=createFarmCalendarStore({storage});
+ store.commit({type:'plant',plotId:'tile-10-15',crop:'strawberry'});
+ store.commit({type:'water',plotId:'tile-10-15'});store.commit({type:'advanceDay'});
+ store.commit({type:'water',plotId:'tile-10-15'});let state=store.commit({type:'advanceDay'});
+ const old=JSON.stringify(state);assert.equal(state.plots['tile-10-15'].watered,2);
+ state=store.commit({type:'harvest',plotId:'tile-10-15'},{expectedRevision:state.revision});
+ assert.equal(state.inventory.strawberry,3);assert.equal(state.inventory.strawberrySeed,2);
+ assert.deepEqual(state.plots['tile-10-15'],{crop:'strawberry',watered:1,wateredToday:false});
+ const raw=storage.getItem(FARM_CALENDAR_SAVE_KEY);
+ assert.throws(()=>store.commit({type:'harvest',plotId:'tile-10-15'}),{code:'CROP_NOT_READY'});
+ assert.throws(()=>store.commit({type:'harvest',plotId:'tile-10-15'},{expectedRevision:state.revision-1}),{code:'REVISION_CONFLICT'});
+ assert.equal(storage.getItem(FARM_CALENDAR_SAVE_KEY),raw);
+ store.commit({type:'water',plotId:'tile-10-15'});state=store.commit({type:'advanceDay'});
+ state=store.commit({type:'harvest',plotId:'tile-10-15'});assert.equal(state.inventory.strawberry,6);assert.equal(state.inventory.strawberrySeed,2);
+ assert.deepEqual(store.load(),state);assert.notEqual(raw,old);
+ // Existing mature plants on rainy days enter the watered regrowth state.
+ state.calendar.day=6;state.plots['tile-10-15'].watered=2;state.plots['tile-10-15'].wateredToday=false;
+ storage.setItem(FARM_CALENDAR_SAVE_KEY,JSON.stringify(state));state=store.commit({type:'harvest',plotId:'tile-10-15'});
+ assert.equal(state.plots['tile-10-15'].wateredToday,true);
+ state=store.commit({type:'advanceDay'});assert.equal(state.plots['tile-10-15'].watered,2);
+});

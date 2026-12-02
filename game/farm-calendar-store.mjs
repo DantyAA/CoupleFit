@@ -95,9 +95,15 @@ export function createFarmCalendarStore({storage} = {}) {
           } else {
             if (plot.watered < def.waters) fail('CROP_NOT_READY','作物还在生长，需要浇水并等到新的一天。');
             const amount=harvestYield(plot.crop,state.calendar.season);
-            if (state.inventory[def.produce] > Number.MAX_SAFE_INTEGER-amount || state.inventory[def.seed] === Number.MAX_SAFE_INTEGER)
+            if (state.inventory[def.produce] > Number.MAX_SAFE_INTEGER-amount || (!def.regrowDays && state.inventory[def.seed] === Number.MAX_SAFE_INTEGER))
               fail('INVENTORY_LIMIT','库存已达到上限，暂时无法收获。');
-            state.inventory[def.produce]+=amount; state.inventory[def.seed]++; delete state.plots[command.plotId];
+            state.inventory[def.produce]+=amount;
+            if (def.regrowDays) {
+              // Regrowth uses existing fields, so old saves stay readable.
+              // Rain waters a newly regrowing plant just as it waters a new seed.
+              plot.watered=def.waters-def.regrowDays;
+              plot.wateredToday=weatherForDay(state.calendar)==='rain';
+            } else { state.inventory[def.seed]++; delete state.plots[command.plotId]; }
           } break;
         }
         case 'clearCrop': {

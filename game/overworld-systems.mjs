@@ -5,7 +5,7 @@
 export const OVERWORLD_SAVE_KEY = 'couplefit-overworld-2d-v1';
 export const CROPS = Object.freeze({
   carrot: Object.freeze({name:'胡萝卜', seed:'carrotSeed', produce:'carrot', waters:2, yield:2, bonusSeasons:Object.freeze(['spring','autumn'])}),
-  strawberry: Object.freeze({name:'草莓', seed:'strawberrySeed', produce:'strawberry', waters:2, yield:2, bonusSeasons:Object.freeze(['spring'])}),
+  strawberry: Object.freeze({name:'草莓', seed:'strawberrySeed', produce:'strawberry', waters:2, yield:2, regrowDays:1, bonusSeasons:Object.freeze(['spring'])}),
   pumpkin: Object.freeze({name:'南瓜', seed:'pumpkinSeed', produce:'pumpkin', waters:3, yield:2, bonusSeasons:Object.freeze(['autumn'])})
 });
 const ITEMS = ['carrotSeed','strawberrySeed','pumpkinSeed','carrot','strawberry','pumpkin'];
