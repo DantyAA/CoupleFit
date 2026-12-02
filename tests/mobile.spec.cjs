@@ -9,9 +9,9 @@ export function createClient(){
  window.cfMockRpcCalls=[];
  window.cfMockRpcArgs=[];
  window.cfSdkFixtureLoaded=true;
- return {auth:{getUser:async()=>({data:{user:${signedIn?'user':'null'}}}),signOut:async()=>({error:null})},
- from(name){if(name==='cf_members')return {select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'男方'}})})})};
- if(name==='cf_records')return {select:()=>({order:async()=>({data:[],error:null})})};
+ return {auth:{getUser:async()=>({data:{user:${signedIn?'user':'null'}}}),signOut:async()=>{if(window.cfMockSignOutWait)await window.cfMockSignOutWait;return {error:null}}},
+ from(name){if(name==='cf_members')return {select:()=>({eq:()=>({maybeSingle:async()=>{if(window.cfMockMemberWait)await window.cfMockMemberWait;return {data:{role:'男方'}}}})})};
+ if(name==='cf_records')return {select:()=>({order:async()=>{if(window.cfMockRecordsWait)await window.cfMockRecordsWait;return {data:window.cfMockRecords||[],error:null}}})};
  throw Error('unexpected fixture table '+name)},
  rpc:async(name,args)=>{window.cfMockRpcCalls.push(name);window.cfMockRpcArgs.push(args);if(name==='cf_adopt_game_pet_bound'){if(window.cfMockWaitAdopt)await window.cfMockWaitAdopt;if(window.cfMockAdoptError)return {error:{code:'network'}};if(args.p_expected_actor!==user.id)return {error:{code:'42501'}};const pets=window.cfMockSnapshot.data.snapshot.pets;let pet=pets.find(p=>p.species===args.p_species);if(!pet){pet={species:args.p_species,display_name:null,profile_revision:0,xp:0,level:1,life_stage:'young',skills:['basic_care'],adopted_at:'2026-12-01T00:00:00Z',trip_day:null,scarf:false,keepsake:false};pets.push(pet)}return {data:{actor_id:user.id,pet:{...pet,user_id:user.id}}}}return window.cfMockSnapshot||{error:{code:'PGRST202'}}}
  };
@@ -349,4 +349,20 @@ test('cloud adoption prevents duplicate submission while the result is pending',
  await page.evaluate(()=>document.querySelector('#cloudAdoptForm').requestSubmit());
  expect(await page.evaluate(()=>window.cfMockRpcCalls.filter(x=>x==='cf_adopt_game_pet_bound').length)).toBe(1);
  await page.evaluate(()=>window.cfResolveAdopt());await expect(page.locator('#cloudPetActionStatus')).toContainText('免费领养已确认');
+});
+
+
+test('late membership response cannot restore a logged-out cloud session',async({page})=>{
+ await mockSdk(page,true);await page.addInitScript(()=>{window.cfMockMemberWait=new Promise(resolve=>window.cfResolveMember=resolve);window.cfMockSignOutWait=new Promise(resolve=>window.cfResolveSignOut=resolve)});
+ await page.goto('/');await page.locator('#accountToggle').click();await expect(page.locator('#logout')).toBeVisible();await page.locator('#logout').click();
+ await page.evaluate(()=>window.cfResolveMember());await expect(page.locator('#cloudPetStatus')).toHaveText('已退出云端档案预览。');
+ await expect.poll(()=>page.evaluate(()=>window.cfMockRpcCalls.length)).toBe(0);await expect(page.locator('#cloudPetData')).toBeHidden();
+ await page.evaluate(()=>window.cfResolveSignOut());
+});
+
+test('late health rows cannot repopulate the page after logout',async({page})=>{
+ await mockSdk(page,true);await page.addInitScript(()=>{window.cfMockRecordsWait=new Promise(resolve=>window.cfResolveRecords=resolve);window.cfMockSignOutWait=new Promise(resolve=>window.cfResolveSignOut=resolve);window.cfMockRecords=[{day:'2026-01-01',user_id:'00000000-0000-4000-8000-000000000001',weight:150,photos:[]}]});
+ await page.goto('/');await expect(page.locator('#mode')).toContainText('云端同步');await page.locator('#accountToggle').click();await page.locator('#logout').click();
+ await page.evaluate(()=>window.cfResolveRecords());await expect(page.locator('#history')).toBeEmpty();await expect(page.locator('#latest')).toBeEmpty();
+ await page.evaluate(()=>window.cfResolveSignOut());
 });
