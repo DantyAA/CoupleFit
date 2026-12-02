@@ -37,3 +37,15 @@ test('reset clears the walking grace period', async () => {
   motion.reset({x:1,y:0});
   assert.equal(motion.update({position:{x:1,y:0},movingIntent:true,delta:16}).walking,false);
 });
+test('stride speed tracks displacement smoothly and resets after stopping', async () => {
+  const {createCharacterMotion} = await import('../game/character-motion.mjs');
+  const motion = createCharacterMotion();
+  motion.reset({x:0,y:0});
+  const slow = motion.update({position:{x:0.5,y:0},movingIntent:true,delta:20}).speed;
+  let fast;
+  for (let i=1;i<=20;i++) fast = motion.update({position:{x:0.5+i*3.5,y:0},movingIntent:true,delta:20}).speed;
+  assert.ok(slow > 0 && fast > slow && fast <= 175);
+  assert.equal(motion.update({position:{x:70.5,y:0},movingIntent:false,delta:20}).speed,0);
+  motion.reset({x:0,y:0});
+  assert.equal(motion.update({position:{x:0,y:0},movingIntent:true,delta:20}).speed,0);
+});
