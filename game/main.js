@@ -393,7 +393,7 @@ $('kitchen').onclick=()=>{
  show('小屋厨房','');let view;view=createKitchenView({onCook:recipe=>{
   try{const current=store.load();save=store.commit({type:'cook',recipe},{expectedRevision:current.revision});sync();view.render(save,`${COOKING_RECIPES[recipe].name}做好了，已放进背包。`)}
   catch(e){try{save=store.load();sync();view.render(save,e.message)}catch{ $('dialog').close();refreshLocalState();toast(e.message)}}
- }});$('dialog-content').append(view.element);view.render(save);
+ },onPicnic:()=>{$('dialog').close();$('pet-room').click()}});$('dialog-content').append(view.element);view.render(save);
 };
 $('fish').onclick=()=>{
  if(!world||Math.hypot(world.player.x-1480,world.player.y-630)>105)return;

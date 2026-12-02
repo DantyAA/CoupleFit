@@ -32,3 +32,14 @@ test('old tab changes are detected without overwriting either version',async({co
  expect(await a.evaluate(()=>JSON.parse(localStorage.getItem('couplefit-farm-calendar-v2')).inventory.carrot)).toBe(7);
  await b.close();await a.close();
 });
+
+test('cooking leads to an optional pet picnic without consuming food until confirmed',async({page})=>{
+ await page.addInitScript(v=>localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify(v)),old);
+ await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();await page.locator('#kitchen').click();
+ const picnic=page.getByRole('button',{name:'带料理去陪团团'});await expect(picnic).toBeDisabled();
+ await page.getByRole('button',{name:'制作胡萝卜汤'}).click();await expect(picnic).toBeEnabled();await page.screenshot({path:test.info().outputPath('kitchen-picnic.png')});await picnic.click();
+ await expect(page.locator('.pet-room')).toBeVisible();expect((await page.evaluate(()=>window.CoupleFit2D.getState().save)).dishes.carrot_soup).toBe(1);
+ await page.getByLabel('选择农场礼物').selectOption('carrot_soup');await page.getByRole('button',{name:'送收获礼物'}).click();
+ await expect(page.locator('.pet-room-feedback')).toContainText('准备了胡萝卜汤');const state=await page.evaluate(()=>window.CoupleFit2D.getState().save);expect(state.dishes.carrot_soup).toBe(0);expect(state.pet.interactions).toBe(1);
+ await page.reload();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().save?.pet.interactions)).toBe(1);expect((await page.evaluate(()=>window.CoupleFit2D.getState().save)).dishes.carrot_soup).toBe(0);
+});
