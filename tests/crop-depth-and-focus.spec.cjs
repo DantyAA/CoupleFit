@@ -4,6 +4,7 @@ test('crop draw order follows the player position north and south',async({page})
  await page.addInitScript(()=>localStorage.setItem('couplefit-overworld-2d-v1',JSON.stringify({schemaVersion:1,revision:1,inventory:{carrotSeed:5,strawberrySeed:3,pumpkinSeed:2,carrot:0,strawberry:0,pumpkin:0},plots:{'field-1':{crop:'carrot',watered:2}},pet:{affection:0,interactions:0,lastAction:null}})));
  await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.game.scene.getScene('farm')?.plotSprites?.get('field-1')))).toBe(true);
  const check=async y=>{await page.evaluate(y=>{const s=window.CoupleFit2D.game.scene.getScene('farm');s.player.setPosition(410,y);s.player.body.reset(410,y)},y);await page.waitForTimeout(100);return page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');s.children.depthSort();return {crop:s.plotSprites.get('field-1').depth,player:s.player.depth,cropIndex:s.children.getIndex(s.plotSprites.get('field-1')),playerIndex:s.children.getIndex(s.player)}})};
+ await expect.poll(()=>page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');return s.cropIndicators.get('field-1')?.depth>s.plotSprites.get('field-1')?.depth})).toBe(true);
  const north=await check(670);expect(north.crop).toBeGreaterThan(north.player);expect(north.cropIndex).toBeGreaterThan(north.playerIndex);
  const south=await check(780);expect(south.crop).toBeLessThan(south.player);expect(south.cropIndex).toBeLessThan(south.playerIndex);
 });

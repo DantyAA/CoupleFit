@@ -3,9 +3,9 @@
  */
 export function createCharacterMotion({stationaryGraceMs = 90} = {}) {
   let previous = null, stillMs = 0, facingLeft = false, walking = false, speed = 0, direction = 'front';
-  let candidateDirection = null, candidateMs = 0;
+  let candidateDirection = null, candidateMs = 0, diagonalMs = 0;
   return {
-    reset(position, {preserveDirection = false} = {}) { previous = position ? {...position} : null; stillMs = 0; walking = false; speed = 0; candidateDirection = null; candidateMs = 0; if (!preserveDirection) direction = 'front'; },
+    reset(position, {preserveDirection = false} = {}) { previous = position ? {...position} : null; stillMs = 0; walking = false; speed = 0; candidateDirection = null; candidateMs = 0; diagonalMs = 0; if (!preserveDirection) direction = 'front'; },
     update({position, movingIntent, delta}) {
       const dx = previous ? position.x - previous.x : 0;
       const dy = previous ? position.y - previous.y : 0;
@@ -30,6 +30,12 @@ export function createCharacterMotion({stationaryGraceMs = 90} = {}) {
         // between front and side sprites every frame.
         const dominant = Math.max(Math.abs(dx), Math.abs(dy));
         const minor = Math.min(Math.abs(dx), Math.abs(dy));
+        // A sustained near-45° path needs a deterministic view, independent of
+        // which key was pressed first. Brief crossings retain the current pose.
+        if (dominant > 0 && dominant - minor <= dominant * 0.08) {
+          diagonalMs += dt;
+          if (diagonalMs >= 160) next = dy < 0 ? 'back' : 'front';
+        } else diagonalMs = 0;
         if (next === direction) { candidateDirection = null; candidateMs = 0; }
         else if (!walking || dominant > minor * 2.5) { direction = next; candidateDirection = null; candidateMs = 0; }
         else {
@@ -47,16 +53,17 @@ export function createCharacterMotion({stationaryGraceMs = 90} = {}) {
         speed = 0;
         candidateDirection = null;
         candidateMs = 0;
+        diagonalMs = 0;
       } else if (moved) {
         walking = true;
         stillMs = 0;
       } else if (walking) {
         stillMs += Math.max(0, Math.min(delta || 0, 100));
-        if (stillMs >= stationaryGraceMs) { walking = false; speed = 0; }
+        if (stillMs >= stationaryGraceMs) { walking = false; speed = 0; diagonalMs = 0; }
       }
       return {walking, facingLeft, speed, direction};
     },
-    face(left) { facingLeft = Boolean(left); direction = 'side'; candidateDirection = null; candidateMs = 0; },
+    face(left) { facingLeft = Boolean(left); direction = 'side'; candidateDirection = null; candidateMs = 0; diagonalMs = 0; },
     pose() { return {direction, facingLeft}; }
   };
 }

@@ -91,6 +91,25 @@ test('diagonal jitter does not repeatedly switch the walking view', async () => 
   assert.equal(motion.update({position:{x,y},movingIntent:true,delta:16}).direction,'front');
 });
 
+test('sustained diagonal travel converges regardless of the initial direction', async () => {
+  const {createCharacterMotion} = await import('../game/character-motion.mjs');
+  for (const sign of [-1, 1]) for (const initial of ['side', 'vertical']) {
+    const motion = createCharacterMotion(); let x = 0, y = 0;
+    motion.reset({x, y});
+    if (initial === 'side') x += sign * 3; else y -= 3;
+    motion.update({position:{x,y},movingIntent:true,delta:16});
+    for (let i = 0; i < 25; i++) {
+      x += sign * 2; y -= 2;
+      var state = motion.update({position:{x,y},movingIntent:true,delta:16});
+    }
+    assert.equal(state.direction, 'back');
+    x += sign * 3;
+    state = motion.update({position:{x,y},movingIntent:true,delta:16});
+    assert.equal(state.direction, 'side');
+    assert.equal(state.facingLeft, sign < 0);
+  }
+});
+
 test('direction changes preserve the stride phase without restarting an unchanged animation', async () => {
   const {playWalkDirection} = await import('../game/character-motion.mjs');
   let plays = 0, restored = null;
