@@ -9,6 +9,8 @@ test('bound resolution prevents delayed writes and returns committed receipts',a
  const rpc=async(name,args=[])=>(await db.query(`select public.${name}(${args.map((_,i)=>'$'+(i+1)).join(',')}) as result`,args)).rows[0].result;
  await as(id(1));const couple=await rpc('cf_create_couple');const invite=await rpc('cf_create_couple_invite');await as(id(2));await rpc('cf_join_couple',[invite]);
  await db.exec('reset role');await db.query("insert into public.cf_home_furniture(id,couple_id,kind) values($1,$2,'bench')",[id(11),couple]);await as(id(1));
+ await db.exec('begin isolation level repeatable read');
+ await assert.rejects(rpc('cf_home_resolve_bound',[id(19),0,'place',id(11),7,15,id(1),couple]),/Unsupported transaction isolation/);await db.exec('rollback');
  const cancel=[id(20),0,'place',id(11),7,15,id(1),couple];
  assert.equal((await rpc('cf_home_resolve_bound',cancel)).status,'cancelled');assert.equal((await rpc('cf_home_resolve_bound',cancel)).status,'cancelled');
  await assert.rejects(rpc('cf_home_apply_bound',cancel),/Request cancelled/);

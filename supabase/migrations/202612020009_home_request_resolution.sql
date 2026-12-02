@@ -17,6 +17,9 @@ create or replace function public.cf_home_apply_bound(
 ) returns jsonb language plpgsql security definer set search_path='' as $$
 declare v_user uuid:=auth.uid(); v_couple uuid;
 begin
+ -- The lock protocol depends on a fresh snapshot after waiting for the couple lock.
+ if current_setting('transaction_isolation') <> 'read committed' then
+  raise exception 'Unsupported transaction isolation' using errcode='25001'; end if;
  if v_user is null or p_expected_actor is null or p_expected_couple is null or v_user is distinct from p_expected_actor then
   raise exception 'Request identity mismatch' using errcode='42501'; end if;
  perform 1 from public.cf_couples where id=p_expected_couple for update;
@@ -36,6 +39,9 @@ create function public.cf_home_resolve_bound(
 declare v_user uuid:=auth.uid(); v_couple uuid; v_request public.cf_home_requests%rowtype;
  v_cancel public.cf_home_request_cancellations%rowtype;
 begin
+ -- The lock protocol depends on a fresh snapshot after waiting for the couple lock.
+ if current_setting('transaction_isolation') <> 'read committed' then
+  raise exception 'Unsupported transaction isolation' using errcode='25001'; end if;
  if v_user is null or p_expected_actor is null or p_expected_couple is null or v_user is distinct from p_expected_actor then
   raise exception 'Request identity mismatch' using errcode='42501'; end if;
  if p_request_id is null or p_item_id is null or p_expected_version is null or p_expected_version<0 or p_expected_version>=9007199254740991
