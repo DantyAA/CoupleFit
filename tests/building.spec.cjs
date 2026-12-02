@@ -26,6 +26,14 @@ test('a cultivated tile cannot be covered by furniture',async({page})=>{
  await expect(page.locator('#notice')).toContainText('农田或作物');
  expect(await page.evaluate(()=>window.CoupleFit2D.getState().buildings.objects)).toHaveLength(0);
 });
+test('a bench on the neighboring tile blocks tilling its overlapping footprint',async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem('couplefit-building-v1',JSON.stringify({schemaVersion:1,revision:1,nextId:2,materials:{wood:8,stone:8},objects:[{id:'object-1',kind:'bench',tileId:'tile-9-15'}]})));
+ await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();
+ const point=await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');s.player.setPosition(562,744);s.player.body.reset(562,744);s.cameras.main.centerOn(562,899);return{x:504-s.cameras.main.scrollX,y:744-s.cameras.main.scrollY}});
+ await page.mouse.click(point.x,point.y);await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().selectedPlot)).toBe('tile-10-15');
+ await page.locator('#till').click();await expect(page.locator('#notice')).toContainText('这里有家具');
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().terrain.tiles)).not.toContain('tile-10-15');
+});
 test('move furniture to an empty grass tile without charging again',async({page})=>{
  await page.goto('/game/');
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();

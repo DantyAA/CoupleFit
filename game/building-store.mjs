@@ -4,6 +4,7 @@
  */
 import {canTill, tileFromId} from './farm-geometry.mjs';
 import {furnitureObstacles} from './furniture-collision.mjs';
+import {farmFurnitureOverlap} from './farm-furniture-geometry.mjs';
 
 export const BUILDING_SAVE_KEY = 'couplefit-building-v1';
 export const BUILDINGS = Object.freeze({
@@ -51,8 +52,7 @@ export function resourceDay(calendar){
   if(!Number.isSafeInteger(day)||day>Number.MAX_SAFE_INTEGER-3)fail('INVALID_DAY','游戏日期超出范围。');
   return day;
 }
-/** Farm plots must include both tilled tiles and legacy planted plots, as
- * world coordinates. Conservative 48px padding keeps their artwork clear. */
+/** Farm plots include tilled tiles and legacy planted plots in world coordinates. */
 export function checkBuildingPlacement(tileId,{kind,objects=[],occupiedPlots=[],ignoreId}={}){
   const tile=typeof tileId==='string'?tileFromId(tileId):null;
   if(!tile||!canTill(tile))return {ok:false,code:'INVALID_GROUND',message:'请选择远离道路、水面和树木的草地。'};
@@ -62,7 +62,7 @@ export function checkBuildingPlacement(tileId,{kind,objects=[],occupiedPlots=[],
   const [candidate]=furnitureObstacles([{id:'candidate',kind,tileId}]);
   if(furnitureObstacles(objects.filter(o=>o.id!==ignoreId)).some(r=>candidate.x<=r.x+r.width&&candidate.x+candidate.width>=r.x&&candidate.y<=r.y+r.height&&candidate.y+candidate.height>=r.y))
     return {ok:false,code:'OCCUPIED',message:'这里太靠近其他家具了。'};
-  if(occupiedPlots.some(p=>Math.abs(p.x-tile.x)<48&&Math.abs(p.y-tile.y)<48))return {ok:false,code:'FARM_OCCUPIED',message:'这里靠近农田或作物，请选择其他草地。'};
+  try{if(farmFurnitureOverlap(occupiedPlots,[{id:'candidate',kind,tileId}]))return {ok:false,code:'FARM_OCCUPIED',message:'这里靠近农田或作物，请选择其他草地。'};}catch{return {ok:false,code:'INVALID_OCCUPANCY',message:'无法确认当前土地是否空闲。'};}
   return {ok:true,tile};
 }
 export function createBuildingStore({storage}={}){

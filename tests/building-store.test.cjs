@@ -62,6 +62,13 @@ test('placement validation fails closed on malformed furniture snapshots',async(
   assert.equal(checkBuildingPlacement('tile-10-15',{kind:'bench',objects,occupiedPlots:[]}).code,'INVALID_OCCUPANCY');
 });
 
+test('a neighboring farm plot blocks the overlapping bench footprint but permits a lantern',async()=>{
+ const {checkBuildingPlacement}=await modulePromise;
+ const occupiedPlots=[{x:456,y:744}];
+ assert.equal(checkBuildingPlacement('tile-10-15',{kind:'bench',occupiedPlots}).code,'FARM_OCCUPIED');
+ assert.equal(checkBuildingPlacement('tile-10-15',{kind:'lantern',occupiedPlots}).ok,true);
+});
+
 test('furniture placement checks actual footprints and preserves overlapping legacy layouts',async()=>{
  const {createBuildingStore,BUILDING_SAVE_KEY,checkBuildingPlacement}=await modulePromise,storage=memory(),store=createBuildingStore({storage});
  const legacy={schemaVersion:1,revision:0,nextId:3,materials:{wood:4,stone:8},objects:[
