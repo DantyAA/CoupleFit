@@ -8,7 +8,7 @@
 - 接管前确认旧开发端是否仍在修改代码；本地修改可先进行，发布前协调开发端。
 
 ## 代码结构
-- `game/index.html`、`game/main.js`、`game/world.js`：BabylonJS 真实 3D 游戏入口、UI 交互与场景；`game/save-store.mjs`：本地玩法存档。
+- `game/index.html`、`game/main.js`：Phaser 俯视 2D 游戏入口与场景；`game/overworld-systems.mjs`：独立本机玩法存档。原 `game/save-store.mjs` 保留旧存档逻辑。
 - `assets/third-party/`、`assets/SOURCES.md`：实际授权 GLB、许可和来源；原 2D 背景叠图只算废弃视觉草稿，不是最终游戏界面。
 - `index.html`：页面、样式、本地记录、趋势、比赛、情侣互动与游戏功能。
 - `cloud.js`：Supabase 认证、成员身份、记录和图片存储。
@@ -17,7 +17,7 @@
 - `.github/workflows/`：GitHub Actions 测试工作流。
 
 ## 开发与验证
-- 开发运行：`npm run dev`。默认 `http://127.0.0.1:5173/game/` 为明确标注“概念图 · 非游戏截图”的制作方向页，用户否定的旧预览已撤下；只有 Vite DEV 的 `/game/?playtest=1` 可开启内部调试场景，生产构建不能靠参数开启。根 `/index.html` 保留旧健康入口，不改原手机安装 start_url。`npm run build` 执行 Vite 双入口生产构建。
+- 开发运行：`npm run dev`，`http://127.0.0.1:5173/game/` 为 2D 开发原型。根 `/index.html` 保留旧健康入口，不改原手机安装 start_url。`npm run build` 执行 Vite 双入口生产构建。
 - 仅旧静态入口可用 `npm start`（Python 8080）；游戏源模块依赖 Vite 解析包导入，不能用 Python 静态服务器代替游戏开发服务。
 - 按现有 CI 和锁文件安装测试依赖：`npm ci`；Playwright 固定为 `1.55.1`，修改依赖时同步 `package.json` 和 `package-lock.json`。
 - 安装浏览器：`npx playwright install chromium webkit`；完整测试：`npm test`（先 Node 核心测试，再移动浏览器）；分别运行：`npm run test:unit`、`npm run test:mobile`。
@@ -37,8 +37,4 @@
 
 夫妻联机共同岛屿是正式目标：可见双方角色，共享宠物、种植、装修和探索。先实现绑定权限、共享存档及异步状态，再实现 Realtime 在线位置和场景动作；必须验收断网恢复、权威资源校验和并发冲突处理。
 
-最新引擎决策见 `docs/ARCHITECTURE.md`：使用 BabylonJS 9.38.1 + loaders、Vite 6.4.6 的真实 3D 场景，不叠加 Phaser/PixiJS/Rive；React + TypeScript UI 尚未落地。用户最新允许不限素材类型、自主推进，但整个游戏必须极精致、协调，保留网页版，不再逐项要求用户确认参考。概念图只作为制作基准，不得当作已实现画面。
-
-当前内部已接入 pixiv/VRoid CC0 HairSample 男女真人分身、Quaternius CC0 Universal Animation Library Standard 的真实骨骼动作、kenchoo 橘白猫（原作 guillaume bolis，SuperactiveGames 改编，CC BY 4.0）与手绘草土地表。当前人物、宠物、环境和 UI 均未通过最终美术验收。旧 KayKit/Quaternius 切面角色与 Smooth Pets 不能继续作为合格视觉方案；狐狸不作为夫妻玩家。两人类仍须自然成人比例、细致脸/发/服装，不能用大头娃娃或低模替代；实时联机未完成。
-
-最新测试记录以 `docs/VERIFICATION.md` 为准：39 项 Node 单元测试、16 项移动浏览器及生产构建已过，未降低断言；游戏 chunk 仍约4.75MB有体积警告。实看场景仍空旷、不精细，美术不通过，默认入口继续撤下内部预览。默认概念页模型请求为空；IAB localhost 仍失败，独立 Playwright 和本地 HTTP 正常，不声称 IAB 已恢复。未验证的功能、画质或性能不得标记完成。
+最新方向：用户选择类似《星露谷物语》的俯视角 2D 大地图经营游戏，以 `docs/art-direction/2d-farming-gameplay-concept.png` 为认可的画风方向；该图为概念图，不能冒充游戏截图。采用 Phaser 构建可交互地图，持续替换临时图形以达到已认可的视觉品质。宠物为圆润银渐层，地图上的探索、经营与独立近景照护紧密关联，近景目标是自主的自然猫行为及多种独立动作动画。猫的基础照护免费，健康积分接入必须通过安全、幂等的权威账本，不按过度减重奖励。联机、动画、健康积分及完整内容未完成，禁止夸大。原 3D 实现已移除；历史素材和截图仅用于溯源，不代表当前游戏。

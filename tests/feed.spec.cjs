@@ -1,22 +1,2 @@
-const {test,expect}=require('@playwright/test');
-test.use({baseURL:'http://127.0.0.1:5173'});
-test('feeding from a distance approaches the pet and performs the requested action once',async({page})=>{
- test.setTimeout(90000);
- const {createWorldStore,WORLD_SAVE_KEY}=await import('../game/save-store.mjs');
- let now=Date.now()-120000, raw=null;
- const storage={getItem:()=>raw,setItem:(_key,value)=>{raw=value;}};
- const store=createWorldStore({storage,now:()=>now});
- store.commit({type:'plant',plotId:'plot-1'});now+=60001;store.commit({type:'harvest',plotId:'plot-1'});
- await page.addInitScript(({key,value})=>localStorage.setItem(key,value),{key:WORLD_SAVE_KEY,value:raw});
- await page.goto('/game/?playtest=1');
- await expect(page.locator('body')).toHaveAttribute('data-ready','true',{timeout:60000});
- await page.locator('#follow-button').click();
- await page.keyboard.down('d');
- await expect.poll(()=>page.evaluate(()=>window.CoupleFitPreview.getState().world.pet.near),{timeout:6000}).toBe(false);
- await page.keyboard.up('d');
- await page.locator('#feed-button').click();
- await expect.poll(()=>page.evaluate(()=>window.CoupleFitPreview.getState().save.inventory.berry),{timeout:15000}).toBe(1);
- const pet=await page.evaluate(()=>window.CoupleFitPreview.getState().save.pet);
- expect(pet.interactions).toBe(1);
- expect(pet.memories.map(memory=>memory.kind)).toEqual(['feed']);
-});
+const {test,expect}=require('@playwright/test');test.use({baseURL:'http://127.0.0.1:5173'});
+test('free pet care persists across reload and preserves old data',async({page})=>{await page.goto('/game/');await page.evaluate(()=>localStorage.setItem('couplefit-world-v1','legacy-data'));await page.locator('#pet-room').click();await expect(page.getByRole('dialog',{name:'和团团待一会儿'})).toBeVisible();await page.getByRole('button',{name:'喂一点点'}).click();await expect(page.getByText('团团享受了一次照护时光。')).toBeVisible();await page.reload();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().save.pet.interactions)).toBe(1);expect(await page.evaluate(()=>localStorage.getItem('couplefit-world-v1'))).toBe('legacy-data')});
