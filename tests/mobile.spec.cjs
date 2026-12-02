@@ -1,4 +1,38 @@
 const {test,expect}=require('@playwright/test');
+
+// All local tests use an explicit signed-out SDK fixture; no real account or network calls.
+// The cloud preview test overrides this route with a synthetic authenticated member.
+const sdkUrl='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.90.0/+esm';
+const sdkFixture=(signedIn=false)=>`
+export function createClient(){
+ const user={id:'00000000-0000-4000-8000-000000000001'};
+ window.cfMockRpcCalls=[];
+ window.cfMockRpcArgs=[];
+ window.cfSdkFixtureLoaded=true;
+ return {auth:{getUser:async()=>({data:{user:${signedIn?'user':'null'}}}),signOut:async()=>({error:null})},
+ from(name){if(name==='cf_members')return {select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'男方'}})})})};
+ if(name==='cf_records')return {select:()=>({order:async()=>({data:[],error:null})})};
+ throw Error('unexpected fixture table '+name)},
+ rpc:async(name,args)=>{window.cfMockRpcCalls.push(name);window.cfMockRpcArgs.push(args);return window.cfMockSnapshot||{error:{code:'PGRST202'}}}
+ };
+}
+`;
+async function mockSdk(page,signedIn=false){
+ await page.route(sdkUrl,r=>r.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:sdkFixture(signedIn)}));
+}
+test.beforeEach(async({page})=>{
+ await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await mockSdk(page);
+});
+test('signed-out SDK fixture loads even after reload without contacting a real account',async({page})=>{
+ await page.goto('/');
+ await expect.poll(()=>page.evaluate(()=>window.cfSdkFixtureLoaded===true)).toBe(true);
+ await expect(page.locator('#mode')).toHaveText('本机模式 · 记录仅保存在本机，未同步');
+ await page.reload();
+ await expect.poll(()=>page.evaluate(()=>window.cfSdkFixtureLoaded===true)).toBe(true);
+ await expect(page.locator('#mode')).toHaveText('本机模式 · 记录仅保存在本机，未同步');
+});
+
 test('mobile navigation and multi-image local check-in',async({page})=>{
  await page.context().route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
  await page.goto('/');
@@ -63,7 +97,7 @@ test('local numeric records, independent trend series and all screen widths',asy
   await page.screenshot({path:test.info().outputPath(tab+'.png'),fullPage:true});
  }
 });
-test('couple interactions persist and remain independent of weight',async({page})=>{await page.route('https://cdn.jsdelivr.net/**',r=>r.abort());await page.goto('/');await page.locator('[data-destination=couple]').click();await expect(page.locator('#loveCount')).toContainText('0');await page.locator('#hug').click();await expect(page.locator('#loveCount')).toContainText('1');const before=await page.locator('#loveNote').textContent();await page.locator('#nextNote').click();await expect(page.locator('#loveNote')).not.toHaveText(before);await page.locator('[data-mood=疲惫]').click();await expect(page.locator('#moodReply')).toContainText('休息');await page.locator('#wishInput').fill('一起看电影');await page.locator('#wishForm button').click();await expect(page.locator('#wishes')).toContainText('一起看电影');await page.reload();await page.locator('[data-destination=couple]').click();await expect(page.locator('#loveCount')).toContainText('1');await expect(page.locator('#wishes')).toContainText('一起看电影');await page.locator('#wishes input').check();await expect(page.locator('#wishes input')).toBeChecked();await page.locator('#wishes button').click();await expect(page.locator('#wishes')).toBeEmpty();});
+test('couple interactions persist and remain independent of weight',async({page})=>{await page.context().route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());await page.goto('/');await page.locator('[data-destination=couple]').click();await expect(page.locator('#loveCount')).toContainText('0');await page.locator('#hug').click();await expect(page.locator('#loveCount')).toContainText('1');const before=await page.locator('#loveNote').textContent();await page.locator('#nextNote').click();await expect(page.locator('#loveNote')).not.toHaveText(before);await page.locator('[data-mood=疲惫]').click();await expect(page.locator('#moodReply')).toContainText('休息');await page.locator('#wishInput').fill('一起看电影');await page.locator('#wishForm button').click();await expect(page.locator('#wishes')).toContainText('一起看电影');await page.reload();await page.locator('[data-destination=couple]').click();await expect(page.locator('#loveCount')).toContainText('1');await expect(page.locator('#wishes')).toContainText('一起看电影');await page.locator('#wishes input').check();await expect(page.locator('#wishes input')).toBeChecked();await page.locator('#wishes button').click();await expect(page.locator('#wishes')).toBeEmpty();});
 test('health reward gate and dedicated game screens',async({page})=>{await page.context().route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());await page.goto('/');await page.locator('[data-destination=stars]').click();await expect(page.locator('#gachaDraw')).toBeDisabled();await page.locator('[data-tab=check]').click();await page.locator('#weight').fill('160');await page.locator('#form button').click();await expect(page.locator('#status')).toHaveText('已保存到本机，尚未同步云端');await page.locator('[data-tab=home]').click();await page.locator('[data-destination=stars]').click();await expect(page.locator('#gachaDraw')).toBeEnabled();await page.locator('#gachaDraw').click();await expect(page.locator('#gachaResult')).toBeVisible();await expect(page.locator('#gachaDraw')).toBeDisabled();await page.locator('[data-tab=home]').click();await page.locator('[data-destination=garden]').click();await expect(page.locator('#petCard')).toBeVisible();await page.locator('#petFeed').click();await expect(page.locator('#petMessage')).toContainText('好吃');});
 
 test('independent pet experience, free care and auditable health-gated outfit',async({page})=>{
@@ -259,4 +293,34 @@ test('individual fixed-stage review rewards adherence or recovery, never weight 
  expect(Object.keys(state.stageReviews)).toHaveLength(2);
  expect(await page.evaluate(()=>window.cfLocal.getRecords().length)).toBe(0);
  await page.screenshot({path:test.info().outputPath('stage-review.png'),fullPage:true});
+});
+
+test('cloud game preview is read-only, scoped and fails closed without touching local resources',async({page})=>{
+ await page.context().route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await mockSdk(page,true);
+ await page.goto('/');
+ await page.locator('[data-destination=garden]').click();
+ await expect(page.locator('#cloudPetStatus')).toContainText('尚未部署');
+ await expect(page.locator('#cloudPetData')).toBeHidden();
+ const localBefore=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await page.evaluate(()=>{window.cfMockSnapshot={data:{actor_id:'00000000-0000-4000-8000-000000000001',snapshot:{schema_version:1,server_day:'2026-12-02',coins:42,food:7,care:{care_days:7,tokens:3,earned:4,spent:1,keepsakes:['1f430']},pets:[{species:'1f430',display_name:'合成宠物',profile_revision:1,xp:90,level:4,life_stage:'mature',skills:['basic_care','travel','story_collection'],adopted_at:'2026-12-01T00:00:00Z',trip_day:null,scarf:true,keepsake:true}]}}}});
+ await page.locator('#cloudPetRefresh').click();
+ await expect(page.locator('#cloudPetWallet')).toHaveText('星星 42 · 零食 7 · 星徽 3');
+ await expect(page.locator('#cloudPetList')).toContainText('合成宠物 · Lv.4 · 90 XP · 成熟期');
+ await expect(page.locator('#petCoins')).not.toContainText('42');
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(localBefore);
+ await page.evaluate(()=>{window.cfMockSnapshot.data.actor_id='00000000-0000-4000-8000-000000000002'});
+ await page.locator('#cloudPetRefresh').click();await expect(page.locator('#cloudPetStatus')).toContainText('版本不兼容');await expect(page.locator('#cloudPetData')).toBeHidden();
+ await page.evaluate(()=>{window.cfMockSnapshot.data.actor_id='00000000-0000-4000-8000-000000000001';window.cfMockSnapshot.data.snapshot.coins=-1});
+ await page.locator('#cloudPetRefresh').click();
+ await expect(page.locator('#cloudPetStatus')).toContainText('版本不兼容');
+ await expect(page.locator('#cloudPetData')).toBeHidden();
+ await expect(page.locator('#cloudPetWallet')).toBeEmpty();
+ await page.evaluate(()=>{window.cfMockSnapshot={error:{code:'network'}}});
+ await page.locator('#cloudPetRefresh').click();
+ await expect(page.locator('#cloudPetStatus')).toContainText('未将错误当作零余额');
+ expect(await page.evaluate(()=>window.cfMockRpcCalls)).toEqual(Array(5).fill('cf_game_snapshot_bound'));
+ expect(await page.evaluate(()=>window.cfMockRpcArgs)).toEqual(Array(5).fill({p_expected_actor:'00000000-0000-4000-8000-000000000001'}));
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(localBefore);
+ await page.screenshot({path:test.info().outputPath('cloud-preview.png'),fullPage:true});
 });
