@@ -417,7 +417,7 @@ $('build-kind').onchange=()=>refreshBuildPreview();
 $('build-place').onclick=()=>buildCommand('place');$('build-remove').onclick=()=>buildCommand('remove');
 $('crop').onchange=e=>{currentCrop=e.target.value;updatePlotInfo()};
 function petRoomView(state){return {schemaVersion:1,revision:state.revision,inventory:state.inventory,dishes:state.dishes,plots:Object.fromEntries(Object.entries(state.plots).map(([id,p])=>[id,{crop:p.crop,watered:p.watered,wateredToday:p.wateredToday}])),pet:state.pet}}
-$('pet-room').onclick=()=>{if(room)return;if(pendingFarmWrite)pendingFarmWrite.cancelled=true;world?.stopFarmAction();cancelNavigation();let healthCatView=null;try{healthCatView=createLocalHealthCatView()}catch{}let memories=null;try{memories=createIslandMemories()}catch{}room=openPetRoom({catUrl,catSheetUrl,state:petRoomView(save),healthCatView,memoryJournal:memories?{load:()=>memories.load(),save:(id,revision)=>memories.save(id,{farm:petRoomView(store.load()),expectedRevision:revision})}:null,onVisitPlot:kind=>{
+$('pet-room').onclick=()=>{if(room)return;if(pendingFarmWrite)pendingFarmWrite.cancelled=true;world?.stopFarmAction();cancelNavigation();let healthCatView=null;try{healthCatView=createLocalHealthCatView()}catch{}let memories=null;try{memories=createIslandMemories()}catch{}room=openPetRoom({catUrl,catSheetUrl,state:petRoomView(save),healthCatView,memoryJournal:memories?{load:()=>memories.load(),save:(id,revision)=>{const activeRoom=room,generation=modalWriteGeneration;return withFarmWriteLock(()=>{if(!activeRoom||room!==activeRoom||document.hidden||generation!==modalWriteGeneration)throw Error('手记保存已取消，请重试。');return memories.save(id,{farm:petRoomView(store.load()),expectedRevision:revision})})}}:null,onVisitPlot:kind=>{
  try{save=store.load();terrain=terrainStore.load();legacySoil=legacySoilStore.load();buildings=buildingStore.load();
   if(kind==='pond-walk'){
    const pondBank={x:1480,y:630};
@@ -443,7 +443,7 @@ async function modalFarmWrite(anchor,command,expectedRevision,generation,validat
  return withFarmWriteLock(()=>{
   if(document.hidden||localStateUnavailable||!$('dialog').open||!anchor.isConnected||modalWriteGeneration!==generation)throw Error('界面已关闭或切换，操作没有保存。');
   const current=store.load();if(current.revision!==expectedRevision)throw Error('农场已变化，请重新操作。');validate();
-  save=store.commit(command,{expectedRevision:current.revision});sync();return save;
+  save=store.commit(command,{expectedRevision:current.revision});if(command.type==='cook')observeMemory('harvest_day');sync();return save;
  });
 }
 $('game-date').onclick=()=>{refreshLocalState();if(localStateUnavailable){toast('本机存档无法读取，已暂停修改，请检查后重试。');return}const counts={water:0,ready:0,watered:0};for(const plot of Object.values(save.plots)){const indicator=cropPresentation(plot).indicator;if(indicator==='needs-water')counts.water++;else if(indicator==='ready')counts.ready++;else counts.watered++}show(`第 ${save.calendar.year} 年 · ${SEASON_NAMES[save.calendar.season]}天 ${save.calendar.day} 日`,`${weatherForDay(save.calendar)==='rain'?'今日小雨：新播种的作物会自动浇水。':'今日天气晴朗。'}游戏时间只在你主动选择后推进。春季草莓、春秋胡萝卜、秋季南瓜收获时额外获得 1 个；其他季节也能正常种植。`);const summary=document.createElement('p');summary.id='day-farm-summary';summary.textContent=Object.keys(save.plots).length?`今日农事：${counts.water} 块待浇水 · ${counts.watered} 块已浇水 · ${counts.ready} 块可收获。已浇水的作物会在新的一天生长。`:'田地里还没有作物，开垦后可以播种。';$('dialog-content').append(summary);
@@ -486,7 +486,7 @@ $('kitchen').onclick=()=>{
  show('小屋厨房','');let view,busy=false;view=createKitchenView({onCook:async recipe=>{
   if(busy)return;busy=true;const anchor=view.element,generation=modalWriteGeneration,revision=save.revision;
   for(const button of anchor.querySelectorAll('button'))button.disabled=true;
-  try{await modalFarmWrite(anchor,{type:'cook',recipe},revision,generation,()=>{if(Math.hypot(world.player.x-525,world.player.y-555)>115)throw Error('请先走近厨房。')});observeMemory('harvest_day');if(anchor.isConnected&&$('dialog').open&&generation===modalWriteGeneration)view.render(save,`${COOKING_RECIPES[recipe].name}做好了，已放进背包。`)}
+  try{await modalFarmWrite(anchor,{type:'cook',recipe},revision,generation,()=>{if(Math.hypot(world.player.x-525,world.player.y-555)>115)throw Error('请先走近厨房。')});if(anchor.isConnected&&$('dialog').open&&generation===modalWriteGeneration)view.render(save,`${COOKING_RECIPES[recipe].name}做好了，已放进背包。`)}
   catch(e){if(anchor.isConnected&&$('dialog').open&&generation===modalWriteGeneration){try{save=store.load();sync();view.render(save,e.message)}catch{$('dialog').close();refreshLocalState();toast(e.message)}}}
   finally{busy=false;if(anchor.isConnected&&$('dialog').open&&generation!==modalWriteGeneration){try{save=store.load();sync();view.render(save,'操作已取消，请重试。')}catch{$('dialog').close();refreshLocalState()}}}
  },onPicnic:()=>{if(busy)return;$('dialog').close();$('pet-room').click()}});$('dialog-content').append(view.element);view.render(save);
