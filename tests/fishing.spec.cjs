@@ -30,3 +30,11 @@ test('damaged fishing data does not stop the farm or overwrite the save',async({
  await page.locator('#fish').click();await expect(page.locator('#notice')).toContainText('钓鱼存档');
  expect(await page.evaluate(()=>localStorage.getItem('couplefit-fishing-v1'))).toBe('broken');
 });
+test('pond collision prevents walking through the water from the south bank',async({page})=>{
+ await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+ await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');s.player.setPosition(1480,630);s.player.body.reset(1480,630)});
+ await page.keyboard.down('ArrowUp');await page.waitForTimeout(1500);await page.keyboard.up('ArrowUp');
+ const pos=await page.evaluate(()=>window.CoupleFit2D.getState().player);
+ expect(pos.y).toBeGreaterThan(550);expect(pos.y).toBeLessThan(615);
+ await expect(page.locator('#fish')).toBeVisible();
+});

@@ -27,3 +27,5 @@
 `inventory-seed-packet.webp`, `inventory-carrot.webp`, `inventory-strawberry.webp`, `inventory-pumpkin.webp`, and `inventory-wood.webp` were generated with OpenAI imagegen on 2026-12-02 specifically for the 2D inventory. Each was exported to 256px-wide WebP with alpha retained (quality 90, alpha quality 100). They are standalone item illustrations; the seed packet is combined with a produce badge in the interface. They are prototype assets and do not replace the in-world crop sprites.
 
 - `inventory-fish.webp`：使用 OpenAI 图像生成制作的临时通用鱼图标，透明 WebP；当前三种鱼共用，后续需制作各鱼种独立素材。
+
+- `farm-pond.webp`：使用 OpenAI imagegen 参考现有小屋美术风格生成的透明池塘素材，缩放为 768px 宽 WebP；静态原型，岸边与碰撞需继续视觉调校。

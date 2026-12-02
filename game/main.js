@@ -22,6 +22,7 @@ import './inventory-view.css';
 import catUrl from '../assets/2d/silver-cat.png';
 import catSheetUrl from '../assets/2d/silver-cat-blink.webp';
 import cottageUrl from '../assets/2d/cottage.webp';
+import pondUrl from '../assets/2d/farm-pond.webp';
 import treeUrl from '../assets/2d/cherry-tree.webp';
 import maleUrl from '../assets/2d/avatar-male.webp';
 import maleHoeUrl from '../assets/2d/avatar-male-hoe.webp';
@@ -78,14 +79,14 @@ function updatePlotInfo(){const p=plotById(selectedPlot);if(!p){$('plot-info').t
 function commit(command){try{save=store.commit(command,{expectedRevision:save.revision});sync();return true}catch(e){toast(e.message);if(e.code==='REVISION_CONFLICT'){save=store.load();sync()}return false}}
 class FarmScene extends Phaser.Scene{
  constructor(){super('farm');this.dirs={}}
- preload(){this.load.image('cat',catUrl);this.load.image('cottage',cottageUrl);this.load.image('cherry',treeUrl);this.load.image('male',maleUrl);this.load.spritesheet('male-hoe',maleHoeUrl,{frameWidth:543,frameHeight:724});this.load.spritesheet('male-plant',malePlantUrl,{frameWidth:543,frameHeight:724});this.load.spritesheet('male-water',maleWaterUrl,{frameWidth:543,frameHeight:724});this.load.spritesheet('male-harvest',maleHarvestUrl,{frameWidth:543,frameHeight:724});this.load.spritesheet('male-walk',maleWalkUrl,{frameWidth:543,frameHeight:724});this.load.image('female',femaleUrl);this.load.spritesheet('female-walk',femaleWalkUrl,{frameWidth:543,frameHeight:724});this.load.image('grass',grassUrl);this.load.image('cobble',cobbleUrl);this.load.image('soil',soilUrl);this.load.image('crop-thirsty',thirstyUrl);this.load.image('crop-ready',readyUrl);this.load.image('strawberry',strawberryUrl);this.load.image('carrot',carrotUrl);this.load.image('pumpkin',pumpkinUrl);this.load.image('seedling',seedlingUrl);this.load.image('carrot-young',carrotYoungUrl);this.load.image('strawberry-young',strawberryYoungUrl);this.load.image('pumpkin-young',pumpkinYoungUrl);this.load.image('bench',benchUrl);this.load.image('resource-stones',stoneUrl);this.load.image('lantern',lanternUrl);this.load.image('planter',planterUrl)}
+ preload(){this.load.image('pond',pondUrl);this.load.image('cat',catUrl);this.load.image('cottage',cottageUrl);this.load.image('cherry',treeUrl);this.load.image('male',maleUrl);this.load.spritesheet('male-hoe',maleHoeUrl,{frameWidth:543,frameHeight:724});this.load.spritesheet('male-plant',malePlantUrl,{frameWidth:543,frameHeight:724});this.load.spritesheet('male-water',maleWaterUrl,{frameWidth:543,frameHeight:724});this.load.spritesheet('male-harvest',maleHarvestUrl,{frameWidth:543,frameHeight:724});this.load.spritesheet('male-walk',maleWalkUrl,{frameWidth:543,frameHeight:724});this.load.image('female',femaleUrl);this.load.spritesheet('female-walk',femaleWalkUrl,{frameWidth:543,frameHeight:724});this.load.image('grass',grassUrl);this.load.image('cobble',cobbleUrl);this.load.image('soil',soilUrl);this.load.image('crop-thirsty',thirstyUrl);this.load.image('crop-ready',readyUrl);this.load.image('strawberry',strawberryUrl);this.load.image('carrot',carrotUrl);this.load.image('pumpkin',pumpkinUrl);this.load.image('seedling',seedlingUrl);this.load.image('carrot-young',carrotYoungUrl);this.load.image('strawberry-young',strawberryYoungUrl);this.load.image('pumpkin-young',pumpkinYoungUrl);this.load.image('bench',benchUrl);this.load.image('resource-stones',stoneUrl);this.load.image('lantern',lanternUrl);this.load.image('planter',planterUrl)}
  create(){world=this;const W=2400,H=1800;this.physics.world.setBounds(0,0,W,H);this.cameras.main.setBounds(0,0,W,H);// Repeating ground textures and independent objects let the world stay explorable.
  this.add.tileSprite(0,0,W,H,'grass').setOrigin(0).setTileScale(.35).setDepth(-3);
  const pathShape=this.make.graphics({x:0,y:0,add:false});
  pathShape.lineStyle(145,0xffffff).beginPath().moveTo(100,590).lineTo(900,590).lineTo(1420,820).lineTo(2250,820).strokePath();
  pathShape.lineStyle(100,0xffffff).beginPath().moveTo(640,100).lineTo(640,1400).strokePath();
  this.add.tileSprite(0,0,W,H,'cobble').setOrigin(0).setTileScale(.32).setDepth(-2).setMask(pathShape.createGeometryMask());
- const g=this.add.graphics().setDepth(-1);g.fillStyle(0x87b9bb).fillEllipse(1480,475,450,250);g.lineStyle(9,0xc5b895).strokeEllipse(1480,475,450,250);
+ this.add.image(1480,475,'pond').setDisplaySize(510,340).setDepth(-1);
  this.add.text(1480,635,'池塘 · 走近钓鱼',{fontFamily:'sans-serif',fontSize:'13px',color:'#65452f',backgroundColor:'#f6e4c6',padding:{x:7,y:4}}).setOrigin(.5).setDepth(636);
  this.resourceSprites=new Map();this.plotGraphics=this.add.graphics().setDepth(2);this.soilSprites=new Map();this.plotSprites=new Map();this.cropIndicators=new Map();this.buildingSprites=new Map();
  // Independent sprites are anchored to their feet so that depth follows world Y.
