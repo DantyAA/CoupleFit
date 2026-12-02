@@ -135,3 +135,5 @@ npm run dev
 本机隔离 PostgreSQL 并发回归：设置 `COUPLEFIT_TEST_PG_BINDIR` 指向 PostgreSQL 的 `bin` 目录，执行 `node tests/integration/home-concurrency.cjs`。脚本仅创建并销毁自己在 `/tmp` 的临时集群，不连接现有数据库。
 
 健康档案页提供默认折叠的“查看本机记录”和独立“导出本机备份”，即使登录云端也能查看本机 IndexedDB 记录；当前档案导出按活动模式导出。两份记录可能重复，本机记录不会自动上传或合并，尚无待同步标记。
+
+休息进入下一天前，日历显示待浇水、已浇水和可收获作物数量；仅从当前本机存档计算，不强制玩家浇水或收获。
