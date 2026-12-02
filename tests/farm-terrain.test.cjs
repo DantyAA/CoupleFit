@@ -39,3 +39,35 @@ test('revision exhaustion keeps the original terrain and reports the actual limi
  assert.throws(()=>createFarmTerrainStore({storage}).till('tile-1-1'),{code:'REVISION_LIMIT'});
  assert.equal(storage.getItem(FARM_TERRAIN_SAVE_KEY),raw);
 });
+test('reclaim removes only an empty tilled tile and preserves independent saves',async()=>{
+ const {createFarmTerrainStore,FARM_TERRAIN_SAVE_KEY}=await mod, storage=memory(), store=createFarmTerrainStore({storage});
+ storage.setItem('couplefit-overworld-2d-v1','legacy crop data');
+ store.till('tile-3-15');store.till('tile-4-15');
+ const next=store.reclaim('tile-3-15',{expectedRevision:2,occupiedPlotIds:['tile-4-15','plot-1']});
+ assert.deepEqual(next,{schemaVersion:1,revision:3,tiles:['tile-4-15']});
+ next.tiles.push('tile-5-15');assert.deepEqual(store.load().tiles,['tile-4-15']);
+ assert.equal(storage.getItem('couplefit-overworld-2d-v1'),'legacy crop data');
+ assert.deepEqual(JSON.parse(storage.getItem(FARM_TERRAIN_SAVE_KEY)),{schemaVersion:1,revision:3,tiles:['tile-4-15']});
+});
+test('reclaim refuses occupied tiles, invalid snapshots and stale terrain without changes',async()=>{
+ const {createFarmTerrainStore,FARM_TERRAIN_SAVE_KEY}=await mod, storage=memory(), store=createFarmTerrainStore({storage});
+ store.till('tile-3-15');const raw=storage.getItem(FARM_TERRAIN_SAVE_KEY);
+ for(const options of [undefined,null,{}, {occupiedPlotIds:null},{occupiedPlotIds:[null]}, {occupiedPlotIds:['__proto__']},{occupiedPlotIds:['tile-3-15','tile-3-15']},{occupiedPlotIds:Array(1)}])
+  assert.throws(()=>store.reclaim('tile-3-15',options),{code:'INVALID_OCCUPANCY'});
+ assert.throws(()=>store.reclaim('bad',{occupiedPlotIds:[]}),{code:'INVALID_TILE'});
+ assert.throws(()=>store.reclaim('tile-3-15',{occupiedPlotIds:['tile-3-15']}),{code:'PLOT_OCCUPIED'});
+ assert.throws(()=>store.reclaim('tile-3-15',{expectedRevision:0,occupiedPlotIds:[]}),{code:'REVISION_CONFLICT'});
+ assert.throws(()=>store.reclaim('tile-5-15',{occupiedPlotIds:[]}),{code:'NOT_TILLED'});
+ assert.equal(storage.getItem(FARM_TERRAIN_SAVE_KEY),raw);
+});
+test('reclaim preserves corrupt, exhausted and concurrently changed terrain',async()=>{
+ const {createFarmTerrainStore,FARM_TERRAIN_SAVE_KEY}=await mod, storage=memory(), store=createFarmTerrainStore({storage});
+ for(const [raw,code] of [['{bad','CORRUPT_SAVE'],[JSON.stringify({schemaVersion:2,revision:0,tiles:[]}),'UNSUPPORTED_SCHEMA'],[JSON.stringify({schemaVersion:1,revision:Number.MAX_SAFE_INTEGER,tiles:['tile-1-1']}),'REVISION_LIMIT']]){
+  storage.setItem(FARM_TERRAIN_SAVE_KEY,raw);assert.throws(()=>store.reclaim('tile-1-1',{occupiedPlotIds:[]}),{code});assert.equal(storage.getItem(FARM_TERRAIN_SAVE_KEY),raw);
+ }
+ const initial=JSON.stringify({schemaVersion:1,revision:1,tiles:['tile-1-1']}), changed=JSON.stringify({schemaVersion:1,revision:2,tiles:['tile-1-1','tile-2-2']});
+ let reads=0,written=false;const racing=createFarmTerrainStore({storage:{getItem(){return ++reads===1?initial:changed},setItem(){written=true}}});
+ assert.throws(()=>racing.reclaim('tile-1-1',{expectedRevision:1,occupiedPlotIds:[]}),{code:'REVISION_CONFLICT'});assert.equal(written,false);
+ const denied=createFarmTerrainStore({storage:{getItem:()=>initial,setItem(){throw Error('full')}}});
+ assert.throws(()=>denied.reclaim('tile-1-1',{occupiedPlotIds:[]}),{code:'STORAGE_WRITE'});
+});

@@ -9,6 +9,9 @@ export class FarmTerrainError extends Error {
 const fail = (code, message) => { throw new FarmTerrainError(code, message); };
 const integer = value => Number.isSafeInteger(value) && value >= 0;
 const validTile = value => typeof value === 'string' && /^tile-(?:0|[1-9]\d{0,3})-(?:0|[1-9]\d{0,3})$/.test(value);
+// Crop saves also contain legacy plot identifiers, not just terrain tile IDs.
+const validPlotId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,40}$/.test(value)
+  && !['__proto__', 'constructor', 'prototype'].includes(value);
 const exact = (value, keys) => value && typeof value === 'object' && !Array.isArray(value)
   && Object.keys(value).sort().join(',') === [...keys].sort().join(',');
 const copy = state => ({schemaVersion: 1, revision: state.revision, tiles: [...state.tiles]});
@@ -53,6 +56,33 @@ export function createFarmTerrainStore({storage} = {}) {
       if (state.tiles.length >= 1000) fail('TILE_LIMIT', '可开垦地块已达到上限。');
       if (state.revision === Number.MAX_SAFE_INTEGER) fail('REVISION_LIMIT', '土地存档已达到版本上限，原内容已保留。');
       state.tiles.push(tileId);
+      state.revision++;
+      validate(state);
+      if (read() !== raw) fail('REVISION_CONFLICT', '土地存档已更新，请重试。');
+      try { storage.setItem(FARM_TERRAIN_SAVE_KEY, JSON.stringify(state)); }
+      catch (cause) { throw new FarmTerrainError('STORAGE_WRITE', '保存土地失败，操作未保存。', cause); }
+      return copy(state);
+    },
+    // The caller must load the crop store immediately before invoking this.
+    // Separate localStorage records cannot provide an atomic cross-tab transaction.
+    reclaim(tileId, options) {
+      if (!validTile(tileId)) fail('INVALID_TILE', '这块土地的位置无效。');
+      if (!options || typeof options !== 'object' || Array.isArray(options)
+          || !Object.hasOwn(options, 'occupiedPlotIds') || !Array.isArray(options.occupiedPlotIds)
+          || options.occupiedPlotIds.length > 1000 || !Array.from(options.occupiedPlotIds).every(validPlotId)
+          || new Set(options.occupiedPlotIds).size !== options.occupiedPlotIds.length) {
+        fail('INVALID_OCCUPANCY', '无法确认土地上是否有作物，请重新读取。');
+      }
+      const {expectedRevision, occupiedPlotIds} = options;
+      const raw = read(), state = decode(raw);
+      if (expectedRevision !== undefined && (!integer(expectedRevision) || expectedRevision !== state.revision)) {
+        fail('REVISION_CONFLICT', '土地存档已更新，请重新读取。');
+      }
+      if (occupiedPlotIds.includes(tileId)) fail('PLOT_OCCUPIED', '这块土地还有作物，请先收获。');
+      const index = state.tiles.indexOf(tileId);
+      if (index < 0) fail('NOT_TILLED', '这块土地尚未开垦。');
+      if (state.revision === Number.MAX_SAFE_INTEGER) fail('REVISION_LIMIT', '土地存档已达到版本上限，原内容已保留。');
+      state.tiles.splice(index, 1);
       state.revision++;
       validate(state);
       if (read() !== raw) fail('REVISION_CONFLICT', '土地存档已更新，请重试。');

@@ -118,6 +118,7 @@ $('gather').onclick=()=>{if(!world||world.actionSprite||pendingFarmAction){toast
 function furnitureOccupiedByActors(object){const items=[object];return furnitureOverlapsActor(items,world.player.body.center,20)||furnitureOverlapsActor(items,{x:world.partner.x,y:world.partner.y+20},20)||furnitureOverlapsActor(items,{x:world.cat.x,y:world.cat.y+18},18)}
 function refreshBuildPreview(){
  if(!world?.player||!buildings)return;const open=!$('build-controls').hidden,p=plotById(selectedPlot);
+ $('reclaim-soil').hidden=!(open&&p&&terrain.tiles.includes(p.id)&&!Object.hasOwn(save.plots,p.id));
  if(!world.buildPreviewGraphics)world.buildPreviewGraphics=world.add.graphics();
  if(!open||!p||!p.id.startsWith('tile-')){world.buildPreviewGraphics.clear();world.buildPreviewSprite?.setVisible(false);if($('build-preview-info').textContent!=='选择地面查看摆放预览')$('build-preview-info').textContent='选择地面查看摆放预览';return}
  const source=movingFurniture?buildings.objects.find(o=>o.id===movingFurniture):null;
@@ -135,6 +136,14 @@ $('toggle-build').onclick=()=>{const panel=$('build-controls');panel.hidden=!pan
 $('build-cancel').onclick=()=>{movingFurniture=null;updateBuildMode();toast('已取消移动家具。')};
 $('build-move').onclick=()=>{const p=plotById(selectedPlot);if(!p||!p.id.startsWith('tile-')){toast('请先选择草地上的位置。');return}if(Phaser.Math.Distance.Between(world.player.x,world.player.y,p.x,p.y)>=95){toast('走近选择的位置后再操作。');return}try{save=store.load();terrain=terrainStore.load();buildings=buildingStore.load();if(!movingFurniture){const object=buildings.objects.find(o=>o.tileId===p.id);if(!object){toast('先选择要移动的家具。');return}movingFurniture=object.id;updateBuildMode();toast('请选择新的空草地，再点放到这里。');return}const source=buildings.objects.find(o=>o.id===movingFurniture);if(!source){movingFurniture=null;updateBuildMode();toast('家具已不存在。');return}if(furnitureOccupiedByActors({...source,tileId:p.id})){toast('先让人物和团团离开家具位置。');return}buildings=buildingStore.commit({type:'move',id:movingFurniture,tileId:p.id},{expectedRevision:buildings.revision,occupiedPlots:allPlots()});movingFurniture=null;updateBuildMode();world.refreshFurnitureCollision();sync();toast('家具移动好了。')}catch(e){toast(e.message);if(e.code==='NOT_FOUND'){movingFurniture=null;updateBuildMode()}}};
 function buildCommand(type){const p=plotById(selectedPlot);if(!p||!p.id.startsWith('tile-')){toast('请先选择草地上的位置。');return}if(Phaser.Math.Distance.Between(world.player.x,world.player.y,p.x,p.y)>=95){toast('走近选择的位置后再操作。');return}try{save=store.load();terrain=terrainStore.load();buildings=buildingStore.load();const object=buildings.objects.find(o=>o.tileId===p.id);if(type==='remove'&&!object){toast('这里没有家具。');return}const kind=$('build-kind').value;const command=type==='place'?{type:'place',kind,tileId:p.id}:{type:'remove',id:object.id};if(type==='place'&&furnitureOccupiedByActors({id:'preview',kind,tileId:p.id})){toast('先让人物和团团离开家具位置。');return}buildings=buildingStore.commit(command,{expectedRevision:buildings.revision,occupiedPlots:allPlots()});world.refreshFurnitureCollision();sync();toast(type==='place'?`${BUILDINGS[kind].name}放好了。`:'家具已收回，材料已返还。')}catch(e){toast(e.message)}}
+$('reclaim-soil').onclick=()=>{
+ const p=plotById(selectedPlot);if(!p||!p.id.startsWith('tile-')){toast('请先选择已开垦的空地。');return}
+ if(world.actionSprite||pendingFarmAction){toast('正在操作，请稍等。');return}
+ if(!isAtFarmStance(p)){toast('先走近这块土地，再恢复草地。');return}
+ try{save=store.load();terrain=terrainStore.load();if(!terrain.tiles.includes(p.id)||Object.hasOwn(save.plots,p.id)){sync();toast('这块土地不是可恢复的空地。');return}
+  world.playFarmAction('till',p,()=>{try{if(selectedPlot!==p.id||!isAtFarmStance(p))throw Error('位置已改变，请重新选择土地。');save=store.load();terrain=terrainStore.load();terrain=terrainStore.reclaim(p.id,{expectedRevision:terrain.revision,occupiedPlotIds:Object.keys(save.plots)});sync();toast('土地恢复成草地了。')}catch(e){toast(e.message);try{save=store.load();terrain=terrainStore.load();sync()}catch{}}});toast('正在整理土地。');
+ }catch(e){toast(e.message)}
+};
 $('build-kind').onchange=()=>refreshBuildPreview();
 $('build-place').onclick=()=>buildCommand('place');$('build-remove').onclick=()=>buildCommand('remove');
 $('crop').onchange=e=>{currentCrop=e.target.value};
