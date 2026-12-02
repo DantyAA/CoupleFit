@@ -1,0 +1,124 @@
+const {test, expect} = require('@playwright/test');
+test.use({baseURL: process.env.CF_GAME_TEST_ORIGIN || 'http://127.0.0.1:5173'});
+
+const plots = [
+  {id: 'field-4', x: 602, y: 720},
+  {id: 'tile-10-15', x: 504, y: 744},
+];
+async function setup(page, plot) {
+  await page.addInitScript(({id}) => {
+    // Version 1 predates the separate terrain store; seed it only once so reload
+    // really exercises the migrated save rather than recreating the fixture.
+    if (!localStorage.getItem('couplefit-overworld-2d-v1')) {
+      localStorage.setItem('couplefit-overworld-2d-v1', JSON.stringify({
+        schemaVersion: 1, revision: 1,
+        inventory: {carrotSeed: 5, strawberrySeed: 3, pumpkinSeed: 2, carrot: 0, strawberry: 0, pumpkin: 0},
+        plots: {[id]: {crop: 'carrot', watered: 2}},
+        pet: {affection: 0, interactions: 0, lastAction: null}
+      }));
+    }
+  }, plot);
+  await page.goto('/game/');
+  await expect.poll(() => page.evaluate(() => Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+}
+async function selectPlot(page, plot) {
+  const point = await page.evaluate(({x, y}) => {
+    const c = window.CoupleFit2D.game.scene.getScene('farm').cameras.main;
+    return {x: x - c.scrollX, y: y - c.scrollY};
+  }, plot);
+  await page.mouse.click(point.x, point.y);
+  await expect.poll(() => page.evaluate(() => window.CoupleFit2D.getState().selectedPlot)).toBe(plot.id);
+  await expect.poll(() => page.evaluate(({x, y}) => {
+    const p = window.CoupleFit2D.getState().player;
+    return Math.min(Math.hypot(p.x - (x - 58), p.y - y), Math.hypot(p.x - (x + 58), p.y - y));
+  }, plot), {timeout: 10000}).toBeLessThan(16);
+}
+async function removeCrop(page, mode) {
+  if (mode === 'harvest') {
+    await page.locator('#harvest').click();
+  } else {
+    await page.locator('#toggle-build').click();
+    await expect(page.locator('#clear-crop')).toBeVisible();
+    page.once('dialog', dialog => dialog.accept());
+    await page.locator('#clear-crop').click();
+  }
+}
+for (const plot of plots) {
+  for (const mode of ['harvest', 'clear']) {
+    test(`${plot.id} legacy crop ${mode} retains usable soil after reload`, async ({page}) => {
+      await setup(page, plot);
+      await selectPlot(page, plot);
+      await removeCrop(page, mode);
+      await expect.poll(() => page.evaluate(id => window.CoupleFit2D.getState().save.plots[id], plot.id), {timeout: 10000}).toBeUndefined();
+      if (mode === 'clear') await page.locator('#toggle-build').click();
+      await page.reload();
+      await expect.poll(() => page.evaluate(() => Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+      await selectPlot(page, plot);
+      await page.locator('#plant').click();
+      await expect.poll(() => page.evaluate(id => window.CoupleFit2D.getState().save.plots[id]?.crop, plot.id), {timeout: 10000}).toBe('carrot');
+      await page.reload();
+      await expect.poll(() => page.evaluate(id => window.CoupleFit2D?.getState().save.plots[id]?.crop, plot.id)).toBe('carrot');
+      expect(await page.evaluate(id => JSON.parse(localStorage.getItem('couplefit-overworld-2d-v1')).plots[id].watered, plot.id)).toBe(2);
+    });
+  }
+  test(`${plot.id} crop survives when required soil storage fails`, async ({page}) => {
+    await setup(page, plot);
+    await selectPlot(page, plot);
+    await page.evaluate(() => {
+      const original = Storage.prototype.setItem;
+      window.restoreSoilStorage = () => { Storage.prototype.setItem = original; };
+      Storage.prototype.setItem = function(key, value) {
+        if (key === 'couplefit-legacy-soil-v1') throw new DOMException('Synthetic quota failure', 'QuotaExceededError');
+        return original.call(this, key, value);
+      };
+    });
+    await removeCrop(page, 'harvest');
+    await expect.poll(() => page.evaluate(() => Boolean(window.CoupleFit2D.game.scene.getScene('farm').actionSprite)), {intervals: [30], timeout: 10000}).toBe(true);
+    await expect.poll(() => page.evaluate(() => Boolean(window.CoupleFit2D.game.scene.getScene('farm').actionSprite)), {timeout: 10000}).toBe(false);
+    expect(await page.evaluate(id => window.CoupleFit2D.getState().save.plots[id]?.crop, plot.id)).toBe('carrot');
+    await page.evaluate(() => window.restoreSoilStorage());
+    await page.reload();
+    await expect.poll(() => page.evaluate(id => window.CoupleFit2D?.getState().save.plots[id]?.crop, plot.id)).toBe('carrot');
+  });
+}
+
+test('a crop write failure after soil preservation can be retried without losing the crop', async ({page}) => {
+  const plot = plots[0];
+  await setup(page, plot);
+  await selectPlot(page, plot);
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    window.restoreFarmStorage = () => { Storage.prototype.setItem = original; };
+    Storage.prototype.setItem = function(key, value) {
+      if (key === 'couplefit-farm-calendar-v3') throw new DOMException('Synthetic quota failure', 'QuotaExceededError');
+      return original.call(this, key, value);
+    };
+  });
+  await page.locator('#harvest').click();
+  await expect.poll(() => page.evaluate(() => Boolean(window.CoupleFit2D.game.scene.getScene('farm').actionSprite)), {intervals: [30]}).toBe(true);
+  await expect.poll(() => page.evaluate(() => Boolean(window.CoupleFit2D.game.scene.getScene('farm').actionSprite))).toBe(false);
+  expect(await page.evaluate(id => window.CoupleFit2D.getState().save.plots[id]?.crop, plot.id)).toBe('carrot');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('couplefit-legacy-soil-v1')).plots)).toContain(plot.id);
+  await page.evaluate(() => window.restoreFarmStorage());
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+  await selectPlot(page, plot);
+  await page.locator('#harvest').click();
+  await expect.poll(() => page.evaluate(id => window.CoupleFit2D.getState().save.plots[id], plot.id), {timeout: 10000}).toBeUndefined();
+  await page.locator('#plant').click();
+  await expect.poll(() => page.evaluate(id => window.CoupleFit2D.getState().save.plots[id]?.crop, plot.id), {timeout: 10000}).toBe('carrot');
+});
+
+test('damaged legacy soil bytes block crop removal without being overwritten', async ({page}) => {
+  const plot = plots[1], damaged = '{broken synthetic soil';
+  await setup(page, plot);
+  await selectPlot(page, plot);
+  await page.evaluate(raw => localStorage.setItem('couplefit-legacy-soil-v1', raw), damaged);
+  await page.locator('#harvest').click();
+  await expect.poll(() => page.locator('#notice').textContent(), {timeout: 10000}).toMatch(/旧耕地|存档/);
+  expect(await page.evaluate(() => localStorage.getItem('couplefit-legacy-soil-v1'))).toBe(damaged);
+  expect(await page.evaluate(id => window.CoupleFit2D.getState().save.plots[id]?.crop, plot.id)).toBe('carrot');
+  await page.reload();
+  expect(await page.evaluate(() => localStorage.getItem('couplefit-legacy-soil-v1'))).toBe(damaged);
+  expect(await page.evaluate(id => JSON.parse(localStorage.getItem('couplefit-overworld-2d-v1')).plots[id].crop, plot.id)).toBe('carrot');
+});

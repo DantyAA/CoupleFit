@@ -1,8 +1,8 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');
 test('export retains only farm records, even damaged and legacy data, without writes',async()=>{
- const {exportLocalFarm,FARM_EXPORT_KEYS}=await import('../game/farm-export.mjs');const data=new Map([['couplefit-farm-calendar-v3','{damaged'],['couplefit-farm-calendar-v2','old'],['couplefit-fishing-v2','new-fishing'],['cf-love-pet-v2','private'],['couplefit-body-profiles-v1','private']]);
+ const {exportLocalFarm,FARM_EXPORT_KEYS}=await import('../game/farm-export.mjs');const data=new Map([['couplefit-farm-calendar-v3','{damaged'],['couplefit-farm-calendar-v2','old'],['couplefit-fishing-v2','new-fishing'],['couplefit-legacy-soil-v1','legacy-soil'],['cf-love-pet-v2','private'],['couplefit-body-profiles-v1','private']]);
  const storage={getItem:k=>data.get(k)??null,setItem(){throw Error('unexpected write')}};const result=exportLocalFarm({storage,now:()=>new Date('2026-01-01T00:00:00Z')});
- assert.equal(result.records['couplefit-farm-calendar-v3'],'{damaged');assert.equal(result.records['couplefit-farm-calendar-v2'],'old');assert.equal(result.records['couplefit-fishing-v2'],'new-fishing');assert.deepEqual(Object.keys(result.records),FARM_EXPORT_KEYS);assert.equal(result.exportedAt,'2026-01-01T00:00:00.000Z');assert.equal(JSON.stringify(result).includes('private'),false);
+ assert.equal(result.records['couplefit-farm-calendar-v3'],'{damaged');assert.equal(result.records['couplefit-farm-calendar-v2'],'old');assert.equal(result.records['couplefit-fishing-v2'],'new-fishing');assert.equal(result.records['couplefit-legacy-soil-v1'],'legacy-soil');assert.deepEqual(Object.keys(result.records),FARM_EXPORT_KEYS);assert.equal(result.exportedAt,'2026-01-01T00:00:00.000Z');assert.equal(JSON.stringify(result).includes('private'),false);
 });
 test('empty, changing and unreadable data fail without creating a snapshot',async()=>{
  const {exportLocalFarm}=await import('../game/farm-export.mjs');assert.throws(()=>exportLocalFarm({storage:{getItem:()=>null}}),/没有可导出/);
