@@ -224,3 +224,27 @@ test('duplicate same-day cloud records block the update',async({page})=>{
  await page.locator('[data-tab=check]').click();await page.locator('#weight').fill('160');await page.locator('#form button').click();
  await expect(page.locator('#status')).toContainText('当天存在多条记录');expect(await page.evaluate(()=>window.cloudTestWrites)).toBe(0);
 });
+
+test('logout during the fresh record check prevents a late cloud write',async({page})=>{
+ await page.addInitScript(()=>{window.testReadWait=new Promise(resolve=>window.testResolveRead=resolve);window.testSignOutWait=new Promise(resolve=>window.testResolveSignOut=resolve);window.testWrites=0;window.testReadStarted=false});
+ await page.route('**/*',route=>{const url=new URL(route.request().url());if(url.hostname==='127.0.0.1')return route.continue();if(url.pathname.includes('/npm/@supabase/supabase-js@'))return route.fulfill({contentType:'application/javascript',body:`
+ export function createClient(){return {auth:{getUser:async()=>({data:{user:{id:'test-self'}}}),signOut:async()=>{await window.testSignOutWait;return {}}},
+ from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'男方'}}),eq:async()=>{window.testReadStarted=true;await window.testReadWait;window.testReadFinished=true;return {data:[]}}}),order:async()=>({data:[]})}),upsert:async()=>{window.testWrites++;return {error:null}}})}}
+ `});return route.abort()});
+ await page.goto('/');await expect(page.locator('#mode')).toContainText('云端同步');await page.locator('[data-tab=check]').click();await page.locator('#weight').fill('160');await page.locator('#form button').click();
+ await expect.poll(()=>page.evaluate(()=>window.testReadStarted)).toBe(true);await page.locator('#accountToggle').click();await page.locator('#logout').click();
+ await page.evaluate(()=>window.testResolveRead());await expect.poll(()=>page.evaluate(()=>window.testReadFinished)).toBe(true);await expect.poll(()=>page.evaluate(()=>window.testWrites)).toBe(0);await expect(page.locator('#status')).not.toHaveText('云端保存成功');
+ await page.evaluate(()=>window.testResolveSignOut());
+});
+
+test('a write completing after logout cannot report success on the old page',async({page})=>{
+ await page.addInitScript(()=>{window.testWriteWait=new Promise(resolve=>window.testResolveWrite=resolve);window.testSignOutWait=new Promise(resolve=>window.testResolveSignOut=resolve);window.testWrites=0});
+ await page.route('**/*',route=>{const url=new URL(route.request().url());if(url.hostname==='127.0.0.1')return route.continue();if(url.pathname.includes('/npm/@supabase/supabase-js@'))return route.fulfill({contentType:'application/javascript',body:`
+ export function createClient(){return {auth:{getUser:async()=>({data:{user:{id:'test-self'}}}),signOut:async()=>{await window.testSignOutWait;return {}}},
+ from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'男方'}}),eq:async()=>({data:[]})}),order:async()=>({data:[]})}),upsert:async()=>{window.testWrites++;await window.testWriteWait;window.testWriteFinished=true;return {error:null}}})}}
+ `});return route.abort()});
+ await page.goto('/');await expect(page.locator('#mode')).toContainText('云端同步');await page.locator('[data-tab=check]').click();await page.locator('#weight').fill('160');await page.locator('#form button').click();
+ await expect.poll(()=>page.evaluate(()=>window.testWrites)).toBe(1);await page.locator('#accountToggle').click();await page.locator('#logout').click();
+ await page.evaluate(()=>window.testResolveWrite());await expect.poll(()=>page.evaluate(()=>window.testWriteFinished)).toBe(true);await expect(page.locator('#status')).not.toHaveText('云端保存成功');await expect(page.locator('#weight')).toHaveValue('160');
+ await page.evaluate(()=>window.testResolveSignOut());
+});

@@ -50,7 +50,28 @@ $('signup').onclick=async()=>{if(!$('authForm').reportValidity())return;const {e
 $('logout').onclick=async()=>{++gameAccountVersion;++gameReadVersion;member=null;user=null;cloudRows=[];$('history').replaceChildren();$('latest').textContent='';window.cfData.setCloudRecords([]);setGameBusy(false);$('cloudPetActionStatus').textContent='';clearGamePreview('已退出云端档案预览。');await sb.auth.signOut();location.reload()};
 async function refresh(){const account=gameAccountVersion,owner=user?.id,role=member?.role;if(!owner||!role)return false;const current=()=>account===gameAccountVersion&&user?.id===owner&&member?.role===role;const {data,error}=await sb.from('cf_records').select('*').order('day',{ascending:false});if(!current())return false;if(error){msg(error.message);return false}cloudRows=data;const el=$('history');el.replaceChildren();for(const r of data){const p=document.createElement('p');p.textContent=r.day+' · '+(r.user_id===user.id?member.role:member.role==='男方'?'女方':'男方')+' · '+r.weight+'斤 · 体脂 '+(r.fat??'未填');el.append(p);for(const path of (r.photos||[])){const b=document.createElement('button');b.textContent='查看截图';b.onclick=async()=>{const {data,error}=await sb.storage.from('cf-images').download(path);if(!current())return;if(error){alert(error.message);return}const img=document.createElement('img');img.src=URL.createObjectURL(data);img.onload=()=>URL.revokeObjectURL(img.src);b.replaceWith(img)};el.append(b)}}$('latest').textContent='云端打卡 '+data.length+' 条';window.cfData.setCloudRecords(data.map(r=>({who:r.user_id===user.id?member.role:member.role==='男方'?'女方':'男方',own:r.user_id===user.id,date:r.day,weight:r.weight,fat:r.fat,muscle:r.muscle,water:r.water,sleep:r.sleep,period:r.period,unwell:r.unwell})));return true;}
 
-$('form').addEventListener('submit',async e=>{if(!user)return;e.preventDefault();e.stopImmediatePropagation();if(!member){$('status').textContent='请等待账号绑定';return}const button=$('form').querySelector('button');button.disabled=true;const uploaded=[];let writeAttempted=false;try{const day=$('date').value;const current=await sb.from('cf_records').select('*').eq('user_id',user.id).eq('day',day);if(current.error||!Array.isArray(current.data))throw new Error('无法读取最新云端记录，请检查网络后重试。');if(current.data.length>1)throw new Error('当天存在多条记录，请先检查云端档案。');const old=current.data[0];if(old&&!confirm('更新当天记录并保留原截图？'))return;const photos=[...(old?.photos||[])];for(const f of $('photos').files){const path=user.id+'/'+day+'/'+crypto.randomUUID();const {error}=await sb.storage.from('cf-images').upload(path,f,{contentType:f.type});if(error)throw error;uploaded.push(path);photos.push(path)}const row={user_id:user.id,day,photos,notes:$('notes').value,period:$('period').checked,unwell:$('unwell').checked};for(const k of ['weight','fat','muscle','water','sleep'])row[k]=$(k).value?Number($(k).value):null;writeAttempted=true;const {error}=await sb.from('cf_records').upsert(row);if(error)throw error;uploaded.length=0;$('photos').value='';$('preview').replaceChildren();if($('photoCount'))$('photoCount').textContent='尚未选择截图';$('status').textContent='云端保存成功';try{if(!await refresh())$('status').textContent='云端保存成功，列表暂时无法刷新。'}catch{$('status').textContent='云端保存成功，列表暂时无法刷新。'}}catch(err){if(writeAttempted){$('status').textContent='云端保存结果暂未确认，请先检查当天记录再重试。'}else{if(uploaded.length){try{await sb.storage.from('cf-images').remove(uploaded)}catch{}}$('status').textContent='保存失败：'+err.message}}finally{button.disabled=false}},true);
+$('form').addEventListener('submit',async e=>{
+ if(!user)return;e.preventDefault();e.stopImmediatePropagation();if(!member){$('status').textContent='请等待账号绑定';return}
+ const owner=user.id,account=gameAccountVersion,current=()=>account===gameAccountVersion&&user?.id===owner&&!!member;
+ const button=$('form').querySelector('button');button.disabled=true;const uploaded=[];let writeAttempted=false,cleanupAllowed=true;
+ try{
+  const day=$('date').value;const result=await sb.from('cf_records').select('*').eq('user_id',owner).eq('day',day);if(!current())return;
+  if(result.error||!Array.isArray(result.data))throw new Error('无法读取最新云端记录，请检查网络后重试。');
+  if(result.data.length>1)throw new Error('当天存在多条记录，请先检查云端档案。');
+  const old=result.data[0];if(old&&!confirm('更新当天记录并保留原截图？'))return;if(!current())return;
+  const photos=[...(old?.photos||[])];for(const f of $('photos').files){
+   const path=owner+'/'+day+'/'+crypto.randomUUID();const {error}=await sb.storage.from('cf-images').upload(path,f,{contentType:f.type});
+   if(!current())return;if(error)throw error;uploaded.push(path);photos.push(path);
+  }
+  const identity=await sb.auth.getUser();if(!current())return;
+  if(identity.error||identity.data?.user?.id!==owner){cleanupAllowed=false;throw new Error('云端账号已变化，请重新登录后检查记录。')}
+  const row={user_id:owner,day,photos,notes:$('notes').value,period:$('period').checked,unwell:$('unwell').checked};for(const k of ['weight','fat','muscle','water','sleep'])row[k]=$(k).value?Number($(k).value):null;
+  writeAttempted=true;const {error}=await sb.from('cf_records').upsert(row);if(!current())return;if(error)throw error;
+  uploaded.length=0;$('photos').value='';$('preview').replaceChildren();if($('photoCount'))$('photoCount').textContent='尚未选择截图';$('status').textContent='云端保存成功';
+  try{if(!await refresh()&&current())$('status').textContent='云端保存成功，列表暂时无法刷新。'}catch{if(current())$('status').textContent='云端保存成功，列表暂时无法刷新。'}
+ }catch(err){if(!current())return;if(writeAttempted){$('status').textContent='云端保存结果暂未确认，请先检查当天记录再重试。'}else{if(cleanupAllowed&&uploaded.length){try{await sb.storage.from('cf-images').remove(uploaded)}catch{}}if(current())$('status').textContent='保存失败：'+err.message}}
+ finally{if(current())button.disabled=false}
+},true);
 $('export').addEventListener('click',async e=>{
  if(!user)return;e.stopImmediatePropagation();
  const button=$('export'),status=$('cloud-export-status');
