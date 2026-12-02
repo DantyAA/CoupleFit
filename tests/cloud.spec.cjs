@@ -13,7 +13,7 @@ test('cloud check-in unlocks the daily gift only for the signed-in member',async
      auth:{getUser:async()=>({data:{user:{id:'test-self'}}})},
      from:table=>({
       select:()=>({
-       eq:()=>({maybeSingle:async()=>({data:{role:'男方'}})}),
+       eq:()=>({maybeSingle:async()=>({data:{role:'男方'}}),eq:async()=>({data:rows})}),
        order:async()=>({data:rows})
       }),
       upsert:async row=>{rows=[{...row,photos:[]}];return {error:null}}
@@ -100,7 +100,7 @@ test('cloud save refuses to write when fresh records cannot be read',async({page
    let reads=0; window.cloudTestWrites=0;
    export function createClient(){return {
     auth:{getUser:async()=>({data:{user:{id:'test-self'}}})},
-    from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'男方'}})}),order:async()=>++reads===1?{data:[]}:{data:null,error:{message:'offline'}}}),upsert:async()=>{window.cloudTestWrites++;return {error:null}}})
+    from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'男方'}}),eq:async()=>({data:null,error:{message:'offline'}})}),order:async()=>({data:[]})}),upsert:async()=>{window.cloudTestWrites++;return {error:null}}})
    }}
   `});
   return route.abort();
@@ -122,7 +122,7 @@ test('cloud save asks before updating a record created after the page loaded',as
    let reads=0;window.cloudTestWrites=0;
    export function createClient(){return {
     auth:{getUser:async()=>({data:{user:{id:'test-self'}}})},
-    from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'男方'}})}),order:async()=>({data:++reads===1?[]:[{user_id:'test-self',day:document.getElementById('date').value,weight:150,photos:['existing-photo']}]})}),upsert:async()=>{window.cloudTestWrites++;return {error:null}}})
+    from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'男方'}}),eq:async()=>({data:[{user_id:'test-self',day:document.getElementById('date').value,weight:150,photos:['existing-photo']}]})}),order:async()=>({data:[]})}),upsert:async()=>{window.cloudTestWrites++;return {error:null}}})
    }}
   `});
   return route.abort();
@@ -143,7 +143,7 @@ test('a refresh failure after a successful cloud write does not report the save 
    let reads=0;window.cloudTestWrites=0;
    export function createClient(){return {
     auth:{getUser:async()=>({data:{user:{id:'test-self'}}})},
-    from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'男方'}})}),order:async()=>++reads<3?{data:[]}:{data:null,error:{message:'offline'}}}),upsert:async()=>{window.cloudTestWrites++;return {error:null}}})
+    from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'男方'}}),eq:async()=>({data:[]})}),order:async()=>++reads===1?{data:[]}:{data:null,error:{message:'offline'}}}),upsert:async()=>{window.cloudTestWrites++;return {error:null}}})
    }}
   `});
   return route.abort();
@@ -161,7 +161,7 @@ test('an uncertain database write never deletes photos that may be referenced',a
   if(url.pathname.includes('/npm/@supabase/supabase-js@'))return route.fulfill({contentType:'application/javascript',body:`
    window.cloudTest={uploads:0,removes:0,writes:0};
    export function createClient(){return {auth:{getUser:async()=>({data:{user:{id:'test-self'}}})},
-    from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'男方'}})}),order:async()=>({data:[]})}),upsert:async()=>{window.cloudTest.writes++;throw Error('connection lost')}}),
+    from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'男方'}}),eq:async()=>({data:[]})}),order:async()=>({data:[]})}),upsert:async()=>{window.cloudTest.writes++;throw Error('connection lost')}}),
     storage:{from:()=>({upload:async()=>{window.cloudTest.uploads++;return {error:null}},remove:async()=>{window.cloudTest.removes++;return {error:null}}})}
    }}
   `});return route.abort();
@@ -206,4 +206,19 @@ test('cloud backup fails visibly when a screenshot cannot be downloaded',async({
  await page.locator('[data-tab=history]').click();let downloads=0;page.on('download',()=>downloads++);
  await page.locator('#export').click();await expect(page.locator('#cloud-export-status')).toContainText('备份未生成');
  expect(downloads).toBe(0);await expect(page.locator('#export')).toBeEnabled();
+});
+
+test('duplicate same-day cloud records block the update',async({page})=>{
+ await page.route('**/*',async route=>{
+  const url=new URL(route.request().url());if(url.hostname==='127.0.0.1')return route.continue();
+  if(url.pathname.includes('/npm/@supabase/supabase-js@'))return route.fulfill({contentType:'application/javascript',body:`
+   window.cloudTestWrites=0;
+   export function createClient(){return {auth:{getUser:async()=>({data:{user:{id:'test-self'}}})},
+    from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'男方'}}),eq:async()=>({data:[{photos:[]},{photos:[]}]})}),order:async()=>({data:[]})}),upsert:async()=>{window.cloudTestWrites++;return {error:null}}})
+   }}
+  `});return route.abort();
+ });
+ await page.goto('/');await expect(page.locator('#mode')).toHaveText('云端同步 · 男方');
+ await page.locator('[data-tab=check]').click();await page.locator('#weight').fill('160');await page.locator('#form button').click();
+ await expect(page.locator('#status')).toContainText('当天存在多条记录');expect(await page.evaluate(()=>window.cloudTestWrites)).toBe(0);
 });

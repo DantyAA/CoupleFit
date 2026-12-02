@@ -108,7 +108,7 @@ test('bundled cloud client works with a synthetic authenticated account',async({
  const user={id:'11111111-1111-4111-8111-111111111111',aud:'authenticated',role:'authenticated',email:'synthetic@example.invalid'};
  const payload=Buffer.from(JSON.stringify({sub:user.id,exp:Math.floor(Date.now()/1000)+3600,role:'authenticated'})).toString('base64url');
  const session={access_token:`eyJhbGciOiJub25lIn0.${payload}.synthetic`,refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user};
- let rows=[];
+ let rows=[], recordQueries=[];
  try{
   await page.addInitScript(value=>localStorage.setItem('sb-uaedhyqvaiazpvfsixqg-auth-token',JSON.stringify(value)),session);
   await page.route('**/*',async route=>{
@@ -119,6 +119,7 @@ test('bundled cloud client works with a synthetic authenticated account',async({
     if(url.pathname==='/auth/v1/user')return route.fulfill({json:user,headers});
     if(url.pathname==='/rest/v1/cf_members')return route.fulfill({json:{role:'男方'},headers});
     if(url.pathname==='/rest/v1/cf_records'){
+     if(route.request().method()==='GET')recordQueries.push(url.searchParams.toString());
      if(route.request().method()==='POST'){rows=[{...route.request().postDataJSON(),photos:[]}];return route.fulfill({status:201,body:'',headers})}
      return route.fulfill({json:rows,headers});
     }
@@ -128,6 +129,7 @@ test('bundled cloud client works with a synthetic authenticated account',async({
   await page.goto(origin+'/');await expect(page.locator('#mode')).toHaveText('云端同步 · 男方');
   await page.locator('[data-tab=check]').first().click();await page.locator('#date').fill('2020-01-01');await page.locator('#weight').fill('160');
   await page.locator('#form').evaluate(form=>form.requestSubmit());await expect(page.locator('#status')).toHaveText('云端保存成功');
+  expect(recordQueries.some(q=>{const p=new URLSearchParams(q);return p.get('user_id')==='eq.'+user.id&&p.get('day')==='eq.2020-01-01'})).toBe(true);
   expect(rows).toHaveLength(1);expect(rows[0].weight).toBe(160);expect(rows[0].user_id).toBe(user.id);
  }finally{await new Promise(resolve=>{server.close(resolve);server.closeAllConnections?.()})}
 });
