@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="待浇水">
+  <!-- Original CoupleFit artwork. Transparent background. -->
+  <path d="M16 3.5C13.6 7.5 7.8 13.1 7.8 19a8.2 8.2 0 0 0 16.4 0C24.2 13.1 18.4 7.5 16 3.5Z" fill="#569ba5" stroke="#fff4dc" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M16 3.5C13.6 7.5 7.8 13.1 7.8 19a8.2 8.2 0 0 0 16.4 0C24.2 13.1 18.4 7.5 16 3.5Z" fill="#72bcc0" stroke="#5f5540" stroke-width="1.3" stroke-linejoin="round"/>
+  <path d="M12.2 16.1c-.8 1.6-.9 3.2-.1 4.5" fill="none" stroke="#e9ffff" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="18.9" cy="21.8" r="1.1" fill="#b8e8dc"/>
+</svg>

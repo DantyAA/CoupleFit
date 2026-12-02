@@ -7,5 +7,6 @@ export function cropPresentation(plot){
  const ripe=watered>=required;
  const texture=ripe?crop:watered===0?'seedling':`${crop}-young`;
  const size=ripe?{width:58,height:54}:watered===0?{width:40,height:38}:required===3&&watered===1?{width:44,height:42}:{width:51,height:48};
- return {texture,...size,soilTint:wateredToday?0xc8b19a:0xffffff};
+ const indicator=ripe?'ready':wateredToday?null:'needs-water';
+ return {texture,...size,soilTint:wateredToday?0xc8b19a:0xffffff,indicator};
 }

@@ -1,0 +1,18 @@
+const {test,expect}=require('@playwright/test');
+test.use({baseURL:'http://127.0.0.1:5173'});
+test('field indicators follow watering, the next day, harvest and reload',async({page})=>{
+ await page.addInitScript(()=>{if(!localStorage.getItem('couplefit-farm-calendar-v2'))localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify({schemaVersion:2,revision:1,inventory:{carrotSeed:4,strawberrySeed:3,pumpkinSeed:2,carrot:0,strawberry:0,pumpkin:0},plots:{'tile-10-15':{crop:'carrot',watered:1,wateredToday:false},'tile-9-15':{crop:'carrot',watered:1,wateredToday:true},'field-4':{crop:'carrot',watered:2,wateredToday:false}},pet:{affection:0,interactions:0,lastAction:null},calendar:{year:1,season:'spring',day:1}}))});
+ await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+ const state=()=>page.evaluate(()=>{const m=window.CoupleFit2D.game.scene.getScene('farm').cropIndicators;return Object.fromEntries(['tile-10-15','tile-9-15','field-4'].map(id=>{const s=m.get(id);return [id,s?.visible?s.texture.key:null]}))});
+ expect(await state()).toEqual({'tile-10-15':'crop-thirsty','tile-9-15':null,'field-4':'crop-ready'});
+ const point=await page.evaluate(()=>{const c=window.CoupleFit2D.game.scene.getScene('farm').cameras.main;return{x:504-c.scrollX,y:744-c.scrollY}});await page.mouse.click(point.x,point.y);
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().selectedPlot)).toBe('tile-10-15');
+ await page.locator('#water').click();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15'].wateredToday),{timeout:10000}).toBe(true);
+ expect((await state())['tile-10-15']).toBeNull();
+ await page.locator('#game-date').click();await page.locator('#next-day').click();
+ await expect.poll(async()=>(await state())['tile-10-15']).toBe('crop-ready');expect((await state())['tile-9-15']).toBe('crop-ready');
+ await page.locator('#harvest').click();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15']),{timeout:10000}).toBeUndefined();
+ expect((await state())['tile-10-15']).toBeNull();
+ await page.reload();await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+ expect((await state())['tile-10-15']).toBeNull();expect((await state())['tile-9-15']).toBe('crop-ready');
+});

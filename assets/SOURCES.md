@@ -153,3 +153,7 @@ Khronos validator 结果：两款 **0 errors，各 6 warnings**，报告已保�
 ## 手绘植被：ElijahCobden（2026-12-02）
 
 原作：[Stylized Nature Pack by ElijahCobden](https://elijahcobden.itch.io/stylized-nature-pack)，CC BY 4.0。作者页面证据、完整许可与衍生说明收录在 `third-party/elijahcobden/`；游戏操作说明署名。收录转换后的 Tree1、Tree3 和 Bush，替换原切面树冠。使用官方 Blender 4.5.9 导入作者 FBX，纠正轴向和基点，将 Unity 材质映射为标准 glTF，并派生绿色叶片纹理、使用 MASK 透明裁切。原 Unity 风动与特殊光照着色器未迁移。独立 Babylon 材质样架已查看叶片镂空、纹理与阴影，主游戏整体及移动性能仍待验收；不把素材样架当成完整岛屿。
+
+## 2D 农田状态图标（2026-12-02）
+
+`2d/crop-thirsty.svg` 和 `2d/crop-ready.svg` 为本项目绘制的原创矢量图，分别用于提示待浇水和可收获。它们不包含第三方素材。
