@@ -1,0 +1,29 @@
+/** Thin adapter for the undeployed shared-home RPCs. It never uploads local
+ * saves or grants inventory. Callers retain a request ID and retry the exact
+ * same command after an uncertain response. The server is authoritative. */
+export class SharedHomeError extends Error {
+  constructor(code,message,cause){super(message,{cause});this.name='SharedHomeError';this.code=code;}
+}
+const fail=(code,message,cause)=>{throw new SharedHomeError(code,message,cause)};
+const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+const integer=v=>Number.isSafeInteger(v)&&v>=0;
+const item=v=>v&&typeof v==='object'&&uuid(v.id)&&['bench','lantern','planter'].includes(v.kind)&&((v.x===null&&v.y===null)||(integer(v.x)&&v.x<=49&&integer(v.y)&&v.y<=36));
+function checkSnapshot(value){if(!value||!integer(value.version)||!Array.isArray(value.items)||!value.items.every(item))fail('INVALID_RESPONSE','共享家园返回的数据无效。');return {version:value.version,items:value.items.map(({id,kind,x,y})=>({id,kind,x,y}))}}
+function checkResult(value){if(!value||!integer(value.version)||!item(value.item))fail('INVALID_RESPONSE','共享家园返回的数据无效。');const {id,kind,x,y}=value.item;return {version:value.version,item:{id,kind,x,y}}}
+function validateCommand(command){
+ if(!command||typeof command!=='object'||Array.isArray(command)||Object.keys(command).sort().join(',')!=='action,expectedVersion,itemId,requestId,x,y'||!uuid(command.requestId)||!uuid(command.itemId)||!integer(command.expectedVersion)||!['place','move','remove'].includes(command.action))fail('INVALID_COMMAND','共享家园操作无效。');
+ if(command.action==='remove'?(command.x!==null||command.y!==null):(!integer(command.x)||command.x>49||!integer(command.y)||command.y>36))fail('INVALID_COMMAND','家具位置无效。');
+ return {p_request_id:command.requestId,p_expected_version:command.expectedVersion,p_action:command.action,p_item_id:command.itemId,p_x:command.x,p_y:command.y};
+}
+export function createSharedHomeClient({client}={}){
+ if(!client?.auth||typeof client.auth.getUser!=='function'||typeof client.rpc!=='function')throw new TypeError('Supabase client required');
+ async function identity(){let result;try{result=await client.auth.getUser()}catch(cause){fail('AUTH_UNAVAILABLE','无法确认登录状态。',cause)}const id=result?.data?.user?.id;if(result?.error||!uuid(id))fail('NOT_AUTHENTICATED','请先登录。');return id}
+ async function invoke(name,args,validate){
+  const before=await identity();let result;
+  try{result=await client.rpc(name,args)}catch(cause){fail('OUTCOME_UNKNOWN','网络中断，操作结果尚未确认；请使用原请求重试。',cause)}
+  let after;try{after=await identity()}catch(cause){fail('OUTCOME_UNKNOWN','登录状态已变化，操作结果尚未确认；请重新登录并使用原请求确认。',cause)}if(before!==after)fail('ACCOUNT_CHANGED','账号已切换；操作可能已提交，请使用原账号和原请求确认。');
+  if(result?.error){if(result.error.code==='40001')fail('VERSION_CONFLICT','共享家园已更新，请重新读取后再操作。');if(!/^[0-9A-Z]{5}$/.test(result.error.code||'')||String(result.error.code).startsWith('PGRST'))fail('OUTCOME_UNKNOWN','连接异常，操作结果尚未确认；请使用原请求重试。');fail('REQUEST_FAILED','共享家园操作未完成，请检查连接和权限。')}
+  return validate(result?.data);
+ }
+ return Object.freeze({read(){return invoke('cf_home_snapshot',{},checkSnapshot)},async apply(command){const params=validateCommand(command);return invoke('cf_home_apply',params,checkResult)}});
+}

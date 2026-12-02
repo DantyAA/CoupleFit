@@ -1,0 +1,33 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');
+const load=import('../game/shared-home-client.mjs');
+const user='00000000-0000-4000-8000-000000000001',id='00000000-0000-4000-8000-000000000002',request='00000000-0000-4000-8000-000000000003';
+const code=c=>e=>e.code===c;
+function fake(handler){let active=user;return {auth:{async getUser(){return {data:{user:active?{id:active}:null}}}},rpc:handler,setUser(value){active=value}}}
+const command={requestId:request,expectedVersion:2,action:'place',itemId:id,x:10,y:15};
+test('reads snapshots and sends exact mutation parameters without local resource data',async()=>{
+ const {createSharedHomeClient}=await load;const calls=[];const client=fake(async(name,args)=>{calls.push({name,args});return {data:name==='cf_home_snapshot'?{version:2,items:[{id,kind:'bench',x:null,y:null,other:'discard'}]}:{version:3,item:{id,kind:'bench',x:10,y:15}}}});const home=createSharedHomeClient({client});
+ assert.deepEqual(await home.read(),{version:2,items:[{id,kind:'bench',x:null,y:null}]});assert.equal((await home.apply(command)).version,3);
+ assert.deepEqual(calls[1],{name:'cf_home_apply',args:{p_request_id:request,p_expected_version:2,p_action:'place',p_item_id:id,p_x:10,p_y:15}});
+});
+test('rejects malformed commands before any RPC',async()=>{
+ const {createSharedHomeClient}=await load;let calls=0;const home=createSharedHomeClient({client:fake(async()=>{calls++;return {}})});
+ for(const change of [{requestId:'bad'},{expectedVersion:-1},{action:'grant'},{x:-1},{x:null},{action:'remove'},{other:'injected'}]) await assert.rejects(home.apply({...command,...change}),code('INVALID_COMMAND'));
+ assert.equal(calls,0);
+});
+test('reports conflict and uncertain network outcomes without generating a new request',async()=>{
+ const {createSharedHomeClient}=await load;let args;let home=createSharedHomeClient({client:fake(async(_name,p)=>{args=p;return {error:{code:'40001'}}})});await assert.rejects(home.apply(command),code('VERSION_CONFLICT'));assert.equal(args.p_request_id,request);
+ home=createSharedHomeClient({client:fake(async()=>{throw Error('offline')})});await assert.rejects(home.apply(command),code('OUTCOME_UNKNOWN'));
+});
+test('rejects account changes and malformed server responses',async()=>{
+ const {createSharedHomeClient}=await load;let client;client=fake(async()=>{client.setUser('00000000-0000-4000-8000-000000000004');return {data:{version:0,items:[]}}});await assert.rejects(createSharedHomeClient({client}).read(),code('ACCOUNT_CHANGED'));
+ client=fake(async()=>({data:{version:0,items:[{id:'bad',kind:'bench',x:1,y:2}]}}));await assert.rejects(createSharedHomeClient({client}).read(),code('INVALID_RESPONSE'));
+ client.setUser(null);await assert.rejects(createSharedHomeClient({client}).read(),code('NOT_AUTHENTICATED'));
+});
+test('retry retains the original identity and parameters after an uncertain outcome',async()=>{
+ const {createSharedHomeClient}=await load;const seen=[];const client=fake(async(_name,args)=>{seen.push(args);return seen.length===1?{error:{code:'PGRST000'}}:{data:{version:3,item:{id,kind:'bench',x:10,y:15}}}});const home=createSharedHomeClient({client});
+ await assert.rejects(home.apply(command),code('OUTCOME_UNKNOWN'));assert.equal((await home.apply(command)).version,3);assert.deepEqual(seen[0],seen[1]);
+});
+test('logout during an in-flight write reports an uncertain outcome',async()=>{
+ const {createSharedHomeClient}=await load;let client;client=fake(async()=>{client.setUser(null);return {data:{version:3,item:{id,kind:'bench',x:10,y:15}}}});
+ await assert.rejects(createSharedHomeClient({client}).apply(command),code('OUTCOME_UNKNOWN'));
+});
