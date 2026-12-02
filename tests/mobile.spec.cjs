@@ -13,7 +13,7 @@ export function createClient(){
  from(name){if(name==='cf_members')return {select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'男方'}})})})};
  if(name==='cf_records')return {select:()=>({order:async()=>({data:[],error:null})})};
  throw Error('unexpected fixture table '+name)},
- rpc:async(name,args)=>{window.cfMockRpcCalls.push(name);window.cfMockRpcArgs.push(args);return window.cfMockSnapshot||{error:{code:'PGRST202'}}}
+ rpc:async(name,args)=>{window.cfMockRpcCalls.push(name);window.cfMockRpcArgs.push(args);if(name==='cf_adopt_game_pet_bound'){if(window.cfMockWaitAdopt)await window.cfMockWaitAdopt;if(window.cfMockAdoptError)return {error:{code:'network'}};if(args.p_expected_actor!==user.id)return {error:{code:'42501'}};const pets=window.cfMockSnapshot.data.snapshot.pets;let pet=pets.find(p=>p.species===args.p_species);if(!pet){pet={species:args.p_species,display_name:null,profile_revision:0,xp:0,level:1,life_stage:'young',skills:['basic_care'],adopted_at:'2026-12-01T00:00:00Z',trip_day:null,scarf:false,keepsake:false};pets.push(pet)}return {data:{actor_id:user.id,pet:{...pet,user_id:user.id}}}}return window.cfMockSnapshot||{error:{code:'PGRST202'}}}
  };
 }
 `;
@@ -323,4 +323,30 @@ test('cloud game preview is read-only, scoped and fails closed without touching 
  expect(await page.evaluate(()=>window.cfMockRpcArgs)).toEqual(Array(5).fill({p_expected_actor:'00000000-0000-4000-8000-000000000001'}));
  expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(localBefore);
  await page.screenshot({path:test.info().outputPath('cloud-preview.png'),fullPage:true});
+});
+
+
+test('bound cloud free adoption is explicit and keeps local resources independent',async({page})=>{
+ await mockSdk(page,true);
+ await page.addInitScript(()=>{window.cfMockSnapshot={data:{actor_id:'00000000-0000-4000-8000-000000000001',snapshot:{schema_version:1,server_day:'2026-12-02',coins:0,food:0,care:{care_days:0,tokens:0,earned:0,spent:0,keepsakes:[]},pets:[]}}}});
+ await page.goto('/');await page.locator('[data-destination=garden]').click();await expect(page.locator('#cloudAdoptForm')).toBeVisible();
+ const localBefore=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await page.locator('#cloudSpecies').selectOption('1f431');await page.locator('#cloudAdoptForm button').click();
+ await expect(page.locator('#cloudPetList')).toContainText('猫咪 · Lv.1 · 0 XP');await expect(page.locator('#cloudSpecies option[value="1f431"]')).toHaveCount(0);await expect(page.locator('#cloudPetActionStatus')).toContainText('免费领养已确认');
+ await page.evaluate(()=>{window.cfMockAdoptError=true});await page.locator('#cloudSpecies').selectOption('1f430');await page.locator('#cloudAdoptForm button').click();
+ await expect(page.locator('#cloudPetActionStatus')).toContainText('未能确认领养结果');await expect(page.locator('#cloudPetList')).toContainText('猫咪');await expect(page.locator('#cloudSpecies option[value="1f430"]')).toHaveCount(1);
+ expect(await page.evaluate(()=>window.cfMockRpcCalls)).toEqual(['cf_game_snapshot_bound','cf_adopt_game_pet_bound','cf_game_snapshot_bound','cf_adopt_game_pet_bound','cf_game_snapshot_bound']);
+ expect(await page.evaluate(()=>window.cfMockRpcArgs[1])).toEqual({p_expected_actor:'00000000-0000-4000-8000-000000000001',p_species:'1f431'});
+ await expect(page.locator('#cloudPetWallet')).toHaveText('星星 0 · 零食 0 · 星徽 0');expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(localBefore);
+});
+
+
+test('cloud adoption prevents duplicate submission while the result is pending',async({page})=>{
+ await mockSdk(page,true);
+ await page.addInitScript(()=>{window.cfMockWaitAdopt=new Promise(resolve=>window.cfResolveAdopt=resolve);window.cfMockSnapshot={data:{actor_id:'00000000-0000-4000-8000-000000000001',snapshot:{schema_version:1,server_day:'2026-12-02',coins:0,food:0,care:{care_days:0,tokens:0,earned:0,spent:0,keepsakes:[]},pets:[]}}}});
+ await page.goto('/');await page.locator('[data-destination=garden]').click();await expect(page.locator('#cloudAdoptForm')).toBeVisible();
+ await page.locator('#cloudAdoptForm button').click();await expect(page.locator('#cloudAdoptForm button')).toBeDisabled();
+ await page.evaluate(()=>document.querySelector('#cloudAdoptForm').requestSubmit());
+ expect(await page.evaluate(()=>window.cfMockRpcCalls.filter(x=>x==='cf_adopt_game_pet_bound').length)).toBe(1);
+ await page.evaluate(()=>window.cfResolveAdopt());await expect(page.locator('#cloudPetActionStatus')).toContainText('免费领养已确认');
 });
