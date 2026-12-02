@@ -1,0 +1,110 @@
+/** Atomic local farm/calendar snapshot. Migration reads but never deletes old keys.
+ * All farm, pet and calendar mutations must use this store after cutover. Separate
+ * localStorage keys and cross-tab writes cannot provide transactional concurrency.
+ */
+import {CROPS, OVERWORLD_SAVE_KEY, createOverworldStore} from './overworld-systems.mjs';
+import {CALENDAR_SAVE_KEY, createCalendarStore, SEASONS, DAYS_PER_SEASON} from './calendar.mjs';
+
+export const FARM_CALENDAR_SAVE_KEY = 'couplefit-farm-calendar-v2';
+export class FarmCalendarError extends Error {
+  constructor(code, message, cause) { super(message, {cause}); this.name = 'FarmCalendarError'; this.code = code; }
+}
+const fail = (code, message) => { throw new FarmCalendarError(code, message); };
+const clone = value => JSON.parse(JSON.stringify(value));
+const exact = (value, keys) => value && typeof value === 'object' && !Array.isArray(value)
+  && Object.keys(value).sort().join(',') === [...keys].sort().join(',');
+const integer = value => Number.isSafeInteger(value) && value >= 0;
+const validId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,40}$/.test(value)
+  && !['__proto__','constructor','prototype'].includes(value);
+const mockStorage = (key, state) => ({getItem: k => k === key ? JSON.stringify(state) : null, setItem() { throw Error('read only'); }});
+function validate(state) {
+  if (state && Number.isSafeInteger(state.schemaVersion) && state.schemaVersion !== 2)
+    fail('UNSUPPORTED_SCHEMA', '农场日历存档版本不支持，原内容已保留。');
+  if (!exact(state,['schemaVersion','revision','inventory','plots','pet','calendar']) || state.schemaVersion !== 2
+      || !integer(state.revision) || !state.plots || typeof state.plots !== 'object' || Array.isArray(state.plots)
+      || !Object.entries(state.plots).every(([id, plot]) => validId(id) && exact(plot,['crop','watered','wateredToday'])
+        && typeof plot.wateredToday === 'boolean')
+      || !exact(state.calendar,['year','season','day'])) fail('CORRUPT_SAVE','农场日历存档格式异常，原内容已保留。');
+  const plots = Object.fromEntries(Object.entries(state.plots).map(([id, {crop, watered}]) => [id, {crop,watered}]));
+  try {
+    createOverworldStore({storage:mockStorage(OVERWORLD_SAVE_KEY,{schemaVersion:1,revision:state.revision,inventory:state.inventory,plots,pet:state.pet})}).load();
+    createCalendarStore({storage:mockStorage(CALENDAR_SAVE_KEY,{schemaVersion:1,revision:0,...state.calendar})}).load();
+  } catch (cause) { throw new FarmCalendarError('CORRUPT_SAVE','农场日历存档格式异常，原内容已保留。',cause); }
+  return state;
+}
+export function createFarmCalendarStore({storage} = {}) {
+  if (storage === undefined) { try { storage=globalThis.localStorage; } catch (cause) { throw new FarmCalendarError('STORAGE_UNAVAILABLE','本机存档不可用。',cause); } }
+  if (!storage || typeof storage.getItem !== 'function' || typeof storage.setItem !== 'function') fail('STORAGE_UNAVAILABLE','本机存档不可用。');
+  const read = key => { try { return storage.getItem(key); } catch (cause) { throw new FarmCalendarError('STORAGE_READ','读取存档失败。',cause); } };
+  function readState() {
+    const raw = read(FARM_CALENDAR_SAVE_KEY);
+    if (raw !== null) {
+      let state; try { state = JSON.parse(raw); } catch(cause) { throw new FarmCalendarError('CORRUPT_SAVE','农场日历存档无法解析，原内容已保留。',cause); }
+      return {raw, state:validate(state)};
+    }
+    const oldWorld = read(OVERWORLD_SAVE_KEY), oldCalendar = read(CALENDAR_SAVE_KEY);
+    const oldStorage = {getItem:key => key === OVERWORLD_SAVE_KEY ? oldWorld : key === CALENDAR_SAVE_KEY ? oldCalendar : null, setItem(){throw Error('read only');}};
+    let world, calendar;
+    try { world=createOverworldStore({storage:oldStorage}).load(); calendar=createCalendarStore({storage:oldStorage}).load(); }
+    catch(cause) { throw new FarmCalendarError(cause.code || 'CORRUPT_SAVE','旧存档无法迁移，原内容已保留。',cause); }
+    const plots = Object.fromEntries(Object.entries(world.plots).map(([id,plot]) => [id,{...plot,wateredToday:false}]));
+    const state = validate({schemaVersion:2,revision:world.revision,inventory:world.inventory,plots,pet:world.pet,calendar:{year:calendar.year,season:calendar.season,day:calendar.day}});
+    return {raw, state, oldWorld, oldCalendar};
+  }
+  return Object.freeze({
+    load(){ return clone(readState().state); },
+    commit(command,{expectedRevision}={}) {
+      const snapshot=readState(), state=snapshot.state;
+      if (expectedRevision !== undefined && (!integer(expectedRevision) || expectedRevision !== state.revision)) fail('REVISION_CONFLICT','存档已更新，请重新读取。');
+      if (!command || typeof command !== 'object' || Array.isArray(command)) fail('INVALID_COMMAND','未知操作。');
+      switch(command.type) {
+        case 'plant': {
+          if (!exact(command,['type','plotId','crop']) || !validId(command.plotId) || !Object.hasOwn(CROPS,command.crop)) fail('INVALID_COMMAND','种植参数无效。');
+          if (Object.hasOwn(state.plots,command.plotId)) fail('PLOT_OCCUPIED','这块地已种植。');
+          if (Object.keys(state.plots).length >= 1000) fail('PLOT_LIMIT','当前种植地块已满。');
+          const def=CROPS[command.crop]; if (state.inventory[def.seed]<1) fail('INSUFFICIENT_SEEDS','种子不足。');
+          state.inventory[def.seed]--; state.plots[command.plotId]={crop:command.crop,watered:0,wateredToday:false}; break;
+        }
+        case 'water': case 'harvest': {
+          if (!exact(command,['type','plotId']) || !validId(command.plotId)) fail('INVALID_COMMAND','地块参数无效。');
+          if (!Object.hasOwn(state.plots,command.plotId)) fail('EMPTY_PLOT','这块地还没有作物。');
+          const plot=state.plots[command.plotId], def=CROPS[plot.crop];
+          if (command.type === 'water') {
+            if (plot.watered >= def.waters) fail('CROP_READY','作物已经成熟，可以收获。');
+            if (plot.wateredToday) fail('ALREADY_WATERED','今天已经浇过水了。');
+            plot.wateredToday=true;
+          } else {
+            if (plot.watered < def.waters) fail('CROP_NOT_READY','作物还在生长，需要浇水并等到新的一天。');
+            state.inventory[def.produce]+=def.yield; state.inventory[def.seed]++; delete state.plots[command.plotId];
+          } break;
+        }
+        case 'advanceDay': {
+          if (!exact(command,['type'])) fail('INVALID_COMMAND','日历操作无效。');
+          const cal=state.calendar;
+          if (cal.day === DAYS_PER_SEASON && cal.season === 'winter' && cal.year === Number.MAX_SAFE_INTEGER) fail('CALENDAR_LIMIT','游戏日历已达到年份上限。');
+          if (cal.day < DAYS_PER_SEASON) cal.day++;
+          else { const index=SEASONS.indexOf(cal.season); cal.day=1; cal.season=SEASONS[(index+1)%SEASONS.length]; if (index===SEASONS.length-1) cal.year++; }
+          for (const plot of Object.values(state.plots)) { if (plot.wateredToday) plot.watered=Math.min(CROPS[plot.crop].waters,plot.watered+1); plot.wateredToday=false; }
+          break;
+        }
+        case 'gift': {
+          if (!exact(command,['type'])) fail('INVALID_COMMAND','照护参数无效。');
+          const item=['strawberry','carrot','pumpkin'].find(key=>state.inventory[key]>0);
+          if (!item) fail('NO_HARVEST','先去菜地收获，再制作一份小礼物。');
+          state.inventory[item]--; state.pet.affection=Math.min(100,state.pet.affection+2); state.pet.interactions++; state.pet.lastAction='gift'; break;
+        }
+        case 'pet': case 'feed': case 'play': {
+          if (!exact(command,['type'])) fail('INVALID_COMMAND','照护参数无效。');
+          state.pet.affection=Math.min(100,state.pet.affection+1); state.pet.interactions++; state.pet.lastAction=command.type; break;
+        }
+        default: fail('INVALID_COMMAND','未知操作。');
+      }
+      if (state.revision === Number.MAX_SAFE_INTEGER) fail('REVISION_LIMIT','存档已达到版本上限。');
+      state.revision++; validate(state);
+      if (read(FARM_CALENDAR_SAVE_KEY)!==snapshot.raw || (snapshot.raw===null && (read(OVERWORLD_SAVE_KEY)!==snapshot.oldWorld || read(CALENDAR_SAVE_KEY)!==snapshot.oldCalendar)))
+        fail('REVISION_CONFLICT','存档已更新，请重新读取。');
+      try { storage.setItem(FARM_CALENDAR_SAVE_KEY,JSON.stringify(state)); } catch(cause) { throw new FarmCalendarError('STORAGE_WRITE','保存失败，操作未保存。',cause); }
+      return clone(state);
+    }
+  });
+}

@@ -11,3 +11,5 @@
 `avatar-male-hoe.webp` is an imagegen-generated four-frame prototype based on `avatar-male.webp` (543×724 per frame, WebP quality 90). It plays only after a successful till. Frame consistency, tool contact and visual quality need further refinement; watering and harvesting do not yet have accepted action animations. Other generated candidates are kept locally in the ignored `assets/local-licensed/2d-generated-originals/action-candidates/` research folder and are not production assets.
 
 `avatar-male-plant.webp` is a four-frame imagegen prototype using the same reference, converted to WebP quality 90; it plays after planting. The pose transition and interaction alignment still need refinement. `garden-bench.webp` is an independently generated imagegen asset converted to WebP quality 90 for the local placement prototype.
+
+`avatar-male-water-v2.webp` is a four-frame imagegen prototype based on `avatar-male.webp`, with the can and droplets to the character's side, converted to WebP quality 90. Frame alignment and the relationship between the droplets and selected plot still require in-game review; it is not a final-quality animation.

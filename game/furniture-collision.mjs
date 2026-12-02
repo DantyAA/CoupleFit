@@ -1,0 +1,48 @@
+/** Collision footprints for placed furniture. Coordinates are world pixels;
+ * the visual image may extend above the footprint, which covers its feet.
+ * This module never writes the construction save or creates Phaser objects.
+ */
+import {tileFromId} from './farm-geometry.mjs';
+import {createNavigator} from './pathfinding.mjs';
+
+// Bench is displayed at 74 x 50 with origin (.5, .8). The remaining shapes
+// reserve space for catalogued items whose final visual proportions may change.
+export const FURNITURE_FOOTPRINTS = Object.freeze({
+  bench: Object.freeze({width:60, height:18, offsetY:0}),
+  lantern: Object.freeze({width:22, height:18, offsetY:0}),
+  planter: Object.freeze({width:40, height:22, offsetY:0})
+});
+
+export function furnitureObstacles(objects) {
+  if (!Array.isArray(objects)) throw new TypeError('Furniture must be an array');
+  return objects.map(object => {
+    const footprint = object && Object.hasOwn(FURNITURE_FOOTPRINTS, object.kind)
+      ? FURNITURE_FOOTPRINTS[object.kind] : null;
+    const tile = object && tileFromId(object.tileId);
+    if (!footprint || !tile || typeof object.id !== 'string' || !object.id) {
+      throw new TypeError('Invalid furniture');
+    }
+    return {id:object.id, x:tile.x-footprint.width/2,
+      y:tile.y+footprint.offsetY-footprint.height/2,
+      width:footprint.width, height:footprint.height};
+  });
+}
+
+/** Test before placement/movement, using the actor physics-body centre, not
+ * its sprite anchor. Contact counts as overlap; this matches navigator's
+ * conservative rectangle expansion and avoids placing a blocker on an actor. */
+export function furnitureOverlapsActor(objects, center, radius = 20) {
+  if (!center || !Number.isFinite(center.x) || !Number.isFinite(center.y) || !Number.isFinite(radius) || radius < 0)
+    throw new TypeError('Invalid actor');
+  return furnitureObstacles(objects).some(r => center.x >= r.x-radius && center.x <= r.x+r.width+radius &&
+    center.y >= r.y-radius && center.y <= r.y+r.height+radius);
+}
+
+/** Rebuild a snapshot after every confirmed place, move or remove. Callers
+ * should cancel/replan any active route when replacing a snapshot and rebuild
+ * Phaser static collision bodies using the returned furniture rectangles. */
+export function createFurnitureNavigation({objects, obstacles = [], ...options}) {
+  const furniture = furnitureObstacles(objects);
+  const navigator = createNavigator({...options, obstacles:[...obstacles, ...furniture]});
+  return {furniture, navigator};
+}

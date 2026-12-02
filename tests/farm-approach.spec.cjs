@@ -34,10 +34,46 @@ test('repeated taps while approaching or animating do not replace or duplicate w
  await selectPlot(page);await page.locator('#till').click();
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().pendingFarmAction?.type)).toBe('till');
  await page.locator('#plant').click();await expect(page.locator('#notice')).toContainText('请稍等');
- await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().terrain.tiles),{timeout:10000}).toContain('tile-10-15');
- await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').actionSprite?.anims.currentAnim?.key)).toBe('farm-hoe');
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').actionSprite?.anims.currentAnim?.key),{timeout:10000,intervals:[50]}).toBe('farm-hoe');
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().terrain.tiles)).not.toContain('tile-10-15');
  await page.locator('#plant').click();await expect(page.locator('#notice')).toContainText('请稍等');
  expect(await page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15'])).toBeUndefined();
  await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D.game.scene.getScene('farm').actionSprite))).toBe(false);
  await page.locator('#plant').click();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15']?.crop)).toBe('carrot');
+});
+
+test('interrupting the hoe animation leaves terrain unchanged and restores the player',async({page})=>{
+ await selectPlot(page);await page.locator('#till').click();
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').actionSprite?.anims.currentAnim?.key),{timeout:10000,intervals:[50]}).toBe('farm-hoe');
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().terrain.tiles)).not.toContain('tile-10-15');
+ await page.keyboard.down('ArrowRight');await page.waitForTimeout(150);await page.keyboard.up('ArrowRight');await page.waitForTimeout(900);
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().terrain.tiles)).not.toContain('tile-10-15');
+ expect(await page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').player.visible)).toBe(true);
+});
+test('opening pet care cancels planting before spending seeds',async({page})=>{
+ await selectPlot(page);await page.locator('#till').click();
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().terrain.tiles),{timeout:10000}).toContain('tile-10-15');
+ await page.locator('#plant').click();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').actionSprite?.anims.currentAnim?.key)).toBe('farm-plant');
+ await page.locator('#pet-room').click();await page.waitForTimeout(900);
+ const state=await page.evaluate(()=>window.CoupleFit2D.getState());expect(state.save.plots['tile-10-15']).toBeUndefined();expect(state.save.inventory.carrotSeed).toBe(6);
+});
+test('a changed terrain save is rechecked when the hoe animation completes',async({page})=>{
+ await selectPlot(page);await page.locator('#till').click();
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').actionSprite?.anims.currentAnim?.key),{timeout:10000,intervals:[50]}).toBe('farm-hoe');
+ await page.evaluate(()=>localStorage.setItem('couplefit-farm-terrain-v1',JSON.stringify({schemaVersion:1,revision:1,tiles:['tile-10-15']})));
+ await expect(page.locator('#notice')).toContainText('已经开垦',{timeout:5000});
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('couplefit-farm-terrain-v1')).revision)).toBe(1);
+});
+test('watering animation is cancellable and applies water on completion',async({page})=>{
+ await page.addInitScript(()=>{
+  localStorage.setItem('couplefit-farm-terrain-v1',JSON.stringify({schemaVersion:1,revision:1,tiles:['tile-10-15']}));
+  localStorage.setItem('couplefit-overworld-2d-v1',JSON.stringify({schemaVersion:1,revision:1,inventory:{carrotSeed:5,strawberrySeed:3,pumpkinSeed:2,carrot:0,strawberry:0,pumpkin:0},plots:{'tile-10-15':{crop:'carrot',watered:0}},pet:{affection:0,interactions:0,lastAction:null}}));
+ });
+ await selectPlot(page);await page.locator('#water').click();
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').actionSprite?.anims.currentAnim?.key),{timeout:10000,intervals:[50]}).toBe('farm-water');
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15'].watered)).toBe(0);
+ await page.locator('#help').click();await page.waitForTimeout(900);
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15'].watered)).toBe(0);
+ await page.locator('#close').click();await page.locator('#water').click();
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15'].wateredToday),{timeout:10000}).toBe(true);
 });

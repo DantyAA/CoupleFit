@@ -1,0 +1,53 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const modulePromise=Promise.all([import('../game/farm-calendar-store.mjs'),import('../game/overworld-systems.mjs'),import('../game/calendar.mjs')]);
+function memory(){const data=new Map();return {data,getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};}
+
+test('watering once per day and advancing days grows and harvests crops',async()=>{
+ const [{createFarmCalendarStore}]=await modulePromise, storage=memory(), store=createFarmCalendarStore({storage});
+ store.commit({type:'plant',plotId:'tile-2-2',crop:'carrot'});
+ store.commit({type:'water',plotId:'tile-2-2'});
+ assert.throws(()=>store.commit({type:'water',plotId:'tile-2-2'}),{code:'ALREADY_WATERED'});
+ assert.throws(()=>store.commit({type:'harvest',plotId:'tile-2-2'}),{code:'CROP_NOT_READY'});
+ let s=store.commit({type:'advanceDay'});assert.equal(s.plots['tile-2-2'].watered,1);assert.equal(s.plots['tile-2-2'].wateredToday,false);
+ s=store.commit({type:'advanceDay'});assert.equal(s.plots['tile-2-2'].watered,1);
+ store.commit({type:'water',plotId:'tile-2-2'});s=store.commit({type:'advanceDay'});assert.equal(s.plots['tile-2-2'].watered,2);
+ s=store.commit({type:'harvest',plotId:'tile-2-2'});assert.equal(s.inventory.carrot,2);assert.equal(s.calendar.day,4);
+ assert.deepEqual(createFarmCalendarStore({storage}).load(),s);
+});
+
+test('migration preserves old plots, inventory, pet and date without modifying legacy saves',async()=>{
+ const [{createFarmCalendarStore,FARM_CALENDAR_SAVE_KEY},{createOverworldStore,OVERWORLD_SAVE_KEY},{createCalendarStore,CALENDAR_SAVE_KEY}]=await modulePromise;
+ const storage=memory(), old=createOverworldStore({storage}), cal=createCalendarStore({storage});
+ old.commit({type:'plant',plotId:'field-4',crop:'carrot'});old.commit({type:'water',plotId:'field-4'});old.commit({type:'pet'});cal.advanceDay();
+ const beforeWorld=storage.getItem(OVERWORLD_SAVE_KEY), beforeCalendar=storage.getItem(CALENDAR_SAVE_KEY);
+ const store=createFarmCalendarStore({storage});let s=store.load();
+ assert.equal(storage.getItem(FARM_CALENDAR_SAVE_KEY),null);assert.equal(s.plots['field-4'].watered,1);assert.equal(s.pet.affection,1);assert.equal(s.calendar.day,2);
+ s=store.commit({type:'water',plotId:'field-4'},{expectedRevision:s.revision});s=store.commit({type:'advanceDay'});s=store.commit({type:'harvest',plotId:'field-4'});
+ assert.equal(s.inventory.carrot,2);assert.equal(storage.getItem(OVERWORLD_SAVE_KEY),beforeWorld);assert.equal(storage.getItem(CALENDAR_SAVE_KEY),beforeCalendar);
+});
+
+test('old ready crops stay ready; year transition moves in one saved mutation',async()=>{
+ const [{createFarmCalendarStore},{createOverworldStore},{createCalendarStore}]=await modulePromise;
+ const storage=memory(), old=createOverworldStore({storage});old.commit({type:'plant',plotId:'field',crop:'carrot'});old.commit({type:'water',plotId:'field'});old.commit({type:'water',plotId:'field'});
+ const calendar=createCalendarStore({storage});for(let i=0;i<111;i++)calendar.advanceDay();
+ const store=createFarmCalendarStore({storage});let s=store.commit({type:'advanceDay'});
+ assert.deepEqual(s.calendar,{year:2,season:'spring',day:1});s=store.commit({type:'harvest',plotId:'field'});assert.equal(s.inventory.carrot,2);
+});
+
+test('conflicts, failed writes and malformed old data never overwrite old or new saves',async()=>{
+ const [{createFarmCalendarStore,FARM_CALENDAR_SAVE_KEY},{OVERWORLD_SAVE_KEY}]=await modulePromise;
+ const storage=memory();storage.setItem(OVERWORLD_SAVE_KEY,'{bad');const store=createFarmCalendarStore({storage});
+ assert.throws(()=>store.commit({type:'advanceDay'}),{code:'CORRUPT_SAVE'});assert.equal(storage.getItem(OVERWORLD_SAVE_KEY),'{bad');assert.equal(storage.getItem(FARM_CALENDAR_SAVE_KEY),null);
+ storage.data.delete(OVERWORLD_SAVE_KEY);let s=store.commit({type:'advanceDay'});const saved=storage.getItem(FARM_CALENDAR_SAVE_KEY);
+ assert.throws(()=>store.commit({type:'advanceDay'},{expectedRevision:s.revision-1}),{code:'REVISION_CONFLICT'});assert.equal(storage.getItem(FARM_CALENDAR_SAVE_KEY),saved);
+ const broken=createFarmCalendarStore({storage:{getItem:k=>storage.getItem(k),setItem(){throw Error('quota')}}});
+ assert.throws(()=>broken.commit({type:'advanceDay'}),{code:'STORAGE_WRITE'});assert.equal(storage.getItem(FARM_CALENDAR_SAVE_KEY),saved);
+ storage.setItem(FARM_CALENDAR_SAVE_KEY,'{"schemaVersion":99}');assert.throws(()=>store.load(),{code:'UNSUPPORTED_SCHEMA'});
+});
+
+test('migration detects a legacy write observed before its first write',async()=>{
+ const [{createFarmCalendarStore,FARM_CALENDAR_SAVE_KEY},{OVERWORLD_SAVE_KEY}]=await modulePromise;let oldReads=0,written=false;
+ const storage={getItem(key){if(key===OVERWORLD_SAVE_KEY)return ++oldReads===1 ? null : '{changed';return null;},setItem(key){if(key===FARM_CALENDAR_SAVE_KEY)written=true;}};
+ assert.throws(()=>createFarmCalendarStore({storage}).commit({type:'advanceDay'}),{code:'REVISION_CONFLICT'});assert.equal(written,false);
+});
