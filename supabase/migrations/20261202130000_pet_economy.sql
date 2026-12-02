@@ -136,7 +136,7 @@ begin
   end if;
   select coalesce(sum(c.xp),0) into pet_xp from public.cf_pet_credit_assignments a
     join public.cf_daily_credits c using(user_id,day,slot) where a.user_id=u and a.species=p_species;
-  if (p_item='scarf' and pet_xp<10) or (p_item='trip' and pet_xp<10) then
+  if (p_item='scarf' and pet_xp<10) or (p_item='trip' and pet_xp<30) then
     raise exception 'pet growth required' using errcode='22023';
   end if;
   coin_cost:=case p_item when 'scarf' then 3 when 'trip' then 2 else 0 end;
