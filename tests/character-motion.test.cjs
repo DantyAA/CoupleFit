@@ -60,6 +60,18 @@ test('uses the back view for upward movement and avoids diagonal flicker', async
   assert.equal(motion.update({position:{x:4,y:0},movingIntent:false,delta:16}).direction,'front');
 });
 
+test('vertical path corrections do not reverse the remembered side facing', async () => {
+  const {createCharacterMotion} = await import('../game/character-motion.mjs');
+  const motion = createCharacterMotion(); motion.reset({x:0,y:0});
+  motion.update({position:{x:-3,y:0},movingIntent:true,delta:16});
+  const correction = motion.update({position:{x:-2.8,y:-3},movingIntent:true,delta:16});
+  assert.equal(correction.direction,'back');
+  assert.equal(correction.facingLeft,true);
+  const right = motion.update({position:{x:0,y:-3},movingIntent:true,delta:16});
+  assert.equal(right.direction,'side');
+  assert.equal(right.facingLeft,false);
+});
+
 test('direction changes preserve the stride phase without restarting an unchanged animation', async () => {
   const {playWalkDirection} = await import('../game/character-motion.mjs');
   let plays = 0, restored = null;

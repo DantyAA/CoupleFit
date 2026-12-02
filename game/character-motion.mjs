@@ -17,13 +17,15 @@ export function createCharacterMotion({stationaryGraceMs = 90} = {}) {
         const measured = Math.min(175, Math.hypot(dx, dy) * 1000 / dt);
         speed += (measured - speed) * (1 - Math.exp(-dt / 100));
       }
-      if (movingIntent && moved && Math.abs(dx) > 0.05) facingLeft = dx < 0;
       if (movingIntent && moved) {
         // Use a small dead band between diagonal directions to avoid flicker
         // when pathfinding or physics alternate by a fraction of a pixel.
         if (dy < -0.05 && -dy > Math.abs(dx) * 1.2) direction = 'back';
         else if (dy > 0.05 && dy > Math.abs(dx) * 1.2) direction = 'front';
         else if (Math.abs(dx) > Math.abs(dy) * 1.2) direction = 'side';
+        // Do not let tiny horizontal navigation corrections change the side
+        // facing while the character is primarily travelling vertically.
+        if (Math.abs(dx) > 0.05 && Math.abs(dx) > Math.abs(dy) * 1.2) facingLeft = dx < 0;
       }
       if (!movingIntent) {
         walking = false;
