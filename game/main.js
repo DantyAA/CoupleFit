@@ -431,8 +431,21 @@ $('pet-room').onclick=()=>{if(room)return;if(pendingFarmWrite)pendingFarmWrite.c
   throw Error('这些作物暂时无法到达，请调整路径。');
  }catch(e){throw Error(e.message||'菜园暂时无法读取。')}
  },onAction:async(type,item)=>{const activeRoom=room;return withFarmWriteLock(()=>{if(!activeRoom||room!==activeRoom||document.hidden)throw Error('照护窗口已关闭，操作没有保存。');save=store.load();if(!commit(type==='gift'?{type,item}:{type}))throw Error('照护未保存，请检查所选收获并重试');return petRoomView(save)})},onClose:()=>{room=null}})};
-function show(title,content){if(pendingFarmWrite)pendingFarmWrite.cancelled=true;world?.stopFarmAction();cancelNavigation();$('dialog-content').replaceChildren();const h=document.createElement('h2');h.id='dialog-title';h.textContent=title;const p=document.createElement('p');p.textContent=content;$('dialog-content').append(h);if(content)$('dialog-content').append(p);$('dialog').showModal()}
+let modalWriteGeneration=0;
+$('dialog').addEventListener('close',()=>{modalWriteGeneration++});
+window.addEventListener('blur',()=>{modalWriteGeneration++});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)modalWriteGeneration++});
+function show(title,content){modalWriteGeneration++;if(pendingFarmWrite)pendingFarmWrite.cancelled=true;world?.stopFarmAction();cancelNavigation();$('dialog-content').replaceChildren();const h=document.createElement('h2');h.id='dialog-title';h.textContent=title;const p=document.createElement('p');p.textContent=content;$('dialog-content').append(h);if(content)$('dialog-content').append(p);$('dialog').showModal()}
 $('body-profile').onclick=()=>{if(pendingFarmWrite)pendingFarmWrite.cancelled=true;world?.stopFarmAction();world?.stopCompanionWalk();cancelNavigation();profileEditorOpen=true;try{openBodyProfileDialog({repository:bodyProfiles,weightLinks,readLatestWeight:readLatestLocalWeight,onChange:()=>reloadBodyProfiles(),onLinkChange:()=>reloadBodyProfiles(),onClose:()=>{profileEditorOpen=false}})}catch(e){profileEditorOpen=false;toast('人物资料暂时无法打开。')}};
+// The identity of the opened dialog and its anchor are checked after the
+// lock is granted. No write is made after close, replacement, or blur.
+async function modalFarmWrite(anchor,command,expectedRevision,generation,validate=()=>{}){
+ return withFarmWriteLock(()=>{
+  if(document.hidden||localStateUnavailable||!$('dialog').open||!anchor.isConnected||modalWriteGeneration!==generation)throw Error('界面已关闭或切换，操作没有保存。');
+  const current=store.load();if(current.revision!==expectedRevision)throw Error('农场已变化，请重新操作。');validate();
+  save=store.commit(command,{expectedRevision:current.revision});sync();return save;
+ });
+}
 $('game-date').onclick=()=>{refreshLocalState();if(localStateUnavailable){toast('本机存档无法读取，已暂停修改，请检查后重试。');return}const counts={water:0,ready:0,watered:0};for(const plot of Object.values(save.plots)){const indicator=cropPresentation(plot).indicator;if(indicator==='needs-water')counts.water++;else if(indicator==='ready')counts.ready++;else counts.watered++}show(`第 ${save.calendar.year} 年 · ${SEASON_NAMES[save.calendar.season]}天 ${save.calendar.day} 日`,`${weatherForDay(save.calendar)==='rain'?'今日小雨：新播种的作物会自动浇水。':'今日天气晴朗。'}游戏时间只在你主动选择后推进。春季草莓、春秋胡萝卜、秋季南瓜收获时额外获得 1 个；其他季节也能正常种植。`);const summary=document.createElement('p');summary.id='day-farm-summary';summary.textContent=Object.keys(save.plots).length?`今日农事：${counts.water} 块待浇水 · ${counts.watered} 块已浇水 · ${counts.ready} 块可收获。已浇水的作物会在新的一天生长。`:'田地里还没有作物，开垦后可以播种。';$('dialog-content').append(summary);
  const forecast=nextWeather(save.calendar),forecastText=document.createElement('p');forecastText.id='weather-forecast';forecastText.textContent=forecast?`明日预报：${forecast.weather==='rain'?'小雨，未成熟作物会自动浇水':'晴朗，作物需要自行浇水'}。`:'日历已到最后一天。';$('dialog-content').append(forecastText);
  const guidance=document.createElement('div');guidance.className='island-photo-actions';const guidanceStatus=document.createElement('p');guidanceStatus.setAttribute('role','status');
@@ -444,21 +457,25 @@ $('game-date').onclick=()=>{refreshLocalState();if(localStateUnavailable){toast(
    guidanceStatus.textContent='暂时找不到可到达的作物，请调整路线。';
   }catch(e){guidanceStatus.textContent=e.message||'农田暂时无法读取。'}};guidance.append(button);
  }
- $('dialog-content').append(guidance,guidanceStatus);const next=document.createElement('button');next.id='next-day';next.textContent='休息，进入下一天';next.onclick=()=>{try{save=store.load();sync();if(commit({type:'advanceDay'})){$('dialog').close();toast('新的一天开始了。')}}catch(e){toast(e.message)}};$('dialog-content').append(next)};
+ $('dialog-content').append(guidance,guidanceStatus);const next=document.createElement('button');next.id='next-day';next.textContent='休息，进入下一天';next.onclick=async()=>{if(next.disabled)return;next.disabled=true;const generation=modalWriteGeneration,revision=save.revision;try{await modalFarmWrite(next,{type:'advanceDay'},revision,generation);if(next.isConnected&&$('dialog').open&&modalWriteGeneration===generation){$('dialog').close();toast('新的一天开始了。')}}catch(e){if(next.isConnected&&$('dialog').open&&modalWriteGeneration===generation)toast(e.message||'日期没有改变。')}finally{if(next.isConnected)next.disabled=false}};$('dialog-content').append(next)};
 $('bag').onclick=()=>{
  refreshLocalState();if(localStateUnavailable){toast('本机存档无法读取，已暂停修改，请检查后重试。');return}
  let fish=null;try{fish=createFishingStore().load().inventory}catch(e){toast(e.message)}
- show('随身背包','');let view;
+ show('随身背包','');let view,busy=false;
+ async function writeBag(command,message){
+  if(busy||!view?.isConnected)return;busy=true;const anchor=view,generation=modalWriteGeneration,revision=save.revision;
+  for(const el of anchor.querySelectorAll('button,select'))el.disabled=true;
+  try{await modalFarmWrite(anchor,command,revision,generation);if(anchor.isConnected&&$('dialog').open&&generation===modalWriteGeneration)renderBag(message)}
+  catch(e){if(anchor.isConnected&&$('dialog').open&&generation===modalWriteGeneration){try{save=store.load();sync();renderBag(e.message)}catch{$('dialog').close();refreshLocalState();toast(e.message)}}}
+  finally{busy=false;if(anchor.isConnected&&$('dialog').open&&generation!==modalWriteGeneration){try{save=store.load();sync();renderBag('操作已取消，请重新选择。')}catch{ $('dialog').close();refreshLocalState()}}}
+ }
  function renderBag(message=''){
   const scroll=view?.scrollTop||0;
   const next=createInventoryView({inventory:save.inventory,materials:buildings.materials,fish,dishes:save.dishes,currentCrop,message,canGetStarterSeeds:Object.keys(save.plots).length===0&&Object.values(CROPS).every(({seed,produce})=>save.inventory[seed]===0&&save.inventory[produce]===0),
-   onExchangeSeeds:(source,target)=>{try{const current=store.load();save=store.commit({type:'exchangeSeeds',source,target},{expectedRevision:current.revision});sync();renderBag(`已用 2 个${CROPS[source].name}换取 1 个${CROPS[target].name}种子。`)}catch(e){try{save=store.load();sync();renderBag(e.message)}catch{$('dialog').close();refreshLocalState();toast(e.message)}}},
-   onStarterSeeds:()=>{try{const current=store.load();save=store.commit({type:'starterSeeds'},{expectedRevision:current.revision});sync();renderBag('已领取 3 个胡萝卜种子。')}catch(e){try{save=store.load();sync();renderBag(e.message)}catch{$('dialog').close();refreshLocalState();toast(e.message)}}},
-   onSelectSeed:crop=>{currentCrop=crop;$('crop').value=crop;$('dialog').close();toast(`已选择${CROPS[crop].name}种子，选择土地后播种。`)},
-   onSaveSeeds:crop=>{
-    try{const current=store.load();save=store.commit({type:'saveSeeds',crop},{expectedRevision:current.revision});sync();renderBag(`已将 1 个${CROPS[crop].name}留成 2 个种子。`)}
-    catch(e){try{save=store.load();sync();renderBag(e.message)}catch{$('dialog').close();refreshLocalState();toast(e.message)}}
-   }});
+   onExchangeSeeds:(source,target)=>writeBag({type:'exchangeSeeds',source,target},`已用 2 个${CROPS[source].name}换取 1 个${CROPS[target].name}种子。`),
+   onStarterSeeds:()=>writeBag({type:'starterSeeds'},'已领取 3 个胡萝卜种子。'),
+   onSelectSeed:crop=>{if(busy)return;currentCrop=crop;$('crop').value=crop;$('dialog').close();toast(`已选择${CROPS[crop].name}种子，选择土地后播种。`)},
+   onSaveSeeds:crop=>writeBag({type:'saveSeeds',crop},`已将 1 个${CROPS[crop].name}留成 2 个种子。`)});
   if(view)view.replaceWith(next);else $('dialog-content').append(next);view=next;view.scrollTop=scroll;
  }
  renderBag();
@@ -466,10 +483,13 @@ $('bag').onclick=()=>{
 $('kitchen').onclick=()=>{
  if(!world||Math.hypot(world.player.x-525,world.player.y-555)>115)return;
  refreshLocalState();if(localStateUnavailable){toast('本机存档无法读取，已暂停修改。');return}
- show('小屋厨房','');let view;view=createKitchenView({onCook:recipe=>{
-  try{const current=store.load();save=store.commit({type:'cook',recipe},{expectedRevision:current.revision});observeMemory('harvest_day');sync();view.render(save,`${COOKING_RECIPES[recipe].name}做好了，已放进背包。`)}
-  catch(e){try{save=store.load();sync();view.render(save,e.message)}catch{ $('dialog').close();refreshLocalState();toast(e.message)}}
- },onPicnic:()=>{$('dialog').close();$('pet-room').click()}});$('dialog-content').append(view.element);view.render(save);
+ show('小屋厨房','');let view,busy=false;view=createKitchenView({onCook:async recipe=>{
+  if(busy)return;busy=true;const anchor=view.element,generation=modalWriteGeneration,revision=save.revision;
+  for(const button of anchor.querySelectorAll('button'))button.disabled=true;
+  try{await modalFarmWrite(anchor,{type:'cook',recipe},revision,generation,()=>{if(Math.hypot(world.player.x-525,world.player.y-555)>115)throw Error('请先走近厨房。')});observeMemory('harvest_day');if(anchor.isConnected&&$('dialog').open&&generation===modalWriteGeneration)view.render(save,`${COOKING_RECIPES[recipe].name}做好了，已放进背包。`)}
+  catch(e){if(anchor.isConnected&&$('dialog').open&&generation===modalWriteGeneration){try{save=store.load();sync();view.render(save,e.message)}catch{$('dialog').close();refreshLocalState();toast(e.message)}}}
+  finally{busy=false;if(anchor.isConnected&&$('dialog').open&&generation!==modalWriteGeneration){try{save=store.load();sync();view.render(save,'操作已取消，请重试。')}catch{$('dialog').close();refreshLocalState()}}}
+ },onPicnic:()=>{if(busy)return;$('dialog').close();$('pet-room').click()}});$('dialog-content').append(view.element);view.render(save);
 };
 $('fish').onclick=()=>{
  if(!world||Math.hypot(world.player.x-1480,world.player.y-630)>105)return;
