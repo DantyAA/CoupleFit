@@ -22,7 +22,8 @@ export function createCharacterMotion({stationaryGraceMs = 90} = {}) {
         // Use a small dead band between diagonal directions to avoid flicker
         // when pathfinding or physics alternate by a fraction of a pixel.
         if (dy < -0.05 && -dy > Math.abs(dx) * 1.2) direction = 'back';
-        else if (dy > 0.05 || Math.abs(dx) > Math.abs(dy) * 1.2) direction = 'side';
+        else if (dy > 0.05 && dy > Math.abs(dx) * 1.2) direction = 'front';
+        else if (Math.abs(dx) > Math.abs(dy) * 1.2) direction = 'side';
       }
       if (!movingIntent) {
         walking = false;

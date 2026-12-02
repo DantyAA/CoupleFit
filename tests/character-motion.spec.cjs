@@ -9,6 +9,20 @@ test('upward movement uses a back-facing walk and turning switches to the side',
   await expect.poll(() => page.evaluate(() => window.CoupleFit2D.game.scene.getScene('farm').walkSprite?.anims.currentAnim?.key)).toBe('walk-male');
   await page.keyboard.up('ArrowRight');
   await expect.poll(() => page.evaluate(() => Boolean(window.CoupleFit2D.game.scene.getScene('farm').walkSprite))).toBe(false);
+  await page.keyboard.down('ArrowDown');
+  await expect.poll(() => page.evaluate(() => window.CoupleFit2D.game.scene.getScene('farm').walkSprite?.anims.currentAnim?.key)).toBe('walk-male-front');
+  await page.keyboard.up('ArrowDown');
+});
+
+test('companion uses her back-facing walk while following north', async ({page}) => {
+  await page.goto('http://127.0.0.1:5173/game/');
+  await expect.poll(() => page.evaluate(() => Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+  await page.evaluate(() => {
+    const s=window.CoupleFit2D.game.scene.getScene('farm');
+    s.player.setPosition(800,1000);s.player.body.reset(800,1000);
+    s.partner.setPosition(800,1200);s.partnerMotion.reset({x:800,y:1200});
+  });
+  await expect.poll(() => page.evaluate(() => window.CoupleFit2D.game.scene.getScene('farm').companionWalk?.anims.currentAnim?.key)).toBe('walk-female-back');
 });
 
 test('walking pose follows movement, stops when blocked, and preserves action facing', async ({page}) => {

@@ -55,7 +55,7 @@ test('uses the back view for upward movement and avoids diagonal flicker', async
   assert.equal(motion.update({position:{x:0,y:-2},movingIntent:true,delta:16}).direction,'back');
   assert.equal(motion.update({position:{x:1,y:-3},movingIntent:true,delta:16}).direction,'back');
   assert.equal(motion.update({position:{x:4,y:-3},movingIntent:true,delta:16}).direction,'side');
-  assert.equal(motion.update({position:{x:4,y:0},movingIntent:true,delta:16}).direction,'side');
+  assert.equal(motion.update({position:{x:4,y:0},movingIntent:true,delta:16}).direction,'front');
   motion.reset({x:4,y:0});
   assert.equal(motion.update({position:{x:4,y:0},movingIntent:false,delta:16}).direction,'side');
 });
