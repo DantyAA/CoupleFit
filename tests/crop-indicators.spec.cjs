@@ -1,5 +1,17 @@
 const {test,expect}=require('@playwright/test');
 test.use({baseURL:'http://127.0.0.1:5173'});
+test('crop indicators use transparent bitmap textures',async({page})=>{
+ await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+ const textures=await page.evaluate(()=>{
+  const scene=window.CoupleFit2D.game.scene.getScene('farm');
+  return ['crop-thirsty','crop-ready'].map(key=>{
+   const image=scene.textures.get(key).getSourceImage();const canvas=document.createElement('canvas');canvas.width=64;canvas.height=64;
+   const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0,64,64);
+   return {width:image.width,height:image.height,corner:[...ctx.getImageData(0,0,1,1).data],center:[...ctx.getImageData(32,32,1,1).data]};
+  });
+ });
+ for(const texture of textures){expect([texture.width,texture.height]).toEqual([64,64]);expect(texture.corner[3]).toBe(0);expect(texture.center[3]).toBeGreaterThan(200);expect(Math.max(...texture.center.slice(0,3))).toBeGreaterThan(100)}
+});
 test('field indicators follow watering, the next day, harvest and reload',async({page})=>{
  await page.addInitScript(()=>{if(!localStorage.getItem('couplefit-farm-calendar-v2'))localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify({schemaVersion:2,revision:1,inventory:{carrotSeed:4,strawberrySeed:3,pumpkinSeed:2,carrot:0,strawberry:0,pumpkin:0},plots:{'tile-10-15':{crop:'carrot',watered:1,wateredToday:false},'tile-9-15':{crop:'carrot',watered:1,wateredToday:true},'field-4':{crop:'carrot',watered:2,wateredToday:false}},pet:{affection:0,interactions:0,lastAction:null},calendar:{year:1,season:'spring',day:1}}))});
  await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
