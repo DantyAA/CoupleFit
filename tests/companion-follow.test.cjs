@@ -64,3 +64,20 @@ test('hysteresis prevents following from restarting for small player movement', 
   for (const x of [190,205,212]) assert.equal(follow.update({position,leader:{x,y:100},now:x,delta:30,navigator:nav}).moving,false);
   assert.equal(follow.update({position,leader:{x:230,y:100},now:230,delta:30,navigator:nav}).moving,true);
 });
+
+test('companion eases into its walk and slows near its destination', () => {
+  const nav = {isWalkable:()=>true, segmentClear:()=>true, findPath:(_start,goal)=>[goal]};
+  const follow = createCompanionFollow();
+  let position={x:0,y:0}; const leader={x:300,y:0}, steps=[];
+  for (let i=0;i<200;i++) {
+    const result=follow.update({position,leader,now:i*50,delta:50,navigator:nav});
+    const step=Math.hypot(result.position.x-position.x,result.position.y-position.y);
+    if (step) steps.push(step);
+    position=result.position;
+    if (steps.length && !result.moving) break;
+  }
+  const fastest=Math.max(...steps);
+  assert.ok(steps[0] < fastest / 2, 'starts gradually');
+  assert.ok(steps.at(-1) < fastest / 2, 'slows on approach');
+  assert.ok(Math.hypot(position.x-leader.x,position.y-leader.y) <= 85.01);
+});

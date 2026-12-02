@@ -9,7 +9,7 @@ export function createCompanionFollow({speed = 105, stopDistance = 85, resumeDis
   if (![speed, stopDistance, resumeDistance, targetMovement, replanMs, retryMs].every(Number.isFinite) ||
       speed <= 0 || stopDistance <= 0 || resumeDistance <= stopDistance || targetMovement <= 0 || replanMs <= 0 || retryMs < replanMs)
     throw new TypeError('Invalid companion follow options');
-  let navigator, route = [], lastLeader, lastPlan = -Infinity, following = false, blocked = false;
+  let navigator, route = [], lastLeader, lastPlan = -Infinity, following = false, blocked = false, travelSpeed = 0;
 
   function plan(nav, position, leader, now) {
     lastPlan = now;
@@ -34,10 +34,10 @@ export function createCompanionFollow({speed = 105, stopDistance = 85, resumeDis
       throw new TypeError('Invalid companion follow input');
     const current = {...position};
     if (navigator !== nav) { navigator = nav; route = []; lastPlan = -Infinity; lastLeader = undefined; blocked = false; }
-    if (!nav.isWalkable(current)) { route = []; blocked = true; return {position:current, moving:false, blocked:true}; }
+    if (!nav.isWalkable(current)) { route = []; blocked = true; travelSpeed = 0; return {position:current, moving:false, blocked:true}; }
     const separation = distance(current, leader);
     if (separation <= stopDistance || (!following && separation <= resumeDistance)) {
-      following = false; route = []; blocked = false;
+      following = false; route = []; blocked = false; travelSpeed = 0;
       return {position:current, moving:false, blocked:false};
     }
     following = true;
@@ -49,10 +49,16 @@ export function createCompanionFollow({speed = 105, stopDistance = 85, resumeDis
       plan(nav, current, leader, now);
     // The navigator can be refreshed while walking; never traverse even one
     // frame of an invalid segment. Limit long background-tab deltas.
-    let remaining = speed * Math.min(delta, 100) / 1000;
+    const elapsedSeconds = Math.min(delta, 100) / 1000;
+    // Ease in from rest and slow down on the final path segment. Keep a small
+    // minimum speed so that rounding cannot strand the companion near a goal.
+    const lastDistance = route.length === 1 ? distance(current, route[0]) : Infinity;
+    const desiredSpeed = Math.min(speed, Math.max(25, lastDistance * 3));
+    travelSpeed = Math.min(desiredSpeed, travelSpeed + speed * 3 * elapsedSeconds);
+    let remaining = travelSpeed * elapsedSeconds;
     while (route.length && remaining > 0) {
       const next = route[0];
-      if (!nav.segmentClear(current, next)) { route = []; blocked = true; break; }
+      if (!nav.segmentClear(current, next)) { route = []; blocked = true; travelSpeed = 0; break; }
       const d = distance(current, next);
       if (d < 0.001) { route.shift(); continue; }
       const amount = Math.min(d, remaining);
@@ -61,6 +67,7 @@ export function createCompanionFollow({speed = 105, stopDistance = 85, resumeDis
       remaining -= amount;
       if (amount === d) route.shift();
     }
+    if (!route.length && distance(current, position) <= 0.001) travelSpeed = 0;
     return {position:current, moving:distance(current, position) > 0.001, blocked};
   }
   return {update};
