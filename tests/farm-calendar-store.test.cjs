@@ -176,3 +176,15 @@ test('strawberries regrow after harvest without duplicating seeds or losing old 
  assert.equal(state.plots['tile-10-15'].wateredToday,true);
  state=store.commit({type:'advanceDay'});assert.equal(state.plots['tile-10-15'].watered,2);
 });
+
+test('migrated ripe strawberry keeps legacy data intact, and full inventory prevents partial harvest',async()=>{
+ const [{createFarmCalendarStore,FARM_CALENDAR_SAVE_KEY,LEGACY_FARM_CALENDAR_SAVE_KEY}]=await modulePromise;
+ const storage=memory();const old={schemaVersion:2,revision:7,inventory:{carrotSeed:6,strawberrySeed:2,pumpkinSeed:2,carrot:0,strawberry:Number.MAX_SAFE_INTEGER,pumpkin:0},plots:{'tile-10-15':{crop:'strawberry',watered:2,wateredToday:false}},pet:{affection:4,interactions:4,lastAction:'pet'},calendar:{year:1,season:'spring',day:1}};
+ const raw=JSON.stringify(old);storage.setItem(LEGACY_FARM_CALENDAR_SAVE_KEY,raw);
+ const store=createFarmCalendarStore({storage});assert.throws(()=>store.commit({type:'harvest',plotId:'tile-10-15'},{expectedRevision:7}),{code:'INVENTORY_LIMIT'});
+ assert.equal(storage.getItem(FARM_CALENDAR_SAVE_KEY),null);assert.equal(storage.getItem(LEGACY_FARM_CALENDAR_SAVE_KEY),raw);
+ old.inventory.strawberry=0;const safeRaw=JSON.stringify(old);storage.setItem(LEGACY_FARM_CALENDAR_SAVE_KEY,safeRaw);
+ const harvested=store.commit({type:'harvest',plotId:'tile-10-15'},{expectedRevision:7});
+ assert.equal(harvested.inventory.strawberry,3);assert.equal(harvested.plots['tile-10-15'].watered,1);
+ assert.equal(harvested.pet.affection,4);assert.equal(storage.getItem(LEGACY_FARM_CALENDAR_SAVE_KEY),safeRaw);
+});
