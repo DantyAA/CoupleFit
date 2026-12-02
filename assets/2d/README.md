@@ -53,3 +53,5 @@
 - `avatar-male-idle-back.webp`、`avatar-female-idle-back.webp`：使用内置 OpenAI imagegen 分别参考既有男性站姿和女性背向行走图制作的背向待机原型。提示其保留人物发型、服装、体型和画风，双脚自然站立，透明背景；转换为 WebP，与原站姿具有相同像素尺寸。转身过渡仍未完成。
 
 - `avatar-male-idle-side.webp`、`avatar-female-idle-side.webp`：内置 OpenAI imagegen 参考男女原站姿生成的右侧三分之四视角待机原型，提示保留人物特征与服装、自然站立和透明背景；向左通过镜像显示。转换为 WebP，仍需完善行走到停步、转身与逐帧待机动画。
+
+- `avatar-male-build.webp`：内置 OpenAI imagegen 参考男性收获动作生成的四帧建造原型，提示其保留角色外观、服装和画风，表现手持木槌、蹲下轻敲、起身；透明 WebP，每帧 543×724。用于本机家具摆放与收回，动作接触点、过渡与女性对应动作仍需打磨。

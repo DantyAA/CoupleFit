@@ -1,5 +1,28 @@
 const {test,expect}=require('@playwright/test');
 test.use({baseURL:'http://127.0.0.1:5173'});
+test('interrupting furniture construction does not spend materials or place an object',async({page})=>{
+ await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();
+ const point=await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');s.player.setPosition(562,744);s.player.body.reset(562,744);s.cameras.main.centerOn(562,899);return{x:504-s.cameras.main.scrollX,y:744-s.cameras.main.scrollY}});
+ await page.mouse.click(point.x,point.y);await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().selectedPlot)).toBe('tile-10-15');
+ await page.locator('#toggle-build').click();await page.locator('#build-place').click();
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').actionSprite?.anims.currentAnim?.key),{intervals:[30]}).toBe('farm-build');
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().buildings.materials)).toEqual({wood:12,stone:8});
+ await page.keyboard.down('ArrowRight');await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D.game.scene.getScene('farm').actionSprite))).toBe(false);await page.keyboard.up('ArrowRight');
+ await page.waitForTimeout(900);
+ const result=await page.evaluate(()=>window.CoupleFit2D.getState().buildings);
+ expect(result.objects).toHaveLength(0);expect(result.materials).toEqual({wood:12,stone:8});
+});
+test('construction rechecks the building revision before committing',async({page})=>{
+ await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();
+ const point=await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');s.player.setPosition(562,744);s.player.body.reset(562,744);s.cameras.main.centerOn(562,899);return{x:504-s.cameras.main.scrollX,y:744-s.cameras.main.scrollY}});
+ await page.mouse.click(point.x,point.y);await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().selectedPlot)).toBe('tile-10-15');
+ await page.locator('#toggle-build').click();await page.locator('#build-place').click();
+ await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D.game.scene.getScene('farm').actionSprite)),{intervals:[30]}).toBe(true);
+ await page.evaluate(()=>localStorage.setItem('couplefit-building-v1',JSON.stringify({schemaVersion:1,revision:1,nextId:1,materials:{wood:9,stone:8},objects:[]})));
+ await expect(page.locator('#notice')).toContainText('场景已变化');
+ const result=await page.evaluate(()=>JSON.parse(localStorage.getItem('couplefit-building-v1')));
+ expect(result.revision).toBe(1);expect(result.objects).toHaveLength(0);expect(result.materials.wood).toBe(9);
+});
 test('place a bench, preserve it on reload, and reclaim its materials',async({page})=>{
  await page.goto('/game/');
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();
