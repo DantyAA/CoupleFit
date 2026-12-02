@@ -10,3 +10,21 @@
 @media(max-width:360px){.foot>span:first-child{max-width:116px;line-height:1.25}.foot-actions{gap:4px}.foot-actions button{font-size:10px;padding:6px 7px}.actions{gap:5px}.actions button{font-size:12px}.actions select{width:66px;font-size:11px}}
 
 .build-controls{display:flex;align-items:center;gap:6px;margin-top:6px;padding:7px 9px;border-radius:14px;background:#fbf8ebed;font-size:11px}.build-controls[hidden]{display:none}.build-controls span{flex:1}.build-controls button{padding:7px 9px;box-shadow:none;font-size:11px}
+
+/* Farm HUD: warm carved-wood frames and parchment controls, sized for touch. */
+.bottom{padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent 0%,#4f572c88 100%)}
+.status{background:#f8e7c9;border:3px solid #87583c;border-radius:15px;padding:8px 10px;box-shadow:inset 0 0 0 2px #ffefcf,0 3px 0 #5f402d,0 6px 12px #35402155;color:#573c2d}
+.status strong{font-family:serif;font-size:15px;color:#644632}.status span{color:#896b53;font-size:11px}
+.status button,.foot button,.build-controls button{background:#f5dfb9;color:#704a32;border:2px solid #a77851;border-radius:10px;box-shadow:inset 0 0 0 1px #fff0d6,0 2px 0 #755038;padding:7px 10px;font-weight:700}
+.plot-info{margin:8px 5px 0;padding:5px 10px;border:1px solid #ac805b;border-radius:8px;background:#f9e9cbeF;color:#765640;font-weight:600}
+.actions{gap:3px;margin-top:6px;padding:5px;border:3px solid #87583c;border-radius:14px;background:#be8b5d;box-shadow:inset 0 0 0 2px #e8bb86,0 3px 0 #64422e,0 5px 10px #35402166}
+.actions button,.actions select{min-width:0;height:48px;margin:0;border:2px solid #bd8d65;border-radius:9px;background:#f5dfbd;color:#6a4530;box-shadow:inset 0 0 0 1px #fff3d9,0 2px 0 #956a48;font-weight:700}
+.actions button{padding:6px 2px;font-size:13px}.actions select{width:75px;padding:4px 2px;font-size:11px}
+.actions button:active,.status button:active,.foot button:active,.build-controls button:active{transform:translateY(2px);box-shadow:inset 0 1px 4px #8c614b70}
+.build-controls{padding:7px 8px;border:2px solid #9d704e;border-radius:12px;background:#f6e4c6;color:#704d35;font-weight:600}
+.foot{margin:9px 2px 0;color:#fff7df;text-shadow:0 1px 3px #344521;font-weight:600}.foot button{text-shadow:none;font-size:10px;padding:6px 8px}
+.dpad button{border:2px solid #a77851;background:#f5dfb9;color:#704a32;box-shadow:inset 0 0 0 1px #fff0d6,0 2px 0 #755038}
+@media(max-width:360px){.actions{gap:2px}.actions button{font-size:11px}.actions select{width:64px;font-size:10px}.foot-actions{gap:3px}.foot-actions button{font-size:9px;padding:5px 6px}}
+.actions button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:11px;line-height:1}
+.actions button::before{content:"";width:23px;height:23px;background:center/contain no-repeat}
+#till::before{background-image:url('./icons/hoe.svg')}#plant::before{background-image:url('./icons/seed.svg')}#water::before{background-image:url('./icons/water.svg')}#harvest::before{background-image:url('./icons/harvest.svg')}#bag::before{background-image:url('./icons/bag.svg')}

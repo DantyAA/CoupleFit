@@ -38,6 +38,30 @@ test('insufficient materials and stale revisions never change the save',async()=
  assert.equal(storage.getItem(BUILDING_SAVE_KEY),before);
 });
 
+test('moving checks the destination and revision without charging or losing furniture',async()=>{
+ const {createBuildingStore,BUILDING_SAVE_KEY}=await modulePromise,storage=memory(),store=createBuildingStore({storage});
+ let s=store.commit({type:'place',kind:'bench',tileId:'tile-10-15'},{occupiedPlots:[]});
+ s=store.commit({type:'place',kind:'lantern',tileId:'tile-8-15'},{expectedRevision:s.revision,occupiedPlots:[]});
+ const before=storage.getItem(BUILDING_SAVE_KEY),move=tileId=>({type:'move',id:'object-1',tileId});
+ assert.throws(()=>store.commit(move('tile-8-15'),{expectedRevision:s.revision,occupiedPlots:[]}),{code:'OCCUPIED'});
+ assert.throws(()=>store.commit(move('tile-13-15'),{expectedRevision:s.revision,occupiedPlots:[]}),{code:'INVALID_GROUND'});
+ assert.throws(()=>store.commit(move('tile-9-15'),{expectedRevision:s.revision,occupiedPlots:[{x:456,y:744}]}),{code:'FARM_OCCUPIED'});
+ assert.throws(()=>store.commit(move('tile-9-15'),{expectedRevision:s.revision-1,occupiedPlots:[]}),{code:'REVISION_CONFLICT'});
+ assert.throws(()=>store.commit(move('tile-9-15'),{expectedRevision:s.revision}),{code:'INVALID_OCCUPANCY'});
+ assert.throws(()=>store.commit({type:'move',id:'object-99',tileId:'tile-9-15'},{occupiedPlots:[]}),{code:'NOT_FOUND'});
+ assert.equal(storage.getItem(BUILDING_SAVE_KEY),before);
+ const moved=store.commit(move('tile-9-15'),{expectedRevision:s.revision,occupiedPlots:[]});
+ assert.deepEqual(moved.materials,s.materials);
+ assert.deepEqual(moved.objects,[{id:'object-1',kind:'bench',tileId:'tile-9-15'},{id:'object-2',kind:'lantern',tileId:'tile-8-15'}]);
+ assert.deepEqual(createBuildingStore({storage}).load(),moved);
+});
+
+test('placement validation fails closed on malformed furniture snapshots',async()=>{
+ const {checkBuildingPlacement}=await modulePromise;
+ for(const objects of [[null],[{}],[{id:'object-1',tileId:'bad'}]])
+  assert.equal(checkBuildingPlacement('tile-10-15',{objects,occupiedPlots:[]}).code,'INVALID_OCCUPANCY');
+});
+
 test('malformed and newer saves, storage failure and conflicting writes fail safely',async()=>{
  const {createBuildingStore,BUILDING_SAVE_KEY}=await modulePromise,storage=memory(),store=createBuildingStore({storage});
  for(const [raw,code] of [['{bad','CORRUPT_SAVE'],['{"schemaVersion":2}','UNSUPPORTED_SCHEMA']]){

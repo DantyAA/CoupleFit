@@ -34,7 +34,7 @@ function validate(s){
 export function checkBuildingPlacement(tileId,{objects=[],occupiedPlots=[],ignoreId}={}){
   const tile=tileFromId(tileId);
   if(!tile||!canTill(tile))return {ok:false,code:'INVALID_GROUND',message:'请选择远离道路、水面和树木的草地。'};
-  if(!Array.isArray(objects)||!Array.isArray(occupiedPlots)||occupiedPlots.some(p=>!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)))
+  if(!Array.isArray(objects)||objects.some(o=>!o||!validId(o.id)||!tileFromId(o.tileId))||!Array.isArray(occupiedPlots)||occupiedPlots.some(p=>!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)))
     return {ok:false,code:'INVALID_OCCUPANCY',message:'无法确认当前土地是否空闲。'};
   if(objects.some(o=>o.id!==ignoreId&&o.tileId===tileId))return {ok:false,code:'OCCUPIED',message:'这里已经摆放了家具。'};
   if(occupiedPlots.some(p=>Math.abs(p.x-tile.x)<48&&Math.abs(p.y-tile.y)<48))return {ok:false,code:'FARM_OCCUPIED',message:'这里靠近农田或作物，请选择其他草地。'};
