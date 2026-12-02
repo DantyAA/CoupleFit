@@ -2,10 +2,35 @@
 const $=id=>document.getElementById(id);const fields=['weight','fat','muscle','water','sleep','notes'];let db;let records=[];let selected=[];const request=indexedDB.open('couplefit',1);request.onupgradeneeded=()=>request.result.createObjectStore('records',{keyPath:'key'});request.onsuccess=()=>{db=request.result;load()};request.onerror=()=> $('status').textContent='本地数据库不可用';$('date').value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
 function load(){const q=db.transaction('records').objectStore('records').getAll();q.onsuccess=()=>{records=q.result;render()}}
 $('photos').onchange=()=>{selected=Array.from($('photos').files);$('preview').replaceChildren();$('photoCount').textContent=selected.length?'已选择 '+selected.length+' 张截图':'尚未选择截图';selected.forEach(f=>{const img=document.createElement('img');img.src=URL.createObjectURL(f);img.onload=()=>URL.revokeObjectURL(img.src);$('preview').append(img)})};
-$('form').onsubmit=async e=>{e.preventDefault();if(!db)return;const who=$('who').value,date=$('date').value,key=who+date,old=records.find(r=>r.key===key);if(old&&!confirm('替换当天记录？原截图将保留并追加新图。'))return;const r={key,who,date,period:$('period').checked,unwell:$('unwell').checked,photos:[...(old?.photos||[]),...await Promise.all(selected.map(async f=>new Blob([await f.arrayBuffer()],{type:f.type})))]};fields.forEach(k=>r[k]=$(k).value);const t=db.transaction('records','readwrite');t.objectStore('records').put(r);t.oncomplete=()=>{$('status').textContent='已保存';selected=[];$('photos').value='';$('preview').replaceChildren();$('photoCount').textContent='尚未选择截图';load()};t.onerror=()=> $('status').textContent='保存失败：'+(t.error?.message||'请检查存储空间')};
-function render(){window.dispatchEvent(new Event('cf-render'));records.sort((a,b)=>b.date.localeCompare(a.date));$('latest').textContent=['男方','女方'].map(w=>{const r=records.find(x=>x.who===w);return w+'：'+(r?r.weight+'斤':'尚未打卡')}).join(' · ');$('history').replaceChildren();records.forEach(r=>{const p=document.createElement('p');p.textContent=r.date+' '+r.who+' · '+r.weight+'斤 · 体脂 '+(r.fat||'未填')+'%'+(r.unwell?' · 待健康复核':'');$('history').append(p);r.photos.forEach(f=>{const img=document.createElement('img');img.src=URL.createObjectURL(f);img.onload=()=>URL.revokeObjectURL(img.src);$('history').append(img)})})}
+// Persist image bytes instead of File/Blob objects for cross-engine IndexedDB compatibility.
+function imageBlob(photo){return photo instanceof Blob?photo:new Blob([photo.bytes],{type:photo.type||'application/octet-stream'})}
+async function imageBytes(photo){if(photo instanceof Blob)return {bytes:await photo.arrayBuffer(),type:photo.type};return photo}
+function putRecord(record){return new Promise((resolve,reject)=>{
+ const tx=db.transaction('records','readwrite');let failure;
+ const req=tx.objectStore('records').put(record);
+ req.onerror=()=>{failure=req.error};
+ tx.oncomplete=()=>resolve();
+ tx.onabort=()=>reject(failure||tx.error||new Error('本地事务中止'));
+ tx.onerror=()=>{failure=failure||tx.error};
+})}
+$('form').onsubmit=async e=>{
+ e.preventDefault();const button=$('form').querySelector('button[type=submit],button');
+ if(!db){$('status').textContent='本地存储尚未就绪，请稍后再试';return}
+ if(button.disabled)return;
+ const who=$('who').value,date=$('date').value,key=who+date,old=records.find(r=>r.key===key);
+ if(old&&!confirm('替换当天记录？原截图将保留并追加新图。'))return;
+ const r={key,who,date,period:$('period').checked,unwell:$('unwell').checked};fields.forEach(k=>r[k]=$(k).value);
+ const incoming=[...selected];button.disabled=true;$('photos').disabled=true;$('status').textContent='正在保存…';
+ try{
+  r.photos=await Promise.all([...(old?.photos||[]),...incoming].map(imageBytes));
+  await putRecord(r);
+  $('status').textContent='已保存';selected=[];$('photos').value='';$('preview').replaceChildren();$('photoCount').textContent='尚未选择截图';load();
+ }catch(err){$('status').textContent='保存失败：'+(err?.name?err.name+' · ':'')+(err?.message||'请重试')}
+ finally{button.disabled=false;$('photos').disabled=false}
+};
+function render(){window.dispatchEvent(new Event('cf-render'));records.sort((a,b)=>b.date.localeCompare(a.date));$('latest').textContent=['男方','女方'].map(w=>{const r=records.find(x=>x.who===w);return w+'：'+(r?r.weight+'斤':'尚未打卡')}).join(' · ');$('history').replaceChildren();records.forEach(r=>{const p=document.createElement('p');p.textContent=r.date+' '+r.who+' · '+r.weight+'斤 · 体脂 '+(r.fat||'未填')+'%'+(r.unwell?' · 待健康复核':'');$('history').append(p);(r.photos||[]).forEach(f=>{const img=document.createElement('img');img.src=URL.createObjectURL(imageBlob(f));img.onload=()=>URL.revokeObjectURL(img.src);$('history').append(img)})})}
 const start=Date.UTC(2026,11,2);for(let i=0;i<4;i++){const p=document.createElement('p');const fmt=n=>new Date(start+n*86400000).toISOString().slice(0,10);p.textContent='第'+(i+1)+'轮 '+fmt(i*7)+' — '+fmt(i*7+6);$('schedule').append(p)}$('schedule').append('大赛：12月29日总评；5—9日生理期观察。');
-$('export').onclick=async()=>{const out=await Promise.all(records.map(async r=>({...r,photos:await Promise.all(r.photos.map(f=>new Promise((ok,no)=>{const rd=new FileReader();rd.onload=()=>ok(rd.result);rd.onerror=no;rd.readAsDataURL(f)})))})));const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download='couplefit-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};let trendRows=[],metric='weight';
+$('export').onclick=async()=>{const out=await Promise.all(records.map(async r=>({...r,photos:await Promise.all((r.photos||[]).map(f=>new Promise((ok,no)=>{const rd=new FileReader();rd.onload=()=>ok(rd.result);rd.onerror=no;rd.readAsDataURL(imageBlob(f))})))})));const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download='couplefit-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};let trendRows=[],metric='weight';
 function drawTrend(){
  const el=$('trend');el.replaceChildren();
  const unit=metric==='weight'?'斤':'%', metricName=metric==='weight'?'体重':'体脂率';
