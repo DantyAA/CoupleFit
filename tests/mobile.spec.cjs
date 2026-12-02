@@ -149,3 +149,42 @@ test('daily health habits give equal rest rewards and persist without weight rec
  expect(await page.evaluate(()=>window.cfLocal.getRecords().length)).toBe(0);
  await page.screenshot({path:test.info().outputPath('health-habits.png'),fullPage:true});
 });
+
+
+test('14-day independent health review is robust and never issues trend rewards',async({page})=>{
+ await page.context().route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.goto('/');
+ await page.waitForFunction(()=>typeof assessHealthTrend==='function'&&typeof window.cfSetTrend==='function');
+ const result=await page.evaluate(()=>{
+  const today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+  const end=Date.parse(today+'T00:00:00Z');
+  const rows=Array.from({length:14},(_,i)=>({who:'男方',date:new Date(end-(13-i)*86400000).toISOString().slice(0,10),weight:i<7?160:159,fat:i===7?70:i<7?25:24.5,muscle:30,water:50,sleep:7}));
+  const other=rows.slice(7).map(r=>({...r,who:'女方',weight:120,fat:30,period:true}));
+  const all=[...rows,...other];const male=assessHealthTrend(all,'男方',today),female=assessHealthTrend(all,'女方',today);
+  const duplicate=assessHealthTrend([...all,rows[0]],'男方',today),missing=assessHealthTrend(rows.map(r=>({...r,muscle:''})),'男方',today);
+  window.cfSetTrend(all);
+  const before=JSON.parse(localStorage.getItem('cf-love-pet-v2'));
+  window.cfSetTrend(all);
+  const after=JSON.parse(localStorage.getItem('cf-love-pet-v2'));
+  return {male,female,duplicate,missing,same:JSON.stringify(before)===JSON.stringify(after)};
+ });
+ expect(result.male.review).toBe(true);
+ expect(result.male.metrics.fat.delta).toBe(-.5);
+ expect(result.male.metrics.muscle.delta).toBe(0);
+ expect(result.female.review).toBe(false);
+ expect(result.female.excluded).toBe(7);
+ expect(result.duplicate.duplicates).toBe(1);
+ expect(result.duplicate.review).toBe(false);
+ expect(result.missing.review).toBe(false);
+ expect(result.same).toBe(true);
+ await page.locator('[data-tab=trend]').click();
+ await expect(page.locator('#healthReview')).toContainText('男方 · 14天复核');
+ await expect(page.locator('#healthReview')).toContainText('女方 · 14天复核');
+ await expect(page.locator('#healthReview')).toContainText('特殊状态 7 日');
+ for(const [metric,expected] of [['muscle','30.0 kg'],['water','50.0 %'],['sleep','7.0 小时']]){
+  await page.locator('[data-metric='+metric+']').click();
+  await expect(page.locator('#trend')).toContainText(expected);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ }
+ await page.screenshot({path:test.info().outputPath('health-review.png'),fullPage:true});
+});
