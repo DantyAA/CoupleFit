@@ -50,6 +50,14 @@ test('interrupting the hoe animation leaves terrain unchanged and restores the p
  expect(await page.evaluate(()=>window.CoupleFit2D.getState().terrain.tiles)).not.toContain('tile-10-15');
  expect(await page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').player.visible)).toBe(true);
 });
+test('backgrounding during a farm action cancels it without changing the land',async({page})=>{
+ await selectPlot(page);await page.locator('#till').click();
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').actionSprite?.anims.currentAnim?.key),{timeout:10000,intervals:[50]}).toBe('farm-hoe');
+ await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
+ await page.waitForTimeout(900);
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().terrain.tiles)).not.toContain('tile-10-15');
+ expect(await page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').player.visible)).toBe(true);
+});
 test('opening pet care cancels planting before spending seeds',async({page})=>{
  await selectPlot(page);await page.locator('#till').click();
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().terrain.tiles),{timeout:10000}).toContain('tile-10-15');

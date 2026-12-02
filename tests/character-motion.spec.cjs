@@ -21,3 +21,18 @@ test('walking pose follows movement, stops when blocked, and preserves action fa
   await expect.poll(() => page.evaluate(() => Boolean(window.CoupleFit2D.game.scene.getScene('farm').actionSprite))).toBe(false);
   expect(await page.evaluate(() => window.CoupleFit2D.game.scene.getScene('farm').player.flipX)).toBe(false);
 });
+
+test('switching away clears held controls and stops automatic navigation', async ({page}) => {
+  await page.goto('http://127.0.0.1:5173/game/');
+  await expect.poll(() => page.evaluate(() => Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+  await page.keyboard.down('ArrowLeft');
+  await expect.poll(() => page.evaluate(() => window.CoupleFit2D.game.scene.getScene('farm').player.body.velocity.length())).toBeGreaterThan(0);
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await expect.poll(() => page.evaluate(() => {
+    const scene=window.CoupleFit2D.game.scene.getScene('farm');
+    return {velocity:scene.player.body.velocity.length(),held:scene.keys.LEFT.isDown};
+  })).toEqual({velocity:0,held:false});
+  await page.keyboard.up('ArrowLeft');
+  await page.evaluate(() => { const s=window.CoupleFit2D.game.scene.getScene('farm'); s.dirs.right=true; window.CoupleFit2D.moveTo(s.player.x+150,s.player.y); window.dispatchEvent(new Event('blur')); });
+  expect(await page.evaluate(() => ({destination:window.CoupleFit2D.getState().destination,dirs:window.CoupleFit2D.game.scene.getScene('farm').dirs}))).toEqual({destination:null,dirs:{}});
+});

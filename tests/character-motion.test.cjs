@@ -18,3 +18,22 @@ test('facing follows horizontal travel and persists on vertical travel or an act
   motion.face(false);
   assert.equal(motion.update({position:{x:8,y:3},movingIntent:false,delta:16}).facingLeft,false);
 });
+test('blocked input and external repositioning do not start a walking pose', async () => {
+  const {createCharacterMotion} = await import('../game/character-motion.mjs');
+  const motion = createCharacterMotion();
+  motion.reset({x:0,y:0});
+  assert.equal(motion.update({position:{x:0,y:0},movingIntent:true,delta:16}).walking,false);
+  assert.equal(motion.update({position:{x:5,y:0},movingIntent:false,delta:16}).walking,false);
+  assert.equal(motion.update({position:{x:5,y:0},movingIntent:true,delta:16}).walking,false);
+  assert.equal(motion.update({position:{x:6,y:0},movingIntent:true,delta:16}).walking,true);
+  assert.equal(motion.update({position:{x:6,y:0},movingIntent:false,delta:16}).walking,false);
+  assert.equal(motion.update({position:{x:6,y:0},movingIntent:true,delta:16}).walking,false);
+});
+test('reset clears the walking grace period', async () => {
+  const {createCharacterMotion} = await import('../game/character-motion.mjs');
+  const motion = createCharacterMotion();
+  motion.reset({x:0,y:0});
+  motion.update({position:{x:1,y:0},movingIntent:true,delta:16});
+  motion.reset({x:1,y:0});
+  assert.equal(motion.update({position:{x:1,y:0},movingIntent:true,delta:16}).walking,false);
+});
