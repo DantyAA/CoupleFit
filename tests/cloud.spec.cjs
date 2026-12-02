@@ -40,10 +40,12 @@ test('cloud check-in unlocks the daily gift only for the signed-in member',async
  await expect(page.locator('#latest')).toContainText('云端打卡 1 条');
  await expect(page.locator('#trend')).toContainText('160.0 斤');
  const day=await page.locator('#date').inputValue();
+ const beforePartner=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
  await page.evaluate(day=>window.cfData.setCloudRecords([
   {who:'女方',date:day,weight:120,own:false}
  ]),day);
  await expect(page.locator('#gachaDraw')).toBeDisabled();
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(beforePartner);
  await page.evaluate(day=>window.cfData.setCloudRecords([
   {who:'男方',date:day,weight:160,own:true}
  ]),day);

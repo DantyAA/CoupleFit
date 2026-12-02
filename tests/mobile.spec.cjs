@@ -65,3 +65,198 @@ test('local numeric records, independent trend series and all screen widths',asy
 });
 test('couple interactions persist and remain independent of weight',async({page})=>{await page.route('https://cdn.jsdelivr.net/**',r=>r.abort());await page.goto('/');await page.locator('[data-destination=couple]').click();await expect(page.locator('#loveCount')).toContainText('0');await page.locator('#hug').click();await expect(page.locator('#loveCount')).toContainText('1');const before=await page.locator('#loveNote').textContent();await page.locator('#nextNote').click();await expect(page.locator('#loveNote')).not.toHaveText(before);await page.locator('[data-mood=疲惫]').click();await expect(page.locator('#moodReply')).toContainText('休息');await page.locator('#wishInput').fill('一起看电影');await page.locator('#wishForm button').click();await expect(page.locator('#wishes')).toContainText('一起看电影');await page.reload();await page.locator('[data-destination=couple]').click();await expect(page.locator('#loveCount')).toContainText('1');await expect(page.locator('#wishes')).toContainText('一起看电影');await page.locator('#wishes input').check();await expect(page.locator('#wishes input')).toBeChecked();await page.locator('#wishes button').click();await expect(page.locator('#wishes')).toBeEmpty();});
 test('health reward gate and dedicated game screens',async({page})=>{await page.context().route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());await page.goto('/');await page.locator('[data-destination=stars]').click();await expect(page.locator('#gachaDraw')).toBeDisabled();await page.locator('[data-tab=check]').click();await page.locator('#weight').fill('160');await page.locator('#form button').click();await expect(page.locator('#status')).toHaveText('已保存到本机，尚未同步云端');await page.locator('[data-tab=home]').click();await page.locator('[data-destination=stars]').click();await expect(page.locator('#gachaDraw')).toBeEnabled();await page.locator('#gachaDraw').click();await expect(page.locator('#gachaResult')).toBeVisible();await expect(page.locator('#gachaDraw')).toBeDisabled();await page.locator('[data-tab=home]').click();await page.locator('[data-destination=garden]').click();await expect(page.locator('#petCard')).toBeVisible();await page.locator('#petFeed').click();await expect(page.locator('#petMessage')).toContainText('好吃');});
+
+test('independent pet experience, free care and auditable health-gated outfit',async({page})=>{
+ await page.context().route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.goto('/');
+ const garden=async()=>{await page.locator('[data-tab=home]').click();await page.locator('[data-destination=garden]').click()};
+ await garden();
+ await expect(page.locator('#petXp')).toHaveText('经验 0');
+ await page.locator('#petFeed').click();await page.locator('#petCare').click();await page.locator('#petPlay').click();
+ await expect(page.locator('#petXp')).toHaveText('经验 0');
+ await expect(page.locator('#petFood')).toHaveText('零食 3');
+ await page.locator('#petWardrobe').click();await expect(page.locator('#petMessage')).toContainText('需要10经验');
+ const day=await page.locator('#date').inputValue();
+ async function save(who,date,weight,unwell=false){
+  await page.locator('[data-tab=check]').click();
+  await page.locator('#who').selectOption(who);await page.locator('#date').fill(date);await page.locator('#weight').fill(weight);await page.locator('#unwell').setChecked(unwell);
+  await page.locator('#form button').click();await expect(page.locator('#status')).toHaveText('已保存到本机，尚未同步云端');
+  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('cf-love-pet-v2')).claimed.length)).toBeGreaterThan(0);
+ }
+ await save('男方','2026-10-01','160');
+ await save('女方','2026-10-01','120',true);
+ await save('男方','2026-10-02','162');
+ await garden();await expect(page.locator('#petXp')).toHaveText('经验 15');await expect(page.locator('#petCoins')).toHaveText('星星 3');
+ await page.locator('#petWardrobe').click();await expect(page.locator('#petScarf')).toBeVisible();await expect(page.locator('#petCoins')).toHaveText('星星 0');
+ await page.locator('#petWardrobe').click();await expect(page.locator('#petScarf')).toBeHidden();await expect(page.locator('#petCoins')).toHaveText('星星 0');
+ await page.locator('#petCard details').first().locator('summary').click();await page.locator('#adoptGrid button').filter({hasText:'小猫'}).click();
+ await expect(page.locator('#petXp')).toHaveText('经验 0');
+ await save('女方','2026-10-02','121');await garden();await expect(page.locator('#petXp')).toHaveText('经验 5');
+ await page.locator('#petCard details').first().evaluate(el=>{el.open=true});await page.locator('#petSwitch').selectOption('1f430');await expect(page.locator('#petXp')).toHaveText('经验 15');
+ await page.reload();await garden();await expect(page.locator('#petXp')).toHaveText('经验 15');await expect(page.locator('#petCoins')).toHaveText('星星 1');
+ await page.locator('[data-tab=check]').click();await page.locator('#who').selectOption('男方');await page.locator('#date').fill('2026-10-01');await page.locator('#weight').fill('159');
+ page.once('dialog',d=>d.accept());await page.locator('#form button').click();await expect(page.locator('#status')).toHaveText('已保存到本机，尚未同步云端');
+ await garden();await expect(page.locator('#petXp')).toHaveText('经验 15');await expect(page.locator('#petCoins')).toHaveText('星星 1');
+ await expect(page.locator('#petLedger li')).toHaveCount(5);
+ await page.screenshot({path:test.info().outputPath('garden-growth.png'),fullPage:true});
+});
+test('legacy pet balances and active experience survive migration',async({page})=>{
+ await page.context().route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.addInitScript(()=>{if(!localStorage.getItem('cf-love-pet')){localStorage.setItem('cf-love-pet',JSON.stringify({name:'旧宠',food:0,xp:35,coins:4,claimed:['男方|2026-10-01'],decor:true}));localStorage.setItem('cf-love-zoo',JSON.stringify({active:'1f431',owned:{'1f430':{name:'兔兔'},'1f431':{name:'旧宠'}},outfits:{'1f431':true},journal:['旧记录']}));}});
+ await page.goto('/');await page.locator('[data-destination=garden]').click();
+ await expect(page.locator('#petTitle')).toHaveText('旧宠 · Lv.2');await expect(page.locator('#petXp')).toHaveText('经验 35');await expect(page.locator('#petCoins')).toHaveText('星星 4');await expect(page.locator('#petScarf')).toBeVisible();
+ await page.locator('#petFeed').click();await expect(page.locator('#petMessage')).toContainText('好吃');await expect(page.locator('#petFood')).toHaveText('零食 0');
+ await page.locator('#petCare').click();await expect(page.locator('#petCoins')).toHaveText('星星 4');
+ await page.reload();await page.locator('[data-destination=garden]').click();await expect(page.locator('#petXp')).toHaveText('经验 35');await expect(page.locator('#petJournal')).toContainText('旧记录');
+});
+
+
+test('daily health habits give equal rest rewards and persist without weight records',async({page})=>{
+ await page.context().route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.goto('/');
+ await page.locator('[data-tab=check]').click();
+ await page.locator('#who').selectOption('男方');
+ await expect(page.locator('#habitSummary')).toContainText('0/3');
+ await page.locator('[data-habit=meal]').click();
+ await page.locator('[data-habit=rest]').click();
+ await expect(page.locator('[data-habit=movement]')).toBeDisabled();
+ await expect(page.locator('[data-habit=rest]')).toBeDisabled();
+ await page.locator('[data-habit=sleep]').click();
+ await expect(page.locator('#habitSummary')).toContainText('3/3');
+ await page.locator('#who').selectOption('女方');
+ await expect(page.locator('#habitSummary')).toContainText('0/3');
+ await page.locator('[data-habit=movement]').click();
+ await expect(page.locator('[data-habit=rest]')).toBeDisabled();
+ await page.locator('[data-tab=home]').click();
+ await page.locator('[data-destination=garden]').click();
+ await expect(page.locator('#petXp')).toHaveText('经验 8');
+ await expect(page.locator('#petCoins')).toHaveText('星星 4');
+ await expect(page.locator('#petFood')).toHaveText('零食 4');
+ await expect(page.locator('#petLedger li')).toHaveCount(4);
+ const snapshot=await page.evaluate(()=>JSON.parse(localStorage.getItem('cf-love-pet-v2')));
+ expect(Object.keys(snapshot.habits)).toHaveLength(4);
+ expect(snapshot.ledger.filter(e=>e.key.includes('|activity')).map(e=>[e.coins,e.food,e.xp])).toEqual([[1,0,2],[1,0,2]]);
+ await page.locator('[data-tab=home]').click();
+ await page.locator('[data-destination=stars]').click();
+ await expect(page.locator('#gachaDraw')).toBeEnabled();
+ await page.reload();
+ await page.locator('[data-tab=check]').click();
+ await page.locator('#who').selectOption('男方');
+ await expect(page.locator('#habitSummary')).toContainText('3/3');
+ await expect(page.locator('[data-habit=meal]')).toBeDisabled();
+ await expect(page.locator('[data-habit=movement]')).toBeDisabled();
+ await expect(page.locator('[data-habit=sleep]')).toBeDisabled();
+ expect(await page.evaluate(()=>window.cfLocal.getRecords().length)).toBe(0);
+ await page.screenshot({path:test.info().outputPath('health-habits.png'),fullPage:true});
+});
+
+
+test('14-day independent health review is robust and never issues trend rewards',async({page})=>{
+ await page.context().route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.goto('/');
+ await page.waitForFunction(()=>typeof assessHealthTrend==='function'&&typeof window.cfSetTrend==='function');
+ const result=await page.evaluate(()=>{
+  const today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+  const end=Date.parse(today+'T00:00:00Z');
+  const rows=Array.from({length:14},(_,i)=>({who:'男方',date:new Date(end-(13-i)*86400000).toISOString().slice(0,10),weight:i<7?160:159,fat:i===7?70:i<7?25:24.5,muscle:30,water:50,sleep:7}));
+  const other=rows.slice(7).map(r=>({...r,who:'女方',weight:120,fat:30,period:true}));
+  const all=[...rows,...other];const male=assessHealthTrend(all,'男方',today),female=assessHealthTrend(all,'女方',today);
+  const duplicate=assessHealthTrend([...all,rows[0]],'男方',today),missing=assessHealthTrend(rows.map(r=>({...r,muscle:''})),'男方',today);
+  window.cfSetTrend(all);
+  const before=JSON.parse(localStorage.getItem('cf-love-pet-v2'));
+  window.cfSetTrend(all);
+  const after=JSON.parse(localStorage.getItem('cf-love-pet-v2'));
+  return {male,female,duplicate,missing,same:JSON.stringify(before)===JSON.stringify(after)};
+ });
+ expect(result.male.review).toBe(true);
+ expect(result.male.metrics.fat.delta).toBe(-.5);
+ expect(result.male.metrics.muscle.delta).toBe(0);
+ expect(result.female.review).toBe(false);
+ expect(result.female.excluded).toBe(7);
+ expect(result.duplicate.duplicates).toBe(1);
+ expect(result.duplicate.review).toBe(false);
+ expect(result.missing.review).toBe(false);
+ expect(result.same).toBe(true);
+ await page.locator('[data-tab=trend]').click();
+ await expect(page.locator('#healthReview')).toContainText('男方 · 14天复核');
+ await expect(page.locator('#healthReview')).toContainText('女方 · 14天复核');
+ await expect(page.locator('#healthReview')).toContainText('特殊状态 7 日');
+ for(const [metric,expected] of [['muscle','30.0 kg'],['water','50.0 %'],['sleep','7.0 小时']]){
+  await page.locator('[data-metric='+metric+']').click();
+  await expect(page.locator('#trend')).toContainText(expected);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ }
+ await page.screenshot({path:test.info().outputPath('health-review.png'),fullPage:true});
+});
+
+
+test('individual care arrangements and cumulative milestones unlock a permanent keepsake without weight loss',async({page})=>{
+ await page.context().route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.goto('/');await page.locator('[data-tab=check]').click();
+ await page.locator('#who').selectOption('男方');
+ await page.locator('#careMode').selectOption('recovery');await page.locator('#saveCareMode').click();
+ await expect(page.locator('[data-habit=movement]')).toBeDisabled();
+ await page.locator('[data-habit=rest]').click();await page.locator('[data-habit=meal]').click();
+ await expect(page.locator('#careMilestoneStatus')).toContainText('累计 1 个健康日');
+ await page.locator('#who').selectOption('女方');
+ await expect(page.locator('#careMode')).toHaveValue('balance');
+ await expect(page.locator('[data-habit=movement]')).toBeEnabled();
+ await page.locator('#unwell').check();await expect(page.locator('[data-habit=movement]')).toBeDisabled();await expect(page.locator('[data-habit=rest]')).toBeEnabled();await page.locator('#unwell').uncheck();
+ await page.evaluate(()=>{
+  const today=petDay(), end=Date.parse(today+'T00:00:00Z');
+  const s=JSON.parse(localStorage.getItem('cf-love-pet-v2'));
+  for(let i=1;i<=6;i++){
+   const day=new Date(end-i*3*86400000).toISOString().slice(0,10);
+   for(const kind of ['meal','rest'])applyHealthHabit(s,healthHabitEvent('男方',day,kind,day));
+  }
+  localStorage.setItem('cf-love-pet-v2',JSON.stringify(s));
+ });
+ await page.reload();await page.locator('[data-tab=check]').click();await page.locator('#who').selectOption('男方');
+ await expect(page.locator('#careMode')).toHaveValue('recovery');
+ await expect(page.locator('#careMilestoneStatus')).toContainText('累计 7 个健康日');
+ await page.locator('#claimCareMilestone').click();await expect(page.locator('#claimCareMilestone')).toBeDisabled();
+ await page.locator('[data-tab=home]').click();await page.locator('[data-destination=garden]').click();
+ await expect(page.locator('#petKeepsakeStatus')).toContainText('纪念星徽 1');await page.locator('#petKeepsake').click();
+ await expect(page.locator('#petKeepsakeStatus')).toContainText('纪念星徽 0');await expect(page.locator('#petKeepsake')).toBeDisabled();
+ await page.reload();await page.locator('[data-destination=garden]').click();
+ await expect(page.locator('#petKeepsakeStatus')).toContainText('已收藏成长纪念挂饰');
+ const state=await page.evaluate(()=>JSON.parse(localStorage.getItem('cf-love-pet-v2')));
+ expect(state.claimed.filter(k=>k.startsWith('care-milestone|'))).toHaveLength(1);
+ expect(state.ledger.filter(e=>e.tokens).map(e=>e.tokens)).toEqual([1,-1]);
+ expect(await page.evaluate(()=>window.cfLocal.getRecords().length)).toBe(0);
+});
+
+test('individual fixed-stage review rewards adherence or recovery, never weight change',async({page})=>{
+ await page.context().route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.clock.setFixedTime(new Date('2026-12-02T12:00:00Z'));
+ await page.goto('/');await page.locator('[data-tab=check]').click();
+ await page.locator('#who').selectOption('男方');await page.locator('#stageTarget').fill('2');
+ await page.locator('#saveStageGoal').click();
+ await expect(page.locator('#stageGoalFeedback')).toContainText('已保存');
+ await expect(page.locator('#saveStageReview')).toBeDisabled();
+ await page.locator('[data-habit=rest]').click();
+ await page.clock.setFixedTime(new Date('2026-12-03T12:00:00Z'));
+ await page.reload();await page.locator('[data-tab=check]').click();await page.locator('#who').selectOption('男方');
+ await expect(page.locator('#stageTarget')).toHaveValue('2');
+ await page.locator('[data-habit=rest]').click();
+ await page.locator('#who').selectOption('女方');await page.locator('[data-habit=rest]').click();
+ await page.clock.setFixedTime(new Date('2026-12-16T12:00:00Z'));
+ await page.reload();await page.locator('[data-tab=check]').click();await page.locator('#who').selectOption('男方');
+ await expect(page.locator('#stagePeriod')).toHaveValue('2026-12-02');
+ await expect(page.locator('#stageSummary')).toContainText('健康日 2/2');
+ await expect(page.locator('#stageTrend')).toContainText('体测不足');
+ await page.locator('#saveStageReview').click();await expect(page.locator('#stageSummary')).toContainText('已领取星徽');
+ await page.locator('#saveStageReview').click();
+ await page.locator('#who').selectOption('女方');await expect(page.locator('#stageSummary')).toContainText('健康日 1/7');
+ await page.locator('#saveStageReview').click();
+ await expect(page.locator('#stageSummary')).not.toContainText('已领取星徽');
+ await page.locator('#stageAction').selectOption('recover');await page.locator('#saveStageReview').click();
+ await expect(page.locator('#stageSummary')).toContainText('已领取星徽');
+ await page.reload();await page.locator('[data-tab=check]').click();
+ const state=await page.evaluate(()=>JSON.parse(localStorage.getItem('cf-love-pet-v2')));
+ expect(state.careTokens).toBe(2);
+ expect(state.ledger.filter(e=>e.key.startsWith('stage-review|')).map(e=>e.tokens)).toEqual([1,1]);
+ expect(Object.keys(state.stageReviews)).toHaveLength(2);
+ expect(await page.evaluate(()=>window.cfLocal.getRecords().length)).toBe(0);
+ await page.screenshot({path:test.info().outputPath('stage-review.png'),fullPage:true});
+});
