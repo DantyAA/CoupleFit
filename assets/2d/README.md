@@ -1,3 +1,5 @@
 # 2D pet candidate
 
 `silver-cat.png` was generated with OpenAI imagegen on 2026-12-02 for the CoupleFit 2D prototype. It is a single static transparent illustration, not an animation or a final-quality in-game sprite. The target is a plump silver shaded British shorthair. It still needs consistent multi-direction map sprites and independently authored idle, movement, grooming, play, sleep and care animations, along with visual and device validation.
+
+`cottage.webp`, `cherry-tree.webp`, `avatar-female.webp`, `avatar-male.webp`, `grass.webp`, `cobble.webp`, `soil.webp`, and `strawberry.webp` were generated with OpenAI imagegen on 2026-12-02 using the approved gameplay concept as an art reference. They are individual sprites or repeating materials, not a single flattened game scene. WebP versions use quality 94 and alpha quality 100. Uncompressed originals are in the local ignored research folder `assets/local-licensed/2d-generated-originals/`. The characters are single still poses, not walking animation; visual seams, source texture consistency, real-device memory and performance remain to be checked.

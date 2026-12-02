@@ -2,6 +2,14 @@ import Phaser from 'phaser';
 import {createOverworldStore,CROPS} from './overworld-systems.mjs';
 import {openPetRoom} from './pet-room.mjs';
 import catUrl from '../assets/2d/silver-cat.png';
+import cottageUrl from '../assets/2d/cottage.webp';
+import treeUrl from '../assets/2d/cherry-tree.webp';
+import maleUrl from '../assets/2d/avatar-male.webp';
+import femaleUrl from '../assets/2d/avatar-female.webp';
+import grassUrl from '../assets/2d/grass.webp';
+import cobbleUrl from '../assets/2d/cobble.webp';
+import soilUrl from '../assets/2d/soil.webp';
+import strawberryUrl from '../assets/2d/strawberry.webp';
 
 const $=id=>document.getElementById(id), store=createOverworldStore();
 let save, world, target=null, toastTimer, currentCrop='carrot', room=null;
@@ -11,23 +19,26 @@ function sync(){ $('status').textContent=`亲密 ${save.pet.affection} · 陪伴
 function commit(command){try{save=store.commit(command,{expectedRevision:save.revision});sync();return true}catch(e){toast(e.message);if(e.code==='REVISION_CONFLICT'){save=store.load();sync()}return false}}
 const plots=Array.from({length:12},(_,i)=>({id:`field-${i+1}`,x:410+(i%4)*64,y:720+Math.floor(i/4)*58}));
 function closestPlot(){let best=null;for(const p of plots){const d=Phaser.Math.Distance.Between(world.player.x,world.player.y,p.x,p.y);if(!best||d<best.d)best={...p,d}}return best?.d<95?best:null}
-function drawCharacter(scene,key,coat,hair){const g=scene.make.graphics({x:0,y:0,add:false});g.fillStyle(0x324936,.18).fillEllipse(24,62,39,12);g.fillStyle(0x675143).fillRoundedRect(12,45,10,15,4).fillRoundedRect(26,45,10,15,4);g.fillStyle(coat).fillRoundedRect(8,27,32,24,9);g.fillStyle(0xf1ccb0).fillCircle(24,20,13);g.fillStyle(hair).fillEllipse(24,12,27,17).fillRoundedRect(10,12,6,15,3);g.fillStyle(0x3e3634).fillCircle(19,20,1.6).fillCircle(29,20,1.6);g.generateTexture(key,48,66);g.destroy()}
 class FarmScene extends Phaser.Scene{
  constructor(){super('farm');this.dirs={}}
- preload(){this.load.image('cat',catUrl)}
- create(){world=this;const W=2400,H=1800;this.physics.world.setBounds(0,0,W,H);this.cameras.main.setBounds(0,0,W,H);const g=this.add.graphics();g.fillStyle(0xa9c689).fillRect(0,0,W,H);
- // These generated shapes are temporary prototype graphics, not final game assets.
- let seed=17;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
- for(let i=0;i<2000;i++){const x=rnd()*W,y=rnd()*H;g.fillStyle(i%3?0x8fb576:0xc4d79e,.38).fillEllipse(x,y,8+rnd()*18,3+rnd()*8)}
- g.lineStyle(145,0xd5c39a,1).beginPath().moveTo(100,590).lineTo(900,590).lineTo(1420,820).lineTo(2250,820).strokePath();g.lineStyle(100,0xd5c39a,1).beginPath().moveTo(640,100).lineTo(640,1400).strokePath();
- g.fillStyle(0x87b9bb).fillEllipse(1480,475,450,250);g.lineStyle(9,0xc5b895).strokeEllipse(1480,475,450,250);g.fillStyle(0xe9d6b0).fillRoundedRect(290,250,470,250,18);g.fillStyle(0xb77765).fillTriangle(245,260,525,90,800,260);g.fillStyle(0x7f9b76).fillRoundedRect(460,335,90,165,12);g.fillStyle(0xcfe3d2).fillRoundedRect(330,330,78,80,8).fillRoundedRect(607,330,78,80,8);
- for(let i=0;i<65;i++){let x=80+rnd()*(W-160),y=80+rnd()*(H-160);if((x>260&&x<850&&y>160&&y<950)||(x>1180&&x<1750&&y>280&&y<650)||Math.abs(y-590)<90||Math.abs(x-640)<95||Math.abs(y-820)<85)continue;g.fillStyle(0x806d4c).fillRoundedRect(x-6,y,12,38,5);g.fillStyle(0x638d61).fillCircle(x,y-9,27).fillCircle(x-18,y+2,20).fillCircle(x+20,y+1,21);g.fillStyle(0x9aba80,.8).fillCircle(x-7,y-17,13)}
- for(let i=0;i<300;i++){let x=rnd()*W,y=rnd()*H;g.fillStyle([0xf4c4c0,0xf7e5c0,0xd2bad3][i%3],.8).fillCircle(x,y,2+rnd()*2)}
- this.plotGraphics=this.add.graphics().setDepth(2);drawCharacter(this,'self',0x769683,0x503f3b);drawCharacter(this,'partner',0xc48e85,0x65483e);
- this.partner=this.add.image(680,550,'partner').setDepth(20);this.player=this.physics.add.sprite(620,600,'self').setDepth(21);this.player.body.setSize(26,18).setOffset(11,46);this.player.setCollideWorldBounds(true);
- this.cat=this.add.image(665,625,'cat').setDisplaySize(54,50).setDepth(22);this.catPhase=0;this.cameras.main.startFollow(this.player,true,.08,.08);this.cameras.main.setZoom(1);this.keys=this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT');this.input.on('pointerdown',p=>{if(p.event.target.tagName==='CANVAS')target={x:p.worldX,y:p.worldY}});this.drawPlots();sync();}
- drawPlots(){if(!this.plotGraphics)return;const g=this.plotGraphics;g.clear();for(const p of plots){g.fillStyle(0x866446).fillRoundedRect(p.x-26,p.y-22,52,44,7);g.lineStyle(2,0xae8b64).strokeRoundedRect(p.x-26,p.y-22,52,44,7);let crop=save.plots[p.id];if(crop){let ready=crop.watered>=CROPS[crop.crop].waters;g.fillStyle(ready?0xd77155:0x7eac69).fillCircle(p.x,p.y,ready?11:6);g.lineStyle(3,0x528451).lineBetween(p.x,p.y+9,p.x,p.y-10);g.fillStyle(0x74a85f).fillEllipse(p.x-7,p.y-5,11,6).fillEllipse(p.x+7,p.y-9,11,6)}}}
- update(time,delta){if(!this.player)return;let x=(this.keys.D.isDown||this.keys.RIGHT.isDown||this.dirs.right?1:0)-(this.keys.A.isDown||this.keys.LEFT.isDown||this.dirs.left?1:0),y=(this.keys.S.isDown||this.keys.DOWN.isDown||this.dirs.down?1:0)-(this.keys.W.isDown||this.keys.UP.isDown||this.dirs.up?1:0);if(x||y)target=null;else if(target){let dx=target.x-this.player.x,dy=target.y-this.player.y;if(Math.hypot(dx,dy)>8){x=dx;y=dy}else target=null}let v=new Phaser.Math.Vector2(x,y);if(v.length())v.normalize().scale(175);this.player.body.setVelocity(v.x,v.y);this.player.setFlipX(v.x<0);this.player.setAngle(v.length()?Math.sin(time/120)*2:0);const dx=this.player.x-this.cat.x,dy=this.player.y-this.cat.y;if(Math.hypot(dx,dy)>75){const f=Math.min(1,delta/900);this.cat.x+=dx*f;this.cat.y+=dy*f}this.cat.setAngle(Math.sin(time/650)*2);this.cat.setFlipX(dx<0);this.partner.x+=(this.player.x+60-this.partner.x)*Math.min(1,delta/1800);this.partner.y+=(this.player.y-45-this.partner.y)*Math.min(1,delta/1800);}
+ preload(){this.load.image('cat',catUrl);this.load.image('cottage',cottageUrl);this.load.image('cherry',treeUrl);this.load.image('male',maleUrl);this.load.image('female',femaleUrl);this.load.image('grass',grassUrl);this.load.image('cobble',cobbleUrl);this.load.image('soil',soilUrl);this.load.image('strawberry',strawberryUrl)}
+ create(){world=this;const W=2400,H=1800;this.physics.world.setBounds(0,0,W,H);this.cameras.main.setBounds(0,0,W,H);// Repeating ground textures and independent objects let the world stay explorable.
+ this.add.tileSprite(0,0,W,H,'grass').setOrigin(0).setTileScale(.35).setDepth(-3);
+ const pathShape=this.make.graphics({x:0,y:0,add:false});
+ pathShape.lineStyle(145,0xffffff).beginPath().moveTo(100,590).lineTo(900,590).lineTo(1420,820).lineTo(2250,820).strokePath();
+ pathShape.lineStyle(100,0xffffff).beginPath().moveTo(640,100).lineTo(640,1400).strokePath();
+ this.add.tileSprite(0,0,W,H,'cobble').setOrigin(0).setTileScale(.32).setDepth(-2).setMask(pathShape.createGeometryMask());
+ const g=this.add.graphics().setDepth(-1);g.fillStyle(0x87b9bb).fillEllipse(1480,475,450,250);g.lineStyle(9,0xc5b895).strokeEllipse(1480,475,450,250);
+ this.plotGraphics=this.add.graphics().setDepth(2);this.plotSprites=new Map();for(const p of plots){this.add.image(p.x,p.y,'soil').setDisplaySize(72,64).setDepth(1);this.plotSprites.set(p.id,this.add.image(p.x,p.y-5,'strawberry').setDisplaySize(64,60).setDepth(3).setVisible(false))}
+ // Independent sprites are anchored to their feet so that depth follows world Y.
+ this.add.image(525,505,'cottage').setOrigin(.5,1).setDisplaySize(550,367).setDepth(505);
+ for(const [x,y,size] of [[360,510,210],[870,540,200],[250,720,200],[920,750,190],[185,1010,200],[1000,1110,220],[1810,570,190],[2000,1090,220],[1700,1100,230],[1350,1300,210],[2200,1450,200],[360,1450,200]])this.add.image(x,y,'cherry').setOrigin(.5,.9).setDisplaySize(size,size*1.04).setDepth(y);
+ this.partner=this.add.image(680,550,'female').setOrigin(.5,.83).setDisplaySize(105,140).setDepth(550);this.player=this.physics.add.sprite(620,600,'male').setOrigin(.5,.85).setDisplaySize(105,140).setDepth(600);this.player.body.setSize(240,150).setOffset(420,1050);this.player.setCollideWorldBounds(true);
+ // Small foot-level blockers avoid treating the whole decorative sprite as solid.
+ for(const [x,y,w,h] of [[525,492,300,38],[1480,475,380,165],[360,510,28,22],[870,540,28,22],[250,720,28,22],[920,750,28,22],[185,1010,28,22],[1000,1110,28,22],[1810,570,28,22],[2000,1090,28,22],[1700,1100,28,22],[1350,1300,28,22],[2200,1450,28,22],[360,1450,28,22]]){const blocker=this.add.zone(x,y,w,h);this.physics.add.existing(blocker,true);this.physics.add.collider(this.player,blocker)}
+ this.cat=this.add.image(665,625,'cat').setDisplaySize(54,50).setDepth(625);this.catPhase=0;this.cameras.main.startFollow(this.player,true,.08,.08);this.cameras.main.setZoom(1);this.keys=this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT');this.input.on('pointerdown',p=>{if(p.event.target.tagName==='CANVAS')target={x:p.worldX,y:p.worldY}});this.drawPlots();sync();}
+ drawPlots(){if(!this.plotGraphics)return;const g=this.plotGraphics;g.clear();for(const p of plots){const crop=save.plots[p.id];const ripe=crop&&crop.watered>=CROPS[crop.crop].waters;this.plotSprites.get(p.id).setVisible(Boolean(ripe&&crop.crop==='strawberry'));if(crop&&!(ripe&&crop.crop==='strawberry')){g.fillStyle(ripe?0xd77155:0x7eac69).fillCircle(p.x,p.y,ripe?11:6);g.lineStyle(3,0x528451).lineBetween(p.x,p.y+9,p.x,p.y-10);g.fillStyle(0x74a85f).fillEllipse(p.x-7,p.y-5,11,6).fillEllipse(p.x+7,p.y-9,11,6)}}}
+ update(time,delta){if(!this.player)return;let x=(this.keys.D.isDown||this.keys.RIGHT.isDown||this.dirs.right?1:0)-(this.keys.A.isDown||this.keys.LEFT.isDown||this.dirs.left?1:0),y=(this.keys.S.isDown||this.keys.DOWN.isDown||this.dirs.down?1:0)-(this.keys.W.isDown||this.keys.UP.isDown||this.dirs.up?1:0);if(x||y)target=null;else if(target){let dx=target.x-this.player.x,dy=target.y-this.player.y;if(Math.hypot(dx,dy)>8){x=dx;y=dy}else target=null}let v=new Phaser.Math.Vector2(x,y);if(v.length())v.normalize().scale(175);this.player.body.setVelocity(v.x,v.y);this.player.setFlipX(v.x<0);this.player.setAngle(v.length()?Math.sin(time/120)*2:0);const dx=this.player.x-this.cat.x,dy=this.player.y-this.cat.y;if(Math.hypot(dx,dy)>75){const f=Math.min(1,delta/900);this.cat.x+=dx*f;this.cat.y+=dy*f}this.cat.setAngle(Math.sin(time/650)*2);this.cat.setFlipX(dx<0);this.partner.x+=(this.player.x+60-this.partner.x)*Math.min(1,delta/1800);this.partner.y+=(this.player.y-45-this.partner.y)*Math.min(1,delta/1800);this.player.setDepth(this.player.y);this.partner.setDepth(this.partner.y);this.cat.setDepth(this.cat.y);}
 }
 const game=new Phaser.Game({type:Phaser.AUTO,parent:'game',width:innerWidth,height:innerHeight,backgroundColor:'#a9c689',physics:{default:'arcade'},scene:FarmScene,scale:{mode:Phaser.Scale.RESIZE,autoCenter:Phaser.Scale.CENTER_BOTH}});
 for(const b of document.querySelectorAll('[data-dir]')){const dir=b.dataset.dir;const clear=()=>{if(world)world.dirs[dir]=false};b.addEventListener('pointerdown',e=>{e.preventDefault();if(world)world.dirs[dir]=true;target=null;b.setPointerCapture(e.pointerId)});b.addEventListener('pointerup',clear);b.addEventListener('pointercancel',clear);b.addEventListener('lostpointercapture',clear)}
