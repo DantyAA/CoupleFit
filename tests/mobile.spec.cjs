@@ -225,3 +225,38 @@ test('individual care arrangements and cumulative milestones unlock a permanent 
  expect(state.ledger.filter(e=>e.tokens).map(e=>e.tokens)).toEqual([1,-1]);
  expect(await page.evaluate(()=>window.cfLocal.getRecords().length)).toBe(0);
 });
+
+test('individual fixed-stage review rewards adherence or recovery, never weight change',async({page})=>{
+ await page.context().route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.clock.setFixedTime(new Date('2026-12-02T12:00:00Z'));
+ await page.goto('/');await page.locator('[data-tab=check]').click();
+ await page.locator('#who').selectOption('男方');await page.locator('#stageTarget').fill('2');
+ await page.locator('#saveStageGoal').click();
+ await expect(page.locator('#stageGoalFeedback')).toContainText('已保存');
+ await expect(page.locator('#saveStageReview')).toBeDisabled();
+ await page.locator('[data-habit=rest]').click();
+ await page.clock.setFixedTime(new Date('2026-12-03T12:00:00Z'));
+ await page.reload();await page.locator('[data-tab=check]').click();await page.locator('#who').selectOption('男方');
+ await expect(page.locator('#stageTarget')).toHaveValue('2');
+ await page.locator('[data-habit=rest]').click();
+ await page.locator('#who').selectOption('女方');await page.locator('[data-habit=rest]').click();
+ await page.clock.setFixedTime(new Date('2026-12-16T12:00:00Z'));
+ await page.reload();await page.locator('[data-tab=check]').click();await page.locator('#who').selectOption('男方');
+ await expect(page.locator('#stagePeriod')).toHaveValue('2026-12-02');
+ await expect(page.locator('#stageSummary')).toContainText('健康日 2/2');
+ await expect(page.locator('#stageTrend')).toContainText('体测不足');
+ await page.locator('#saveStageReview').click();await expect(page.locator('#stageSummary')).toContainText('已领取星徽');
+ await page.locator('#saveStageReview').click();
+ await page.locator('#who').selectOption('女方');await expect(page.locator('#stageSummary')).toContainText('健康日 1/7');
+ await page.locator('#saveStageReview').click();
+ await expect(page.locator('#stageSummary')).not.toContainText('已领取星徽');
+ await page.locator('#stageAction').selectOption('recover');await page.locator('#saveStageReview').click();
+ await expect(page.locator('#stageSummary')).toContainText('已领取星徽');
+ await page.reload();await page.locator('[data-tab=check]').click();
+ const state=await page.evaluate(()=>JSON.parse(localStorage.getItem('cf-love-pet-v2')));
+ expect(state.careTokens).toBe(2);
+ expect(state.ledger.filter(e=>e.key.startsWith('stage-review|')).map(e=>e.tokens)).toEqual([1,1]);
+ expect(Object.keys(state.stageReviews)).toHaveLength(2);
+ expect(await page.evaluate(()=>window.cfLocal.getRecords().length)).toBe(0);
+ await page.screenshot({path:test.info().outputPath('stage-review.png'),fullPage:true});
+});
