@@ -109,3 +109,15 @@ test('harvest only commits after its animation and can be interrupted',async({pa
  await page.locator('#close').click();await page.locator('#harvest').click();
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.inventory.carrot),{timeout:10000}).toBe(2);
 });
+
+test('a replacement crop is never watered by an older animation',async({page})=>{
+ await page.addInitScript(()=>{
+  localStorage.setItem('couplefit-farm-terrain-v1',JSON.stringify({schemaVersion:1,revision:1,tiles:['tile-10-15']}));
+  localStorage.setItem('couplefit-overworld-2d-v1',JSON.stringify({schemaVersion:1,revision:1,inventory:{carrotSeed:5,strawberrySeed:3,pumpkinSeed:2,carrot:0,strawberry:0,pumpkin:0},plots:{'tile-10-15':{crop:'carrot',watered:0}},pet:{affection:0,interactions:0,lastAction:null}}));
+ });
+ await selectPlot(page);await page.locator('#water').click();
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').actionSprite?.anims.currentAnim?.key),{timeout:10000,intervals:[30]}).toBe('farm-water');
+ await page.evaluate(()=>{const s=window.CoupleFit2D.getState().save;s.revision++;s.plots['tile-10-15']={crop:'pumpkin',watered:0,wateredToday:false};localStorage.setItem('couplefit-farm-calendar-v3',JSON.stringify(s))});
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15']?.crop)).toBe('pumpkin');
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15'].wateredToday)).toBe(false);
+});
