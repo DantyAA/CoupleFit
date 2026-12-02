@@ -19,7 +19,7 @@ const crops = [
  * Call again with fresh snapshots when inventory changes. The caller owns the
  * container, dialog, persistence, and the selected seed's game action.
  */
-export function createInventoryView({inventory, materials, fish, dishes, currentCrop, onSelectSeed, onSaveSeeds, onStarterSeeds, canGetStarterSeeds = false, message = ''}) {
+export function createInventoryView({inventory, materials, fish, dishes, currentCrop, onSelectSeed, onSaveSeeds, onExchangeSeeds, onStarterSeeds, canGetStarterSeeds = false, message = ''}) {
   const root = document.createElement('div');
   root.className = 'inventory-view';
 
@@ -120,6 +120,17 @@ export function createInventoryView({inventory, materials, fish, dishes, current
     status.setAttribute('aria-live','polite');
     status.textContent = message;
     seedMaking.parentElement.append(status);
+  }
+  if (onExchangeSeeds) {
+    const exchange=section('种子交换', '用 2 个其他作物的收获换 1 个种子。');exchange.classList.add('inventory-grid--exchange');
+    for (const source of crops) for (const target of crops) {
+      if(source.id===target.id)continue;
+      const button=document.createElement('button');button.type='button';button.className='inventory-seed-making';
+      button.textContent=`${source.name} ×2 换${target.name}种子`;
+      button.setAttribute('aria-label',`用 2 个${source.name}换 1 个${target.name}种子`);
+      button.disabled=inventory[source.id]<2;
+      button.addEventListener('click',()=>onExchangeSeeds(source.id,target.id));exchange.append(button);
+    }
   }
   if (canGetStarterSeeds && onStarterSeeds) {
     const supply = section('重新出发', '农场暂时没有种子或作物，可以免费领取基础种子。');

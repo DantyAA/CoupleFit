@@ -124,6 +124,13 @@ export function createFarmCalendarStore({storage} = {}) {
             fail('SUPPLY_NOT_NEEDED','农场还有种子、作物或收获，暂时不需要补给。');
           state.inventory.carrotSeed=3; break;
         }
+        case 'exchangeSeeds': {
+          if (!exact(command,['type','source','target']) || !Object.hasOwn(CROPS,command.source) || !Object.hasOwn(CROPS,command.target) || command.source===command.target) fail('INVALID_COMMAND','种子交换参数无效。');
+          const produce=CROPS[command.source].produce,seed=CROPS[command.target].seed;
+          if(state.inventory[produce]<2)fail('INSUFFICIENT_INGREDIENTS','交换需要 2 个对应收获。');
+          if(state.inventory[seed]===Number.MAX_SAFE_INTEGER)fail('INVENTORY_LIMIT','种子数量已达上限。');
+          state.inventory[produce]-=2;state.inventory[seed]++;break;
+        }
         case 'saveSeeds': {
           if (!exact(command,['type','crop']) || !Object.hasOwn(CROPS,command.crop)) fail('INVALID_COMMAND','留种作物无效。');
           const {produce,seed}=CROPS[command.crop];

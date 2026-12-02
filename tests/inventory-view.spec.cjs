@@ -31,3 +31,11 @@ test('an exhausted farm can receive a basic seed supply',async({page})=>{
  await expect(page.getByRole('button',{name:'胡萝卜种子，3 个，已选择'})).toBeVisible();
  await page.reload();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().save?.inventory.carrotSeed)).toBe(3);
 });
+test('harvest can be exchanged for a different seed and survives reload',async({page})=>{
+ await page.addInitScript(()=>{if(!localStorage.getItem('couplefit-farm-calendar-v2'))localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify({schemaVersion:2,revision:1,inventory:{carrotSeed:0,strawberrySeed:0,pumpkinSeed:0,carrot:2,strawberry:0,pumpkin:0},plots:{},pet:{affection:0,interactions:0,lastAction:null},calendar:{year:1,season:'spring',day:1}}))});
+ await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+ await page.locator('#bag').click();const swap=page.getByRole('button',{name:'用 2 个胡萝卜换 1 个草莓种子'});await expect(swap).toBeEnabled();await swap.click();
+ await expect(page.getByRole('button',{name:'草莓种子，1 个'})).toBeVisible();await expect(page.getByRole('button',{name:'用 2 个胡萝卜换 1 个草莓种子'})).toBeDisabled();
+ await page.reload();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().save?.inventory.strawberrySeed)).toBe(1);
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().save.inventory.carrot)).toBe(0);
+});

@@ -105,3 +105,16 @@ test('clearing a crop preserves the rest of the farm and rejects a stale revisio
  assert.equal(cleared.plots.field,undefined);assert.deepEqual(cleared.inventory,state.inventory);
  assert.throws(()=>store.commit({type:'clearCrop',plotId:'field'}),{code:'EMPTY_PLOT'});assert.deepEqual(store.load(),cleared);
 });
+
+test('seed exchange atomically spends the specified harvest and rejects invalid exchanges',async()=>{
+ const [{createFarmCalendarStore,FARM_CALENDAR_SAVE_KEY}]=await modulePromise;
+ const storage=memory(),store=createFarmCalendarStore({storage}),state=store.load();state.inventory.carrot=2;state.inventory.strawberrySeed=0;storage.setItem(FARM_CALENDAR_SAVE_KEY,JSON.stringify(state));
+ const raw=storage.getItem(FARM_CALENDAR_SAVE_KEY);
+ assert.throws(()=>store.commit({type:'exchangeSeeds',source:'carrot',target:'carrot'}),{code:'INVALID_COMMAND'});
+ assert.throws(()=>store.commit({type:'exchangeSeeds',source:'pumpkin',target:'strawberry'}),{code:'INSUFFICIENT_INGREDIENTS'});
+ assert.throws(()=>store.commit({type:'exchangeSeeds',source:'carrot',target:'strawberry'},{expectedRevision:state.revision+1}),{code:'REVISION_CONFLICT'});
+ assert.equal(storage.getItem(FARM_CALENDAR_SAVE_KEY),raw);
+ const result=store.commit({type:'exchangeSeeds',source:'carrot',target:'strawberry'},{expectedRevision:state.revision});
+ assert.equal(result.inventory.carrot,0);assert.equal(result.inventory.strawberrySeed,1);assert.deepEqual(store.load(),result);
+ assert.throws(()=>store.commit({type:'exchangeSeeds',source:'carrot',target:'strawberry'}),{code:'INSUFFICIENT_INGREDIENTS'});
+});

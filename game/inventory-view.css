@@ -21,3 +21,6 @@
 .inventory-view .inventory-seed-making:focus-visible{outline:3px solid #9b603f;outline-offset:2px}
 .inventory-view .inventory-seed-status{min-height:1.3em;margin:5px 0 0;color:#765037;font-size:12px}
 @media(max-width:360px){.inventory-view{gap:12px}.inventory-grid{gap:5px}.inventory-view .inventory-item{min-height:105px}.inventory-item__name{font-size:11px}}
+
+.inventory-grid--exchange{grid-template-columns:repeat(2,minmax(0,1fr))}
+.inventory-view .inventory-grid--exchange .inventory-seed-making{padding:8px 5px;line-height:1.35}
