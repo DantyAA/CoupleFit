@@ -1,0 +1,3704 @@
+[
+  {
+    "path": "assets/third-party/kaykit-adventurers/models/Mage.glb",
+    "bytes": 3589240,
+    "sha256": "cf898585da33fab50c724d31605fb931eb2912e6d2280092141e98ca81ad507d",
+    "animations": [
+      "1H_Melee_Attack_Chop",
+      "1H_Melee_Attack_Slice_Diagonal",
+      "1H_Melee_Attack_Slice_Horizontal",
+      "1H_Melee_Attack_Stab",
+      "1H_Ranged_Aiming",
+      "1H_Ranged_Reload",
+      "1H_Ranged_Shoot",
+      "1H_Ranged_Shooting",
+      "2H_Melee_Attack_Chop",
+      "2H_Melee_Attack_Slice",
+      "2H_Melee_Attack_Spin",
+      "2H_Melee_Attack_Spinning",
+      "2H_Melee_Attack_Stab",
+      "2H_Melee_Idle",
+      "2H_Ranged_Aiming",
+      "2H_Ranged_Reload",
+      "2H_Ranged_Shoot",
+      "2H_Ranged_Shooting",
+      "Block",
+      "Block_Attack",
+      "Block_Hit",
+      "Blocking",
+      "Cheer",
+      "Death_A",
+      "Death_A_Pose",
+      "Death_B",
+      "Death_B_Pose",
+      "Dodge_Backward",
+      "Dodge_Forward",
+      "Dodge_Left",
+      "Dodge_Right",
+      "Dualwield_Melee_Attack_Chop",
+      "Dualwield_Melee_Attack_Slice",
+      "Dualwield_Melee_Attack_Stab",
+      "Hit_A",
+      "Hit_B",
+      "Idle",
+      "Interact",
+      "Jump_Full_Long",
+      "Jump_Full_Short",
+      "Jump_Idle",
+      "Jump_Land",
+      "Jump_Start",
+      "Lie_Down",
+      "Lie_Idle",
+      "Lie_Pose",
+      "Lie_StandUp",
+      "PickUp",
+      "Running_A",
+      "Running_B",
+      "Running_Strafe_Left",
+      "Running_Strafe_Right",
+      "Sit_Chair_Down",
+      "Sit_Chair_Idle",
+      "Sit_Chair_Pose",
+      "Sit_Chair_StandUp",
+      "Sit_Floor_Down",
+      "Sit_Floor_Idle",
+      "Sit_Floor_Pose",
+      "Sit_Floor_StandUp",
+      "Spellcast_Long",
+      "Spellcast_Raise",
+      "Spellcast_Shoot",
+      "Spellcasting",
+      "T-Pose",
+      "Throw",
+      "Unarmed_Idle",
+      "Unarmed_Melee_Attack_Kick",
+      "Unarmed_Melee_Attack_Punch_A",
+      "Unarmed_Melee_Attack_Punch_B",
+      "Unarmed_Pose",
+      "Use_Item",
+      "Walking_A",
+      "Walking_B",
+      "Walking_Backwards",
+      "Walking_C"
+    ],
+    "joints": [
+      {
+        "index": 46,
+        "name": "root"
+      },
+      {
+        "index": 27,
+        "name": "hips"
+      },
+      {
+        "index": 18,
+        "name": "spine"
+      },
+      {
+        "index": 17,
+        "name": "chest"
+      },
+      {
+        "index": 6,
+        "name": "upperarm.l"
+      },
+      {
+        "index": 5,
+        "name": "lowerarm.l"
+      },
+      {
+        "index": 4,
+        "name": "wrist.l"
+      },
+      {
+        "index": 3,
+        "name": "hand.l"
+      },
+      {
+        "index": 2,
+        "name": "handslot.l"
+      },
+      {
+        "index": 13,
+        "name": "upperarm.r"
+      },
+      {
+        "index": 12,
+        "name": "lowerarm.r"
+      },
+      {
+        "index": 11,
+        "name": "wrist.r"
+      },
+      {
+        "index": 10,
+        "name": "hand.r"
+      },
+      {
+        "index": 9,
+        "name": "handslot.r"
+      },
+      {
+        "index": 15,
+        "name": "head"
+      },
+      {
+        "index": 22,
+        "name": "upperleg.l"
+      },
+      {
+        "index": 21,
+        "name": "lowerleg.l"
+      },
+      {
+        "index": 20,
+        "name": "foot.l"
+      },
+      {
+        "index": 19,
+        "name": "toes.l"
+      },
+      {
+        "index": 26,
+        "name": "upperleg.r"
+      },
+      {
+        "index": 25,
+        "name": "lowerleg.r"
+      },
+      {
+        "index": 24,
+        "name": "foot.r"
+      },
+      {
+        "index": 23,
+        "name": "toes.r"
+      },
+      {
+        "index": 28,
+        "name": "kneeIK.l"
+      },
+      {
+        "index": 34,
+        "name": "control-toe-roll.l"
+      },
+      {
+        "index": 33,
+        "name": "control-heel-roll.l"
+      },
+      {
+        "index": 31,
+        "name": "control-foot-roll.l"
+      },
+      {
+        "index": 29,
+        "name": "heelIK.l"
+      },
+      {
+        "index": 30,
+        "name": "IK-foot.l"
+      },
+      {
+        "index": 32,
+        "name": "IK-toe.l"
+      },
+      {
+        "index": 35,
+        "name": "kneeIK.r"
+      },
+      {
+        "index": 41,
+        "name": "control-toe-roll.r"
+      },
+      {
+        "index": 40,
+        "name": "control-heel-roll.r"
+      },
+      {
+        "index": 38,
+        "name": "control-foot-roll.r"
+      },
+      {
+        "index": 36,
+        "name": "heelIK.r"
+      },
+      {
+        "index": 37,
+        "name": "IK-foot.r"
+      },
+      {
+        "index": 39,
+        "name": "IK-toe.r"
+      },
+      {
+        "index": 42,
+        "name": "elbowIK.l"
+      },
+      {
+        "index": 43,
+        "name": "handIK.l"
+      },
+      {
+        "index": 44,
+        "name": "elbowIK.r"
+      },
+      {
+        "index": 45,
+        "name": "handIK.r"
+      }
+    ],
+    "nodes": [
+      {
+        "index": 0,
+        "mesh": 1,
+        "name": "Spellbook",
+        "rotation": [
+          8.953732333338849e-8,
+          -0.7071068286895752,
+          -0.7071068286895752,
+          9.813827972493527e-8
+        ],
+        "translation": [
+          -5.960464477539063e-8,
+          0.2657395248265291,
+          1.6041727946003448e-8
+        ]
+      },
+      {
+        "index": 1,
+        "mesh": 2,
+        "name": "Spellbook_open",
+        "rotation": [
+          8.953732333338849e-8,
+          -0.7071068286895752,
+          -0.7071068286895752,
+          9.813827972493527e-8
+        ],
+        "translation": [
+          -5.960464477539063e-8,
+          0.14538810597372304,
+          6.955465980951203e-9
+        ]
+      },
+      {
+        "index": 2,
+        "children": [
+          0,
+          1
+        ],
+        "name": "handslot.l",
+        "rotation": [
+          1.6097531085890182e-9,
+          1.6097529975667157e-9,
+          -0.7071068286895752,
+          0.7071067094802856
+        ],
+        "scale": [
+          0.9999999403953552,
+          1,
+          0.9999999403953552
+        ],
+        "translation": [
+          8.348148838877023e-10,
+          0.09612506628036499,
+          -0.05750012397766113
+        ]
+      },
+      {
+        "index": 3,
+        "children": [
+          2
+        ],
+        "name": "hand.l",
+        "rotation": [
+          1.2001791782623172e-9,
+          1.3310183533121744e-7,
+          -0.000005455195605463814,
+          1
+        ],
+        "scale": [
+          1,
+          0.9999999403953552,
+          0.9999999403953552
+        ],
+        "translation": [
+          9.08162434143378e-13,
+          0.07382583618164062,
+          2.220446049250313e-16
+        ]
+      },
+      {
+        "index": 4,
+        "children": [
+          3
+        ],
+        "name": "wrist.l",
+        "rotation": [
+          -9.737839007373239e-11,
+          -2.984370806036196e-10,
+          0.02665809914469719,
+          0.9996446967124939
+        ],
+        "scale": [
+          0.9999999403953552,
+          0.9999999403953552,
+          0.9999999403953552
+        ],
+        "translation": [
+          8.719291955117114e-9,
+          0.26004382967948914,
+          -1.5019517574099694e-10
+        ]
+      },
+      {
+        "index": 5,
+        "children": [
+          4
+        ],
+        "name": "lowerarm.l",
+        "rotation": [
+          1.6480538045371418e-9,
+          -5.950362336193393e-8,
+          -0.05528552085161209,
+          0.9984706044197083
+        ],
+        "scale": [
+          1.000000238418579,
+          0.9999998807907104,
+          0.9999999403953552
+        ],
+        "translation": [
+          -3.219664979070558e-9,
+          0.24189729988574982,
+          -1.1940561250867177e-7
+        ]
+      },
+      {
+        "index": 6,
+        "children": [
+          5
+        ],
+        "name": "upperarm.l",
+        "rotation": [
+          -0.5141214728355408,
+          -0.485467791557312,
+          -0.4854677617549896,
+          0.5141218900680542
+        ],
+        "scale": [
+          0.9999993443489075,
+          0.9999993443489075,
+          0.9999997615814209
+        ],
+        "translation": [
+          0.21200737357139587,
+          0.13413214683532715,
+          8.40246201505579e-8
+        ]
+      },
+      {
+        "index": 7,
+        "mesh": 3,
+        "name": "1H_Wand",
+        "rotation": [
+          -1.3270667409415182e-7,
+          -1,
+          4.3711366970455856e-8,
+          2.2765060947449456e-9
+        ],
+        "translation": [
+          5.960464477539063e-8,
+          3.819317842546077e-7,
+          -1.2323022247073823e-7
+        ]
+      },
+      {
+        "index": 8,
+        "mesh": 4,
+        "name": "2H_Staff",
+        "rotation": [
+          -1.3270667409415182e-7,
+          -1,
+          4.3711366970455856e-8,
+          2.2765060947449456e-9
+        ],
+        "translation": [
+          5.960464477539063e-8,
+          3.819317842546077e-7,
+          -1.2323022247073823e-7
+        ]
+      },
+      {
+        "index": 9,
+        "children": [
+          7,
+          8
+        ],
+        "name": "handslot.r",
+        "rotation": [
+          1.6097330135522725e-9,
+          -1.60973290252997e-9,
+          0.7071068286895752,
+          0.7071067094802856
+        ],
+        "scale": [
+          0.9999999403953552,
+          1,
+          0.9999999403953552
+        ],
+        "translation": [
+          -8.348148838877023e-10,
+          0.09612506628036499,
+          -0.05750012397766113
+        ]
+      },
+      {
+        "index": 10,
+        "children": [
+          9
+        ],
+        "name": "hand.r",
+        "rotation": [
+          1.1999315985278258e-9,
+          -8.93185898576121e-8,
+          0.000005455195605463814,
+          1
+        ],
+        "scale": [
+          1,
+          0.9999999403953552,
+          0.9999999403953552
+        ],
+        "translation": [
+          1.3322676295501878e-15,
+          0.07382583618164062,
+          2.220446049250313e-16
+        ]
+      },
+      {
+        "index": 11,
+        "children": [
+          10
+        ],
+        "name": "wrist.r",
+        "rotation": [
+          -9.737839007373239e-11,
+          2.984370806036196e-10,
+          -0.02665809914469719,
+          0.9996446967124939
+        ],
+        "scale": [
+          0.9999999403953552,
+          0.9999999403953552,
+          0.9999999403953552
+        ],
+        "translation": [
+          -8.718383348593761e-9,
+          0.26004382967948914,
+          -1.5019517574099694e-10
+        ]
+      },
+      {
+        "index": 12,
+        "children": [
+          11
+        ],
+        "name": "lowerarm.r",
+        "rotation": [
+          1.6480535824925369e-9,
+          5.950363046736129e-8,
+          0.05528552085161209,
+          0.9984706044197083
+        ],
+        "scale": [
+          1.000000238418579,
+          0.9999998807907104,
+          0.9999999403953552
+        ],
+        "translation": [
+          -7.121856576697283e-11,
+          0.2418973296880722,
+          -1.1940561250867177e-7
+        ]
+      },
+      {
+        "index": 13,
+        "children": [
+          12
+        ],
+        "name": "upperarm.r",
+        "rotation": [
+          -0.514121413230896,
+          0.48546773195266724,
+          0.4854677617549896,
+          0.514121949672699
+        ],
+        "scale": [
+          0.9999993443489075,
+          0.9999993443489075,
+          0.9999997615814209
+        ],
+        "translation": [
+          -0.21200737357139587,
+          0.13413214683532715,
+          8.40246201505579e-8
+        ]
+      },
+      {
+        "index": 14,
+        "mesh": 5,
+        "name": "Mage_Hat",
+        "rotation": [
+          -0.13052621483802795,
+          -7.044638767591876e-15,
+          -9.274443260359928e-16,
+          0.9914448857307434
+        ],
+        "translation": [
+          1.4542331961725899e-21,
+          0.542674842943921,
+          -1.0233256375613564e-7
+        ]
+      },
+      {
+        "index": 15,
+        "children": [
+          14
+        ],
+        "name": "head",
+        "translation": [
+          0,
+          0.26879656314849854,
+          0
+        ]
+      },
+      {
+        "index": 16,
+        "mesh": 6,
+        "name": "Mage_Cape",
+        "rotation": [
+          0,
+          -7.105427357601002e-15,
+          0,
+          1
+        ],
+        "translation": [
+          1.4542332971467857e-21,
+          0.2432448428151917,
+          -1.02332570861563e-7
+        ]
+      },
+      {
+        "index": 17,
+        "children": [
+          6,
+          13,
+          15,
+          16
+        ],
+        "name": "chest",
+        "scale": [
+          1,
+          0.9999999403953552,
+          1
+        ],
+        "translation": [
+          0,
+          0.37498795986175537,
+          0
+        ]
+      },
+      {
+        "index": 18,
+        "children": [
+          17
+        ],
+        "name": "spine",
+        "rotation": [
+          0,
+          7.105427357601002e-15,
+          0,
+          1
+        ],
+        "translation": [
+          0,
+          0.19197750091552734,
+          0
+        ]
+      },
+      {
+        "index": 19,
+        "name": "toes.l",
+        "rotation": [
+          -3.04790823690837e-8,
+          0.9203547835350037,
+          -0.3910844624042511,
+          6.948484809754518e-8
+        ],
+        "scale": [
+          1,
+          0.9999999403953552,
+          1.0000001192092896
+        ],
+        "translation": [
+          -2.1305965325346676e-10,
+          0.16565002501010895,
+          5.171735040221392e-9
+        ]
+      },
+      {
+        "index": 20,
+        "children": [
+          19
+        ],
+        "name": "foot.l",
+        "rotation": [
+          -0.45523902773857117,
+          1.619712719502786e-8,
+          -3.4356844480498694e-8,
+          0.8903692960739136
+        ],
+        "scale": [
+          1,
+          1.0000008344650269,
+          0.9999987483024597
+        ],
+        "translation": [
+          1.8322229844436322e-10,
+          0.14943702518939972,
+          9.665366285105392e-10
+        ]
+      },
+      {
+        "index": 21,
+        "children": [
+          20
+        ],
+        "name": "lowerleg.l",
+        "rotation": [
+          0.1062251403927803,
+          6.865285229196161e-8,
+          -7.376987554152947e-8,
+          0.9943422079086304
+        ],
+        "scale": [
+          1,
+          1.0000004768371582,
+          1.0000001192092896
+        ],
+        "translation": [
+          3.5798182196344897e-9,
+          0.22707749903202057,
+          -6.1398597317463555e-9
+        ]
+      },
+      {
+        "index": 22,
+        "children": [
+          21
+        ],
+        "name": "upperleg.l",
+        "rotation": [
+          0.9998490810394287,
+          -7.132756252303807e-8,
+          -1.2042738362083583e-8,
+          0.017373191192746162
+        ],
+        "scale": [
+          1,
+          0.9999998211860657,
+          1.0000011920928955
+        ],
+        "translation": [
+          0.17094506323337555,
+          0.11358726024627686,
+          1.392327231286572e-8
+        ]
+      },
+      {
+        "index": 23,
+        "name": "toes.r",
+        "rotation": [
+          -3.047908592179738e-8,
+          -0.9203547835350037,
+          0.3910844624042511,
+          6.94848623083999e-8
+        ],
+        "scale": [
+          1,
+          0.9999999403953552,
+          1.0000001192092896
+        ],
+        "translation": [
+          2.1305768260759805e-10,
+          0.16565002501010895,
+          5.171739481113491e-9
+        ]
+      },
+      {
+        "index": 24,
+        "children": [
+          23
+        ],
+        "name": "foot.r",
+        "rotation": [
+          -0.45523902773857117,
+          1.659824135913368e-7,
+          2.2509516472979385e-9,
+          0.8903692960739136
+        ],
+        "scale": [
+          1,
+          1.0000008344650269,
+          0.9999987483024597
+        ],
+        "translation": [
+          -1.832210216878849e-10,
+          0.14943702518939972,
+          9.665415134918476e-10
+        ]
+      },
+      {
+        "index": 25,
+        "children": [
+          24
+        ],
+        "name": "lowerleg.r",
+        "rotation": [
+          0.1062251403927803,
+          -6.865286650281632e-8,
+          7.376987554152947e-8,
+          0.9943422079086304
+        ],
+        "scale": [
+          1,
+          1.0000004768371582,
+          1.0000001192092896
+        ],
+        "translation": [
+          -3.5798182196344897e-9,
+          0.22707749903202057,
+          -6.1398597317463555e-9
+        ]
+      },
+      {
+        "index": 26,
+        "children": [
+          25
+        ],
+        "name": "upperleg.r",
+        "rotation": [
+          0.9998490810394287,
+          7.426564252455137e-8,
+          -3.172627316416765e-8,
+          0.017373191192746162
+        ],
+        "scale": [
+          1,
+          0.9999998211860657,
+          1.0000011920928955
+        ],
+        "translation": [
+          -0.17094506323337555,
+          0.11358726024627686,
+          1.392327231286572e-8
+        ]
+      },
+      {
+        "index": 27,
+        "children": [
+          18,
+          22,
+          26
+        ],
+        "name": "hips",
+        "rotation": [
+          0,
+          -1.1920927533992653e-7,
+          0,
+          1
+        ],
+        "translation": [
+          0,
+          0.4056634306907654,
+          0
+        ]
+      },
+      {
+        "index": 28,
+        "name": "kneeIK.l",
+        "rotation": [
+          0.7071068286895752,
+          -2.2930233001261513e-7,
+          -4.6055184554916195e-8,
+          0.7071068286895752
+        ],
+        "scale": [
+          1,
+          0.9999998807907104,
+          0.9999998807907104
+        ],
+        "translation": [
+          0.1709449142217636,
+          0.29231026768684387,
+          0.5758124589920044
+        ]
+      },
+      {
+        "index": 29,
+        "name": "heelIK.l",
+        "rotation": [
+          -0.39108434319496155,
+          -6.88499994794256e-8,
+          -6.562877530313926e-8,
+          0.9203548431396484
+        ],
+        "scale": [
+          1,
+          0.9999999403953552,
+          1
+        ],
+        "translation": [
+          8.589881694831547e-9,
+          0.16565003991127014,
+          -5.0913655513795675e-9
+        ]
+      },
+      {
+        "index": 30,
+        "name": "IK-foot.l",
+        "rotation": [
+          -1,
+          3.10862701004928e-15,
+          -1.9470719792025193e-7,
+          6.917388749250975e-22
+        ],
+        "scale": [
+          1,
+          1,
+          0.9999999403953552
+        ],
+        "translation": [
+          8.589881694831547e-9,
+          0.16565003991127014,
+          -5.0913655513795675e-9
+        ]
+      },
+      {
+        "index": 31,
+        "children": [
+          29,
+          30
+        ],
+        "name": "control-foot-roll.l",
+        "rotation": [
+          1.0403525152469228e-7,
+          -0.39108434319496155,
+          -0.9203548431396484,
+          2.9526043832106552e-8
+        ],
+        "scale": [
+          1,
+          0.9999999403953552,
+          0.9999998807907104
+        ],
+        "translation": [
+          -1.1148216572109959e-8,
+          0.21343614161014557,
+          -2.50941980953559e-15
+        ]
+      },
+      {
+        "index": 32,
+        "name": "IK-toe.l",
+        "rotation": [
+          1.3700857946876735e-22,
+          -6.740978038336361e-17,
+          -1.94669347308718e-8,
+          1
+        ],
+        "scale": [
+          1,
+          0.9999999403953552,
+          1
+        ],
+        "translation": [
+          -4.556949040335212e-9,
+          -7.950292091329914e-10,
+          -1.862645149230957e-9
+        ]
+      },
+      {
+        "index": 33,
+        "children": [
+          31,
+          32
+        ],
+        "name": "control-heel-roll.l",
+        "rotation": [
+          -7.105437521996369e-15,
+          1.3832116828440821e-22,
+          -1,
+          2.339829540917677e-34
+        ],
+        "translation": [
+          1.945810979009366e-8,
+          0.3628326654434204,
+          -2.42861286636753e-15
+        ]
+      },
+      {
+        "index": 34,
+        "children": [
+          33
+        ],
+        "name": "control-toe-roll.l",
+        "rotation": [
+          -0.7071068286895752,
+          -7.052850037325697e-8,
+          -7.052848616240226e-8,
+          0.7071068286895752
+        ],
+        "translation": [
+          0.1709449738264084,
+          0.025990262627601624,
+          0.24578937888145447
+        ]
+      },
+      {
+        "index": 35,
+        "name": "kneeIK.r",
+        "rotation": [
+          0.7071068286895752,
+          -3.8238496813391976e-8,
+          1.4500865574973432e-7,
+          0.7071068286895752
+        ],
+        "scale": [
+          1,
+          0.9999998807907104,
+          0.9999998807907104
+        ],
+        "translation": [
+          -0.1709451824426651,
+          0.29231026768684387,
+          0.5758123397827148
+        ]
+      },
+      {
+        "index": 36,
+        "name": "heelIK.r",
+        "rotation": [
+          -0.39108434319496155,
+          -6.885001369028032e-8,
+          -6.562875398685719e-8,
+          0.9203548431396484
+        ],
+        "scale": [
+          1,
+          0.9999999403953552,
+          1
+        ],
+        "translation": [
+          -6.311275058124011e-9,
+          0.16565003991127014,
+          1.366082358345011e-9
+        ]
+      },
+      {
+        "index": 37,
+        "name": "IK-foot.r",
+        "rotation": [
+          1,
+          4.4408645699298404e-16,
+          1.9470719792025193e-7,
+          6.917388749250975e-22
+        ],
+        "scale": [
+          1,
+          1,
+          0.9999999403953552
+        ],
+        "translation": [
+          -2.1212436251971667e-8,
+          0.16565003991127014,
+          1.366076585185283e-9
+        ]
+      },
+      {
+        "index": 38,
+        "children": [
+          36,
+          37
+        ],
+        "name": "control-foot-roll.r",
+        "rotation": [
+          1.0403522310298285e-7,
+          -0.39108434319496155,
+          -0.9203548431396484,
+          2.952605271389075e-8
+        ],
+        "scale": [
+          1,
+          0.9999999403953552,
+          0.9999998807907104
+        ],
+        "translation": [
+          3.752941513113228e-9,
+          0.21343614161014557,
+          0
+        ]
+      },
+      {
+        "index": 39,
+        "name": "IK-toe.r",
+        "rotation": [
+          1.3700850373812045e-22,
+          -6.740986641014731e-17,
+          -1.9466920520017084e-8,
+          1
+        ],
+        "scale": [
+          1,
+          0.9999999403953552,
+          1
+        ],
+        "translation": [
+          -4.556945487621533e-9,
+          7.950362035380465e-10,
+          -1.862645149230957e-9
+        ]
+      },
+      {
+        "index": 40,
+        "children": [
+          38,
+          39
+        ],
+        "name": "control-heel-roll.r",
+        "rotation": [
+          -7.105437521996369e-15,
+          1.3832106731021235e-22,
+          -1,
+          2.3398304592726387e-34
+        ],
+        "translation": [
+          1.945810623737998e-8,
+          0.3628326654434204,
+          2.42861286636753e-15
+        ]
+      },
+      {
+        "index": 41,
+        "children": [
+          40
+        ],
+        "name": "control-toe-roll.r",
+        "rotation": [
+          -0.7071068286895752,
+          -7.052850747868433e-8,
+          -7.052850037325697e-8,
+          0.7071068286895752
+        ],
+        "translation": [
+          -0.17094509303569794,
+          0.025990262627601624,
+          0.2457892894744873
+        ]
+      },
+      {
+        "index": 42,
+        "name": "elbowIK.l",
+        "rotation": [
+          -0.7071068286895752,
+          -7.279511038404962e-8,
+          -7.279508906776755e-8,
+          0.7071068286895752
+        ],
+        "translation": [
+          0.4535074830055237,
+          1.10676109790802,
+          -0.5888593792915344
+        ]
+      },
+      {
+        "index": 43,
+        "name": "handIK.l",
+        "rotation": [
+          -0.4999999403953552,
+          -0.5000000596046448,
+          -0.5000000596046448,
+          0.5
+        ],
+        "scale": [
+          0.9999998807907104,
+          0.9999997615814209,
+          0.9999999403953552
+        ],
+        "translation": [
+          0.7131814956665039,
+          1.10676109790802,
+          2.5491414135103696e-7
+        ]
+      },
+      {
+        "index": 44,
+        "name": "elbowIK.r",
+        "rotation": [
+          -0.7071068286895752,
+          -7.279511038404962e-8,
+          -7.279508906776755e-8,
+          0.7071068286895752
+        ],
+        "translation": [
+          -0.4535071849822998,
+          1.10676109790802,
+          -0.5888596177101135
+        ]
+      },
+      {
+        "index": 45,
+        "name": "handIK.r",
+        "rotation": [
+          -0.5000000596046448,
+          0.4999999403953552,
+          0.5,
+          0.5000000596046448
+        ],
+        "translation": [
+          -0.7131815552711487,
+          1.10676109790802,
+          -8.515731053648778e-8
+        ]
+      },
+      {
+        "index": 46,
+        "children": [
+          27,
+          28,
+          34,
+          35,
+          41,
+          42,
+          43,
+          44,
+          45
+        ],
+        "name": "root",
+        "rotation": [
+          0,
+          1.1920927533992653e-7,
+          0,
+          1
+        ]
+      },
+      {
+        "index": 47,
+        "mesh": 0,
+        "name": "Mage_ArmLeft",
+        "skin": 0
+      },
+      {
+        "index": 48,
+        "mesh": 7,
+        "name": "Mage_ArmRight",
+        "skin": 0
+      },
+      {
+        "index": 49,
+        "mesh": 8,
+        "name": "Mage_Body",
+        "skin": 0
+      },
+      {
+        "index": 50,
+        "mesh": 9,
+        "name": "Mage_Head",
+        "skin": 0
+      },
+      {
+        "index": 51,
+        "mesh": 10,
+        "name": "Mage_LegLeft",
+        "skin": 0
+      },
+      {
+        "index": 52,
+        "mesh": 11,
+        "name": "Mage_LegRight",
+        "skin": 0
+      },
+      {
+        "index": 53,
+        "children": [
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          46
+        ],
+        "name": "Rig"
+      }
+    ],
+    "meshes": [
+      {
+        "name": "Cube.157",
+        "primitives": [
+          {
+            "min": [
+              0.08884597569704056,
+              0.9572843313217163,
+              -0.1355089694261551
+            ],
+            "max": [
+              0.9712533354759216,
+              1.2524549961090088,
+              0.1355091631412506
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Cube.12901",
+        "primitives": [
+          {
+            "min": [
+              -0.14651140570640564,
+              -0.28749969601631165,
+              -0.21147052943706512
+            ],
+            "max": [
+              0.14651140570640564,
+              0.28750017285346985,
+              0.2156742513179779
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Cube.12902",
+        "primitives": [
+          {
+            "min": [
+              -0.4140844941139221,
+              -0.2844379246234894,
+              -0.08757311850786209
+            ],
+            "max": [
+              0.4140844941139221,
+              0.28441160917282104,
+              0.1343671828508377
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Cylinder.018",
+        "primitives": [
+          {
+            "min": [
+              -0.08032730221748352,
+              -0.26569339632987976,
+              -0.08029749989509583
+            ],
+            "max": [
+              0.08026768267154694,
+              0.7004468441009521,
+              0.08029752969741821
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Cylinder.039",
+        "primitives": [
+          {
+            "min": [
+              -0.2453674077987671,
+              -0.9004455804824829,
+              -0.14617255330085754
+            ],
+            "max": [
+              0.33084192872047424,
+              1.2542541027069092,
+              0.14617252349853516
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Cube.156",
+        "primitives": [
+          {
+            "min": [
+              -1.0464541912078857,
+              -0.14521382749080658,
+              -1.0714528560638428
+            ],
+            "max": [
+              1.0464543104171753,
+              0.9876133799552917,
+              1.0228776931762695
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Plane.030",
+        "primitives": [
+          {
+            "min": [
+              -0.4853677749633789,
+              -1.160793662071228,
+              -0.38609376549720764
+            ],
+            "max": [
+              0.4853890538215637,
+              0.02009989321231842,
+              -0.043504904955625534
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Cube.158",
+        "primitives": [
+          {
+            "min": [
+              -0.9712533354759216,
+              0.9572843313217163,
+              -0.1355089694261551
+            ],
+            "max": [
+              -0.08884597569704056,
+              1.2524549961090088,
+              0.1355091631412506
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Cube.155",
+        "primitives": [
+          {
+            "min": [
+              -0.4260346293449402,
+              0.353935569524765,
+              -0.37630411982536316
+            ],
+            "max": [
+              0.4260803759098053,
+              1.3087890148162842,
+              0.3866833448410034
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Cube.159",
+        "primitives": [
+          {
+            "min": [
+              -0.5431171655654907,
+              1.0676575899124146,
+              -0.748184084892273
+            ],
+            "max": [
+              0.5432295203208923,
+              2.2026782035827637,
+              0.5192027688026428
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Cube.153",
+        "primitives": [
+          {
+            "min": [
+              0.048996586352586746,
+              -0.000026527046429691836,
+              -0.1314052939414978
+            ],
+            "max": [
+              0.28810352087020874,
+              0.5291943550109863,
+              0.2641216814517975
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Cube.154",
+        "primitives": [
+          {
+            "min": [
+              -0.28810352087020874,
+              -0.000026527046429691836,
+              -0.1314052939414978
+            ],
+            "max": [
+              -0.048996586352586746,
+              0.5291943550109863,
+              0.2641216814517975
+            ]
+          }
+        ]
+      }
+    ],
+    "khronosValidation": {
+      "errors": 0,
+      "warnings": 6,
+      "messages": [
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/0/primitives/0/attributes/POSITION"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/0/primitives/0/attributes/NORMAL"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/0/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/0/primitives/0/attributes/JOINTS_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/0/primitives/0/attributes/WEIGHTS_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/0/primitives/0/indices"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/1/primitives/0/attributes/POSITION"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/1/primitives/0/attributes/NORMAL"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/1/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/1/primitives/0/indices"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/2/primitives/0/attributes/POSITION"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/2/primitives/0/attributes/NORMAL"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/2/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/2/primitives/0/indices"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/3/primitives/0/attributes/POSITION"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/3/primitives/0/attributes/NORMAL"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/3/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/3/primitives/0/indices"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/4/primitives/0/attributes/POSITION"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/4/primitives/0/attributes/NORMAL"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/4/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/4/primitives/0/indices"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/5/primitives/0/attributes/POSITION"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/5/primitives/0/attributes/NORMAL"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/5/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/5/primitives/0/indices"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/6/primitives/0/attributes/POSITION"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/6/primitives/0/attributes/NORMAL"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/6/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/6/primitives/0/indices"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/7/primitives/0/attributes/POSITION"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/7/primitives/0/attributes/NORMAL"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/7/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/7/primitives/0/attributes/JOINTS_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/7/primitives/0/attributes/WEIGHTS_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/7/primitives/0/indices"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/8/primitives/0/attributes/POSITION"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/8/primitives/0/attributes/NORMAL"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/8/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/8/primitives/0/attributes/JOINTS_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/8/primitives/0/attributes/WEIGHTS_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/8/primitives/0/indices"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/9/primitives/0/attributes/POSITION"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/9/primitives/0/attributes/NORMAL"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/9/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/9/primitives/0/attributes/JOINTS_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/9/primitives/0/attributes/WEIGHTS_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/9/primitives/0/indices"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/10/primitives/0/attributes/POSITION"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/10/primitives/0/attributes/NORMAL"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/10/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/10/primitives/0/attributes/JOINTS_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/10/primitives/0/attributes/WEIGHTS_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/10/primitives/0/indices"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/11/primitives/0/attributes/POSITION"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/11/primitives/0/attributes/NORMAL"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/11/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/11/primitives/0/attributes/JOINTS_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/11/primitives/0/attributes/WEIGHTS_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/11/primitives/0/indices"
+        },
+        {
+          "code": "NODE_SKINNED_MESH_NON_ROOT",
+          "message": "Node with a skinned mesh is not root. Parent transforms will not affect a skinned mesh.",
+          "severity": 1,
+          "pointer": "/nodes/47"
+        },
+        {
+          "code": "NODE_SKINNED_MESH_NON_ROOT",
+          "message": "Node with a skinned mesh is not root. Parent transforms will not affect a skinned mesh.",
+          "severity": 1,
+          "pointer": "/nodes/48"
+        },
+        {
+          "code": "NODE_SKINNED_MESH_NON_ROOT",
+          "message": "Node with a skinned mesh is not root. Parent transforms will not affect a skinned mesh.",
+          "severity": 1,
+          "pointer": "/nodes/49"
+        },
+        {
+          "code": "NODE_SKINNED_MESH_NON_ROOT",
+          "message": "Node with a skinned mesh is not root. Parent transforms will not affect a skinned mesh.",
+          "severity": 1,
+          "pointer": "/nodes/50"
+        },
+        {
+          "code": "NODE_SKINNED_MESH_NON_ROOT",
+          "message": "Node with a skinned mesh is not root. Parent transforms will not affect a skinned mesh.",
+          "severity": 1,
+          "pointer": "/nodes/51"
+        },
+        {
+          "code": "NODE_SKINNED_MESH_NON_ROOT",
+          "message": "Node with a skinned mesh is not root. Parent transforms will not affect a skinned mesh.",
+          "severity": 1,
+          "pointer": "/nodes/52"
+        }
+      ]
+    }
+  },
+  {
+    "path": "assets/third-party/kaykit-adventurers/models/Rogue.glb",
+    "bytes": 3616284,
+    "sha256": "e825437cd4d2ee9c1960b517a74a69101e33eb409ae7fa8cedc7134a998fbb7d",
+    "animations": [
+      "1H_Melee_Attack_Chop",
+      "1H_Melee_Attack_Slice_Diagonal",
+      "1H_Melee_Attack_Slice_Horizontal",
+      "1H_Melee_Attack_Stab",
+      "1H_Ranged_Aiming",
+      "1H_Ranged_Reload",
+      "1H_Ranged_Shoot",
+      "1H_Ranged_Shooting",
+      "2H_Melee_Attack_Chop",
+      "2H_Melee_Attack_Slice",
+      "2H_Melee_Attack_Spin",
+      "2H_Melee_Attack_Spinning",
+      "2H_Melee_Attack_Stab",
+      "2H_Melee_Idle",
+      "2H_Ranged_Aiming",
+      "2H_Ranged_Reload",
+      "2H_Ranged_Shoot",
+      "2H_Ranged_Shooting",
+      "Block",
+      "Block_Attack",
+      "Block_Hit",
+      "Blocking",
+      "Cheer",
+      "Death_A",
+      "Death_A_Pose",
+      "Death_B",
+      "Death_B_Pose",
+      "Dodge_Backward",
+      "Dodge_Forward",
+      "Dodge_Left",
+      "Dodge_Right",
+      "Dualwield_Melee_Attack_Chop",
+      "Dualwield_Melee_Attack_Slice",
+      "Dualwield_Melee_Attack_Stab",
+      "Hit_A",
+      "Hit_B",
+      "Idle",
+      "Interact",
+      "Jump_Full_Long",
+      "Jump_Full_Short",
+      "Jump_Idle",
+      "Jump_Land",
+      "Jump_Start",
+      "Lie_Down",
+      "Lie_Idle",
+      "Lie_Pose",
+      "Lie_StandUp",
+      "PickUp",
+      "Running_A",
+      "Running_B",
+      "Running_Strafe_Left",
+      "Running_Strafe_Right",
+      "Sit_Chair_Down",
+      "Sit_Chair_Idle",
+      "Sit_Chair_Pose",
+      "Sit_Chair_StandUp",
+      "Sit_Floor_Down",
+      "Sit_Floor_Idle",
+      "Sit_Floor_Pose",
+      "Sit_Floor_StandUp",
+      "Spellcast_Long",
+      "Spellcast_Raise",
+      "Spellcast_Shoot",
+      "Spellcasting",
+      "T-Pose",
+      "Throw",
+      "Unarmed_Idle",
+      "Unarmed_Melee_Attack_Kick",
+      "Unarmed_Melee_Attack_Punch_A",
+      "Unarmed_Melee_Attack_Punch_B",
+      "Unarmed_Pose",
+      "Use_Item",
+      "Walking_A",
+      "Walking_B",
+      "Walking_Backwards",
+      "Walking_C"
+    ],
+    "joints": [
+      {
+        "index": 46,
+        "name": "root"
+      },
+      {
+        "index": 27,
+        "name": "hips"
+      },
+      {
+        "index": 18,
+        "name": "spine"
+      },
+      {
+        "index": 17,
+        "name": "chest"
+      },
+      {
+        "index": 5,
+        "name": "upperarm.l"
+      },
+      {
+        "index": 4,
+        "name": "lowerarm.l"
+      },
+      {
+        "index": 3,
+        "name": "wrist.l"
+      },
+      {
+        "index": 2,
+        "name": "hand.l"
+      },
+      {
+        "index": 1,
+        "name": "handslot.l"
+      },
+      {
+        "index": 14,
+        "name": "upperarm.r"
+      },
+      {
+        "index": 13,
+        "name": "lowerarm.r"
+      },
+      {
+        "index": 12,
+        "name": "wrist.r"
+      },
+      {
+        "index": 11,
+        "name": "hand.r"
+      },
+      {
+        "index": 10,
+        "name": "handslot.r"
+      },
+      {
+        "index": 15,
+        "name": "head"
+      },
+      {
+        "index": 22,
+        "name": "upperleg.l"
+      },
+      {
+        "index": 21,
+        "name": "lowerleg.l"
+      },
+      {
+        "index": 20,
+        "name": "foot.l"
+      },
+      {
+        "index": 19,
+        "name": "toes.l"
+      },
+      {
+        "index": 26,
+        "name": "upperleg.r"
+      },
+      {
+        "index": 25,
+        "name": "lowerleg.r"
+      },
+      {
+        "index": 24,
+        "name": "foot.r"
+      },
+      {
+        "index": 23,
+        "name": "toes.r"
+      },
+      {
+        "index": 28,
+        "name": "kneeIK.l"
+      },
+      {
+        "index": 34,
+        "name": "control-toe-roll.l"
+      },
+      {
+        "index": 33,
+        "name": "control-heel-roll.l"
+      },
+      {
+        "index": 31,
+        "name": "control-foot-roll.l"
+      },
+      {
+        "index": 29,
+        "name": "heelIK.l"
+      },
+      {
+        "index": 30,
+        "name": "IK-foot.l"
+      },
+      {
+        "index": 32,
+        "name": "IK-toe.l"
+      },
+      {
+        "index": 35,
+        "name": "kneeIK.r"
+      },
+      {
+        "index": 41,
+        "name": "control-toe-roll.r"
+      },
+      {
+        "index": 40,
+        "name": "control-heel-roll.r"
+      },
+      {
+        "index": 38,
+        "name": "control-foot-roll.r"
+      },
+      {
+        "index": 36,
+        "name": "heelIK.r"
+      },
+      {
+        "index": 37,
+        "name": "IK-foot.r"
+      },
+      {
+        "index": 39,
+        "name": "IK-toe.r"
+      },
+      {
+        "index": 42,
+        "name": "elbowIK.l"
+      },
+      {
+        "index": 43,
+        "name": "handIK.l"
+      },
+      {
+        "index": 44,
+        "name": "elbowIK.r"
+      },
+      {
+        "index": 45,
+        "name": "handIK.r"
+      }
+    ],
+    "nodes": [
+      {
+        "index": 0,
+        "mesh": 1,
+        "name": "Knife_Offhand",
+        "rotation": [
+          -2.761743301226121e-14,
+          -1.9698372000220843e-7,
+          1.400734390699654e-7,
+          1
+        ],
+        "translation": [
+          0,
+          -0.00001565171766032547,
+          -4.022192356956111e-9
+        ]
+      },
+      {
+        "index": 1,
+        "children": [
+          0
+        ],
+        "name": "handslot.l",
+        "rotation": [
+          1.6097531085890182e-9,
+          1.6097529975667157e-9,
+          -0.7071068286895752,
+          0.7071067094802856
+        ],
+        "scale": [
+          0.9999999403953552,
+          1,
+          0.9999999403953552
+        ],
+        "translation": [
+          8.348148838877023e-10,
+          0.09612506628036499,
+          -0.05750012397766113
+        ]
+      },
+      {
+        "index": 2,
+        "children": [
+          1
+        ],
+        "name": "hand.l",
+        "rotation": [
+          1.2001791782623172e-9,
+          1.3310183533121744e-7,
+          -0.000005455195605463814,
+          1
+        ],
+        "scale": [
+          1,
+          0.9999999403953552,
+          0.9999999403953552
+        ],
+        "translation": [
+          9.08162434143378e-13,
+          0.07382583618164062,
+          2.220446049250313e-16
+        ]
+      },
+      {
+        "index": 3,
+        "children": [
+          2
+        ],
+        "name": "wrist.l",
+        "rotation": [
+          -9.737839007373239e-11,
+          -2.984370806036196e-10,
+          0.02665809914469719,
+          0.9996446967124939
+        ],
+        "scale": [
+          0.9999999403953552,
+          0.9999999403953552,
+          0.9999999403953552
+        ],
+        "translation": [
+          8.719291955117114e-9,
+          0.26004382967948914,
+          -1.5019517574099694e-10
+        ]
+      },
+      {
+        "index": 4,
+        "children": [
+          3
+        ],
+        "name": "lowerarm.l",
+        "rotation": [
+          1.6480538045371418e-9,
+          -5.950362336193393e-8,
+          -0.05528552085161209,
+          0.9984706044197083
+        ],
+        "scale": [
+          1.000000238418579,
+          0.9999998807907104,
+          0.9999999403953552
+        ],
+        "translation": [
+          -3.219664979070558e-9,
+          0.24189729988574982,
+          -1.1940561250867177e-7
+        ]
+      },
+      {
+        "index": 5,
+        "children": [
+          4
+        ],
+        "name": "upperarm.l",
+        "rotation": [
+          -0.5141214728355408,
+          -0.485467791557312,
+          -0.4854677617549896,
+          0.5141218900680542
+        ],
+        "scale": [
+          0.9999993443489075,
+          0.9999993443489075,
+          0.9999997615814209
+        ],
+        "translation": [
+          0.21200737357139587,
+          0.13413214683532715,
+          8.40246201505579e-8
+        ]
+      },
+      {
+        "index": 6,
+        "mesh": 2,
+        "name": "1H_Crossbow",
+        "rotation": [
+          1.840417382936721e-7,
+          0.7071068286895752,
+          -1.1883614803309683e-7,
+          0.7071068286895752
+        ],
+        "translation": [
+          -0.10462832450866699,
+          -0.010373746886727708,
+          -1.2353707745660358e-7
+        ]
+      },
+      {
+        "index": 7,
+        "mesh": 3,
+        "name": "2H_Crossbow",
+        "rotation": [
+          1.840417382936721e-7,
+          0.7071068286895752,
+          -1.1883614803309683e-7,
+          0.7071068286895752
+        ],
+        "translation": [
+          -0.10462832450866699,
+          -0.010373746886727708,
+          -1.2353707745660358e-7
+        ]
+      },
+      {
+        "index": 8,
+        "mesh": 4,
+        "name": "Knife",
+        "rotation": [
+          -1.4007341064825596e-7,
+          -1,
+          1.0331601174584648e-7,
+          9.11950781556925e-9
+        ],
+        "translation": [
+          0,
+          -0.000015323892114060822,
+          -1.232314019716796e-7
+        ]
+      },
+      {
+        "index": 9,
+        "mesh": 5,
+        "name": "Throwable",
+        "rotation": [
+          -1.3270667409415182e-7,
+          -1,
+          4.3711366970455856e-8,
+          2.2765060947449456e-9
+        ],
+        "translation": [
+          5.960464477539063e-8,
+          0.1802308057398821,
+          -1.0962320118323987e-7
+        ]
+      },
+      {
+        "index": 10,
+        "children": [
+          6,
+          7,
+          8,
+          9
+        ],
+        "name": "handslot.r",
+        "rotation": [
+          1.6097330135522725e-9,
+          -1.60973290252997e-9,
+          0.7071068286895752,
+          0.7071067094802856
+        ],
+        "scale": [
+          0.9999999403953552,
+          1,
+          0.9999999403953552
+        ],
+        "translation": [
+          -8.348148838877023e-10,
+          0.09612506628036499,
+          -0.05750012397766113
+        ]
+      },
+      {
+        "index": 11,
+        "children": [
+          10
+        ],
+        "name": "hand.r",
+        "rotation": [
+          1.1999315985278258e-9,
+          -8.93185898576121e-8,
+          0.000005455195605463814,
+          1
+        ],
+        "scale": [
+          1,
+          0.9999999403953552,
+          0.9999999403953552
+        ],
+        "translation": [
+          1.3322676295501878e-15,
+          0.07382583618164062,
+          2.220446049250313e-16
+        ]
+      },
+      {
+        "index": 12,
+        "children": [
+          11
+        ],
+        "name": "wrist.r",
+        "rotation": [
+          -9.737839007373239e-11,
+          2.984370806036196e-10,
+          -0.02665809914469719,
+          0.9996446967124939
+        ],
+        "scale": [
+          0.9999999403953552,
+          0.9999999403953552,
+          0.9999999403953552
+        ],
+        "translation": [
+          -8.718383348593761e-9,
+          0.26004382967948914,
+          -1.5019517574099694e-10
+        ]
+      },
+      {
+        "index": 13,
+        "children": [
+          12
+        ],
+        "name": "lowerarm.r",
+        "rotation": [
+          1.6480535824925369e-9,
+          5.950363046736129e-8,
+          0.05528552085161209,
+          0.9984706044197083
+        ],
+        "scale": [
+          1.000000238418579,
+          0.9999998807907104,
+          0.9999999403953552
+        ],
+        "translation": [
+          -7.121856576697283e-11,
+          0.2418973296880722,
+          -1.1940561250867177e-7
+        ]
+      },
+      {
+        "index": 14,
+        "children": [
+          13
+        ],
+        "name": "upperarm.r",
+        "rotation": [
+          -0.514121413230896,
+          0.48546773195266724,
+          0.4854677617549896,
+          0.514121949672699
+        ],
+        "scale": [
+          0.9999993443489075,
+          0.9999993443489075,
+          0.9999997615814209
+        ],
+        "translation": [
+          -0.21200737357139587,
+          0.13413214683532715,
+          8.40246201505579e-8
+        ]
+      },
+      {
+        "index": 15,
+        "name": "head",
+        "rotation": [
+          0,
+          1.1920926823449918e-7,
+          0,
+          1
+        ],
+        "translation": [
+          0,
+          0.26879656314849854,
+          0
+        ]
+      },
+      {
+        "index": 16,
+        "mesh": 6,
+        "name": "Rogue_Cape",
+        "rotation": [
+          4.4484787892440694e-36,
+          -7.105427357601002e-15,
+          -6.2606778228725875e-22,
+          1
+        ],
+        "translation": [
+          0,
+          0.2432448428151917,
+          0
+        ]
+      },
+      {
+        "index": 17,
+        "children": [
+          5,
+          14,
+          15,
+          16
+        ],
+        "name": "chest",
+        "scale": [
+          1,
+          0.9999999403953552,
+          1
+        ],
+        "translation": [
+          0,
+          0.37498795986175537,
+          0
+        ]
+      },
+      {
+        "index": 18,
+        "children": [
+          17
+        ],
+        "name": "spine",
+        "rotation": [
+          0,
+          7.105427357601002e-15,
+          0,
+          1
+        ],
+        "translation": [
+          0,
+          0.19197750091552734,
+          0
+        ]
+      },
+      {
+        "index": 19,
+        "name": "toes.l",
+        "rotation": [
+          -3.047969343583645e-8,
+          0.9203547835350037,
+          -0.3910844624042511,
+          6.948485520297254e-8
+        ],
+        "scale": [
+          1,
+          0.9999999403953552,
+          1.0000001192092896
+        ],
+        "translation": [
+          -2.1319590537416389e-10,
+          0.16565002501010895,
+          5.1714743598552104e-9
+        ]
+      },
+      {
+        "index": 20,
+        "children": [
+          19
+        ],
+        "name": "foot.l",
+        "rotation": [
+          -0.45523902773857117,
+          1.6197017060903818e-8,
+          -3.4356666844814754e-8,
+          0.8903692960739136
+        ],
+        "scale": [
+          1,
+          1.0000008344650269,
+          0.9999987483024597
+        ],
+        "translation": [
+          1.8334092577454442e-10,
+          0.14943702518939972,
+          9.660811040035355e-10
+        ]
+      },
+      {
+        "index": 21,
+        "children": [
+          20
+        ],
+        "name": "lowerleg.l",
+        "rotation": [
+          0.1062251403927803,
+          6.865288071367104e-8,
+          -7.377018818033321e-8,
+          0.9943422079086304
+        ],
+        "scale": [
+          1,
+          1.0000004768371582,
+          1.0000001192092896
+        ],
+        "translation": [
+          3.57975737941274e-9,
+          0.22707749903202057,
+          -6.140325137238278e-9
+        ]
+      },
+      {
+        "index": 22,
+        "children": [
+          21
+        ],
+        "name": "upperleg.l",
+        "rotation": [
+          0.9998490810394287,
+          -7.132765489359372e-8,
+          -1.2042731256656225e-8,
+          0.017373191192746162
+        ],
+        "scale": [
+          1,
+          0.9999998211860657,
+          1.0000011920928955
+        ],
+        "translation": [
+          0.17094506323337555,
+          0.11358726024627686,
+          1.392327231286572e-8
+        ]
+      },
+      {
+        "index": 23,
+        "name": "toes.r",
+        "rotation": [
+          -3.0479689883122774e-8,
+          -0.9203547835350037,
+          0.3910844624042511,
+          6.94848623083999e-8
+        ],
+        "scale": [
+          1,
+          0.9999999403953552,
+          1.0000001192092896
+        ],
+        "translation": [
+          2.1319318532775355e-10,
+          0.16565002501010895,
+          5.171478800747309e-9
+        ]
+      },
+      {
+        "index": 24,
+        "children": [
+          23
+        ],
+        "name": "foot.r",
+        "rotation": [
+          -0.45523902773857117,
+          1.6598252727817453e-7,
+          2.250776010015443e-9,
+          0.8903692960739136
+        ],
+        "scale": [
+          1,
+          1.0000008344650269,
+          0.9999987483024597
+        ],
+        "translation": [
+          -1.8333903839540255e-10,
+          0.14943702518939972,
+          9.660858779625414e-10
+        ]
+      },
+      {
+        "index": 25,
+        "children": [
+          24
+        ],
+        "name": "lowerleg.r",
+        "rotation": [
+          0.1062251403927803,
+          -6.865289492452575e-8,
+          7.377018818033321e-8,
+          0.9943422079086304
+        ],
+        "scale": [
+          1,
+          1.0000004768371582,
+          1.0000001192092896
+        ],
+        "translation": [
+          -3.57975737941274e-9,
+          0.22707749903202057,
+          -6.140325137238278e-9
+        ]
+      },
+      {
+        "index": 26,
+        "children": [
+          25
+        ],
+        "name": "upperleg.r",
+        "rotation": [
+          0.9998490810394287,
+          7.426573489510702e-8,
+          -3.172628026959501e-8,
+          0.017373191192746162
+        ],
+        "scale": [
+          1,
+          0.9999998211860657,
+          1.0000011920928955
+        ],
+        "translation": [
+          -0.17094506323337555,
+          0.11358726024627686,
+          1.392327231286572e-8
+        ]
+      },
+      {
+        "index": 27,
+        "children": [
+          18,
+          22,
+          26
+        ],
+        "name": "hips",
+        "rotation": [
+          0,
+          -1.1920927533992653e-7,
+          0,
+          1
+        ],
+        "translation": [
+          0,
+          0.4056634306907654,
+          0
+        ]
+      },
+      {
+        "index": 28,
+        "name": "kneeIK.l",
+        "rotation": [
+          0.7071068286895752,
+          -2.293023015909057e-7,
+          -4.605514547506573e-8,
+          0.7071068286895752
+        ],
+        "scale": [
+          1,
+          0.9999998807907104,
+          0.9999998807907104
+        ],
+        "translation": [
+          0.1709449142217636,
+          0.29231026768684387,
+          0.5758124589920044
+        ]
+      },
+      {
+        "index": 29,
+        "name": "heelIK.l",
+        "rotation": [
+          -0.39108434319496155,
+          -6.885001369028032e-8,
+          -6.562877530313926e-8,
+          0.9203548431396484
+        ],
+        "scale": [
+          1,
+          0.9999999403953552,
+          1
+        ],
+        "translation": [
+          8.589881694831547e-9,
+          0.16565003991127014,
+          -5.0913655513795675e-9
+        ]
+      },
+      {
+        "index": 30,
+        "name": "IK-foot.l",
+        "rotation": [
+          -1,
+          3.10862701004928e-15,
+          -1.9470719792025193e-7,
+          6.917388749250975e-22
+        ],
+        "scale": [
+          1,
+          1,
+          0.9999999403953552
+        ],
+        "translation": [
+          8.589881694831547e-9,
+          0.16565003991127014,
+          -5.0913655513795675e-9
+        ]
+      },
+      {
+        "index": 31,
+        "children": [
+          29,
+          30
+        ],
+        "name": "control-foot-roll.l",
+        "rotation": [
+          1.0403525152469228e-7,
+          -0.39108434319496155,
+          -0.9203548431396484,
+          2.9526043832106552e-8
+        ],
+        "scale": [
+          1,
+          0.9999999403953552,
+          0.9999998807907104
+        ],
+        "translation": [
+          -1.1148216572109959e-8,
+          0.21343614161014557,
+          -2.50941980953559e-15
+        ]
+      },
+      {
+        "index": 32,
+        "name": "IK-toe.l",
+        "rotation": [
+          1.3700857946876735e-22,
+          -6.740977376591871e-17,
+          -1.94669347308718e-8,
+          1
+        ],
+        "scale": [
+          1,
+          0.9999999403953552,
+          1
+        ],
+        "translation": [
+          -4.556949040335212e-9,
+          -7.950292091329914e-10,
+          -1.862645149230957e-9
+        ]
+      },
+      {
+        "index": 33,
+        "children": [
+          31,
+          32
+        ],
+        "name": "control-heel-roll.l",
+        "rotation": [
+          -7.105437521996369e-15,
+          1.3832116828440821e-22,
+          -1,
+          2.339829540917677e-34
+        ],
+        "translation": [
+          1.945810979009366e-8,
+          0.3628326654434204,
+          -2.42861286636753e-15
+        ]
+      },
+      {
+        "index": 34,
+        "children": [
+          33
+        ],
+        "name": "control-toe-roll.l",
+        "rotation": [
+          -0.7071068286895752,
+          -7.052850037325697e-8,
+          -7.052848616240226e-8,
+          0.7071068286895752
+        ],
+        "translation": [
+          0.1709449738264084,
+          0.025990262627601624,
+          0.24578937888145447
+        ]
+      },
+      {
+        "index": 35,
+        "name": "kneeIK.r",
+        "rotation": [
+          0.7071068286895752,
+          -3.823848615525094e-8,
+          1.4500866996058903e-7,
+          0.7071068286895752
+        ],
+        "scale": [
+          1,
+          0.9999998807907104,
+          0.9999998807907104
+        ],
+        "translation": [
+          -0.1709451824426651,
+          0.29231026768684387,
+          0.5758123397827148
+        ]
+      },
+      {
+        "index": 36,
+        "name": "heelIK.r",
+        "rotation": [
+          -0.39108434319496155,
+          -6.885001369028032e-8,
+          -6.562875398685719e-8,
+          0.9203548431396484
+        ],
+        "scale": [
+          1,
+          0.9999999403953552,
+          1
+        ],
+        "translation": [
+          -6.311275058124011e-9,
+          0.16565003991127014,
+          1.366082358345011e-9
+        ]
+      },
+      {
+        "index": 37,
+        "name": "IK-foot.r",
+        "rotation": [
+          1,
+          4.4408645699298404e-16,
+          1.9470719792025193e-7,
+          6.917388749250975e-22
+        ],
+        "scale": [
+          1,
+          1,
+          0.9999999403953552
+        ],
+        "translation": [
+          -2.1212436251971667e-8,
+          0.16565003991127014,
+          1.366076585185283e-9
+        ]
+      },
+      {
+        "index": 38,
+        "children": [
+          36,
+          37
+        ],
+        "name": "control-foot-roll.r",
+        "rotation": [
+          1.0403522310298285e-7,
+          -0.39108434319496155,
+          -0.9203548431396484,
+          2.952605271389075e-8
+        ],
+        "scale": [
+          1,
+          0.9999999403953552,
+          0.9999998807907104
+        ],
+        "translation": [
+          3.752941513113228e-9,
+          0.21343614161014557,
+          0
+        ]
+      },
+      {
+        "index": 39,
+        "name": "IK-toe.r",
+        "rotation": [
+          1.3700850373812045e-22,
+          -6.740985979270241e-17,
+          -1.9466920520017084e-8,
+          1
+        ],
+        "scale": [
+          1,
+          0.9999999403953552,
+          1
+        ],
+        "translation": [
+          -4.556945487621533e-9,
+          7.950362035380465e-10,
+          -1.862645149230957e-9
+        ]
+      },
+      {
+        "index": 40,
+        "children": [
+          38,
+          39
+        ],
+        "name": "control-heel-roll.r",
+        "rotation": [
+          -7.105437521996369e-15,
+          1.3832106731021235e-22,
+          -1,
+          2.3398304592726387e-34
+        ],
+        "translation": [
+          1.945810623737998e-8,
+          0.3628326654434204,
+          2.42861286636753e-15
+        ]
+      },
+      {
+        "index": 41,
+        "children": [
+          40
+        ],
+        "name": "control-toe-roll.r",
+        "rotation": [
+          -0.7071068286895752,
+          -7.052850747868433e-8,
+          -7.052850037325697e-8,
+          0.7071068286895752
+        ],
+        "translation": [
+          -0.17094509303569794,
+          0.025990262627601624,
+          0.2457892894744873
+        ]
+      },
+      {
+        "index": 42,
+        "name": "elbowIK.l",
+        "rotation": [
+          -0.7071068286895752,
+          -7.279511038404962e-8,
+          -7.279508906776755e-8,
+          0.7071068286895752
+        ],
+        "translation": [
+          0.4535074830055237,
+          1.10676109790802,
+          -0.5888593792915344
+        ]
+      },
+      {
+        "index": 43,
+        "name": "handIK.l",
+        "rotation": [
+          -0.4999999403953552,
+          -0.5000000596046448,
+          -0.5000000596046448,
+          0.5
+        ],
+        "scale": [
+          0.9999998807907104,
+          0.9999997615814209,
+          0.9999999403953552
+        ],
+        "translation": [
+          0.7131814956665039,
+          1.10676109790802,
+          2.5491414135103696e-7
+        ]
+      },
+      {
+        "index": 44,
+        "name": "elbowIK.r",
+        "rotation": [
+          -0.7071068286895752,
+          -7.279511038404962e-8,
+          -7.279508906776755e-8,
+          0.7071068286895752
+        ],
+        "translation": [
+          -0.4535071849822998,
+          1.10676109790802,
+          -0.5888596177101135
+        ]
+      },
+      {
+        "index": 45,
+        "name": "handIK.r",
+        "rotation": [
+          -0.5000000596046448,
+          0.4999999403953552,
+          0.5,
+          0.5000000596046448
+        ],
+        "translation": [
+          -0.7131815552711487,
+          1.10676109790802,
+          -8.515731053648778e-8
+        ]
+      },
+      {
+        "index": 46,
+        "children": [
+          27,
+          28,
+          34,
+          35,
+          41,
+          42,
+          43,
+          44,
+          45
+        ],
+        "name": "root",
+        "rotation": [
+          0,
+          1.1920927533992653e-7,
+          0,
+          1
+        ]
+      },
+      {
+        "index": 47,
+        "mesh": 0,
+        "name": "Rogue_ArmLeft",
+        "skin": 0
+      },
+      {
+        "index": 48,
+        "mesh": 7,
+        "name": "Rogue_ArmRight",
+        "skin": 0
+      },
+      {
+        "index": 49,
+        "mesh": 8,
+        "name": "Rogue_Body",
+        "skin": 0
+      },
+      {
+        "index": 50,
+        "mesh": 9,
+        "name": "Rogue_Head",
+        "skin": 0
+      },
+      {
+        "index": 51,
+        "mesh": 10,
+        "name": "Rogue_LegLeft",
+        "skin": 0
+      },
+      {
+        "index": 52,
+        "mesh": 11,
+        "name": "Rogue_LegRight",
+        "skin": 0
+      },
+      {
+        "index": 53,
+        "children": [
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          46
+        ],
+        "name": "Rig"
+      }
+    ],
+    "meshes": [
+      {
+        "name": "Cube.199",
+        "primitives": [
+          {
+            "min": [
+              0.08884596824645996,
+              0.9632070660591125,
+              -0.14251157641410828
+            ],
+            "max": [
+              0.9712533354759216,
+              1.2463297843933105,
+              0.14251171052455902
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Cylinder.002",
+        "primitives": [
+          {
+            "min": [
+              -0.12016580998897552,
+              -0.22489459812641144,
+              -0.07587060332298279
+            ],
+            "max": [
+              0.1391315758228302,
+              0.9809512495994568,
+              0.07587061822414398
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Cube.015",
+        "primitives": [
+          {
+            "min": [
+              -0.4544583261013031,
+              -0.17123575508594513,
+              -0.2776893973350525
+            ],
+            "max": [
+              0.4569547772407532,
+              0.23463644087314606,
+              0.9441943168640137
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Cube.004",
+        "primitives": [
+          {
+            "min": [
+              -0.611559271812439,
+              -0.17123575508594513,
+              -0.2776893973350525
+            ],
+            "max": [
+              0.6115943789482117,
+              0.30800661444664,
+              1.1631803512573242
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Cylinder.008",
+        "primitives": [
+          {
+            "min": [
+              -0.12016580998897552,
+              -0.22489459812641144,
+              -0.07587060332298279
+            ],
+            "max": [
+              0.1391315758228302,
+              0.9809512495994568,
+              0.07587061822414398
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Cylinder.006",
+        "primitives": [
+          {
+            "min": [
+              -0.19129276275634766,
+              -0.17134758830070496,
+              -0.18193383514881134
+            ],
+            "max": [
+              0.19129490852355957,
+              0.2517341077327728,
+              0.18192873895168304
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Plane.007",
+        "primitives": [
+          {
+            "min": [
+              -0.4853677749633789,
+              -1.1218448877334595,
+              -0.38609376549720764
+            ],
+            "max": [
+              0.4853890538215637,
+              0.02009989321231842,
+              -0.043504904955625534
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Cube.202",
+        "primitives": [
+          {
+            "min": [
+              -0.9712533354759216,
+              0.9632070660591125,
+              -0.14251157641410828
+            ],
+            "max": [
+              -0.08884596824645996,
+              1.2463297843933105,
+              0.14251171052455902
+            ]
+          }
+        ]
+      },
+      {
+        "name": "PrototypePete_body.025",
+        "primitives": [
+          {
+            "min": [
+              -0.38483741879463196,
+              0.37641170620918274,
+              -0.3268965780735016
+            ],
+            "max": [
+              0.4882558584213257,
+              1.2481188774108887,
+              0.3723374903202057
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Cube.210",
+        "primitives": [
+          {
+            "min": [
+              -0.5431593060493469,
+              1.165531039237976,
+              -0.4963023364543915
+            ],
+            "max": [
+              0.5591448545455933,
+              2.186978340148926,
+              0.5192026495933533
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Cube.194",
+        "primitives": [
+          {
+            "min": [
+              0.04899219796061516,
+              -0.000026527046429691836,
+              -0.1314052939414978
+            ],
+            "max": [
+              0.28809913992881775,
+              0.5291943550109863,
+              0.2641216814517975
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Cube.187",
+        "primitives": [
+          {
+            "min": [
+              -0.28809913992881775,
+              -0.000026527046429691836,
+              -0.1314052939414978
+            ],
+            "max": [
+              -0.04899219796061516,
+              0.5291943550109863,
+              0.2641216814517975
+            ]
+          }
+        ]
+      }
+    ],
+    "khronosValidation": {
+      "errors": 0,
+      "warnings": 6,
+      "messages": [
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/0/primitives/0/attributes/POSITION"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/0/primitives/0/attributes/NORMAL"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/0/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/0/primitives/0/attributes/JOINTS_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/0/primitives/0/attributes/WEIGHTS_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/0/primitives/0/indices"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/1/primitives/0/attributes/POSITION"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/1/primitives/0/attributes/NORMAL"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/1/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/1/primitives/0/indices"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/2/primitives/0/attributes/POSITION"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/2/primitives/0/attributes/NORMAL"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/2/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/2/primitives/0/indices"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/3/primitives/0/attributes/POSITION"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/3/primitives/0/attributes/NORMAL"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/3/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/3/primitives/0/indices"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/4/primitives/0/attributes/POSITION"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/4/primitives/0/attributes/NORMAL"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/4/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/5/primitives/0/attributes/POSITION"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/5/primitives/0/attributes/NORMAL"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/5/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/5/primitives/0/indices"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/6/primitives/0/attributes/POSITION"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/6/primitives/0/attributes/NORMAL"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/6/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/6/primitives/0/indices"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/7/primitives/0/attributes/POSITION"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/7/primitives/0/attributes/NORMAL"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/7/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/7/primitives/0/attributes/JOINTS_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/7/primitives/0/attributes/WEIGHTS_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/7/primitives/0/indices"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/8/primitives/0/attributes/POSITION"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/8/primitives/0/attributes/NORMAL"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/8/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/8/primitives/0/attributes/JOINTS_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/8/primitives/0/attributes/WEIGHTS_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/8/primitives/0/indices"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/9/primitives/0/attributes/POSITION"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/9/primitives/0/attributes/NORMAL"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/9/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/9/primitives/0/attributes/JOINTS_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/9/primitives/0/attributes/WEIGHTS_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/9/primitives/0/indices"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/10/primitives/0/attributes/POSITION"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/10/primitives/0/attributes/NORMAL"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/10/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/10/primitives/0/attributes/JOINTS_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/10/primitives/0/attributes/WEIGHTS_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/10/primitives/0/indices"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/11/primitives/0/attributes/POSITION"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/11/primitives/0/attributes/NORMAL"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/11/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/11/primitives/0/attributes/JOINTS_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/11/primitives/0/attributes/WEIGHTS_0"
+        },
+        {
+          "code": "BUFFER_VIEW_TARGET_MISSING",
+          "message": "bufferView.target should be set for vertex or index data.",
+          "severity": 3,
+          "pointer": "/meshes/11/primitives/0/indices"
+        },
+        {
+          "code": "NODE_SKINNED_MESH_NON_ROOT",
+          "message": "Node with a skinned mesh is not root. Parent transforms will not affect a skinned mesh.",
+          "severity": 1,
+          "pointer": "/nodes/47"
+        },
+        {
+          "code": "NODE_SKINNED_MESH_NON_ROOT",
+          "message": "Node with a skinned mesh is not root. Parent transforms will not affect a skinned mesh.",
+          "severity": 1,
+          "pointer": "/nodes/48"
+        },
+        {
+          "code": "NODE_SKINNED_MESH_NON_ROOT",
+          "message": "Node with a skinned mesh is not root. Parent transforms will not affect a skinned mesh.",
+          "severity": 1,
+          "pointer": "/nodes/49"
+        },
+        {
+          "code": "NODE_SKINNED_MESH_NON_ROOT",
+          "message": "Node with a skinned mesh is not root. Parent transforms will not affect a skinned mesh.",
+          "severity": 1,
+          "pointer": "/nodes/50"
+        },
+        {
+          "code": "NODE_SKINNED_MESH_NON_ROOT",
+          "message": "Node with a skinned mesh is not root. Parent transforms will not affect a skinned mesh.",
+          "severity": 1,
+          "pointer": "/nodes/51"
+        },
+        {
+          "code": "NODE_SKINNED_MESH_NON_ROOT",
+          "message": "Node with a skinned mesh is not root. Parent transforms will not affect a skinned mesh.",
+          "severity": 1,
+          "pointer": "/nodes/52"
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,21 @@
+{
+  "author": "Quaternius",
+  "license": "CC0-1.0",
+  "official_url": "https://quaternius.itch.io/universal-animation-library",
+  "official_license_url": "https://quaternius.com/packs/universalanimationlibrary.html",
+  "edition": "Standard free v3 / no root motion, archive dated 2026-06-17",
+  "source_member": "Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb",
+  "archive_sha256": "cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724",
+  "source_glb_sha256": "69591853d817488edaa8fd9bf8fc1d821eaeaf789f8627b3cd23b41c4ed67997",
+  "subset_sha256": "8528aacc9d76865c4eac236718c7952792088f4fe5e31a36dff5598b5bec639d",
+  "source_bytes": 7618436,
+  "subset_bytes": 1015292,
+  "clips": {
+    "Idle_Loop": 66,
+    "Idle_Talking_Loop": 66,
+    "Interact": 66,
+    "Walk_Formal_Loop": 66,
+    "Walk_Loop": 66
+  },
+  "processing": "Lossless subset of authored rotation curves and pelvis translation; unused accessor/bufferViews removed. Original skeleton, rest transforms, skin, geometry, and materials preserved. No generated limb motion."
+}

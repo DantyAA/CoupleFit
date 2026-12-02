@@ -1,0 +1,9 @@
+{
+  "sourceBytes": 46740248,
+  "outputBytes": 24953784,
+  "convertedImages": 37,
+  "sourceHash": "c67bb359e58ded70841d3e479c44a74831524494e7e376f060776630e89037cb",
+  "outputHash": "fdc07666f0b357f59e56a96f62f519c99a0e51a943254cb0206b8d50d92f9517",
+  "method": "cwebp -q 95 -alpha_q 100 -m 5; diffuse textures only; original unchanged",
+  "note": "Experimental only; visual, browser and license checks required before distribution."
+}

@@ -1,0 +1,193 @@
+[
+  {
+    "name": "cat",
+    "sha256": "270ad1e3c18374108801f152e206938ec10379ed3f3d0f9eae31704dbb14c19c",
+    "bones": [
+      [
+        "GLTF_created_0_rootJoint",
+        "Wolf_MAINSHJnt_39",
+        "Wolf_ROOTSHJnt_38",
+        "Wolf_Spine_01SHJnt_21",
+        "Wolf_Spine_02SHJnt_20",
+        "Wolf_Spine_03SHJnt_19",
+        "Wolf_Spine_04SHJnt_18",
+        "Wolf_Spine_TopSHJnt_17",
+        "Wolf_l_Clavicle_01_01SHJnt_5",
+        "Wolf_l_FrontLeg_HipSHJnt_4",
+        "Wolf_l_FrontLeg_KneeSHJnt_3",
+        "Wolf_l_FrontLeg_AnkleSHJnt_2",
+        "Wolf_l_FrontLeg_BallSHJnt_1",
+        "Wolf_l_FrontLeg_ToeSHJnt_0",
+        "Wolf_r_Clavicle_01_01SHJnt_11",
+        "Wolf_r_FrontLeg_HipSHJnt_10",
+        "Wolf_r_FrontLeg_KneeSHJnt_9",
+        "Wolf_r_FrontLeg_AnkleSHJnt_8",
+        "Wolf_r_FrontLeg_BallSHJnt_7",
+        "Wolf_r_FrontLeg_ToeSHJnt_6",
+        "Wolf_Neck_01SHJnt_16",
+        "Wolf_Neck_02SHJnt_15",
+        "Wolf_Neck_TopSHJnt_14",
+        "Wolf_Head_JawSHJnt_12",
+        "Wolf_l_HindLeg_HipSHJnt_27",
+        "Wolf_l_HindLeg_Knee1SHJnt_26",
+        "Wolf_l_HindLeg_Knee2SHJnt_25",
+        "Wolf_l_HindLeg_AnkleSHJnt_24",
+        "Wolf_l_HindLeg_BallSHJnt_23",
+        "Wolf_l_HindLeg_ToeSHJnt_22",
+        "Wolf_r_HindLeg_HipSHJnt_33",
+        "Wolf_r_HindLeg_Knee1SHJnt_32",
+        "Wolf_r_HindLeg_Knee2SHJnt_31",
+        "Wolf_r_HindLeg_AnkleSHJnt_30",
+        "Wolf_r_HindLeg_BallSHJnt_29",
+        "Wolf_r_HindLeg_ToeSHJnt_28",
+        "Wolf_Tail_01_02SHJnt_37",
+        "Wolf_Tail_01_03SHJnt_36",
+        "Wolf_Tail_01_04SHJnt_35",
+        "Wolf_Tail_01_05SHJnt_34"
+      ],
+      [
+        "GLTF_created_0_rootJoint",
+        "Wolf_MAINSHJnt_39",
+        "Wolf_ROOTSHJnt_38",
+        "Wolf_Spine_01SHJnt_21",
+        "Wolf_Spine_02SHJnt_20",
+        "Wolf_Spine_03SHJnt_19",
+        "Wolf_Spine_04SHJnt_18",
+        "Wolf_Spine_TopSHJnt_17",
+        "Wolf_l_Clavicle_01_01SHJnt_5",
+        "Wolf_l_FrontLeg_HipSHJnt_4",
+        "Wolf_l_FrontLeg_KneeSHJnt_3",
+        "Wolf_l_FrontLeg_AnkleSHJnt_2",
+        "Wolf_l_FrontLeg_BallSHJnt_1",
+        "Wolf_l_FrontLeg_ToeSHJnt_0",
+        "Wolf_r_Clavicle_01_01SHJnt_11",
+        "Wolf_r_FrontLeg_HipSHJnt_10",
+        "Wolf_r_FrontLeg_KneeSHJnt_9",
+        "Wolf_r_FrontLeg_AnkleSHJnt_8",
+        "Wolf_r_FrontLeg_BallSHJnt_7",
+        "Wolf_r_FrontLeg_ToeSHJnt_6",
+        "Wolf_Neck_01SHJnt_16",
+        "Wolf_Neck_02SHJnt_15",
+        "Wolf_Neck_TopSHJnt_14",
+        "Wolf_Head_JawSHJnt_12",
+        "Wolf_l_HindLeg_HipSHJnt_27",
+        "Wolf_l_HindLeg_Knee1SHJnt_26",
+        "Wolf_l_HindLeg_Knee2SHJnt_25",
+        "Wolf_l_HindLeg_AnkleSHJnt_24",
+        "Wolf_l_HindLeg_BallSHJnt_23",
+        "Wolf_l_HindLeg_ToeSHJnt_22",
+        "Wolf_r_HindLeg_HipSHJnt_33",
+        "Wolf_r_HindLeg_Knee1SHJnt_32",
+        "Wolf_r_HindLeg_Knee2SHJnt_31",
+        "Wolf_r_HindLeg_AnkleSHJnt_30",
+        "Wolf_r_HindLeg_BallSHJnt_29",
+        "Wolf_r_HindLeg_ToeSHJnt_28",
+        "Wolf_Tail_01_02SHJnt_37",
+        "Wolf_Tail_01_03SHJnt_36",
+        "Wolf_Tail_01_04SHJnt_35",
+        "Wolf_Tail_01_05SHJnt_34"
+      ]
+    ],
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "sit",
+      "alert"
+    ],
+    "triangles": 3998,
+    "materials": [
+      {
+        "name": "material",
+        "doubleSided": true,
+        "pbrMetallicRoughness": {
+          "roughnessFactor": 0.9,
+          "metallicFactor": 0,
+          "baseColorTexture": {
+            "index": 0
+          }
+        }
+      },
+      {
+        "name": "cat_diffuse",
+        "doubleSided": true,
+        "pbrMetallicRoughness": {
+          "roughnessFactor": 0.9,
+          "metallicFactor": 0,
+          "baseColorTexture": {
+            "index": 0
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "dog-cream",
+    "sha256": "31b4c9f6d24c8a6cbe8fbf7659921aac73d58244422a269817d9754c9b44f65b",
+    "bones": [
+      [
+        "_rootJoint",
+        "Bip001-Pelvis_00",
+        "Bip001-Spine_01",
+        "Bip001-Spine1_02",
+        "Bip001-Spine2_03",
+        "Bip001-Neck_04",
+        "Bip001-Head_05",
+        "Bip001-Ponytail1_06",
+        "Bip001-D-jaw01-01_07",
+        "Bip001-U-Nose01_08",
+        "Bip001-Ponytail2_09",
+        "Bip001-L-Clavicle_010",
+        "Bip001-L-UpperArm_011",
+        "Bip001-L-Forearm_012",
+        "Bip001-L-Hand_013",
+        "Bip001-L-Finger0_014",
+        "Bip001-L-Finger01_015",
+        "Bip001-R-Clavicle_016",
+        "Bip001-R-UpperArm_017",
+        "Bip001-R-Forearm_018",
+        "Bip001-R-Hand_019",
+        "Bip001-R-Finger0_020",
+        "Bip001-R-Finger01_021",
+        "Dummy-Breath01-01_022",
+        "Dummy-Breath01-02_023",
+        "Bip001-L-Thigh_024",
+        "Bip001-L-Calf_025",
+        "Bip001-L-HorseLink_026",
+        "Bip001-L-Foot_027",
+        "Bip001-L-Toe0_028",
+        "Bip001-R-Thigh_029",
+        "Bip001-R-Calf_030",
+        "Bip001-R-HorseLink_031",
+        "Bip001-R-Foot_032",
+        "Bip001-R-Toe0_033",
+        "Bip001-Tail_034",
+        "Bip001-Tail1_035",
+        "Bip001-Tail2_036",
+        "Bip001-Tail3_037"
+      ]
+    ],
+    "animations": [
+      "walk",
+      "stand",
+      "idle",
+      "alert",
+      "run",
+      "bark"
+    ],
+    "triangles": 4999,
+    "materials": [
+      {
+        "name": "dog_body",
+        "doubleSided": true,
+        "pbrMetallicRoughness": {
+          "roughnessFactor": 0.9,
+          "metallicFactor": 0,
+          "baseColorTexture": {
+            "index": 0
+          }
+        }
+      }
+    ]
+  }
+]

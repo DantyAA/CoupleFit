@@ -1,0 +1,70 @@
+{
+  "source": "cat.glb",
+  "output": "cat-runtime.glb",
+  "decoder": "meshoptimizer official MeshoptDecoder.decodeGltfBuffer",
+  "sourceBytes": 246128,
+  "outputBytes": 417220,
+  "sourceSha256": "270ad1e3c18374108801f152e206938ec10379ed3f3d0f9eae31704dbb14c19c",
+  "outputSha256": "1c489563a7f3329839b9a70f42128994149872e0161c192fe856e81f1636eada",
+  "decodedBufferViews": 30,
+  "preservedUncompressedViewHashes": [
+    {
+      "view": 0,
+      "bytes": 21826,
+      "sha256": "f732a463452b97ff3156e61212e00e2a77e8e9e20a4a3accd58cb0c3d85c4fbf"
+    }
+  ],
+  "remainingMeshoptExtensions": 0,
+  "preservedSemanticFields": [
+    "asset",
+    "accessors",
+    "images",
+    "textures",
+    "samplers",
+    "materials",
+    "meshes",
+    "nodes",
+    "skins",
+    "animations",
+    "scenes",
+    "scene"
+  ],
+  "animations": [
+    "idle",
+    "walk",
+    "run",
+    "sit",
+    "alert"
+  ],
+  "embeddedImages": 1,
+  "extensionsUsed": [
+    "EXT_texture_webp",
+    "KHR_materials_specular",
+    "KHR_mesh_quantization"
+  ],
+  "extensionsRequired": [
+    "EXT_texture_webp",
+    "KHR_mesh_quantization"
+  ],
+  "validation": {
+    "numErrors": 0,
+    "numWarnings": 2,
+    "numInfos": 0,
+    "numHints": 0,
+    "messages": [
+      {
+        "code": "NODE_SKINNED_MESH_NON_ROOT",
+        "message": "Node with a skinned mesh is not root. Parent transforms will not affect a skinned mesh.",
+        "severity": 1,
+        "pointer": "/nodes/6"
+      },
+      {
+        "code": "NODE_SKINNED_MESH_NON_ROOT",
+        "message": "Node with a skinned mesh is not root. Parent transforms will not affect a skinned mesh.",
+        "severity": 1,
+        "pointer": "/nodes/7"
+      }
+    ],
+    "truncated": false
+  }
+}

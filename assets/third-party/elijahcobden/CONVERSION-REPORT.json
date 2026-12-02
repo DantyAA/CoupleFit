@@ -1,0 +1,120 @@
+[
+  {
+    "model": "StylisedTree1",
+    "path": "/Users/haiboyuan/Documents/ChatGPT/app/CoupleFit/assets/local-licensed/elijahcobden/converted/StylisedTree1.glb",
+    "boundsMin": [
+      -4.389399528503418,
+      -3.9776620864868164,
+      -2.313035167844646e-07
+    ],
+    "boundsMax": [
+      4.389398574829102,
+      3.977661609649658,
+      17.068572998046875
+    ],
+    "meshObjects": 1,
+    "polygonCount": 1686,
+    "materials": [
+      "TreeLeaf1",
+      "LrgTrunkMat1"
+    ]
+  },
+  {
+    "model": "StylisedTree3",
+    "path": "/Users/haiboyuan/Documents/ChatGPT/app/CoupleFit/assets/local-licensed/elijahcobden/converted/StylisedTree3.glb",
+    "boundsMin": [
+      -3.8660547733306885,
+      -3.364441394805908,
+      -1.0210905543317494e-07
+    ],
+    "boundsMax": [
+      3.8660545349121094,
+      3.3644416332244873,
+      16.109394073486328
+    ],
+    "meshObjects": 1,
+    "polygonCount": 1224,
+    "materials": [
+      "TreeLeaf1.001",
+      "LrgTrunkMat3"
+    ]
+  },
+  {
+    "model": "StylisedTree5",
+    "path": "/Users/haiboyuan/Documents/ChatGPT/app/CoupleFit/assets/local-licensed/elijahcobden/converted/StylisedTree5.glb",
+    "boundsMin": [
+      -3.1865477561950684,
+      -3.5810675621032715,
+      -1.1907786756637506e-08
+    ],
+    "boundsMax": [
+      3.1865484714508057,
+      3.581066370010376,
+      13.51375961303711
+    ],
+    "meshObjects": 1,
+    "polygonCount": 1782,
+    "materials": [
+      "TreeLeaf2",
+      "MedTrunkMat1"
+    ]
+  },
+  {
+    "model": "StylisedTree9",
+    "path": "/Users/haiboyuan/Documents/ChatGPT/app/CoupleFit/assets/local-licensed/elijahcobden/converted/StylisedTree9.glb",
+    "boundsMin": [
+      -1.2027310132980347,
+      -1.1294456720352173,
+      1.1736315741472936e-07
+    ],
+    "boundsMax": [
+      1.2027308940887451,
+      1.1294457912445068,
+      4.33485221862793
+    ],
+    "meshObjects": 1,
+    "polygonCount": 611,
+    "materials": [
+      "TreeLeaf2.001",
+      "SaplingTrunk"
+    ]
+  },
+  {
+    "model": "StylisedBush",
+    "path": "/Users/haiboyuan/Documents/ChatGPT/app/CoupleFit/assets/local-licensed/elijahcobden/converted/StylisedBush.glb",
+    "boundsMin": [
+      -1.4275590181350708,
+      -1.4540798664093018,
+      -4.4881869598611956e-07
+    ],
+    "boundsMax": [
+      1.4275590181350708,
+      1.4540797472000122,
+      2.9279286861419678
+    ],
+    "meshObjects": 1,
+    "polygonCount": 225,
+    "materials": [
+      "TreeLeaf3"
+    ]
+  },
+  {
+    "model": "Rock1",
+    "path": "/Users/haiboyuan/Documents/ChatGPT/app/CoupleFit/assets/local-licensed/elijahcobden/converted/Rock1.glb",
+    "boundsMin": [
+      -1.712158203125,
+      -2.5148205757141113,
+      -5.767202537754201e-08
+    ],
+    "boundsMax": [
+      1.7121576070785522,
+      2.5148205757141113,
+      3.602344036102295
+    ],
+    "meshObjects": 1,
+    "polygonCount": 141,
+    "materials": [
+      "Rock"
+    ]
+  }
+]

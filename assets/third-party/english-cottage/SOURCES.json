@@ -1,0 +1,28 @@
+{
+  "retrievedAt": "2026-12-02",
+  "author": "Tom Pauwaert",
+  "authorURL": "https://sketchfab.com/tompauwaert",
+  "original": "https://sketchfab.com/3d-models/1ggp03-tom-pauwaert-english-cottage-diorama-36d26d2446be49e28e3ecabe7d9a690e",
+  "license": "CC-BY-4.0",
+  "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+  "publicMirror": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-147/36d26d2446be49e28e3ecabe7d9a690e.glb",
+  "mappingIndex": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/object-paths.json.gz",
+  "mappingEntry": {
+    "36d26d2446be49e28e3ecabe7d9a690e": "glbs/000-147/36d26d2446be49e28e3ecabe7d9a690e.glb"
+  },
+  "sha256": "c67bb359e58ded70841d3e479c44a74831524494e7e376f060776630e89037cb",
+  "bytes": 46740248,
+  "embeddedAssetMetadata": {
+    "extras": {
+      "author": "Tom Pauwaert (https://sketchfab.com/tompauwaert)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/1ggp03-tom-pauwaert-english-cottage-diorama-36d26d2446be49e28e3ecabe7d9a690e",
+      "title": "1GGP03 Tom Pauwaert - English Cottage Diorama"
+    },
+    "generator": "Sketchfab-12.65.0",
+    "version": "2.0"
+  },
+  "modifications": "CoupleFit converted 37 embedded diffuse PNG textures to lossy WebP quality 95 and lossless alpha; repacked buffer views. Original asset preserved separately; see Q95-WEBP-REPORT.json.",
+  "derivedFile": "cottage.glb",
+  "derivedSha256": "fdc07666f0b357f59e56a96f62f519c99a0e51a943254cb0206b8d50d92f9517"
+}

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#b8cfba"><title>CoupleFit · 晴屿</title><link rel="stylesheet" href="./style.css"></head>
+<body>
+ <section id="art-rebuild" aria-live="polite">
+  <img class="art-reference" src="../docs/art-direction/cottage-garden-concept.png" alt="新的美术基准：花园温室、自然比例的夫妻角色与细腻毛发的小猫。这是概念图，不是游戏截图。">
+  <div class="art-caption"><span class="art-label">美术概念图 · 非游戏截图</span><h1>晴屿，重新生长。</h1><p>游戏正在重制，你可以继续使用健康手帐。</p><small>开发预览可操作，但画面和玩法尚未完成。</small><div class="art-actions"><a href="../index.html">打开健康手帐</a><a id="playtest-link" href="?playtest=1" hidden>进入开发预览</a></div></div>
+ </section>
+ <canvas id="world" aria-label="晴屿三维游戏场景，点击地面移动，点击宠物互动" tabindex="0"></canvas>
+ <header class="hud"><div class="island-title"><span>COUPLEFIT · OUR ISLAND</span><h1>晴屿</h1><p>相伴花园 · 午后</p></div><div class="top-actions"><button id="body-button" aria-label="角色体型">分身</button><button id="help-button" aria-label="操作说明"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4m0 3h.01"/></svg></button><a href="../index.html">手帐</a></div></header>
+ <div id="loading" class="loading"><div class="loading-mark"></div><p>海风正在把小岛唤醒…</p><small>正在载入场景与角色动画</small></div>
+ <p id="toast" class="toast" role="status" hidden></p>
+ <div class="bottom-ui"><div class="companion"><span class="status-dot"></span><div><strong id="pet-name">团团</strong><small id="pet-status">在你身边，慢慢熟悉这个世界。</small></div><button id="focus-pet-button" aria-pressed="false">看看团团</button><button id="follow-button" aria-pressed="true">跟着我</button></div>
+ <div class="action-row"><button id="pet-button"><span class="action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.7a5.3 5.3 0 0 0-7.5 0L12 6l-1.3-1.3a5.3 5.3 0 0 0-7.5 7.5L12 21l8.8-8.8a5.3 5.3 0 0 0 0-7.5Z"/></svg></span>摸摸</button><button id="feed-button"><span class="action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8c-6-3-9 1-8 6 1 5 5 7 8 5 3 2 7 0 8-5 1-5-2-9-8-6Z"/><path d="M12 8V5m0 0c0-3 4-4 6-3-1 3-3 4-6 3Z"/></svg></span>喂果实</button><button id="garden-button"><span class="action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V10M4 5c5-1 8 1 8 6-5 1-8-1-8-6Zm16-3c1 6-2 9-8 9 0-6 2-9 8-9ZM5 21h14"/></svg></span>小菜圃</button><button id="bag-button"><span class="action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="6" width="14" height="16" rx="4"/><path d="M9 6V4a3 3 0 0 1 6 0v2M5 12h14M9 16h6M3 11v7m18-7v7"/></svg></span>背包</button></div>
+ <div class="footer"><span id="save-status">开发预览 · 双人联机制作中</span><button id="controls-button" aria-pressed="false">摇杆模式</button></div></div>
+ <div id="joystick" class="joystick" hidden aria-label="移动摇杆"><div class="joystick-knob"></div></div>
+ <dialog id="panel"><button id="close-panel" class="close" aria-label="关闭">×</button><div id="panel-content"></div></dialog>
+ <script type="module" src="./main.js"></script>
+</body></html>

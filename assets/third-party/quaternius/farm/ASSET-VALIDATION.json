@@ -1,0 +1,173 @@
+[
+  {
+    "path": "assets/third-party/quaternius/farm/BushBerries_1.glb",
+    "bytes": 7636,
+    "sha256": "b8115caa1d2be753f78ac8391fd7aca34d1e978939da4e65c880000f3cb37daf",
+    "animations": [],
+    "externalDependencies": [],
+    "khronosValidation": {
+      "errors": 0,
+      "warnings": 0,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/samplers/0"
+        }
+      ]
+    }
+  },
+  {
+    "path": "assets/third-party/quaternius/farm/BushBerries_2.glb",
+    "bytes": 9220,
+    "sha256": "51ac58aa26e12bc93ed5270d3622727f5c62e6871725e94e2daa62e8e92444ff",
+    "animations": [],
+    "externalDependencies": [],
+    "khronosValidation": {
+      "errors": 0,
+      "warnings": 0,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/samplers/0"
+        }
+      ]
+    }
+  },
+  {
+    "path": "assets/third-party/quaternius/farm/BushBerries_4.glb",
+    "bytes": 50900,
+    "sha256": "86debcd77065932e07c772a0385d6ca53ffbaef5c386d51c6dd27f83df3cefb8",
+    "animations": [],
+    "externalDependencies": [],
+    "khronosValidation": {
+      "errors": 0,
+      "warnings": 0,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/samplers/0"
+        }
+      ]
+    }
+  },
+  {
+    "path": "assets/third-party/quaternius/farm/BushBerries_Harvested.glb",
+    "bytes": 21356,
+    "sha256": "fd952d470b0f306ded0fbe6dd6f6ef81696b07273059027fb5b06bee1b77d834",
+    "animations": [],
+    "externalDependencies": [],
+    "khronosValidation": {
+      "errors": 0,
+      "warnings": 0,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/samplers/0"
+        }
+      ]
+    }
+  },
+  {
+    "path": "assets/third-party/quaternius/farm/Carrot_4.glb",
+    "bytes": 32472,
+    "sha256": "3e49a8dd8f4476bf2b5aaf98a903e1775b91cbae3b2c6a84420420531eee2e32",
+    "animations": [],
+    "externalDependencies": [],
+    "khronosValidation": {
+      "errors": 0,
+      "warnings": 0,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/samplers/0"
+        }
+      ]
+    }
+  },
+  {
+    "path": "assets/third-party/quaternius/farm/Fence.glb",
+    "bytes": 12348,
+    "sha256": "39f1306790e50996916e77797c6a444df98bb5a6215f5af201819ed37eac835c",
+    "animations": [],
+    "externalDependencies": [],
+    "khronosValidation": {
+      "errors": 0,
+      "warnings": 0,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/samplers/0"
+        }
+      ]
+    }
+  },
+  {
+    "path": "assets/third-party/quaternius/farm/Pumpkin_4.glb",
+    "bytes": 159908,
+    "sha256": "f15570e3f262e913290df06719bd666173653df1204f4c3a2c897043dd4ceb88",
+    "animations": [],
+    "externalDependencies": [],
+    "khronosValidation": {
+      "errors": 0,
+      "warnings": 0,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/samplers/0"
+        }
+      ]
+    }
+  },
+  {
+    "path": "assets/third-party/quaternius/farm/Shovel.glb",
+    "bytes": 32448,
+    "sha256": "768f33c6bcd41e65208c7f0513d2a7010313fa44a932b4f5327a5bc66d22149b",
+    "animations": [],
+    "externalDependencies": [],
+    "khronosValidation": {
+      "errors": 0,
+      "warnings": 0,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/samplers/0"
+        }
+      ]
+    }
+  },
+  {
+    "path": "assets/third-party/quaternius/farm/Soil.glb",
+    "bytes": 14112,
+    "sha256": "9cbe3e81f5c9511d2c102a4ec7199d37e83563c36bdb05f1f9c26f82af0098e8",
+    "animations": [],
+    "externalDependencies": [],
+    "khronosValidation": {
+      "errors": 0,
+      "warnings": 0,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/samplers/0"
+        }
+      ]
+    }
+  }
+]

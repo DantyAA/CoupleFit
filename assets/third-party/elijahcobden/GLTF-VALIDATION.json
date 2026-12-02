@@ -1,0 +1,78 @@
+[
+  {
+    "path": "assets/local-licensed/elijahcobden/converted/Rock1.glb",
+    "sha256": "1dbc86e5f43b2dec973f045fe214b20dce64c7169a3a16131489b865c6963c2f",
+    "bytes": 10184,
+    "errors": 0,
+    "warnings": 0,
+    "messages": [
+      {
+        "code": "UNUSED_OBJECT",
+        "message": "This object may be unused.",
+        "severity": 2,
+        "pointer": "/meshes/0/primitives/0/attributes/TEXCOORD_0"
+      }
+    ]
+  },
+  {
+    "path": "assets/local-licensed/elijahcobden/converted/StylisedBush.glb",
+    "sha256": "faeeb9ad12248a390b03acecd296f1db3dd5c24f7ebc78ec1dfb642d4ba45135",
+    "bytes": 105316,
+    "errors": 0,
+    "warnings": 0,
+    "messages": []
+  },
+  {
+    "path": "assets/local-licensed/elijahcobden/converted/StylisedTree1.glb",
+    "sha256": "bdb86f96dd19961f57b0955c553b0beb79b4d28c7ca1d1f362610b2c06c4ea3d",
+    "bytes": 802540,
+    "errors": 0,
+    "warnings": 1,
+    "messages": [
+      {
+        "code": "IMAGE_FEATURES_UNSUPPORTED",
+        "message": "Image contains unsupported features like non-default colorspace information, non-square pixels, or animation.",
+        "severity": 1,
+        "pointer": "/images/1"
+      }
+    ]
+  },
+  {
+    "path": "assets/local-licensed/elijahcobden/converted/StylisedTree3.glb",
+    "sha256": "7aac6255bb63a77aa5b2e642cdea3ada6f8e61de5f95ad805104a72f625c13d7",
+    "bytes": 710248,
+    "errors": 0,
+    "warnings": 1,
+    "messages": [
+      {
+        "code": "IMAGE_FEATURES_UNSUPPORTED",
+        "message": "Image contains unsupported features like non-default colorspace information, non-square pixels, or animation.",
+        "severity": 1,
+        "pointer": "/images/1"
+      }
+    ]
+  },
+  {
+    "path": "assets/local-licensed/elijahcobden/converted/StylisedTree5.glb",
+    "sha256": "56376a954dae80ecd507e477cc1ff03ec70f627b05c5c0a3c33dc99bc71568da",
+    "bytes": 1237376,
+    "errors": 0,
+    "warnings": 1,
+    "messages": [
+      {
+        "code": "IMAGE_FEATURES_UNSUPPORTED",
+        "message": "Image contains unsupported features like non-default colorspace information, non-square pixels, or animation.",
+        "severity": 1,
+        "pointer": "/images/1"
+      }
+    ]
+  },
+  {
+    "path": "assets/local-licensed/elijahcobden/converted/StylisedTree9.glb",
+    "sha256": "6a183e8a92324231d4b1e279aeb051008f064f4aaaab82c489b6a32673e0c1e6",
+    "bytes": 933344,
+    "errors": 0,
+    "warnings": 0,
+    "messages": []
+  }
+]

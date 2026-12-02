@@ -1,0 +1,52 @@
+{
+  "loaded": [
+    {
+      "name": "StylisedTree1",
+      "height": 4,
+      "sourceHeight": 17.068574268043353,
+      "materials": [
+        {
+          "name": "TreeLeaf1",
+          "alphaMode": 1,
+          "texture": true
+        },
+        {
+          "name": "LrgTrunkMat1",
+          "alphaMode": 0,
+          "texture": true
+        }
+      ]
+    },
+    {
+      "name": "StylisedTree3",
+      "height": 4,
+      "sourceHeight": 16.109395962559017,
+      "materials": [
+        {
+          "name": "TreeLeaf1.001",
+          "alphaMode": 1,
+          "texture": true
+        },
+        {
+          "name": "LrgTrunkMat3",
+          "alphaMode": 0,
+          "texture": true
+        }
+      ]
+    },
+    {
+      "name": "StylisedBush",
+      "height": 1.3,
+      "sourceHeight": 2.9279292340957026,
+      "materials": [
+        {
+          "name": "TreeLeaf3",
+          "alphaMode": 1,
+          "texture": true
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "pageErrors": []
+}

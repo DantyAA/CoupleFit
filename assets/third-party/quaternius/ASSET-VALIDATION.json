@@ -1,0 +1,480 @@
+[
+  {
+    "path": "assets/third-party/quaternius/animals/Fox.glb",
+    "bytes": 570360,
+    "sha256": "0175f516ed22731b021a4829e5aa8e518a9e1025803ce98e33ac8a72536ae4cc",
+    "meshes": 1,
+    "skins": 1,
+    "skinnedPrimitives": 5,
+    "animations": [
+      "AnimalArmature|Attack",
+      "AnimalArmature|Death",
+      "AnimalArmature|Eating",
+      "AnimalArmature|Gallop",
+      "AnimalArmature|Gallop_Jump",
+      "AnimalArmature|Idle",
+      "AnimalArmature|Idle_2",
+      "AnimalArmature|Idle_2_HeadLow",
+      "AnimalArmature|Idle_HitReact_Left",
+      "AnimalArmature|Idle_HitReact_Right",
+      "AnimalArmature|Jump_ToIdle",
+      "AnimalArmature|Walk"
+    ],
+    "extensionsRequired": [],
+    "khronosValidation": {
+      "errors": 0,
+      "warnings": 2,
+      "infos": 17,
+      "messages": [
+        {
+          "code": "NODE_EMPTY",
+          "message": "Empty node encountered.",
+          "severity": 2,
+          "pointer": "/nodes/11"
+        },
+        {
+          "code": "NODE_EMPTY",
+          "message": "Empty node encountered.",
+          "severity": 2,
+          "pointer": "/nodes/16"
+        },
+        {
+          "code": "NODE_EMPTY",
+          "message": "Empty node encountered.",
+          "severity": 2,
+          "pointer": "/nodes/21"
+        },
+        {
+          "code": "NODE_EMPTY",
+          "message": "Empty node encountered.",
+          "severity": 2,
+          "pointer": "/nodes/25"
+        },
+        {
+          "code": "NODE_EMPTY",
+          "message": "Empty node encountered.",
+          "severity": 2,
+          "pointer": "/nodes/29"
+        },
+        {
+          "code": "NODE_EMPTY",
+          "message": "Empty node encountered.",
+          "severity": 2,
+          "pointer": "/nodes/34"
+        },
+        {
+          "code": "NODE_EMPTY",
+          "message": "Empty node encountered.",
+          "severity": 2,
+          "pointer": "/nodes/39"
+        },
+        {
+          "code": "NODE_EMPTY",
+          "message": "Empty node encountered.",
+          "severity": 2,
+          "pointer": "/nodes/48"
+        },
+        {
+          "code": "NODE_EMPTY",
+          "message": "Empty node encountered.",
+          "severity": 2,
+          "pointer": "/nodes/50"
+        },
+        {
+          "code": "NODE_EMPTY",
+          "message": "Empty node encountered.",
+          "severity": 2,
+          "pointer": "/nodes/52"
+        },
+        {
+          "code": "NODE_EMPTY",
+          "message": "Empty node encountered.",
+          "severity": 2,
+          "pointer": "/nodes/54"
+        },
+        {
+          "code": "NODE_EMPTY",
+          "message": "Empty node encountered.",
+          "severity": 2,
+          "pointer": "/nodes/56"
+        },
+        {
+          "code": "NODE_EMPTY",
+          "message": "Empty node encountered.",
+          "severity": 2,
+          "pointer": "/nodes/59"
+        },
+        {
+          "code": "NODE_EMPTY",
+          "message": "Empty node encountered.",
+          "severity": 2,
+          "pointer": "/nodes/62"
+        },
+        {
+          "code": "NODE_EMPTY",
+          "message": "Empty node encountered.",
+          "severity": 2,
+          "pointer": "/nodes/65"
+        },
+        {
+          "code": "NODE_EMPTY",
+          "message": "Empty node encountered.",
+          "severity": 2,
+          "pointer": "/nodes/68"
+        },
+        {
+          "code": "NODE_SKINNED_MESH_NON_ROOT",
+          "message": "Node with a skinned mesh is not root. Parent transforms will not affect a skinned mesh.",
+          "severity": 1,
+          "pointer": "/nodes/69"
+        },
+        {
+          "code": "NODE_SKINNED_MESH_LOCAL_TRANSFORMS",
+          "message": "Local transforms will not affect a skinned mesh.",
+          "severity": 1,
+          "pointer": "/nodes/69"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/samplers/0"
+        }
+      ]
+    }
+  },
+  {
+    "path": "assets/third-party/quaternius/animals/ShibaInu.glb",
+    "bytes": 523228,
+    "sha256": "cb0ac5f7a296a7e5cee42f4d88c8db32b9873027684457b0a697b69e5fbf0e94",
+    "meshes": 1,
+    "skins": 1,
+    "skinnedPrimitives": 6,
+    "animations": [
+      "AnimalArmature|Attack",
+      "AnimalArmature|Death",
+      "AnimalArmature|Eating",
+      "AnimalArmature|Gallop",
+      "AnimalArmature|Gallop_Jump",
+      "AnimalArmature|Idle",
+      "AnimalArmature|Idle_2",
+      "AnimalArmature|Idle_2_HeadLow",
+      "AnimalArmature|Idle_HitReact_Left",
+      "AnimalArmature|Idle_HitReact_Right",
+      "AnimalArmature|Jump_ToIdle",
+      "AnimalArmature|Walk"
+    ],
+    "extensionsRequired": [],
+    "khronosValidation": {
+      "errors": 0,
+      "warnings": 2,
+      "infos": 17,
+      "messages": [
+        {
+          "code": "NODE_EMPTY",
+          "message": "Empty node encountered.",
+          "severity": 2,
+          "pointer": "/nodes/11"
+        },
+        {
+          "code": "NODE_EMPTY",
+          "message": "Empty node encountered.",
+          "severity": 2,
+          "pointer": "/nodes/16"
+        },
+        {
+          "code": "NODE_EMPTY",
+          "message": "Empty node encountered.",
+          "severity": 2,
+          "pointer": "/nodes/21"
+        },
+        {
+          "code": "NODE_EMPTY",
+          "message": "Empty node encountered.",
+          "severity": 2,
+          "pointer": "/nodes/25"
+        },
+        {
+          "code": "NODE_EMPTY",
+          "message": "Empty node encountered.",
+          "severity": 2,
+          "pointer": "/nodes/29"
+        },
+        {
+          "code": "NODE_EMPTY",
+          "message": "Empty node encountered.",
+          "severity": 2,
+          "pointer": "/nodes/34"
+        },
+        {
+          "code": "NODE_EMPTY",
+          "message": "Empty node encountered.",
+          "severity": 2,
+          "pointer": "/nodes/39"
+        },
+        {
+          "code": "NODE_EMPTY",
+          "message": "Empty node encountered.",
+          "severity": 2,
+          "pointer": "/nodes/43"
+        },
+        {
+          "code": "NODE_EMPTY",
+          "message": "Empty node encountered.",
+          "severity": 2,
+          "pointer": "/nodes/45"
+        },
+        {
+          "code": "NODE_EMPTY",
+          "message": "Empty node encountered.",
+          "severity": 2,
+          "pointer": "/nodes/47"
+        },
+        {
+          "code": "NODE_EMPTY",
+          "message": "Empty node encountered.",
+          "severity": 2,
+          "pointer": "/nodes/49"
+        },
+        {
+          "code": "NODE_EMPTY",
+          "message": "Empty node encountered.",
+          "severity": 2,
+          "pointer": "/nodes/51"
+        },
+        {
+          "code": "NODE_EMPTY",
+          "message": "Empty node encountered.",
+          "severity": 2,
+          "pointer": "/nodes/54"
+        },
+        {
+          "code": "NODE_EMPTY",
+          "message": "Empty node encountered.",
+          "severity": 2,
+          "pointer": "/nodes/57"
+        },
+        {
+          "code": "NODE_EMPTY",
+          "message": "Empty node encountered.",
+          "severity": 2,
+          "pointer": "/nodes/60"
+        },
+        {
+          "code": "NODE_EMPTY",
+          "message": "Empty node encountered.",
+          "severity": 2,
+          "pointer": "/nodes/63"
+        },
+        {
+          "code": "NODE_SKINNED_MESH_NON_ROOT",
+          "message": "Node with a skinned mesh is not root. Parent transforms will not affect a skinned mesh.",
+          "severity": 1,
+          "pointer": "/nodes/64"
+        },
+        {
+          "code": "NODE_SKINNED_MESH_LOCAL_TRANSFORMS",
+          "message": "Local transforms will not affect a skinned mesh.",
+          "severity": 1,
+          "pointer": "/nodes/64"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/samplers/0"
+        }
+      ]
+    }
+  },
+  {
+    "path": "assets/third-party/quaternius/furniture/Chair_1.glb",
+    "bytes": 13360,
+    "sha256": "bdc6aeeb64524bbdccba2f079e6485e2a372aed1c428d976d5da67aadcf18b7a",
+    "meshes": 1,
+    "skins": 0,
+    "skinnedPrimitives": 0,
+    "animations": [],
+    "extensionsRequired": [],
+    "khronosValidation": {
+      "errors": 0,
+      "warnings": 0,
+      "infos": 1,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/samplers/0"
+        }
+      ]
+    }
+  },
+  {
+    "path": "assets/third-party/quaternius/furniture/Houseplant_1.glb",
+    "bytes": 10696,
+    "sha256": "a2688ac584953f812d2de9b17cd39ac50010df6b9620a1aa4159ec393102b4e3",
+    "meshes": 1,
+    "skins": 0,
+    "skinnedPrimitives": 0,
+    "animations": [],
+    "extensionsRequired": [],
+    "khronosValidation": {
+      "errors": 0,
+      "warnings": 0,
+      "infos": 1,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/samplers/0"
+        }
+      ]
+    }
+  },
+  {
+    "path": "assets/third-party/quaternius/furniture/Table_RoundSmall.glb",
+    "bytes": 18704,
+    "sha256": "74de03a377f41939609a71c186db36742776ea99558d25f579fcc6cfe5bfc629",
+    "meshes": 1,
+    "skins": 0,
+    "skinnedPrimitives": 0,
+    "animations": [],
+    "extensionsRequired": [],
+    "khronosValidation": {
+      "errors": 0,
+      "warnings": 0,
+      "infos": 1,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/samplers/0"
+        }
+      ]
+    }
+  },
+  {
+    "path": "assets/third-party/quaternius/nature/Bush1.glb",
+    "bytes": 8000,
+    "sha256": "fa6c7170bbdb5dd9cd8d033b7fea1019e1bc76bc45e30ce098b41682bba52ea0",
+    "meshes": 1,
+    "skins": 0,
+    "skinnedPrimitives": 0,
+    "animations": [],
+    "extensionsRequired": [],
+    "khronosValidation": {
+      "errors": 0,
+      "warnings": 0,
+      "infos": 1,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/samplers/0"
+        }
+      ]
+    }
+  },
+  {
+    "path": "assets/third-party/quaternius/nature/Grass1.glb",
+    "bytes": 6440,
+    "sha256": "50e10790c4fb809ffa9d17a0466660701652180bd96705a7e8063fc5ef75de28",
+    "meshes": 1,
+    "skins": 0,
+    "skinnedPrimitives": 0,
+    "animations": [],
+    "extensionsRequired": [],
+    "khronosValidation": {
+      "errors": 0,
+      "warnings": 0,
+      "infos": 1,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/samplers/0"
+        }
+      ]
+    }
+  },
+  {
+    "path": "assets/third-party/quaternius/nature/Rock1.glb",
+    "bytes": 4328,
+    "sha256": "524d464085f88626cbbd89d25a83737d9396a4e2892eb6fd848d69abbdc18425",
+    "meshes": 1,
+    "skins": 0,
+    "skinnedPrimitives": 0,
+    "animations": [],
+    "extensionsRequired": [],
+    "khronosValidation": {
+      "errors": 0,
+      "warnings": 0,
+      "infos": 1,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/samplers/0"
+        }
+      ]
+    }
+  },
+  {
+    "path": "assets/third-party/quaternius/nature/Tree1.glb",
+    "bytes": 26956,
+    "sha256": "7816d6241b1b4bf1d5803e61188484b98e81dca417584e8c9f245963a3c98f9b",
+    "meshes": 1,
+    "skins": 0,
+    "skinnedPrimitives": 0,
+    "animations": [],
+    "extensionsRequired": [],
+    "khronosValidation": {
+      "errors": 0,
+      "warnings": 0,
+      "infos": 1,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/samplers/0"
+        }
+      ]
+    }
+  },
+  {
+    "path": "assets/third-party/quaternius/nature/Tree2.glb",
+    "bytes": 33312,
+    "sha256": "f4fe73f69a25066cd2ebfce87ed99ced73e13d562ddac0ff40dd88c01658a39a",
+    "meshes": 1,
+    "skins": 0,
+    "skinnedPrimitives": 0,
+    "animations": [],
+    "extensionsRequired": [],
+    "khronosValidation": {
+      "errors": 0,
+      "warnings": 0,
+      "infos": 2,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/samplers/0"
+        },
+        {
+          "code": "ACCESSOR_INDEX_TRIANGLE_DEGENERATE",
+          "message": "Indices accessor contains 4 degenerate triangles (out of 302).",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/1/indices"
+        }
+      ]
+    }
+  }
+]
