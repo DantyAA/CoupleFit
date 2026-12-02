@@ -29,3 +29,15 @@ test('reduced motion removes ambient particles without disabling the calendar',a
  await page.locator('#game-date').click();await page.locator('#next-day').click();
  await expect(page.locator('#game-date')).toHaveText('春 · 2日');
 });
+
+test('winter snow and trees appear on season change and after reload',async({page})=>{
+ const state=structuredClone(beforeAutumn);state.calendar={year:1,season:'autumn',day:28};
+ await page.addInitScript(s=>localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify(s)),state);
+ await page.goto('/game/');
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.game.scene.getScene('farm')?.ground?.displayTexture.key)).toBe('grass-autumn');
+ await page.locator('#game-date').click();await page.locator('#next-day').click();
+ await expect(page.locator('#game-date')).toHaveText('冬 · 1日');
+ await expect.poll(()=>page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');return [s.ground.displayTexture.key,s.treeSprites[0].sprite.texture.key,s.seasonParticles?.[0]?.kind]})).toEqual(['grass-winter','tree-winter','snow']);
+ await page.reload();
+ await expect.poll(()=>page.evaluate(()=>{const s=window.CoupleFit2D?.game.scene.getScene('farm');return [s?.ground?.displayTexture.key,s?.treeSprites?.[0]?.sprite.texture.key]})).toEqual(['grass-winter','tree-winter']);
+});
