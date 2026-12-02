@@ -49,3 +49,11 @@ test('future and malformed v2 snapshots are preserved',async()=>{
  const {createFishingStore,FISHING_SAVE_V2_KEY}=await mod;const storage=memory();const store=createFishingStore({storage});
  for(const [raw,code] of [['{"schemaVersion":3}','UNSUPPORTED_SCHEMA'],['{broken','CORRUPT_SAVE']]){storage.setItem(FISHING_SAVE_V2_KEY,raw);rejectsCode(()=>store.load(),code);rejectsCode(()=>store.commit({type:'cast'},{expectedRevision:0,now:0}),code);assert.equal(storage.getItem(FISHING_SAVE_V2_KEY),raw)}
 });
+test('rain changes the next cast distribution without rerolling existing catches',async()=>{
+ const {createFishingStore}=await mod,clear=memory(),rain=memory();
+ const first=createFishingStore({storage:clear,random:()=>0.5}).commit({type:'cast'},{expectedRevision:0,now:0,weather:'clear'});
+ const second=createFishingStore({storage:rain,random:()=>0.5}).commit({type:'cast'},{expectedRevision:0,now:0,weather:'rain'});
+ assert.equal(first.pending.fish,'silverMinnow');assert.equal(second.pending.fish,'goldenCarp');
+ assert.deepEqual(createFishingStore({storage:rain}).load(),second);
+ const third=memory();rejectsCode(()=>createFishingStore({storage:third}).commit({type:'cast'},{expectedRevision:0,now:0,weather:'storm'}),'INVALID_WEATHER');assert.equal(third.raw(),null);
+});

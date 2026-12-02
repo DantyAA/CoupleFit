@@ -74,3 +74,22 @@ test('release a chosen fish once and preserve its legacy save and new record aft
  await page.locator('#close').click();await page.locator('#bag').click();await expect(page.getByLabel('银光小鱼，1 条')).toBeVisible();
  await page.reload();await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('couplefit-fishing-v2')).released.silverMinnow)).toBe(1);
 });
+
+test('fish collection recognises species already released and survives a reload',async({page})=>{
+ const legacy=JSON.stringify({schemaVersion:1,revision:1,inventory:{silverMinnow:1,goldenCarp:0,moonGoby:0},pending:null});
+ await page.addInitScript(value=>{if(!localStorage.getItem('couplefit-fishing-v1'))localStorage.setItem('couplefit-fishing-v1',value)},legacy);
+ await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.game.scene.getScene('farm')?.player))).toBe(true);
+ await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');s.player.setPosition(1480,630);s.player.body.reset(1480,630)});
+ await page.locator('#fish').click();await page.getByText('看看鱼篓与放生记录').click();await expect(page.locator('.fishing-view__collection')).toHaveText('池塘图鉴 · 已遇见 1 / 3 种');
+ await page.getByRole('button',{name:'放生一条银光小鱼'}).click();await expect(page.locator('.fishing-view__collection')).toHaveText('池塘图鉴 · 已遇见 1 / 3 种');
+ await page.reload();await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.game.scene.getScene('farm')?.player))).toBe(true);
+ await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');s.player.setPosition(1480,630);s.player.body.reset(1480,630)});await page.locator('#fish').click();await page.getByText('看看鱼篓与放生记录').click();
+ await expect(page.locator('.fishing-view__collection')).toHaveText('池塘图鉴 · 已遇见 1 / 3 种');await expect(page.locator('.fishing-view__fish-row').first().locator('.fishing-view__fish-badge')).toHaveText('已遇见');await page.screenshot({path:test.info().outputPath('fish-collection.png')});
+});
+
+test('rain changes the next cast and the pond explains the weather effect',async({page})=>{
+ await page.addInitScript(()=>{localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify({schemaVersion:2,revision:0,inventory:{carrotSeed:6,strawberrySeed:3,pumpkinSeed:2,carrot:0,strawberry:0,pumpkin:0},plots:{},pet:{affection:0,interactions:0,lastAction:null},calendar:{year:1,season:'spring',day:6}}))});
+ await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.game.scene.getScene('farm')?.player))).toBe(true);
+ await page.evaluate(()=>{Math.random=()=>0.5;const s=window.CoupleFit2D.game.scene.getScene('farm');s.player.setPosition(1480,630);s.player.body.reset(1480,630)});await page.locator('#fish').click();await page.getByText('看看鱼篓与放生记录').click();await expect(page.locator('.fishing-view__weather')).toContainText('小雨天');
+ await page.getByRole('button',{name:'抛竿',exact:true}).click();expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('couplefit-fishing-v1')).pending.fish)).toBe('goldenCarp');
+});

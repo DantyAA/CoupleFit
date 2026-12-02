@@ -47,7 +47,7 @@ export function createFishingStore({storage,random=Math.random}={}) {
   function roll() {const n=random(); if(typeof n!=='number' || !Number.isFinite(n) || n<0 || n>=1) fail('INVALID_RANDOM','随机结果无效。'); return n;}
   return Object.freeze({
     load(){return clone(snapshot().state);},
-    commit(command,{expectedRevision,now}={}) {
+    commit(command,{expectedRevision,now,weather='clear'}={}) {
       const snap=snapshot(), state=snap.state;
       if(!integer(expectedRevision) || expectedRevision!==state.revision) fail('REVISION_CONFLICT','钓鱼存档已更新，请重新读取。');
       if(!((exact(command,['type'])&&['cast','reel','cancel'].includes(command.type))||(exact(command,['type','fish'])&&command.type==='release'&&Object.hasOwn(FISH,command.fish)))) fail('INVALID_COMMAND','未知钓鱼操作。');
@@ -59,9 +59,11 @@ export function createFishingStore({storage,random=Math.random}={}) {
         if(state.released[command.fish]===Number.MAX_SAFE_INTEGER)fail('RELEASE_LIMIT','放生记录已达到上限。');
         state.inventory[command.fish]--;state.released[command.fish]++;
       } else if(command.type==='cast') {
+        if(!['clear','rain'].includes(weather))fail('INVALID_WEATHER','天气无效，请重新打开池塘。');
         if(state.pending!==null) fail('ALREADY_CAST','鱼竿已经抛出。');
         const choice=roll()*100;
-        const fish=choice<60?'silverMinnow':choice<90?'goldenCarp':'moonGoby';
+        const silverLimit=weather==='rain'?45:60,goldLimit=weather==='rain'?80:90;
+        const fish=choice<silverLimit?'silverMinnow':choice<goldLimit?'goldenCarp':'moonGoby';
         const delay=2500+Math.floor(roll()*2001);
         if(now>Number.MAX_SAFE_INTEGER-delay) fail('INVALID_TIME','钓鱼时间无效。');
         state.pending={fish,castAt:now,readyAt:now+delay};

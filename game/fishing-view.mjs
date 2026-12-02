@@ -54,7 +54,9 @@ export function createFishingView({onCast, onReel, onCancel, onClose, onRelease}
   const album=document.createElement('details');album.className='fishing-view__album';
   const summary=document.createElement('summary');summary.textContent='看看鱼篓与放生记录';album.append(summary);
   const albumNote=document.createElement('p');albumNote.textContent='可以选择把鱼送回池塘；放生不会产生奖励。';album.append(albumNote);
-  const rows=new Map();for(const [id,info] of Object.entries(FISH)){const row=document.createElement('div');row.className='fishing-view__fish-row';const label=document.createElement('span');const release=document.createElement('button');release.type='button';release.textContent='放生';release.setAttribute('aria-label',`放生一条${info.name}`);release.addEventListener('click',()=>onRelease?.(id));row.append(label,release);album.append(row);rows.set(id,{label,release})}
+  const weatherHint=document.createElement('p');weatherHint.className='fishing-view__weather';album.append(weatherHint);
+  const collection=document.createElement('p');collection.className='fishing-view__collection';album.append(collection);
+  const rows=new Map();for(const [id,info] of Object.entries(FISH)){const row=document.createElement('div');row.className='fishing-view__fish-row';const label=document.createElement('span');const badge=document.createElement('span');badge.className='fishing-view__fish-badge';const release=document.createElement('button');release.type='button';release.textContent='放生';release.setAttribute('aria-label',`放生一条${info.name}`);release.addEventListener('click',()=>onRelease?.(id));row.append(label,badge,release);album.append(row);rows.set(id,{label,badge,release})}
   body.append(eyebrow, status, controls, cancel, album);
   element.append(scene, body);
 
@@ -82,7 +84,9 @@ export function createFishingView({onCast, onReel, onCancel, onClose, onRelease}
     action.disabled = phase === 'waiting' || Boolean(state.disabled);
     cancel.hidden = typeof onCancel !== 'function' || (phase !== 'waiting' && phase !== 'ready');
     cancel.disabled = Boolean(state.disabled);
-    for(const [id,row] of rows){const count=state.inventory?.[id]??0,released=state.released?.[id]??0;row.label.textContent=`${FISH[id].name} · 鱼篓 ${count} · 已放生 ${released}`;row.release.disabled=Boolean(state.disabled)||count<1||typeof onRelease!=='function'}
+    let discovered=0;for(const [id,row] of rows){const count=state.inventory?.[id]??0,released=state.released?.[id]??0,seen=count>0||released>0;if(seen)discovered++;row.label.textContent=`${FISH[id].name} · 鱼篓 ${count} · 已放生 ${released}`;row.badge.textContent=seen?'已遇见':'待发现';row.release.disabled=Boolean(state.disabled)||count<1||typeof onRelease!=='function'}
+    collection.textContent=`池塘图鉴 · 已遇见 ${discovered} / ${rows.size} 种`;
+    weatherHint.textContent=state.weather==='rain'?'小雨天，金斑鲤和月纹虾虎鱼更容易遇见。':'晴天适合悠闲垂钓，雨天鱼群会有变化。';
   }
   render();
   return {element, render};
