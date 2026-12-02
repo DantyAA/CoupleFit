@@ -57,3 +57,37 @@ test('cloud check-in unlocks the daily gift only for the signed-in member',async
  await expect(page.locator('#gachaDraw')).toBeDisabled();
  await expect(page.locator('#gachaStatus')).toContainText('今日礼盒已领取');
 });
+
+test('local records remain accessible and exportable while signed in',async({page})=>{
+ await page.route('**/*',async route=>{
+  const url=new URL(route.request().url());
+  if(url.hostname==='127.0.0.1')return route.continue();
+  if(url.pathname.includes('/npm/@supabase/supabase-js@'))return route.fulfill({contentType:'application/javascript',body:`
+   export function createClient(){return {
+    auth:{getUser:async()=>({data:{user:{id:'test-self'}}})},
+    from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'男方'}})}),order:async()=>({data:[{user_id:'test-self',day:'2020-02-01',weight:150,photos:[]}]})})})
+   }}
+  `});
+  return route.abort();
+ });
+ await page.goto('/');
+ await expect(page.locator('#mode')).toHaveText('云端同步 · 男方');
+ await page.evaluate(()=>new Promise((resolve,reject)=>{
+  const req=indexedDB.open('couplefit',1);
+  req.onerror=()=>reject(req.error);
+  req.onsuccess=()=>{const tx=req.result.transaction('records','readwrite');tx.objectStore('records').put({key:'男方2020-01-01',who:'男方',date:'2020-01-01',weight:160,photos:[]});tx.oncomplete=()=>{req.result.close();resolve()};tx.onerror=()=>reject(tx.error)};
+ }));
+ await page.reload();
+ await expect(page.locator('#mode')).toHaveText('云端同步 · 男方');
+ await page.locator('[data-tab=history]').click();
+ await expect(page.locator('#history')).toContainText('150');
+ await expect(page.locator('#local-records')).not.toHaveAttribute('open','');
+ await page.locator('#local-records summary').click();
+ await expect(page.locator('#local-records-list')).toContainText('2020-01-01 · 男方 · 160斤');
+ const downloadPromise=page.waitForEvent('download');
+ await page.locator('#export-local').click();
+ const download=await downloadPromise;
+ const stream=await download.createReadStream();let data='';for await(const chunk of stream)data+=chunk;
+ expect(JSON.parse(data)).toMatchObject([{who:'男方',date:'2020-01-01',weight:160,photos:[]}]);
+ await expect(page.locator('#history')).toContainText('150');
+});
