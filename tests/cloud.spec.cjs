@@ -173,3 +173,37 @@ test('an uncertain database write never deletes photos that may be referenced',a
  expect(await page.evaluate(()=>window.cloudTest)).toEqual({uploads:1,removes:0,writes:1});
  await expect(page.locator('#weight')).toHaveValue('160');await expect(page.locator('#photoCount')).toContainText('1');
 });
+
+test('cloud backup includes fresh records and screenshot contents',async({page})=>{
+ await page.route('**/*',async route=>{
+  const url=new URL(route.request().url());if(url.hostname==='127.0.0.1')return route.continue();
+  if(url.pathname.includes('/npm/@supabase/supabase-js@'))return route.fulfill({contentType:'application/javascript',body:`
+   export function createClient(){return {auth:{getUser:async()=>({data:{user:{id:'test-self'}}})},
+    from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'男方'}})}),order:()=>{const rows=[{user_id:'test-self',day:'2020-01-01',weight:160,photos:['test-self/test.png']},{user_id:'test-self',day:'2019-12-31',weight:161,photos:[]}];const q={then:resolve=>resolve({data:rows}),order:()=>q,range:async start=>({data:rows.slice(start,start+1)})};return q}})}),
+    storage:{from:()=>({download:async()=>({data:new Blob(['synthetic image'],{type:'image/png'}),error:null})})}
+   }}
+  `});return route.abort();
+ });
+ await page.goto('/');await expect(page.locator('#mode')).toHaveText('云端同步 · 男方');
+ await page.locator('[data-tab=history]').click();const waiting=page.waitForEvent('download');await page.locator('#export').click();
+ const download=await waiting;expect(download.suggestedFilename()).toBe('couplefit-cloud-backup.json');
+ const stream=await download.createReadStream();let text='';for await(const chunk of stream)text+=chunk;
+ const backup=JSON.parse(text);expect(backup.schemaVersion).toBe(1);expect(backup.records).toHaveLength(2);expect(backup.records[0]).toMatchObject({weight:160,photos:['test-self/test.png'],photoFiles:[{path:'test-self/test.png',dataUrl:'data:image/png;base64,c3ludGhldGljIGltYWdl'}]});
+ await expect(page.locator('#cloud-export-status')).toContainText('备份已生成');
+});
+
+test('cloud backup fails visibly when a screenshot cannot be downloaded',async({page})=>{
+ await page.route('**/*',async route=>{
+  const url=new URL(route.request().url());if(url.hostname==='127.0.0.1')return route.continue();
+  if(url.pathname.includes('/npm/@supabase/supabase-js@'))return route.fulfill({contentType:'application/javascript',body:`
+   export function createClient(){return {auth:{getUser:async()=>({data:{user:{id:'test-self'}}})},
+    from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'男方'}})}),order:()=>{const rows=[{user_id:'test-self',day:'2020-01-01',weight:160,photos:['test-self/test.png']}];const q={then:resolve=>resolve({data:rows}),order:()=>q,range:async start=>({data:start?[]:rows})};return q}})}),
+    storage:{from:()=>({download:async()=>({data:null,error:{message:'not available'}})})}
+   }}
+  `});return route.abort();
+ });
+ await page.goto('/');await expect(page.locator('#mode')).toHaveText('云端同步 · 男方');
+ await page.locator('[data-tab=history]').click();let downloads=0;page.on('download',()=>downloads++);
+ await page.locator('#export').click();await expect(page.locator('#cloud-export-status')).toContainText('备份未生成');
+ expect(downloads).toBe(0);await expect(page.locator('#export')).toBeEnabled();
+});
