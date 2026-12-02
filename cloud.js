@@ -1,3 +1,4 @@
+import {createPetRewardClient} from './game/pet-reward-client.mjs';
 import {createPetGrowthClient} from './game/pet-growth-client.mjs';
 import {createSharedHomeClient} from './game/shared-home-client.mjs';
 import {createCoupleClient} from './game/couple-client.mjs';
@@ -12,7 +13,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
 // Account-bound cloud preview and explicit free adoption; local saves remain separate.
 let gameReadVersion=0,gameAccountVersion=0,gameSnapshot=null,gameBusy=false;
 const gameNames={'1f430':'兔兔','1f431':'猫咪','1f436':'小狗','1f43b':'小熊','1f43c':'熊猫','1f98a':'狐狸','1f427':'企鹅','1f439':'仓鼠','1f9a6':'水獭'};
-function clearGamePreview(message,canRefresh=false){gameSnapshot=null;$('cloudAdoptForm').hidden=true;$('cloudPetData').hidden=true;$('cloudPetWallet').textContent='';$('cloudPetList').replaceChildren();$('cloudPetStatus').textContent=message;$('cloudPetRefresh').disabled=!canRefresh}
+function clearGamePreview(message,canRefresh=false){gameSnapshot=null;$('cloudAdoptForm').hidden=true;$('cloudPetData').hidden=true;$('cloudPetWallet').textContent='';$('cloudPetList').replaceChildren();$('cloudCreditForm').hidden=true;$('cloudCareProgress').textContent='';$('cloudClaimCare').disabled=true;$('cloudClaimCare').dataset.locked='true';$('cloudPetStatus').textContent=message;$('cloudPetRefresh').disabled=!canRefresh}
 async function refreshGamePreview(){
  const version=++gameReadVersion,owner=user?.id;
  if(!owner||!member){clearGamePreview('登录并绑定账号后可查看云端档案。');return}
@@ -29,10 +30,19 @@ async function refreshGamePreview(){
    const label=document.createElement('label');label.textContent='修改 '+(pet.name||names[pet.species])+' 的名字';
    const input=document.createElement('input');input.type='text';input.required=true;input.maxLength=48;input.value=pet.name||names[pet.species];input.autocomplete='off';label.append(input);
    const button=document.createElement('button');button.type='submit';button.textContent='保存云端名字';input.disabled=button.disabled=gameBusy;
-   form.append(label,button);li.append(form);form.onsubmit=e=>{e.preventDefault();void renameGamePet(pet,input.value)};$('cloudPetList').append(li);
+   form.append(label,button);li.append(form);form.onsubmit=e=>{e.preventDefault();void renameGamePet(pet,input.value)};
+   const redeem=document.createElement('button');redeem.type='button';redeem.className='cloud-keepsake';
+   redeem.textContent=pet.keepsake?'已收藏成长纪念挂饰':data.care.tokens<1?'纪念挂饰 · 需要1枚星徽':'兑换成长纪念挂饰 · 1枚星徽';
+   redeem.dataset.locked=String(pet.keepsake||data.care.tokens<1);redeem.disabled=gameBusy||redeem.dataset.locked==='true';
+   redeem.onclick=()=>void redeemGameKeepsake(pet);li.append(redeem);$('cloudPetList').append(li);
   }
   if(!data.pets.length){const li=document.createElement('li');li.textContent='云端暂无已领养宠物；本机宠物未被迁移。';$('cloudPetList').append(li)}
-  gameSnapshot=data;const select=$('cloudSpecies');select.replaceChildren();
+  gameSnapshot=data;
+  const cp=$('cloudCreditPet');cp.replaceChildren();for(const pet of data.pets){const option=document.createElement('option');option.value=pet.species;option.textContent=pet.name||names[pet.species];cp.append(option)}
+  $('cloudCreditKind').value='';$('cloudCreditForm').hidden=!data.pets.length;
+  $('cloudCareProgress').textContent='累计有效健康日 '+data.care.days+' 天 · 每7天可获1枚星徽；不限连续或领取期限。';
+  $('cloudClaimCare').dataset.locked=String(data.care.days<7);$('cloudClaimCare').disabled=gameBusy||data.care.days<7;
+  const select=$('cloudSpecies');select.replaceChildren();
   for(const [id,label] of Object.entries(gameNames)){if(data.pets.some(p=>p.species===id))continue;const option=document.createElement('option');option.value=id;option.textContent=label;select.append(option)}
   $('cloudAdoptForm').hidden=!select.options.length;
   $('cloudPetData').hidden=false;$('cloudPetStatus').textContent='已读取本人云端档案 · 服务端日期 '+data.serverDay;$('cloudPetRefresh').disabled=gameBusy;
@@ -42,7 +52,7 @@ async function refreshGamePreview(){
   clearGamePreview(missing?'云端成长服务尚未部署；本机档案保持原样。':error?.code==='INVALID_RESPONSE'?'云端档案版本不兼容，未读取余额。':'暂时无法读取云端档案；未将错误当作零余额。',true);
  }
 }
-function setGameBusy(busy){gameBusy=busy;for(const el of $('cloudPetData').querySelectorAll('button,select,input'))el.disabled=busy;$('cloudPetRefresh').disabled=busy||!user||!member}
+function setGameBusy(busy){gameBusy=busy;for(const el of $('cloudPetData').querySelectorAll('button,select,input'))el.disabled=busy||el.dataset.locked==='true';$('cloudPetRefresh').disabled=busy||!user||!member}
 $('cloudAdoptForm').onsubmit=async e=>{
  e.preventDefault();const species=$('cloudSpecies').value;
  if(gameBusy||!gameSnapshot||!user||!member||!Object.hasOwn(gameNames,species)||gameSnapshot.pets.some(p=>p.species===species))return;
@@ -67,6 +77,33 @@ async function renameGamePet(pet,rawName){
  }catch(error){if(!current())return;$('cloudPetActionStatus').textContent=error?.code==='40001'?'另一设备已修改名字；正在刷新，请核对后自行决定是否修改。':'未能确认改名结果，已请求刷新；不会自动覆盖或重试。'}
  finally{if(current()){try{await refreshGamePreview()}finally{if(current())setGameBusy(false)}}}
 }
+async function redeemGameKeepsake(pet){
+ if(gameBusy||!gameSnapshot||!user||!member||!gameSnapshot.pets.includes(pet)||pet.keepsake||gameSnapshot.care.tokens<1)return;
+ const account=gameAccountVersion,owner=user.id,current=()=>account===gameAccountVersion&&user?.id===owner&&!!member;
+ setGameBusy(true);$('cloudPetActionStatus').textContent='正在兑换永久纪念挂饰…';
+ try{const result=await createPetRewardClient({client:sb}).redeemKeepsake({expectedUserId:owner,pet:pet.species});if(!current())return;$('cloudPetActionStatus').textContent=result.inserted?'永久纪念挂饰兑换已确认。':'该宠物已收藏纪念挂饰，不重复扣除星徽。'}
+ catch{if(current())$('cloudPetActionStatus').textContent='未能确认兑换结果，已请求刷新；请核对收藏和星徽，不会自动重试。'}
+ finally{if(current()){try{await refreshGamePreview()}finally{if(current())setGameBusy(false)}}}
+}
+const creditKinds=['meal','movement','rest','sleep','measurement'];
+$('cloudCreditForm').onsubmit=async e=>{
+ e.preventDefault();const snapshot=gameSnapshot,species=$('cloudCreditPet').value,kind=$('cloudCreditKind').value;
+ if(gameBusy||!snapshot||!user||!member||!creditKinds.includes(kind)||!snapshot.pets.some(p=>p.species===species))return;
+ const account=gameAccountVersion,owner=user.id,current=()=>account===gameAccountVersion&&user?.id===owner&&!!member;
+ setGameBusy(true);$('cloudPetActionStatus').textContent='正在核对本人健康记录…';
+ try{const result=await createPetRewardClient({client:sb}).claimCredit({expectedUserId:owner,kind,pet:species,day:snapshot.serverDay});if(!current())return;
+  $('cloudPetActionStatus').textContent=(result.inserted?'云端健康记录已确认。':'此健康名额已记录，不重复发放资源。')+' 成长归属：'+(snapshot.pets.find(p=>p.species===result.pet)?.name||gameNames[result.pet])+'。';
+ }catch(error){if(current())$('cloudPetActionStatus').textContent=error?.cause?.code==='22023'?'服务端未接受该记录；请核对服务端日期、已保存体测和个人恢复安排。不会自动重试。':'未能确认健康记录结果，已请求刷新；不会自动重试。'}
+ finally{if(current()){try{await refreshGamePreview()}finally{if(current())setGameBusy(false)}}}
+};
+$('cloudClaimCare').onclick=async()=>{
+ const snapshot=gameSnapshot;if(gameBusy||!snapshot||!user||!member||snapshot.care.days<7)return;
+ const account=gameAccountVersion,owner=user.id,current=()=>account===gameAccountVersion&&user?.id===owner&&!!member;
+ setGameBusy(true);$('cloudPetActionStatus').textContent='正在核对累计健康日…';
+ try{const result=await createPetRewardClient({client:sb}).claimMilestones({expectedUserId:owner});if(current())$('cloudPetActionStatus').textContent=result.newTokens?'已确认领取 '+result.newTokens+' 枚纪念星徽。':'没有新的累计星徽可领取，已有收藏不受影响。'}
+ catch{if(current())$('cloudPetActionStatus').textContent='未能确认星徽领取结果，已请求刷新；请核对钱包，不会自动重试。'}
+ finally{if(current()){try{await refreshGamePreview()}finally{if(current())setGameBusy(false)}}}
+};
 $('cloudPetRefresh').onclick=()=>{if(!gameBusy){$('cloudPetActionStatus').textContent='';void refreshGamePreview()}};
 let coupleReadVersion=0,coupleState=null,coupleBusy=false;
 function resetCouple(message,enabled=false){++coupleReadVersion;coupleState=null;coupleBusy=false;$('coupleRefresh').disabled=!enabled;$('coupleCreate').hidden=true;$('coupleInvite').hidden=true;$('coupleJoin').hidden=true;$('coupleToken').value='';$('coupleSecret').value='';$('coupleSecretLabel').hidden=true;$('coupleStatus').textContent=message}
