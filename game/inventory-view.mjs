@@ -3,6 +3,7 @@ import strawberryImage from '../assets/2d/inventory-strawberry.webp';
 import pumpkinImage from '../assets/2d/inventory-pumpkin.webp';
 import woodImage from '../assets/2d/inventory-wood.webp';
 import stoneImage from '../assets/2d/resource-stones.webp';
+import {FISH} from './fishing-store.mjs';
 import seedPacketImage from '../assets/2d/inventory-seed-packet.webp';
 
 const crops = [
@@ -15,7 +16,7 @@ const crops = [
  * Call again with fresh snapshots when inventory changes. The caller owns the
  * container, dialog, persistence, and the selected seed's game action.
  */
-export function createInventoryView({inventory, materials, currentCrop, onSelectSeed}) {
+export function createInventoryView({inventory, materials, fish, currentCrop, onSelectSeed}) {
   const root = document.createElement('div');
   root.className = 'inventory-view';
 
@@ -101,5 +102,16 @@ export function createInventoryView({inventory, materials, currentCrop, onSelect
   const materialGrid = section('建造材料', '在岛上拾取，可用于建造家具。');
   readonlyItem(materialGrid, '木材', woodImage, materials.wood);
   readonlyItem(materialGrid, '石材', stoneImage, materials.stone);
+  if (fish) {
+    const fishGrid = section('鱼篓', '在池塘钓到的鱼，暂存于本机。');
+    for (const [id, info] of Object.entries(FISH)) {
+      const item = document.createElement('div');
+      item.className = 'inventory-item inventory-item--readonly';
+      item.setAttribute('aria-label', `${info.name}，${fish[id]} 条`);
+      const label = document.createElement('span'); label.className = 'inventory-item__name'; label.textContent = info.name;
+      const count = document.createElement('span'); count.className = 'inventory-item__count'; count.textContent = `× ${fish[id]}`;
+      item.append(label, count); fishGrid.append(item);
+    }
+  }
   return root;
 }
