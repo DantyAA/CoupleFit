@@ -3,6 +3,23 @@ const assert=require('node:assert/strict');
 const modulePromise=Promise.all([import('../game/farm-calendar-store.mjs'),import('../game/overworld-systems.mjs'),import('../game/calendar.mjs')]);
 function memory(){const data=new Map();return {data,getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};}
 
+test('saving seeds consumes produce and credits seeds in one saved revision',async()=>{
+ const [{createFarmCalendarStore,FARM_CALENDAR_SAVE_KEY}]=await modulePromise;
+ const storage=memory(),store=createFarmCalendarStore({storage}),state=store.load();
+ state.inventory.carrot=1;storage.setItem(FARM_CALENDAR_SAVE_KEY,JSON.stringify(state));
+ const result=store.commit({type:'saveSeeds',crop:'carrot'},{expectedRevision:state.revision});
+ assert.equal(result.inventory.carrot,0);assert.equal(result.inventory.carrotSeed,8);
+ assert.deepEqual(store.load(),result);
+ const saved=storage.getItem(FARM_CALENDAR_SAVE_KEY);
+ assert.throws(()=>store.commit({type:'saveSeeds',crop:'carrot'},{expectedRevision:result.revision}),{code:'INSUFFICIENT_INGREDIENTS'});
+ assert.throws(()=>store.commit({type:'saveSeeds',crop:'carrot'},{expectedRevision:state.revision}),{code:'REVISION_CONFLICT'});
+ assert.equal(storage.getItem(FARM_CALENDAR_SAVE_KEY),saved);
+ result.inventory.carrot=1;result.inventory.carrotSeed=Number.MAX_SAFE_INTEGER-1;
+ const full=JSON.stringify(result);storage.setItem(FARM_CALENDAR_SAVE_KEY,full);
+ assert.throws(()=>store.commit({type:'saveSeeds',crop:'carrot'}),{code:'INVENTORY_LIMIT'});
+ assert.equal(storage.getItem(FARM_CALENDAR_SAVE_KEY),full);
+});
+
 test('exhausted inventory or interaction counters refuse mutation without misreporting a corrupt save',async()=>{
  const [{createFarmCalendarStore,FARM_CALENDAR_SAVE_KEY}]=await modulePromise;
  const storage=memory(),store=createFarmCalendarStore({storage});

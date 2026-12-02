@@ -1,5 +1,17 @@
 const {test,expect}=require('@playwright/test');test.use({baseURL:'http://127.0.0.1:5173'});
 const old={schemaVersion:2,revision:4,inventory:{carrotSeed:6,strawberrySeed:3,pumpkinSeed:2,carrot:2,strawberry:2,pumpkin:0},plots:{},pet:{affection:0,interactions:0,lastAction:null},calendar:{year:1,season:'spring',day:1}};
+test('save produce for seeds in the bag and retain it on reload',async({page})=>{
+ await page.addInitScript(v=>localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify(v)),old);
+ await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();
+ await page.locator('#bag').click();
+ const button=page.getByRole('button',{name:'用胡萝卜留种'});
+ await button.click();await expect(page.getByRole('status').filter({hasText:'已将 1 个胡萝卜留成 2 个种子'})).toBeVisible();
+ await page.getByRole('button',{name:'用胡萝卜留种'}).click();
+ await expect(page.getByRole('button',{name:'用胡萝卜留种'})).toBeDisabled();
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().save.inventory)).toMatchObject({carrot:0,carrotSeed:10});
+ await page.reload();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().save?.inventory.carrotSeed)).toBe(10);
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('couplefit-farm-calendar-v2')))).toEqual(old);
+});
 test('cook farm produce and persist dishes without changing the legacy save',async({page})=>{
  await page.addInitScript(v=>localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify(v)),old);
  await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();

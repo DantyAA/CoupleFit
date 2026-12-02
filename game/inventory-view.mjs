@@ -19,7 +19,7 @@ const crops = [
  * Call again with fresh snapshots when inventory changes. The caller owns the
  * container, dialog, persistence, and the selected seed's game action.
  */
-export function createInventoryView({inventory, materials, fish, dishes, currentCrop, onSelectSeed}) {
+export function createInventoryView({inventory, materials, fish, dishes, currentCrop, onSelectSeed, onSaveSeeds, message = ''}) {
   const root = document.createElement('div');
   root.className = 'inventory-view';
 
@@ -102,6 +102,25 @@ export function createInventoryView({inventory, materials, fish, dishes, current
 
   const produceGrid = section('收获', '种植成熟后收获；现有作物也可作为宠物礼物。');
   for (const crop of crops) readonlyItem(produceGrid, crop.name, crop.image, inventory[crop.id]);
+  if (onSaveSeeds) {
+    const seedMaking = section('农场留种', '用 1 个收获换取 2 个对应种子。');
+    for (const crop of crops) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'inventory-seed-making';
+      button.textContent = `留${crop.name}种`;
+      button.setAttribute('aria-label', `用${crop.name}留种`);
+      button.disabled = inventory[crop.id] < 1;
+      button.addEventListener('click', () => onSaveSeeds(crop.id));
+      seedMaking.append(button);
+    }
+    const status = document.createElement('p');
+    status.className = 'inventory-seed-status';
+    status.setAttribute('role','status');
+    status.setAttribute('aria-live','polite');
+    status.textContent = message;
+    seedMaking.parentElement.append(status);
+  }
   const materialGrid = section('建造材料', '在岛上拾取，可用于建造家具。');
   readonlyItem(materialGrid, '木材', woodImage, materials.wood);
   readonlyItem(materialGrid, '石材', stoneImage, materials.stone);

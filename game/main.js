@@ -195,7 +195,22 @@ $('pet-room').onclick=()=>{if(room)return;world?.stopFarmAction();cancelNavigati
 function show(title,content){world?.stopFarmAction();cancelNavigation();$('dialog-content').replaceChildren();const h=document.createElement('h2');h.id='dialog-title';h.textContent=title;const p=document.createElement('p');p.textContent=content;$('dialog-content').append(h);if(content)$('dialog-content').append(p);$('dialog').showModal()}
 $('body-profile').onclick=()=>{world?.stopFarmAction();world?.stopCompanionWalk();cancelNavigation();profileEditorOpen=true;try{openBodyProfileDialog({repository:bodyProfiles,onChange:next=>{profiles=next},onClose:()=>{profileEditorOpen=false}})}catch(e){profileEditorOpen=false;toast('人物资料暂时无法打开。')}};
 $('game-date').onclick=()=>{show(`第 ${save.calendar.year} 年 · ${SEASON_NAMES[save.calendar.season]}天 ${save.calendar.day} 日`,'给作物浇水后，进入下一天会生长。游戏时间只在你主动选择后推进。');const next=document.createElement('button');next.id='next-day';next.textContent='休息，进入下一天';next.onclick=()=>{try{save=store.load();sync();if(commit({type:'advanceDay'})){$('dialog').close();toast('新的一天开始了。')}}catch(e){toast(e.message)}};$('dialog-content').append(next)};
-$('bag').onclick=()=>{refreshLocalState();if(localStateUnavailable){toast('本机存档无法读取，已暂停修改，请检查后重试。');return}let fish=null;try{fish=createFishingStore().load().inventory}catch(e){toast(e.message)}show('随身背包','');const view=createInventoryView({inventory:save.inventory,materials:buildings.materials,fish,dishes:save.dishes,currentCrop,onSelectSeed:crop=>{currentCrop=crop;$('crop').value=crop;$('dialog').close();toast(`已选择${CROPS[crop].name}种子，选择土地后播种。`)}});$('dialog-content').append(view)};
+$('bag').onclick=()=>{
+ refreshLocalState();if(localStateUnavailable){toast('本机存档无法读取，已暂停修改，请检查后重试。');return}
+ let fish=null;try{fish=createFishingStore().load().inventory}catch(e){toast(e.message)}
+ show('随身背包','');let view;
+ function renderBag(message=''){
+  const scroll=view?.scrollTop||0;
+  const next=createInventoryView({inventory:save.inventory,materials:buildings.materials,fish,dishes:save.dishes,currentCrop,message,
+   onSelectSeed:crop=>{currentCrop=crop;$('crop').value=crop;$('dialog').close();toast(`已选择${CROPS[crop].name}种子，选择土地后播种。`)},
+   onSaveSeeds:crop=>{
+    try{const current=store.load();save=store.commit({type:'saveSeeds',crop},{expectedRevision:current.revision});sync();renderBag(`已将 1 个${CROPS[crop].name}留成 2 个种子。`)}
+    catch(e){try{save=store.load();sync();renderBag(e.message)}catch{$('dialog').close();refreshLocalState();toast(e.message)}}
+   }});
+  if(view)view.replaceWith(next);else $('dialog-content').append(next);view=next;view.scrollTop=scroll;
+ }
+ renderBag();
+};
 $('kitchen').onclick=()=>{
  if(!world||Math.hypot(world.player.x-525,world.player.y-555)>115)return;
  refreshLocalState();if(localStateUnavailable){toast('本机存档无法读取，已暂停修改。');return}

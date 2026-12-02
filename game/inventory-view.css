@@ -16,4 +16,8 @@
 .inventory-item__selected{display:none;font-size:10px;color:#945a31;font-weight:700;line-height:1.2}
 .inventory-item[aria-pressed=true] .inventory-item__selected{display:block}
 .inventory-view .inventory-item--readonly{min-height:102px}
+.inventory-view .inventory-seed-making{min-width:0;min-height:44px;padding:6px 2px;border:1px solid #b88b61;border-radius:8px;background:#f2dab5;color:#694932;font-size:12px;font-weight:700;cursor:pointer}
+.inventory-view .inventory-seed-making:disabled{opacity:.48;cursor:default}
+.inventory-view .inventory-seed-making:focus-visible{outline:3px solid #9b603f;outline-offset:2px}
+.inventory-view .inventory-seed-status{min-height:1.3em;margin:5px 0 0;color:#765037;font-size:12px}
 @media(max-width:360px){.inventory-view{gap:12px}.inventory-grid{gap:5px}.inventory-view .inventory-item{min-height:105px}.inventory-item__name{font-size:11px}}
