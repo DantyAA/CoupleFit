@@ -37,9 +37,11 @@ test('winter snow and trees appear on season change and after reload',async({pag
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.game.scene.getScene('farm')?.ground?.displayTexture.key)).toBe('grass-autumn');
  await page.locator('#game-date').click();await page.locator('#next-day').click();
  await expect(page.locator('#game-date')).toHaveText('冬 · 1日');
- await expect.poll(()=>page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');return [s.ground.displayTexture.key,s.treeSprites[0].sprite.texture.key,s.seasonParticles?.[0]?.kind]})).toEqual(['grass-winter','tree-winter','snow']);
+ await expect.poll(()=>page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');return [s.ground.displayTexture.key,s.treeSprites[0].sprite.texture.key,s.cottageSprite.texture.key,s.pondSprite.texture.key,s.seasonParticles?.[0]?.kind]})).toEqual(['grass-winter','tree-winter','cottage-winter','pond-winter','snow']);
  await page.reload();
- await expect.poll(()=>page.evaluate(()=>{const s=window.CoupleFit2D?.game.scene.getScene('farm');return [s?.ground?.displayTexture.key,s?.treeSprites?.[0]?.sprite.texture.key]})).toEqual(['grass-winter','tree-winter']);
+ await expect.poll(()=>page.evaluate(()=>{const s=window.CoupleFit2D?.game.scene.getScene('farm');return [s?.ground?.displayTexture.key,s?.treeSprites?.[0]?.sprite.texture.key,s?.cottageSprite?.texture.key,s?.pondSprite?.texture.key]})).toEqual(['grass-winter','tree-winter','cottage-winter','pond-winter']);
+ await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');s.player.setPosition(1480,630);s.player.body.reset(1480,630)});
+ await expect(page.locator('#fish')).toBeVisible();await page.locator('#fish').click();await expect(page.getByRole('button',{name:'抛竿',exact:true})).toBeEnabled();
 });
 
 test('spring changes to summer artwork and keeps it after reload',async({page})=>{
