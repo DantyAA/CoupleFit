@@ -39,6 +39,27 @@ test('missing mutation response is uncertain while invalid snapshots stay read e
  await assert.rejects(home.apply(command),code('OUTCOME_UNKNOWN'));
  await assert.rejects(home.read(),code('INVALID_RESPONSE'));
 });
+test('mismatched but well-formed receipts remain uncertain',async()=>{
+ const {createSharedHomeClient}=await load;
+ for(const result of [
+  {version:3,item:{id:'00000000-0000-4000-8000-000000000004',kind:'bench',x:10,y:15}},
+  {version:4,item:{id,kind:'bench',x:10,y:15}},
+  {version:3,item:{id,kind:'bench',x:11,y:15}}
+ ])await assert.rejects(createSharedHomeClient({client:fake(async()=>({data:result}))}).apply(command),code('OUTCOME_UNKNOWN'));
+});
+test('a pending request cannot be sent when its expected account differs',async()=>{
+ const {createSharedHomeClient}=await load;let calls=0;const home=createSharedHomeClient({client:fake(async()=>{calls++;return {}})});
+ await assert.rejects(home.apply(command,{expectedUserId:'00000000-0000-4000-8000-000000000004'}),code('ACCOUNT_CHANGED'));
+ await assert.rejects(home.apply(command,{expectedUserId:'invalid'}),code('INVALID_COMMAND'));
+ await assert.rejects(home.apply({...command,expectedVersion:Number.MAX_SAFE_INTEGER}),code('INVALID_COMMAND'));
+ assert.equal(calls,0);
+});
+test('receipt validation uses the transmitted command even if caller later mutates its object',async()=>{
+ const {createSharedHomeClient}=await load;let release;const wait=new Promise(resolve=>{release=resolve});
+ const client=fake(async()=>{await wait;return {data:{version:3,item:{id,kind:'bench',x:10,y:15}}}});
+ const original={...command},promise=createSharedHomeClient({client}).apply(original);original.x=11;release();
+ assert.equal((await promise).item.x,10);
+});
 test('logout during an in-flight write reports an uncertain outcome',async()=>{
  const {createSharedHomeClient}=await load;let client;client=fake(async()=>{client.setUser(null);return {data:{version:3,item:{id,kind:'bench',x:10,y:15}}}});
  await assert.rejects(createSharedHomeClient({client}).apply(command),code('OUTCOME_UNKNOWN'));
