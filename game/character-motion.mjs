@@ -41,3 +41,13 @@ export function createCharacterMotion({stationaryGraceMs = 90} = {}) {
     face(left) { facingLeft = Boolean(left); direction = 'side'; }
   };
 }
+
+/** Keep the stride phase when a walking character changes direction. */
+export function playWalkDirection(sprite, key) {
+  const animation = sprite.anims;
+  if (animation.currentAnim?.key === key && animation.isPlaying) return;
+  const wasWalking = animation.isPlaying && animation.currentAnim?.key?.startsWith('walk-');
+  const progress = wasWalking ? animation.getProgress() : 0;
+  sprite.play(key, true);
+  if (wasWalking && Number.isFinite(progress)) animation.setProgress(progress);
+}

@@ -59,3 +59,18 @@ test('uses the back view for upward movement and avoids diagonal flicker', async
   motion.reset({x:4,y:0});
   assert.equal(motion.update({position:{x:4,y:0},movingIntent:false,delta:16}).direction,'front');
 });
+
+test('direction changes preserve the stride phase without restarting an unchanged animation', async () => {
+  const {playWalkDirection} = await import('../game/character-motion.mjs');
+  let plays = 0, restored = null;
+  const anims = {currentAnim:{key:'walk-male'}, isPlaying:true, getProgress:()=>0.6, setProgress:value=>{restored=value}};
+  const sprite = {anims, play:key=>{plays++; anims.currentAnim={key}}};
+  playWalkDirection(sprite,'walk-male');
+  assert.equal(plays,0);
+  playWalkDirection(sprite,'walk-male-back');
+  assert.equal(plays,1);
+  assert.equal(restored,0.6);
+  anims.isPlaying=false; restored=null;
+  playWalkDirection(sprite,'walk-male-front');
+  assert.equal(restored,null);
+});
