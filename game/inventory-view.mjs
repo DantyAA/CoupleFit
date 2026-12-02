@@ -4,6 +4,8 @@ import pumpkinImage from '../assets/2d/inventory-pumpkin.webp';
 import woodImage from '../assets/2d/inventory-wood.webp';
 import stoneImage from '../assets/2d/resource-stones.webp';
 import {FISH} from './fishing-store.mjs';
+import soupImage from '../assets/2d/inventory-carrot-soup.webp';
+import jamImage from '../assets/2d/inventory-strawberry-jam.webp';
 import fishImage from '../assets/2d/inventory-fish.webp';
 import seedPacketImage from '../assets/2d/inventory-seed-packet.webp';
 
@@ -17,7 +19,7 @@ const crops = [
  * Call again with fresh snapshots when inventory changes. The caller owns the
  * container, dialog, persistence, and the selected seed's game action.
  */
-export function createInventoryView({inventory, materials, fish, currentCrop, onSelectSeed}) {
+export function createInventoryView({inventory, materials, fish, dishes, currentCrop, onSelectSeed}) {
   const root = document.createElement('div');
   root.className = 'inventory-view';
 
@@ -103,6 +105,11 @@ export function createInventoryView({inventory, materials, fish, currentCrop, on
   const materialGrid = section('建造材料', '在岛上拾取，可用于建造家具。');
   readonlyItem(materialGrid, '木材', woodImage, materials.wood);
   readonlyItem(materialGrid, '石材', stoneImage, materials.stone);
+  if (dishes) {
+    const dishGrid = section('料理', '用农场收获制作，保存在本机。');
+    readonlyItem(dishGrid, '胡萝卜汤', soupImage, dishes.carrot_soup, '份');
+    readonlyItem(dishGrid, '草莓果酱', jamImage, dishes.strawberry_jam, '份');
+  }
   if (fish) {
     const fishGrid = section('鱼篓', '在池塘钓到的鱼，暂存于本机。');
     for (const [id, info] of Object.entries(FISH)) {

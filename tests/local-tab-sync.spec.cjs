@@ -16,7 +16,7 @@ test('another tab refreshes farm, materials, furniture and collision without rel
  const {first,second}=await openTabs(context);
  const save=await second.evaluate(()=>window.CoupleFit2D.getState().save);
  save.revision++;save.plots['tile-10-15']={crop:'carrot',watered:1,wateredToday:false};
- await second.evaluate(s=>localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify(s)),save);
+ await second.evaluate(s=>localStorage.setItem('couplefit-farm-calendar-v3',JSON.stringify(s)),save);
  await expect.poll(()=>first.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15']?.crop)).toBe('carrot');
  await expect.poll(()=>first.evaluate(()=>{const scene=window.CoupleFit2D.game.scene.getScene('farm');return {soil:scene.soilSprites.get('tile-10-15')?.visible,crop:scene.plotSprites.get('tile-10-15')?.visible,indicator:scene.cropIndicators.get('tile-10-15')?.texture.key}})).toEqual({soil:true,crop:true,indicator:'crop-thirsty'});
  const furniture={schemaVersion:1,revision:1,nextId:2,materials:{wood:8,stone:8},objects:[{id:'object-1',kind:'bench',tileId:'tile-8-15'}]};
@@ -38,7 +38,7 @@ test('an external change cancels an unfinished farm action',async({context})=>{
  await first.locator('#till').click();
  await expect.poll(()=>first.evaluate(()=>Boolean(window.CoupleFit2D.game.scene.getScene('farm').actionSprite)),{intervals:[20]}).toBe(true);
  const save=await second.evaluate(()=>window.CoupleFit2D.getState().save);save.revision++;save.calendar.day=2;
- await second.evaluate(s=>localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify(s)),save);
+ await second.evaluate(s=>localStorage.setItem('couplefit-farm-calendar-v3',JSON.stringify(s)),save);
  await expect.poll(()=>first.evaluate(()=>window.CoupleFit2D.getState().save.calendar.day)).toBe(2);
  await expect.poll(()=>first.evaluate(()=>Boolean(window.CoupleFit2D.game.scene.getScene('farm').actionSprite))).toBe(false);
  await first.waitForTimeout(1100);

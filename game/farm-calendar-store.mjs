@@ -5,7 +5,12 @@
 import {CROPS, OVERWORLD_SAVE_KEY, createOverworldStore} from './overworld-systems.mjs';
 import {CALENDAR_SAVE_KEY, createCalendarStore, SEASONS, DAYS_PER_SEASON} from './calendar.mjs';
 
-export const FARM_CALENDAR_SAVE_KEY = 'couplefit-farm-calendar-v2';
+export const LEGACY_FARM_CALENDAR_SAVE_KEY = 'couplefit-farm-calendar-v2';
+export const FARM_CALENDAR_SAVE_KEY = 'couplefit-farm-calendar-v3';
+export const COOKING_RECIPES = Object.freeze({
+  strawberry_jam: Object.freeze({name:'草莓果酱', ingredient:'strawberry', amount:2}),
+  carrot_soup: Object.freeze({name:'胡萝卜汤', ingredient:'carrot', amount:2})
+});
 export class FarmCalendarError extends Error {
   constructor(code, message, cause) { super(message, {cause}); this.name = 'FarmCalendarError'; this.code = code; }
 }
@@ -17,10 +22,12 @@ const integer = value => Number.isSafeInteger(value) && value >= 0;
 const validId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,40}$/.test(value)
   && !['__proto__','constructor','prototype'].includes(value);
 const mockStorage = (key, state) => ({getItem: k => k === key ? JSON.stringify(state) : null, setItem() { throw Error('read only'); }});
-function validate(state) {
-  if (state && Number.isSafeInteger(state.schemaVersion) && state.schemaVersion !== 2)
+function validate(state, version = 3) {
+  if (state && Number.isSafeInteger(state.schemaVersion) && state.schemaVersion !== version)
     fail('UNSUPPORTED_SCHEMA', '农场日历存档版本不支持，原内容已保留。');
-  if (!exact(state,['schemaVersion','revision','inventory','plots','pet','calendar']) || state.schemaVersion !== 2
+  if (!exact(state, version === 2 ? ['schemaVersion','revision','inventory','plots','pet','calendar'] : ['schemaVersion','revision','inventory','plots','pet','calendar','dishes','legacy']) || state.schemaVersion !== version
+      || (version === 3 && (!exact(state.dishes,Object.keys(COOKING_RECIPES)) || !Object.values(state.dishes).every(integer)
+        || !exact(state.legacy,['farm','world','calendar']) || !Object.values(state.legacy).every(v => v === null || typeof v === 'string')))
       || !integer(state.revision) || !state.plots || typeof state.plots !== 'object' || Array.isArray(state.plots)
       || !Object.entries(state.plots).every(([id, plot]) => validId(id) && exact(plot,['crop','watered','wateredToday'])
         && typeof plot.wateredToday === 'boolean')
@@ -40,16 +47,26 @@ export function createFarmCalendarStore({storage} = {}) {
     const raw = read(FARM_CALENDAR_SAVE_KEY);
     if (raw !== null) {
       let state; try { state = JSON.parse(raw); } catch(cause) { throw new FarmCalendarError('CORRUPT_SAVE','农场日历存档无法解析，原内容已保留。',cause); }
-      return {raw, state:validate(state)};
+      validate(state);
+      if (read(LEGACY_FARM_CALENDAR_SAVE_KEY)!==state.legacy.farm || read(OVERWORLD_SAVE_KEY)!==state.legacy.world || read(CALENDAR_SAVE_KEY)!==state.legacy.calendar)
+        fail('LEGACY_CONFLICT','旧版本存档发生变化，请先备份并处理冲突，原内容已保留。');
+      return {raw, state};
     }
+    const oldFarm = read(LEGACY_FARM_CALENDAR_SAVE_KEY);
     const oldWorld = read(OVERWORLD_SAVE_KEY), oldCalendar = read(CALENDAR_SAVE_KEY);
+    const legacy={farm:oldFarm,world:oldWorld,calendar:oldCalendar};
+    if (oldFarm !== null) {
+      let old; try { old = JSON.parse(oldFarm); } catch(cause) { throw new FarmCalendarError('CORRUPT_SAVE','旧农场存档无法解析，原内容已保留。',cause); }
+      validate(old, 2);
+      return {raw, oldFarm, oldWorld, oldCalendar, state:validate({...old,schemaVersion:3,dishes:{strawberry_jam:0,carrot_soup:0},legacy})};
+    }
     const oldStorage = {getItem:key => key === OVERWORLD_SAVE_KEY ? oldWorld : key === CALENDAR_SAVE_KEY ? oldCalendar : null, setItem(){throw Error('read only');}};
     let world, calendar;
     try { world=createOverworldStore({storage:oldStorage}).load(); calendar=createCalendarStore({storage:oldStorage}).load(); }
     catch(cause) { throw new FarmCalendarError(cause.code || 'CORRUPT_SAVE','旧存档无法迁移，原内容已保留。',cause); }
     const plots = Object.fromEntries(Object.entries(world.plots).map(([id,plot]) => [id,{...plot,wateredToday:false}]));
-    const state = validate({schemaVersion:2,revision:world.revision,inventory:world.inventory,plots,pet:world.pet,calendar:{year:calendar.year,season:calendar.season,day:calendar.day}});
-    return {raw, state, oldWorld, oldCalendar};
+    const state = validate({schemaVersion:3,revision:world.revision,inventory:world.inventory,plots,pet:world.pet,calendar:{year:calendar.year,season:calendar.season,day:calendar.day},dishes:{strawberry_jam:0,carrot_soup:0},legacy});
+    return {raw, state, oldFarm, oldWorld, oldCalendar};
   }
   return Object.freeze({
     load(){ return clone(readState().state); },
@@ -89,6 +106,13 @@ export function createFarmCalendarStore({storage} = {}) {
           for (const plot of Object.values(state.plots)) { if (plot.wateredToday) plot.watered=Math.min(CROPS[plot.crop].waters,plot.watered+1); plot.wateredToday=false; }
           break;
         }
+        case 'cook': {
+          if (!exact(command,['type','recipe']) || !Object.hasOwn(COOKING_RECIPES,command.recipe)) fail('INVALID_COMMAND','食谱无效。');
+          const recipe=COOKING_RECIPES[command.recipe];
+          if (state.inventory[recipe.ingredient]<recipe.amount) fail('INSUFFICIENT_INGREDIENTS','食材不足。');
+          if (state.dishes[command.recipe]===Number.MAX_SAFE_INTEGER) fail('INVENTORY_LIMIT','料理数量已达上限。');
+          state.inventory[recipe.ingredient]-=recipe.amount; state.dishes[command.recipe]++; break;
+        }
         case 'gift': {
           if (!exact(command,['type'])) fail('INVALID_COMMAND','照护参数无效。');
           const item=['strawberry','carrot','pumpkin'].find(key=>state.inventory[key]>0);
@@ -105,7 +129,7 @@ export function createFarmCalendarStore({storage} = {}) {
       }
       if (state.revision === Number.MAX_SAFE_INTEGER) fail('REVISION_LIMIT','存档已达到版本上限。');
       state.revision++; validate(state);
-      if (read(FARM_CALENDAR_SAVE_KEY)!==snapshot.raw || (snapshot.raw===null && (read(OVERWORLD_SAVE_KEY)!==snapshot.oldWorld || read(CALENDAR_SAVE_KEY)!==snapshot.oldCalendar)))
+      if (read(FARM_CALENDAR_SAVE_KEY)!==snapshot.raw || (read(LEGACY_FARM_CALENDAR_SAVE_KEY)!==state.legacy.farm || read(OVERWORLD_SAVE_KEY)!==state.legacy.world || read(CALENDAR_SAVE_KEY)!==state.legacy.calendar))
         fail('REVISION_CONFLICT','存档已更新，请重新读取。');
       try { storage.setItem(FARM_CALENDAR_SAVE_KEY,JSON.stringify(state)); } catch(cause) { throw new FarmCalendarError('STORAGE_WRITE','保存失败，操作未保存。',cause); }
       return clone(state);

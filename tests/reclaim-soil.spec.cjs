@@ -19,7 +19,7 @@ test('empty cultivated land can be restored and stays grass after reload',async(
 test('a crop appearing during the animation is not removed',async({page})=>{
  await setup(page);await page.locator('#reclaim-soil').click();
  await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D.game.scene.getScene('farm').actionSprite)),{intervals:[30]}).toBe(true);
- await page.evaluate(()=>{const s=window.CoupleFit2D.getState().save;s.revision++;s.plots['tile-10-15']={crop:'carrot',watered:0,wateredToday:false};localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify(s))});
+ await page.evaluate(()=>{const s=window.CoupleFit2D.getState().save;s.revision++;s.plots['tile-10-15']={crop:'carrot',watered:0,wateredToday:false};localStorage.setItem('couplefit-farm-calendar-v3',JSON.stringify(s))});
  await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D.game.scene.getScene('farm').actionSprite))).toBe(false);
  const state=await page.evaluate(()=>window.CoupleFit2D.getState());
  expect(state.terrain.tiles).toContain('tile-10-15');expect(state.save.plots['tile-10-15'].crop).toBe('carrot');
