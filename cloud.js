@@ -7,7 +7,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
  const gameNames={'1f430':'兔兔','1f431':'猫咪','1f436':'小狗','1f43b':'小熊','1f43c':'熊猫','1f98a':'狐狸','1f427':'企鹅','1f439':'仓鼠','1f9a6':'水獭'};
  function clearGamePreview(message,canRefresh=false){
    gameSnapshot=null;$('cloudAdoptForm').hidden=true;$('cloudPetData').hidden=true;$('cloudPetWallet').textContent='';
-   $('cloudPetList').replaceChildren();$('cloudPetStatus').textContent=message;
+   $('cloudPetList').replaceChildren();$('cloudCreditForm').hidden=true;$('cloudCareProgress').textContent='';$('cloudClaimCare').disabled=true;$('cloudClaimCare').dataset.locked='true';$('cloudPetStatus').textContent=message;
    $('cloudPetRefresh').disabled=!canRefresh;
  }
  const validCount=n=>Number.isSafeInteger(n)&&n>=0;
@@ -51,6 +51,13 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
      }
      if(!data.pets.length){const li=document.createElement('li');li.textContent='云端暂无已领养宠物；本机宠物未被迁移。';$('cloudPetList').append(li);}
      gameSnapshot=data;
+     const cp=$('cloudCreditPet');cp.replaceChildren();
+     for(const p of data.pets){const o=document.createElement('option');o.value=p.species;o.textContent=p.display_name||names[p.species];cp.append(o);}
+     $('cloudCreditKind').value='';$('cloudCreditForm').hidden=!data.pets.length;
+     const days=data.care.care_days;
+     $('cloudCareProgress').textContent=validCount(days)?'累计有效健康日 '+days+' 天 · 每7天可获1枚星徽；不限连续或领取期限。':'累计健康日暂不可用。';
+     $('cloudClaimCare').dataset.locked=String(!validCount(days)||days<7);
+     $('cloudClaimCare').disabled=gameBusy||$('cloudClaimCare').dataset.locked==='true';
      const select=$('cloudSpecies');select.replaceChildren();
      for(const [id,label] of Object.entries(gameNames)){
        if(data.pets.some(p=>p.species===id))continue;
@@ -131,6 +138,51 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
      if(current()){try{await refreshGamePreview()}finally{if(current())setGameBusy(false)}}
    }
  }
+ const creditKinds=['meal','movement','rest','sleep','measurement'];
+ $('cloudCreditForm').onsubmit=async e=>{
+   e.preventDefault();
+   const s=gameSnapshot, species=$('cloudCreditPet').value,kind=$('cloudCreditKind').value;
+   if(gameBusy||!s||!user||!member||!creditKinds.includes(kind)||!s.pets.some(p=>p.species===species))return;
+   const day=s.server_day,slot=['movement','rest'].includes(kind)?'activity':kind;
+   const account=gameAccountVersion,owner=user.id;
+   const current=()=>account===gameAccountVersion&&user?.id===owner&&!!member;
+   setGameBusy(true);$('cloudPetActionStatus').textContent='正在核对本人健康记录…';
+   try{
+     const {data,error}=await sb.rpc('cf_claim_pet_credit',{p_kind:kind,p_species:species,p_day:day});
+     if(!current())return;
+     if(error)throw error;
+     const ev=data?.event, assignment=data?.assignment;
+     if(typeof data?.inserted!=='boolean'||ev?.user_id!==owner||ev.day!==day||ev.slot!==slot||
+       !creditKinds.includes(ev.kind)||(slot==='activity'?!['movement','rest'].includes(ev.kind):ev.kind!==kind)||
+       assignment?.user_id!==owner||assignment.day!==day||assignment.slot!==slot||
+       !Object.hasOwn(gameNames,assignment.species))throw Error('unexpected credit response');
+     $('cloudPetActionStatus').textContent=(data.inserted?'云端健康记录已确认。':'此健康名额已记录，不重复发放资源。')+' 成长归属：'+(s.pets.find(p=>p.species===assignment.species)?.display_name||gameNames[assignment.species])+'。';
+   }catch(error){
+     if(!current())return;
+     $('cloudPetActionStatus').textContent=error?.code==='22023'?'服务端未接受该记录；请核对服务端日期、已保存体测和个人恢复安排。不会自动重试。':'未能确认健康记录结果，已请求刷新；不会自动重试。';
+   }finally{
+     if(current()){try{await refreshGamePreview()}finally{if(current())setGameBusy(false)}}
+   }
+ };
+ $('cloudClaimCare').onclick=async()=>{
+   const s=gameSnapshot;
+   if(gameBusy||!s||!user||!member||!validCount(s.care.care_days)||s.care.care_days<7)return;
+   const account=gameAccountVersion,owner=user.id;
+   const current=()=>account===gameAccountVersion&&user?.id===owner&&!!member;
+   setGameBusy(true);$('cloudPetActionStatus').textContent='正在核对累计健康日…';
+   try{
+     const {data,error}=await sb.rpc('cf_claim_care_milestones');
+     if(!current())return;
+     if(error)throw error;
+     if(!validCount(data?.care_days)||!validCount(data.new_tokens)||!validCount(data.earned_tiers)||data.earned_tiers!==Math.floor(data.care_days/7)||data.new_tokens>data.earned_tiers)throw Error('unexpected milestone response');
+     $('cloudPetActionStatus').textContent=data.new_tokens?'已确认领取 '+data.new_tokens+' 枚纪念星徽。':'没有新的累计星徽可领取，已有收藏不受影响。';
+   }catch(error){
+     if(!current())return;
+     $('cloudPetActionStatus').textContent='未能确认星徽领取结果，已请求刷新；请核对钱包，不会自动重试。';
+   }finally{
+     if(current()){try{await refreshGamePreview()}finally{if(current())setGameBusy(false)}}
+   }
+ };
  $('cloudPetRefresh').onclick=()=>{if(!gameBusy){$('cloudPetActionStatus').textContent='';void refreshGamePreview()}};
 
 

@@ -12,7 +12,26 @@ export function createClient(){
  from(name){if(name==='cf_members')return {select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'男方'}})})})};
  if(name==='cf_records')return {select:()=>({order:async()=>({data:[],error:null})})};
  throw Error('unexpected fixture table '+name)},
- rpc:async(name,args)=>{window.cfMockRpcCalls.push(name);if(name==='cf_adopt_game_pet'){if(window.cfMockAdoptError)return {error:{code:'network'}};const pets=window.cfMockSnapshot.data.pets;let pet=pets.find(p=>p.species===args.p_species);if(!pet){pet={species:args.p_species,display_name:null,profile_revision:0,xp:0,level:1,life_stage:'young',scarf:false,keepsake:false};pets.push(pet)}return {data:pet}}if(name==='cf_rename_game_pet'){const pet=window.cfMockSnapshot.data.pets.find(p=>p.species===args.p_species);if(window.cfMockRenameError)return {error:{code:'network'}};if(!pet)return {error:{code:'42501'}};if(pet.display_name!==args.p_name){if(pet.profile_revision!==args.p_revision)return {error:{code:'40001'}};pet.display_name=args.p_name;pet.profile_revision++}return {data:{species:pet.species,display_name:pet.display_name,profile_revision:pet.profile_revision}}}if(name==='cf_redeem_care_keepsake'){const s=window.cfMockSnapshot.data,p=s.pets.find(p=>p.species===args.p_species);if(!p)return {error:{code:'42501'}};if(p.keepsake)return {data:{inserted:false,species:p.species,keepsake:true}};if(s.care.tokens<1)return {error:{code:'22023'}};s.care.tokens--;p.keepsake=true;if(window.cfMockKeepsakeLostResponse)return {error:{code:'network'}};return {data:{inserted:true,species:p.species,keepsake:true}}}if(name!=='cf_game_snapshot')throw Error('unexpected RPC '+name);return structuredClone(window.cfMockSnapshot||{error:{code:'PGRST202'}})}
+ rpc:async(name,args)=>{window.cfMockRpcCalls.push(name);if(name==='cf_adopt_game_pet'){if(window.cfMockAdoptError)return {error:{code:'network'}};const pets=window.cfMockSnapshot.data.pets;let pet=pets.find(p=>p.species===args.p_species);if(!pet){pet={species:args.p_species,display_name:null,profile_revision:0,xp:0,level:1,life_stage:'young',scarf:false,keepsake:false};pets.push(pet)}return {data:pet}}if(name==='cf_rename_game_pet'){const pet=window.cfMockSnapshot.data.pets.find(p=>p.species===args.p_species);if(window.cfMockRenameError)return {error:{code:'network'}};if(!pet)return {error:{code:'42501'}};if(pet.display_name!==args.p_name){if(pet.profile_revision!==args.p_revision)return {error:{code:'40001'}};pet.display_name=args.p_name;pet.profile_revision++}return {data:{species:pet.species,display_name:pet.display_name,profile_revision:pet.profile_revision}}}if(name==='cf_redeem_care_keepsake'){const s=window.cfMockSnapshot.data,p=s.pets.find(p=>p.species===args.p_species);if(!p)return {error:{code:'42501'}};if(p.keepsake)return {data:{inserted:false,species:p.species,keepsake:true}};if(s.care.tokens<1)return {error:{code:'22023'}};s.care.tokens--;p.keepsake=true;if(window.cfMockKeepsakeLostResponse)return {error:{code:'network'}};return {data:{inserted:true,species:p.species,keepsake:true}}}if(name==='cf_claim_pet_credit'){
+ const s=window.cfMockSnapshot.data;
+ if(args.p_day!==s.server_day||window.cfMockCreditReject)return {error:{code:'22023'}};
+ const slot=['movement','rest'].includes(args.p_kind)?'activity':args.p_kind;
+ const old=(window.cfMockCredits||={})[slot];
+ if(old)return {data:{inserted:false,...old}};
+ const p=s.pets.find(p=>p.species===args.p_species);
+ if(!p)return {error:{code:'42501'}};
+ const event={user_id:user.id,day:s.server_day,slot,kind:args.p_kind};
+ const assignment={user_id:user.id,day:s.server_day,slot,species:p.species};
+ window.cfMockCredits[slot]={event,assignment};
+ s.coins++;if(['meal','measurement'].includes(args.p_kind))s.food++;p.xp+=args.p_kind==='measurement'?5:2;
+ if(window.cfMockCreditLost)return {error:{code:'network'}};
+ return {data:{inserted:true,event,assignment}};
+ }if(name==='cf_claim_care_milestones'){
+ const s=window.cfMockSnapshot.data, tiers=Math.floor(s.care.care_days/7);
+ const n=tiers-(window.cfMockClaimedTiers||0);window.cfMockClaimedTiers=tiers;s.care.tokens+=n;
+ if(window.cfMockCareLost)return {error:{code:'network'}};
+ return {data:{care_days:s.care.care_days,new_tokens:n,earned_tiers:tiers}};
+ }if(name!=='cf_game_snapshot')throw Error('unexpected RPC '+name);return structuredClone(window.cfMockSnapshot||{error:{code:'PGRST202'}})}
  };
 }
 `;
@@ -399,4 +418,43 @@ test('cloud keepsake redemption refreshes ambiguous results and never spends loc
  expect(await page.evaluate(()=>window.cfMockRpcCalls)).toEqual(['cf_game_snapshot','cf_redeem_care_keepsake','cf_game_snapshot','cf_redeem_care_keepsake','cf_game_snapshot','cf_game_snapshot']);
  expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(localBefore);
  await page.screenshot({path:test.info().outputPath('cloud-keepsake.png'),fullPage:true});
+});
+
+test('cloud health credit assigns one pet, shares movement/rest slot and reconciles milestones',async({page})=>{
+ await mockSdk(page,true);
+ await page.addInitScript(()=>{window.cfMockSnapshot={data:{schema_version:1,server_day:'2026-12-02',coins:0,food:0,care:{tokens:0,care_days:7},pets:[{species:'1f430',display_name:'甲',profile_revision:0,xp:0,level:1,life_stage:'young',scarf:false,keepsake:false},{species:'1f431',display_name:'乙',profile_revision:0,xp:0,level:1,life_stage:'young',scarf:false,keepsake:false}]}}});
+ await page.goto('/');
+ await page.locator('[data-destination=garden]').click();
+ await expect(page.locator('#cloudCreditForm')).toBeVisible();
+ const localBefore=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ async function claim(kind,pet){
+   await page.locator('#cloudCreditPet').selectOption(pet);
+   await page.locator('#cloudCreditKind').selectOption(kind);
+   await page.locator('#cloudCreditForm button').click();
+ }
+ await claim('rest','1f430');
+ await expect(page.locator('#cloudPetActionStatus')).toContainText('成长归属：甲');
+ await expect(page.locator('#cloudPetWallet')).toHaveText('星星 1 · 零食 0 · 星徽 0');
+ await claim('movement','1f431');
+ await expect(page.locator('#cloudPetActionStatus')).toContainText('不重复发放资源');
+ await expect(page.locator('#cloudPetList li').first()).toContainText('2 XP');
+ await expect(page.locator('#cloudPetList li').nth(1)).toContainText('0 XP');
+ await page.evaluate(()=>{window.cfMockCreditLost=true});
+ await claim('meal','1f431');
+ await expect(page.locator('#cloudPetActionStatus')).toContainText('不会自动重试');
+ await expect(page.locator('#cloudPetWallet')).toHaveText('星星 2 · 零食 1 · 星徽 0');
+ await page.evaluate(()=>{window.cfMockCreditLost=false;window.cfMockCreditReject=true});
+ await claim('measurement','1f430');
+ await expect(page.locator('#cloudPetActionStatus')).toContainText('服务端未接受');
+ await expect(page.locator('#cloudPetWallet')).toHaveText('星星 2 · 零食 1 · 星徽 0');
+ await page.evaluate(()=>{window.cfMockCareLost=true});
+ await page.locator('#cloudClaimCare').click();
+ await expect(page.locator('#cloudPetActionStatus')).toContainText('不会自动重试');
+ await expect(page.locator('#cloudPetWallet')).toHaveText('星星 2 · 零食 1 · 星徽 1');
+ await page.evaluate(()=>{window.cfMockCareLost=false});
+ await page.locator('#cloudClaimCare').click();
+ await expect(page.locator('#cloudPetActionStatus')).toContainText('没有新的累计星徽');
+ await expect(page.locator('#cloudPetWallet')).toHaveText('星星 2 · 零食 1 · 星徽 1');
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(localBefore);
+ await page.screenshot({path:test.info().outputPath('cloud-health-credit.png'),fullPage:true});
 });
