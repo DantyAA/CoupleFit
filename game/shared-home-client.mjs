@@ -23,7 +23,12 @@ export function createSharedHomeClient({client}={}){
   try{result=await client.rpc(name,args)}catch(cause){fail('OUTCOME_UNKNOWN','网络中断，操作结果尚未确认；请使用原请求重试。',cause)}
   let after;try{after=await identity()}catch(cause){fail('OUTCOME_UNKNOWN','登录状态已变化，操作结果尚未确认；请重新登录并使用原请求确认。',cause)}if(before!==after)fail('ACCOUNT_CHANGED','账号已切换；操作可能已提交，请使用原账号和原请求确认。');
   if(result?.error){if(result.error.code==='40001')fail('VERSION_CONFLICT','共享家园已更新，请重新读取后再操作。');if(!/^[0-9A-Z]{5}$/.test(result.error.code||'')||String(result.error.code).startsWith('PGRST'))fail('OUTCOME_UNKNOWN','连接异常，操作结果尚未确认；请使用原请求重试。');fail('REQUEST_FAILED','共享家园操作未完成，请检查连接和权限。')}
-  return validate(result?.data);
+  try{return validate(result?.data)}catch(cause){
+   // The mutation may already have committed even when its response cannot be
+   // decoded. Only the original request can safely confirm that outcome.
+   if(name==='cf_home_apply'&&cause instanceof SharedHomeError&&cause.code==='INVALID_RESPONSE')fail('OUTCOME_UNKNOWN','共享家园响应无效，操作结果尚未确认；请使用原请求重试。',cause);
+   throw cause;
+  }
  }
  return Object.freeze({read(){return invoke('cf_home_snapshot',{},checkSnapshot)},async apply(command){const params=validateCommand(command);return invoke('cf_home_apply',params,checkResult)}});
 }

@@ -27,6 +27,18 @@ test('retry retains the original identity and parameters after an uncertain outc
  const {createSharedHomeClient}=await load;const seen=[];const client=fake(async(_name,args)=>{seen.push(args);return seen.length===1?{error:{code:'PGRST000'}}:{data:{version:3,item:{id,kind:'bench',x:10,y:15}}}});const home=createSharedHomeClient({client});
  await assert.rejects(home.apply(command),code('OUTCOME_UNKNOWN'));assert.equal((await home.apply(command)).version,3);assert.deepEqual(seen[0],seen[1]);
 });
+test('malformed write response is uncertain and exact retry returns the committed receipt',async()=>{
+ const {createSharedHomeClient}=await load;const seen=[];let commits=0;let receipt;
+ const client=fake(async(_name,args)=>{seen.push({...args});if(!receipt){commits++;receipt={version:3,item:{id,kind:'bench',x:10,y:15}};return {data:{version:3,item:{id:'invalid'}}}}return {data:receipt}});
+ const home=createSharedHomeClient({client});
+ await assert.rejects(home.apply(command),e=>e.code==='OUTCOME_UNKNOWN'&&e.cause?.code==='INVALID_RESPONSE');
+ assert.deepEqual(await home.apply(command),receipt);assert.equal(commits,1);assert.deepEqual(seen[0],seen[1]);
+});
+test('missing mutation response is uncertain while invalid snapshots stay read errors',async()=>{
+ const {createSharedHomeClient}=await load;const home=createSharedHomeClient({client:fake(async()=>undefined)});
+ await assert.rejects(home.apply(command),code('OUTCOME_UNKNOWN'));
+ await assert.rejects(home.read(),code('INVALID_RESPONSE'));
+});
 test('logout during an in-flight write reports an uncertain outcome',async()=>{
  const {createSharedHomeClient}=await load;let client;client=fake(async()=>{client.setUser(null);return {data:{version:3,item:{id,kind:'bench',x:10,y:15}}}});
  await assert.rejects(createSharedHomeClient({client}).apply(command),code('OUTCOME_UNKNOWN'));

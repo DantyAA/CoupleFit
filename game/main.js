@@ -4,14 +4,15 @@ import {openBodyProfileDialog} from './body-profile-dialog.mjs';
 import {createCompanionFollow} from './companion-follow.mjs';
 import {createCharacterMotion} from './character-motion.mjs';
 import {createFurnitureNavigation,furnitureOverlapsActor} from './furniture-collision.mjs';
-import {createFarmTerrainStore} from './farm-terrain.mjs';
+import {createFarmTerrainStore,FARM_TERRAIN_SAVE_KEY} from './farm-terrain.mjs';
 import {plotOverlapsFurniture} from './farm-furniture-geometry.mjs';
 import {previewBuildPlacement} from './build-preview.mjs';
-import {createBuildingStore,BUILDINGS,RESOURCE_NODES,resourceDay} from './building-store.mjs';
+import {createBuildingStore,BUILDINGS,BUILDING_SAVE_KEY,RESOURCE_NODES,resourceDay} from './building-store.mjs';
 import {tileAt,tileFromId,canTill} from './farm-geometry.mjs';
-import {CROPS} from './overworld-systems.mjs';
+import {CROPS,OVERWORLD_SAVE_KEY} from './overworld-systems.mjs';
+import {CALENDAR_SAVE_KEY} from './calendar.mjs';
 import {cropPresentation} from './crop-presentation.mjs';
-import {createFarmCalendarStore} from './farm-calendar-store.mjs';
+import {createFarmCalendarStore,FARM_CALENDAR_SAVE_KEY} from './farm-calendar-store.mjs';
 import {openPetRoom} from './pet-room.mjs';
 import catUrl from '../assets/2d/silver-cat.png';
 import catSheetUrl from '../assets/2d/silver-cat-blink.webp';
@@ -43,7 +44,7 @@ import lanternUrl from '../assets/2d/garden-lantern.webp';
 import planterUrl from '../assets/2d/garden-planter.webp';
 
 const $=id=>document.getElementById(id), bodyProfiles=createBodyProfiles(), store=createFarmCalendarStore(), terrainStore=createFarmTerrainStore(), buildingStore=createBuildingStore();
-let profiles=null, profileEditorOpen=false, save, terrain, buildings, world, target=null, destination=null, route=[], toastTimer, currentCrop='carrot', room=null, selectedPlot=null, pendingFarmAction=null, movingFurniture=null;
+let profiles=null, profileEditorOpen=false, save, terrain, buildings, world, target=null, destination=null, route=[], toastTimer, currentCrop='carrot', room=null, selectedPlot=null, pendingFarmAction=null, movingFurniture=null, localStateUnavailable=false;
 const BLOCKERS=[[525,492,300,38],[1480,475,380,165],[360,510,28,22],[870,540,28,22],[250,720,28,22],[920,750,28,22],[185,1010,28,22],[1000,1110,28,22],[1810,570,28,22],[2000,1090,28,22],[1700,1100,28,22],[1350,1300,28,22],[2200,1450,28,22],[360,1450,28,22]];
 function cancelNavigation(){target=null;destination=null;route=[];pendingFarmAction=null}
 function navigateTo(point){if(!world?.navigator||!world.player?.body)return false;const body=world.player.body,offset={x:body.center.x-world.player.x,y:body.center.y-world.player.y};const start={x:body.center.x,y:body.center.y},end={x:point.x+offset.x,y:point.y+offset.y};const path=world.navigator.findPath(start,end);if(!path){cancelNavigation();toast('那里暂时无法到达，请换个位置试试。');return false}destination={...point};route=path.map(p=>({x:p.x-offset.x,y:p.y-offset.y}));target=route.shift()||null;world.blockedFor=0;return true}
@@ -61,7 +62,7 @@ function approachPlot(plot){
  for(const point of points){const path=world.navigator.findPath(start,{x:point.x+offset.x,y:point.y+offset.y});if(path){destination=point;route=path.map(p=>({x:p.x-offset.x,y:p.y-offset.y}));target=route.shift()||null;world.blockedFor=0;return true}}
  cancelNavigation();toast('这块土地暂时无法到达，请换个位置试试。');return false
 }
-function toast(message){$('notice').textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('notice').textContent='点击草地选择，走近后锄地种植。',3500)}
+function toast(message){$('notice').textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('notice').textContent=localStateUnavailable?'本机存档无法读取，已暂停修改，请检查后重试。':'点击草地选择，走近后锄地种植。',3500)}
 const SEASON_NAMES={spring:'春',summer:'夏',autumn:'秋',winter:'冬'};
 function sync(){ $('game-date').textContent=`${SEASON_NAMES[save.calendar.season]} · ${save.calendar.day}日`; $('status').textContent=`亲密 ${save.pet.affection} · 陪伴 ${save.pet.interactions} 次`; world?.drawPlots();world?.drawBuildings();world?.drawResources();updateGatherInfo();refreshBuildPreview();if(buildings)$('build-materials').textContent=`木材 ${buildings.materials.wood} · 石材 ${buildings.materials.stone}`;updatePlotInfo() }
 const legacyPlots=Array.from({length:12},(_,i)=>({id:`field-${i+1}`,x:410+(i%4)*64,y:720+Math.floor(i/4)*58}));
@@ -88,7 +89,7 @@ class FarmScene extends Phaser.Scene{
  // Small foot-level blockers avoid treating the whole decorative sprite as solid.
  this.furniturePhysics=[];this.refreshFurnitureCollision();
  for(const [x,y,w,h] of BLOCKERS){const blocker=this.add.zone(x,y,w,h);this.physics.add.existing(blocker,true);this.physics.add.collider(this.player,blocker)}
- this.cat=this.add.image(665,625,'cat').setDisplaySize(54,50).setDepth(625);this.catPhase=0;this.cameras.main.centerOn(this.player.x,this.player.y+155);this.cameras.main.startFollow(this.player,true,.08,.08);this.cameras.main.setFollowOffset(0,-155);this.cameras.main.setScroll(this.player.x-this.cameras.main.width/2,this.player.y+155-this.cameras.main.height/2);this.cameras.main.setZoom(1);this.keys=this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT');this.input.on('pointerdown',p=>{if(p.event.target.tagName!=='CANVAS'||room||$('dialog').open)return;this.stopFarmAction();cancelNavigation();const legacy=legacyPlots.find(q=>save.plots[q.id]&&Math.abs(q.x-p.worldX)<24&&Math.abs(q.y-p.worldY)<24);const tile=tileAt(p.worldX,p.worldY);const plot=legacy||((!$('build-controls').hidden||canTill(tile))?tile:null);selectedPlot=plot?.id??null;if(plot&&canTill(plot)){const dx=this.player.x-plot.x,dy=this.player.y-plot.y,d=Math.hypot(dx,dy);if(d>80)approachPlot(plot);else cancelNavigation()}else if(!plot)navigateTo({x:p.worldX,y:p.worldY});this.drawPlots();updatePlotInfo();refreshBuildPreview()});this.drawPlots();sync();}
+ this.cat=this.add.image(665,625,'cat').setDisplaySize(54,50).setDepth(625);this.catPhase=0;this.cameras.main.centerOn(this.player.x,this.player.y+155);this.cameras.main.startFollow(this.player,true,.08,.08);this.cameras.main.setFollowOffset(0,-155);this.cameras.main.setScroll(this.player.x-this.cameras.main.width/2,this.player.y+155-this.cameras.main.height/2);this.cameras.main.setZoom(1);this.keys=this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT');this.input.on('pointerdown',p=>{if(p.event.target.tagName!=='CANVAS'||room||$('dialog').open)return;this.stopFarmAction();cancelNavigation();const legacy=legacyPlots.find(q=>save.plots[q.id]&&Math.abs(q.x-p.worldX)<24&&Math.abs(q.y-p.worldY)<24);const tile=tileAt(p.worldX,p.worldY);const plot=legacy||((!$('build-controls').hidden||canTill(tile))?tile:null);selectedPlot=plot?.id??null;if(plot&&(legacy||canTill(plot))){const dx=this.player.x-plot.x,dy=this.player.y-plot.y,d=Math.hypot(dx,dy);if(d>80)approachPlot(plot);else cancelNavigation()}else if(!plot)navigateTo({x:p.worldX,y:p.worldY});this.drawPlots();updatePlotInfo();refreshBuildPreview()});this.drawPlots();sync();}
  refreshFurnitureCollision(){cancelNavigation();for(const entry of this.furniturePhysics||[]){entry.collider.destroy();entry.zone.destroy()}this.furniturePhysics=[];const obstacles=BLOCKERS.map(([x,y,width,height])=>({x:x-width/2,y:y-height/2,width,height}));const snapshot=createFurnitureNavigation({width:2400,height:1800,cellSize:24,radius:20,obstacles,objects:buildings.objects});this.navigator=snapshot.navigator;for(const r of snapshot.furniture){const zone=this.add.zone(r.x+r.width/2,r.y+r.height/2,r.width,r.height);this.physics.add.existing(zone,true);const collider=this.physics.add.collider(this.player,zone);this.furniturePhysics.push({zone,collider})}}
  drawResources(){if(!this.resourceSprites)return;for(const [id,node] of Object.entries(RESOURCE_NODES)){let item=this.resourceSprites.get(id);if(!item){const image=node.kind==='stone'?this.add.image(node.x,node.y,'resource-stones').setDisplaySize(70,55).setDepth(node.y):null;const label=this.add.text(node.x,node.y-48,node.kind==='wood'?'拾落枝':'拾石料',{fontFamily:'sans-serif',fontSize:'13px',color:'#65452f',backgroundColor:'#f6e4c6',padding:{x:7,y:4}}).setOrigin(.5).setDepth(node.y+1);item={image,label};this.resourceSprites.set(id,item)}const show=resourceNodeVisible(node);item.image?.setVisible(show);item.label.setVisible(show&&!$('build-controls').hidden)}}
  drawBuildings(){if(!this.buildingSprites)return;for(const sprite of this.buildingSprites.values())sprite.destroy();this.buildingSprites.clear();for(const object of buildings.objects){const tile=tileFromId(object.tileId);if(tile){const size={bench:[74,50],lantern:[45,70],planter:[64,60]}[object.kind];this.buildingSprites.set(object.id,this.add.image(tile.x,tile.y,object.kind).setOrigin(.5,.8).setDisplaySize(...size).setDepth(tile.y))}}}
@@ -104,7 +105,26 @@ const game=new Phaser.Game({type:Phaser.AUTO,parent:'game',width:innerWidth,heig
 // held controls and routes so returning to the game never resumes movement.
 function suspendControls(){if(!world)return;world.dirs={};for(const key of Object.values(world.keys||{}))key.reset();world.player?.body?.setVelocity(0,0);world.stopFarmAction();world.characterMotion?.reset({x:world.player.x,y:world.player.y});cancelNavigation()}
 window.addEventListener('blur',suspendControls);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)suspendControls()});
+// Treat another tab as an independent writer. Load all snapshots before
+// replacing any visible state; storage events never authorize a write.
+function refreshLocalState(){
+ if(!world?.player)return;
+ try{
+  const nextSave=store.load(),nextTerrain=terrainStore.load(),nextBuildings=buildingStore.load();
+  const changed=JSON.stringify([save,terrain,buildings])!==JSON.stringify([nextSave,nextTerrain,nextBuildings]);
+  if(!changed&&!localStateUnavailable)return;
+  suspendControls();room?.close();if($('dialog').open)$('dialog').close();
+  const furnitureChanged=JSON.stringify(buildings.objects)!==JSON.stringify(nextBuildings.objects);
+  save=nextSave;terrain=nextTerrain;buildings=nextBuildings;localStateUnavailable=false;movingFurniture=null;
+  if(furnitureChanged)world.refreshFurnitureCollision();updateBuildMode();sync();toast('本机其他页面的更改已更新。');
+ }catch{localStateUnavailable=true;suspendControls();room?.close();if($('dialog').open)$('dialog').close();toast('本机存档无法读取，已暂停修改，请检查后重试。')}
+}
+const watchedLocalKeys=new Set([FARM_CALENDAR_SAVE_KEY,FARM_TERRAIN_SAVE_KEY,BUILDING_SAVE_KEY,OVERWORLD_SAVE_KEY,CALENDAR_SAVE_KEY]);
+window.addEventListener('storage',e=>{if(e.storageArea===localStorage&&(e.key===null||watchedLocalKeys.has(e.key)))refreshLocalState()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)suspendControls();else refreshLocalState()});
+// Fail closed if a snapshot could not be validated; a later valid storage event
+// or returning to the page retries the read without changing the saved bytes.
+document.addEventListener('click',e=>{if(localStateUnavailable&&e.target.closest?.('#till,#plant,#water,#harvest,#gather,#reclaim-soil,#build-place,#build-move,#build-remove,#pet-room,#next-day')){e.preventDefault();e.stopImmediatePropagation();toast('本机存档无法读取，已暂停修改，请检查后重试。')}},true);
 $('toggle-dpad').onclick=()=>{const pad=$('direction-pad');pad.hidden=!pad.hidden;$('toggle-dpad').setAttribute('aria-expanded',String(!pad.hidden));if(pad.hidden&&world)world.dirs={}};
 for(const b of document.querySelectorAll('[data-dir]')){const dir=b.dataset.dir;const clear=()=>{if(world)world.dirs[dir]=false};b.addEventListener('pointerdown',e=>{e.preventDefault();if(world)world.dirs[dir]=true;cancelNavigation();b.setPointerCapture(e.pointerId)});b.addEventListener('pointerup',clear);b.addEventListener('pointercancel',clear);b.addEventListener('lostpointercapture',clear)}
 function action(type,crop=currentCrop,finish=false){if(!world)return;const p=plotById(selectedPlot);if(!p){toast('先点击一块草地或已种植的地块。');return}if(world.actionSprite||pendingFarmAction){toast('正在操作，请稍等。');return}if(!isAtFarmStance(p)){cancelNavigation();if(approachPlot(p)){pendingFarmAction={type,plotId:p.id,crop};toast('正在走向土地，靠近后开始操作。')}return}cancelNavigation();try{save=store.load();terrain=terrainStore.load();buildings=buildingStore.load();sync()}catch(e){toast(e.message);return}if(type==='till'){try{buildings=buildingStore.load()}catch(e){toast(e.message);return}try{if(plotOverlapsFurniture(p,buildings.objects)){toast('这里有家具，请先收回。');return}}catch{toast('无法确认家具位置，请稍后再试。');return}if(soilExists(p.id)){toast('这块土地已经开垦。');return}if(!canTill(p)){toast('这里只能走路或休息，不能开垦。');return}if(!finish){world.playFarmAction('till',p,()=>action(type,crop,true));toast('正在开垦土地。');return}try{terrain=terrainStore.till(p.id,{expectedRevision:terrain.revision});sync();toast('土地开垦好了，可以播种。')}catch(e){toast(e.message);if(e.code==='REVISION_CONFLICT')terrain=terrainStore.load()}return}if(!soilExists(p.id)){toast('先锄地，再播种。');return}if(type==='plant'&&!finish){if(save.plots[p.id]){toast('这块地已种植。');return}if(!CROPS[crop]||save.inventory[CROPS[crop].seed]<1){toast('种子不足。');return}world.playFarmAction('plant',p,()=>action(type,crop,true));toast('正在播种。');return}if(type==='water'&&!finish){const plot=save.plots[p.id];if(!plot){toast('这块地还没有作物。');return}if(plot.watered>=CROPS[plot.crop].waters){toast('作物已经成熟，可以收获。');return}if(plot.wateredToday){toast('今天已经浇过水了。');return}world.playFarmAction('water',p,()=>action(type,crop,true));toast('正在浇水。');return}if(type==='harvest'&&!finish){const plot=save.plots[p.id];if(!plot){toast('这块地还没有作物。');return}if(plot.watered<CROPS[plot.crop].waters){toast('作物还没有成熟。');return}world.playFarmAction('harvest',p,()=>action(type,crop,true));toast('正在收获。');return}let command=type==='plant'?{type,plotId:p.id,crop}:{type,plotId:p.id};if(commit(command)){toast(type==='plant'?'种子种好了。':type==='water'?'浇过水了。':'收获成功。')} }

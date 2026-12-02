@@ -1,0 +1,62 @@
+const {test,expect}=require('@playwright/test');
+test.use({baseURL:'http://127.0.0.1:5173'});
+
+async function openTabs(context){
+ const first=await context.newPage();
+ await first.goto('/game/');
+ await expect.poll(()=>first.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+ const second=await context.newPage();
+ await second.goto('/game/');
+ await expect.poll(()=>second.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+ await first.bringToFront();
+ return {first,second};
+}
+
+test('another tab refreshes farm, materials, furniture and collision without reload',async({context})=>{
+ const {first,second}=await openTabs(context);
+ const save=await second.evaluate(()=>window.CoupleFit2D.getState().save);
+ save.revision++;save.plots['tile-10-15']={crop:'carrot',watered:1,wateredToday:false};
+ await second.evaluate(s=>localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify(s)),save);
+ await expect.poll(()=>first.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15']?.crop)).toBe('carrot');
+ await expect.poll(()=>first.evaluate(()=>{const scene=window.CoupleFit2D.game.scene.getScene('farm');return {soil:scene.soilSprites.get('tile-10-15')?.visible,crop:scene.plotSprites.get('tile-10-15')?.visible,indicator:scene.cropIndicators.get('tile-10-15')?.texture.key}})).toEqual({soil:true,crop:true,indicator:'crop-thirsty'});
+ const furniture={schemaVersion:1,revision:1,nextId:2,materials:{wood:8,stone:8},objects:[{id:'object-1',kind:'bench',tileId:'tile-8-15'}]};
+ await second.evaluate(s=>localStorage.setItem('couplefit-building-v1',JSON.stringify(s)),furniture);
+ await expect.poll(()=>first.evaluate(()=>window.CoupleFit2D.getState().buildings.objects[0]?.tileId)).toBe('tile-8-15');
+ await expect(first.locator('#build-materials')).toHaveText('木材 8 · 石材 8');
+ expect(await first.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');return {sprite:s.buildingSprites.has('object-1'),colliders:s.furniturePhysics.length}})).toEqual({sprite:true,colliders:1});
+ const terrain={schemaVersion:1,revision:1,tiles:['tile-9-15']};
+ await second.evaluate(s=>localStorage.setItem('couplefit-farm-terrain-v1',JSON.stringify(s)),terrain);
+ await expect.poll(()=>first.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').soilSprites.get('tile-9-15')?.visible)).toBe(true);
+});
+
+test('an external change cancels an unfinished farm action',async({context})=>{
+ const {first,second}=await openTabs(context);
+ await first.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');s.player.setPosition(562,744);s.player.body.reset(562,744)});
+ const point=await first.evaluate(()=>{const c=window.CoupleFit2D.game.scene.getScene('farm').cameras.main;return{x:504-c.scrollX,y:744-c.scrollY}});
+ await first.mouse.click(point.x,point.y);
+ await expect.poll(()=>first.evaluate(()=>window.CoupleFit2D.getState().selectedPlot)).toBe('tile-10-15');
+ await first.locator('#till').click();
+ await expect.poll(()=>first.evaluate(()=>Boolean(window.CoupleFit2D.game.scene.getScene('farm').actionSprite)),{intervals:[20]}).toBe(true);
+ const save=await second.evaluate(()=>window.CoupleFit2D.getState().save);save.revision++;save.calendar.day=2;
+ await second.evaluate(s=>localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify(s)),save);
+ await expect.poll(()=>first.evaluate(()=>window.CoupleFit2D.getState().save.calendar.day)).toBe(2);
+ await expect.poll(()=>first.evaluate(()=>Boolean(window.CoupleFit2D.game.scene.getScene('farm').actionSprite))).toBe(false);
+ await first.waitForTimeout(1100);
+ expect(await first.evaluate(()=>window.CoupleFit2D.getState().terrain.tiles)).not.toContain('tile-10-15');
+});
+
+test('corrupt external save keeps the last scene and bytes, blocks writes, and recovers after repair',async({context})=>{
+ const {first,second}=await openTabs(context);
+ const original=await first.evaluate(()=>window.CoupleFit2D.getState());
+ await second.evaluate(()=>localStorage.setItem('couplefit-building-v1','{broken'));
+ await expect(first.locator('#notice')).toContainText('存档无法读取');
+ expect(await first.evaluate(()=>window.CoupleFit2D.getState().buildings)).toEqual(original.buildings);
+ await first.locator('#till').click();
+ await expect(first.locator('#notice')).toContainText('暂停修改');
+ expect(await second.evaluate(()=>localStorage.getItem('couplefit-building-v1'))).toBe('{broken');
+ expect(await first.evaluate(()=>window.CoupleFit2D.getState().terrain)).toEqual(original.terrain);
+ const fixed={schemaVersion:1,revision:1,nextId:1,materials:{wood:7,stone:8},objects:[]};
+ await second.evaluate(s=>localStorage.setItem('couplefit-building-v1',JSON.stringify(s)),fixed);
+ await expect.poll(()=>first.evaluate(()=>window.CoupleFit2D.getState().buildings.materials.wood)).toBe(7);
+ await expect(first.locator('#notice')).toContainText('更改已更新');
+});
