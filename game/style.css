@@ -65,3 +65,6 @@ dialog h2{color:#68442e;line-height:1.35;font-size:21px;margin:4px 30px 14px 0}d
 
 /* Keep touch movement under game control instead of browser gestures. */
 .dpad button{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#dialog .island-photo{display:block;width:100%;height:auto;max-height:55dvh;object-fit:contain;margin:12px 0;border:2px solid #d3ae83;border-radius:12px;background:#e6dbc6}
+#dialog .island-photo-save{display:inline-block;padding:10px 16px;border:2px solid #a77851;border-radius:10px;background:#f5dfb9;color:#704a32;font-weight:700;text-decoration:none;box-shadow:inset 0 0 0 1px #fff0d6,0 2px 0 #755038}
+#dialog .island-photo-save:focus-visible{outline:3px solid #79543b;outline-offset:3px}

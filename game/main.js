@@ -370,6 +370,23 @@ $('fish').onclick=()=>{
  function command(type,fish){try{const before=fishing.load();const name=type==='release'?FISH[fish].name:before.pending?FISH[before.pending.fish].name:'';fishing.commit(type==='release'?{type,fish}:{type},{expectedRevision:before.revision,now:Date.now()});catchName=type==='reel'?name:'';message=type==='reel'?`钓到了${name}，已放入背包。`:type==='release'?`一条${name}游回池塘了。`:type==='cancel'?'鱼竿收好了，随时可以再来。':'';}catch(e){message=e.message}render()}
  show('池塘钓鱼','');view=createFishingView({onCast:()=>command('cast'),onReel:()=>command('reel'),onCancel:()=>command('cancel'),onRelease:id=>command('release',id)});$('dialog-content').append(view.element);render();timer=setInterval(render,250);$('dialog').addEventListener('close',()=>clearInterval(timer),{once:true});
 };
+let pendingPhoto=null;
+$('photo').onclick=()=>{
+ if(pendingPhoto||room||profileEditorOpen||$('dialog').open||!world?.player)return;
+ if(document.hidden){toast('回到游戏后再拍照。');return}
+ const token={};pendingPhoto=token;$('photo').disabled=true;
+ const finish=()=>{if(pendingPhoto!==token)return false;pendingPhoto=null;clearTimeout(token.timer);$('photo').disabled=false;return true};
+ token.timer=setTimeout(()=>{if(finish())toast('拍照暂时不可用，请重试。')},5000);
+ try{game.renderer.snapshot(image=>{
+  if(!finish())return;
+  if(!image||typeof image.src!=='string'||!image.src.startsWith('data:image/png')){toast('相片没有生成，请重试。');return}
+  if(room||profileEditorOpen||$('dialog').open){toast('当前界面已改变，请重新拍照。');return}
+  show('小岛相片','这是当前地图画面。可以保存到设备，或长按图片保存。');
+  image.className='island-photo';image.alt='刚刚拍摄的小岛地图画面';
+  const saveLink=document.createElement('a');saveLink.className='island-photo-save';saveLink.href=image.src;saveLink.download='couplefit-island.png';saveLink.textContent='保存照片';
+  $('dialog-content').append(image,saveLink);$('dialog').addEventListener('close',()=>{image.removeAttribute('src');saveLink.removeAttribute('href')},{once:true});
+ },'image/png')}catch{if(finish())toast('拍照暂时不可用，请重试。')}
+};
 $('help').onclick=()=>{show('在晴屿慢慢生活','点击草地选择位置，走近后先锄地，再播种、浇水和收获。石路、水边和树旁不能开垦。作物旁的水滴表示需要浇水，金色星光表示可以收获。走近小屋可以打开厨房，用收获制作料理。方向键和屏幕方向按钮也可移动。走到池塘南岸，可使用钓鱼按钮。当前为本机开发原型：本机四季日历和按天生长为初版；联机、健康积分和最终美术还未完成。');
  const info=document.createElement('p');info.textContent='可导出本机农场、土地、家具及钓鱼的原始存档以便留存；不含健康记录或人物体型。当前尚不支持在游戏内自动恢复或跨设备同步。';$('dialog-content').append(info);
  const status=document.createElement('p');status.setAttribute('role','status');const button=document.createElement('button');button.type='button';button.textContent='导出本机农场存档';button.onclick=()=>{try{const data=exportLocalFarm();const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='couplefit-farm-export.json';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);status.textContent='已请求浏览器下载，请检查下载列表。'}catch(e){status.textContent=e.message}};$('dialog-content').append(button,status);
