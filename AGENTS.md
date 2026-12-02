@@ -21,6 +21,7 @@
 - 仅旧静态入口可用 `npm start`（Python 8080）；游戏源模块依赖 Vite 解析包导入，不能用 Python 静态服务器代替游戏开发服务。
 - 按现有 CI 和锁文件安装测试依赖：`npm ci`；Playwright 固定为 `1.55.1`，修改依赖时同步 `package.json` 和 `package-lock.json`。
 - 安装浏览器：`npx playwright install chromium webkit`；完整测试：`npm test`（先 Node 核心测试，再移动浏览器）；分别运行：`npm run test:unit`、`npm run test:mobile`。
+- 生产离线入口检查：`npm run test:pwa`（先构建，再在独立本地服务上运行断网与更新失败测试）；这不替代手机已安装版本的实机测试。
 - 行为改动后运行相关测试；仅文档修改不要求安装浏览器或运行 UI 测试。
 - 现有测试主要覆盖本地模式，不能据此声称 Supabase 登录、权限及跨设备同步已验证。
 - 健康记录与关爱互动不应鼓励极端减重；保留现有不按减重幅度自动增加奖励的原则。

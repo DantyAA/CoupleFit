@@ -7,6 +7,7 @@
     "start": "python3 -m http.server 8080",
     "test": "npm run test:unit && npm run test:mobile",
     "test:mobile": "playwright test",
+    "test:pwa": "npm run build && playwright test -c playwright.pwa.config.cjs",
     "test:report": "playwright show-report",
     "test:unit": "node --test tests/*.test.cjs",
     "dev": "vite",

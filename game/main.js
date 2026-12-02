@@ -70,6 +70,11 @@ import stoneUrl from '../assets/2d/resource-stones.webp';
 import lanternUrl from '../assets/2d/garden-lantern.webp';
 import planterUrl from '../assets/2d/garden-planter.webp';
 
+// Direct visits to the built game should install the same root-scoped offline
+// shell as the health entry. Development runs keep Vite's normal network flow.
+if(import.meta.env.PROD && 'serviceWorker' in navigator)
+ navigator.serviceWorker.register(new URL('../sw.js',location.href)).catch(()=>{});
+
 const $=id=>document.getElementById(id), bodyProfiles=createBodyProfiles(), store=createFarmCalendarStore(), terrainStore=createFarmTerrainStore(), buildingStore=createBuildingStore();
 let profiles=null, profileEditorOpen=false, save, terrain, buildings, world, target=null, destination=null, route=[], toastTimer, currentCrop='carrot', room=null, selectedPlot=null, pendingFarmAction=null, movingFurniture=null, localStateUnavailable=false;
 const BLOCKERS=[[525,492,300,38],[1480,475,380,165],[360,510,28,22],[870,540,28,22],[250,720,28,22],[920,750,28,22],[185,1010,28,22],[1000,1110,28,22],[1810,570,28,22],[2000,1090,28,22],[1700,1100,28,22],[1350,1300,28,22],[2200,1450,28,22],[360,1450,28,22]];
