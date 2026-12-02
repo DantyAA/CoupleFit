@@ -115,3 +115,32 @@ test('touch controls stop on cancel and preserve another finger holding the same
  await fire('lostpointercapture',14);
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').dirs.right)).toBe(false);
 });
+
+test('farm action restores the same side-facing pose immediately when completed or interrupted', async ({page}) => {
+  await page.goto('http://127.0.0.1:5173/game/');
+  await expect.poll(() => page.evaluate(() => Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+  const completed = await page.evaluate(() => new Promise(resolve => {
+    const s = window.CoupleFit2D.game.scene.getScene('farm');
+    s.player.setTexture('male-idle-back');
+    s.playFarmAction('till', {x:s.player.x-40,y:s.player.y}, () => resolve({texture:s.player.texture.key,flip:s.player.flipX,visible:s.player.visible}));
+  }));
+  expect(completed).toEqual({texture:'male-idle-side',flip:true,visible:true});
+  const interrupted = await page.evaluate(() => {
+    const s = window.CoupleFit2D.game.scene.getScene('farm');
+    s.player.setTexture('male');
+    s.playFarmAction('water', {x:s.player.x+40,y:s.player.y});
+    s.stopFarmAction();
+    return {texture:s.player.texture.key,flip:s.player.flipX,visible:s.player.visible};
+  });
+  expect(interrupted).toEqual({texture:'male-idle-side',flip:false,visible:true});
+});
+
+test('initial hint clears without hiding later action feedback', async ({page}) => {
+  await page.goto('http://127.0.0.1:5173/game/');
+  await expect(page.locator('#notice')).toHaveText('点击草地选择，走近后锄地种植。');
+  await expect(page.locator('#notice')).toBeHidden({timeout:6000});
+  await page.locator('#till').click();
+  await expect(page.locator('#notice')).toBeVisible();
+  await expect(page.locator('#notice')).toContainText('先点击');
+  await expect(page.locator('#notice')).toBeHidden({timeout:6000});
+});
