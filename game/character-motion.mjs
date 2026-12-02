@@ -65,3 +65,9 @@ export function steerManualVelocity(current, input, delta, speed = 175) {
   if (!distance || distance <= step) return desired;
   return {x: current.x + dx / distance * step, y: current.y + dy / distance * step};
 }
+
+/** Slow near path waypoints to reduce overshoot on irregular frame intervals. */
+export function navigationApproachSpeed(distance, maximum) {
+  if (!Number.isFinite(distance) || distance < 0 || !Number.isFinite(maximum) || maximum < 0) throw new TypeError('Invalid navigation speed');
+  return Math.min(maximum, distance * 4);
+}

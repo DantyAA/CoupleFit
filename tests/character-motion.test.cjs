@@ -99,3 +99,9 @@ test('manual steering eases turns, normalizes diagonal input and stops on releas
   assert.deepEqual(steerManualVelocity(velocity,{x:0,y:0},16),{x:0,y:0});
   assert.ok(Math.hypot(...Object.values(steerManualVelocity({x:0,y:0},{x:1,y:0},10000))) <= 70);
 });
+
+test('navigation slows at a waypoint and converges under irregular frame intervals',async()=>{
+ const {navigationApproachSpeed}=await import('../game/character-motion.mjs');assert.equal(navigationApproachSpeed(100,175),175);assert.equal(navigationApproachSpeed(10,175),40);
+ let distance=120;for(const dt of [0.12,0.18,0.08,0.2,0.16,0.1,0.18,0.1,0.12,0.15]){if(distance<=8)break;distance-=navigationApproachSpeed(distance,175)*dt;assert.ok(distance>=0)}assert.ok(distance<=8);
+ assert.throws(()=>navigationApproachSpeed(-1,175),TypeError);
+});
