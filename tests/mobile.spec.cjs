@@ -1,0 +1,25 @@
+const {test,expect}=require('@playwright/test');
+test('mobile navigation and multi-image local check-in',async({page})=>{
+ await page.route('https://cdn.jsdelivr.net/**',r=>r.abort());
+ await page.goto('/');
+ await expect(page.locator('[data-page=home]').first()).toBeVisible();
+ await page.locator('[data-tab=check]').click();
+ await expect(page.locator('#form')).toBeVisible();
+ await page.locator('#weight').fill('160');
+ await page.locator('#fat').fill('25');
+ await page.locator('#photos').setInputFiles([{name:'test1.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=','base64')},{name:'test2.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=','base64')}]);
+ await expect(page.locator('#preview img')).toHaveCount(2);
+ await page.locator('#form button').click();
+ await expect(page.locator('#status')).toContainText('已保存');
+ await page.locator('[data-tab=history]').click();
+ await expect(page.locator('#history')).toContainText('160斤');
+ await expect(page.locator('#history img')).toHaveCount(2);
+ await page.reload();
+ await page.locator('[data-tab=history]').click();
+ await expect(page.locator('#history')).toContainText('160斤');
+ await page.locator('[data-tab=race]').click();
+ await expect(page.locator('#schedule')).toContainText('2026-12-02');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.locator('[data-tab=home]').click();
+ await page.screenshot({path:test.info().outputPath('home.png'),fullPage:true});
+});
