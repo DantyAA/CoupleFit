@@ -8,3 +8,5 @@
 .pet-room-activities{margin-top:15px;padding:12px;border-radius:14px;background:#f0f1e5}.pet-room-activities h3{margin:0 0 8px;font-size:14px;color:#4e674f}.pet-room-activities p{margin:7px 0;font-size:12px;line-height:1.5}.pet-room-activities strong{display:block;color:#52684f}.pet-room-activities span{color:#7c8b72}
 
 .pet-room-portrait{display:flex;align-items:center;justify-content:center}.pet-room-cat-sprite{height:100%;aspect-ratio:543/724;background-size:400% 100%;background-repeat:no-repeat;background-position:0 0;animation:cat-blink 5s steps(1,end) infinite}@keyframes cat-blink{0%,89%{background-position:0% 0}91%{background-position:33.3333% 0}93%{background-position:66.6667% 0}95%{background-position:100% 0}97%,100%{background-position:0% 0}}@media(prefers-reduced-motion:reduce){.pet-room-cat-sprite{animation:none}}
+
+.pet-room-activities .pet-room-visit{display:block;margin-top:7px;min-height:44px;padding:8px 14px;border:1px solid #b78b68;border-radius:10px;background:#fff5df;color:#6b5038;font:inherit;font-weight:700;cursor:pointer}

@@ -1,7 +1,7 @@
 import {getPetGardenActivities} from './pet-adventures.mjs';
 
 /** A local care view; the caller owns persistence and action results. */
-export function openPetRoom({catUrl, catSheetUrl, state, onAction, onClose}={}) {
+export function openPetRoom({catUrl, catSheetUrl, state, onAction, onVisitPlot, onClose}={}) {
   const opener = document.activeElement;
   const shade = document.createElement('div');
   shade.className = 'pet-room-shade';
@@ -47,7 +47,12 @@ export function openPetRoom({catUrl, catSheetUrl, state, onAction, onClose}={}) 
     const heading=document.createElement('h3');heading.textContent='和团团的农场时光';activities.append(heading);
     for(const item of getPetGardenActivities(current).activities){
       const row=document.createElement('p');const label=document.createElement('strong');label.textContent=item.title;
-      const hint=document.createElement('span');hint.textContent=item.hint;row.append(label,hint);activities.append(row);
+      const hint=document.createElement('span');hint.textContent=item.hint;row.append(label,hint);
+      if(item.available&&typeof onVisitPlot==='function'&&['garden-walk','harvest-time'].includes(item.id)){
+        const visit=document.createElement('button');visit.type='button';visit.className='pet-room-visit';visit.textContent=item.id==='harvest-time'?'去看成熟作物':'一起去菜园';
+        visit.addEventListener('click',()=>{if(busy||closed)return;try{if(onVisitPlot(item.id)!==false)dismiss()}catch(error){feedback.textContent=error.message||'暂时无法前往菜园。'}});row.append(visit);
+      }
+      activities.append(row);
     }
   }
   renderActivities(state);
@@ -62,7 +67,7 @@ export function openPetRoom({catUrl, catSheetUrl, state, onAction, onClose}={}) 
   function onKeydown(event) {
     if (event.key === 'Escape') { event.preventDefault(); dismiss(); return; }
     if (event.key !== 'Tab') return;
-    const focusable = [close,pat,feed,play,gift].filter(button=>!button.disabled);
+    const focusable = Array.from(dialog.querySelectorAll('button:not(:disabled)'));
     if (!focusable.length) { event.preventDefault(); return; }
     const first = focusable[0], last = focusable[focusable.length-1];
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
