@@ -56,3 +56,7 @@
 /* The in-world notebook shares the farm toolbar's parchment and wood. */
 dialog{background:#f8e8cc;color:#654730;border:3px solid #87583c;border-radius:16px;box-shadow:inset 0 0 0 3px #fff1d7,0 4px 0 #5f402d,0 20px 60px #253b2866}
 dialog h2{color:#68442e;line-height:1.35;font-size:21px;margin:4px 30px 14px 0}dialog p{color:#705640;line-height:1.7}dialog button{min-height:44px;background:#f3d9b0;color:#704a32;border:2px solid #a77851;border-radius:10px;box-shadow:inset 0 0 0 1px #fff0d6,0 2px 0 #755038;font-weight:700}dialog #close{min-width:44px;font-size:20px;padding:3px 10px}
+.build-controls label{font-size:11px;white-space:nowrap}
+.build-controls select{flex:1;min-width:132px;min-height:44px;border:2px solid #bd8d65;border-radius:10px;background:#fff0d5;color:#704a32;font:inherit;font-weight:700;padding:6px 8px}
+.build-controls select:focus-visible{outline:3px solid #fff0a5;outline-offset:2px}
+.build-controls label[hidden],.build-controls select[hidden]{display:none}

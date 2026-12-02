@@ -32,7 +32,7 @@ function validate(s){
   if(!(exact(s,['schemaVersion','revision','nextId','materials','objects'])||exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay']))||!integer(s.revision)||!integer(s.nextId)||s.nextId<1||s.nextId>999999999
     ||!exact(s.materials,['wood','stone'])||!integer(s.materials.wood)||!integer(s.materials.stone)
     ||!Array.isArray(s.objects)||s.objects.length>1000
-    ||!s.objects.every(o=>exact(o,['id','kind','tileId'])&&validId(o.id)&&Number(o.id.slice(7))<s.nextId&&Object.hasOwn(BUILDINGS,o.kind)&&canTill(tileFromId(o.tileId)))
+    ||!s.objects.every(o=>exact(o,['id','kind','tileId'])&&validId(o.id)&&Number(o.id.slice(7))<s.nextId&&typeof o.kind==='string'&&Object.hasOwn(BUILDINGS,o.kind)&&typeof o.tileId==='string'&&canTill(tileFromId(o.tileId)))
     ||new Set(s.objects.map(o=>o.id)).size!==s.objects.length||new Set(s.objects.map(o=>o.tileId)).size!==s.objects.length
     ||(s.resourceReadyDays!==undefined&&(!s.resourceReadyDays||typeof s.resourceReadyDays!=='object'||Array.isArray(s.resourceReadyDays)||!Object.entries(s.resourceReadyDays).every(([id,day])=>Object.hasOwn(RESOURCE_NODES,id)&&integer(day))))
     ||(s.resourceLastDay!==undefined&&!integer(s.resourceLastDay)))
@@ -53,9 +53,9 @@ export function resourceDay(calendar){
 /** Farm plots must include both tilled tiles and legacy planted plots, as
  * world coordinates. Conservative 48px padding keeps their artwork clear. */
 export function checkBuildingPlacement(tileId,{objects=[],occupiedPlots=[],ignoreId}={}){
-  const tile=tileFromId(tileId);
+  const tile=typeof tileId==='string'?tileFromId(tileId):null;
   if(!tile||!canTill(tile))return {ok:false,code:'INVALID_GROUND',message:'请选择远离道路、水面和树木的草地。'};
-  if(!Array.isArray(objects)||objects.some(o=>!o||!validId(o.id)||!tileFromId(o.tileId))||!Array.isArray(occupiedPlots)||occupiedPlots.some(p=>!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)))
+  if(!Array.isArray(objects)||objects.some(o=>!o||!validId(o.id)||typeof o.tileId!=='string'||!tileFromId(o.tileId))||!Array.isArray(occupiedPlots)||occupiedPlots.some(p=>!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)))
     return {ok:false,code:'INVALID_OCCUPANCY',message:'无法确认当前土地是否空闲。'};
   if(objects.some(o=>o.id!==ignoreId&&o.tileId===tileId))return {ok:false,code:'OCCUPIED',message:'这里已经摆放了家具。'};
   if(occupiedPlots.some(p=>Math.abs(p.x-tile.x)<48&&Math.abs(p.y-tile.y)<48))return {ok:false,code:'FARM_OCCUPIED',message:'这里靠近农田或作物，请选择其他草地。'};
@@ -79,7 +79,7 @@ export function createBuildingStore({storage}={}){
         if(!result.ok)fail(result.code,result.message);
       };
       if(command.type==='gather'){
-        if(!exact(command,['type','nodeId'])||!Object.hasOwn(RESOURCE_NODES,command.nodeId))fail('INVALID_COMMAND','采集点不存在。');
+        if(!exact(command,['type','nodeId'])||typeof command.nodeId!=='string'||!Object.hasOwn(RESOURCE_NODES,command.nodeId))fail('INVALID_COMMAND','采集点不存在。');
         const node=RESOURCE_NODES[command.nodeId],day=resourceDay(calendar);
         if(!playerPosition||!Number.isFinite(playerPosition.x)||!Number.isFinite(playerPosition.y)||Math.hypot(playerPosition.x-node.x,playerPosition.y-node.y)>100)fail('TOO_FAR','请先走近采集点。');
         if(day<state.resourceLastDay)fail('DAY_ROLLBACK','游戏日期早于上次采集日期，无法采集。');
@@ -88,7 +88,7 @@ export function createBuildingStore({storage}={}){
         state.materials[node.kind]+=node.amount;
         state.resourceReadyDays[command.nodeId]=day+node.respawnDays;state.resourceLastDay=day;
       }else if(command.type==='place'){
-        if(!exact(command,['type','kind','tileId'])||!Object.hasOwn(BUILDINGS,command.kind))fail('INVALID_COMMAND','家具类型无效。');
+        if(!exact(command,['type','kind','tileId'])||typeof command.kind!=='string'||!Object.hasOwn(BUILDINGS,command.kind))fail('INVALID_COMMAND','家具类型无效。');
         requirePlacement(command.tileId);
         if(state.objects.length>=1000||state.nextId>=999999999)fail('OBJECT_LIMIT','家具数量已达上限。');
         const cost=BUILDINGS[command.kind].cost;
@@ -102,9 +102,12 @@ export function createBuildingStore({storage}={}){
       }else if(command.type==='remove'){
         if(!exact(command,['type','id'])||!validId(command.id))fail('INVALID_COMMAND','家具参数无效。');
         const i=state.objects.findIndex(o=>o.id===command.id);if(i<0)fail('NOT_FOUND','家具不存在。');
-        const [object]=state.objects.splice(i,1),cost=BUILDINGS[object.kind].cost;
+        const object=state.objects[i],cost=BUILDINGS[object.kind].cost;
+        if(state.materials.wood>Number.MAX_SAFE_INTEGER-cost.wood||state.materials.stone>Number.MAX_SAFE_INTEGER-cost.stone)fail('MATERIAL_LIMIT','材料数量已达上限。');
+        state.objects.splice(i,1);
         state.materials.wood+=cost.wood;state.materials.stone+=cost.stone;
       }else fail('INVALID_COMMAND','未知建造操作。');
+      if(state.revision===Number.MAX_SAFE_INTEGER)fail('REVISION_LIMIT','建造存档版本已达上限。');
       state.revision++;validate(state);
       if(read()!==raw)fail('REVISION_CONFLICT','建造存档已更新，请重试。');
       try{storage.setItem(BUILDING_SAVE_KEY,JSON.stringify(state));}catch(cause){throw new BuildingError('STORAGE_WRITE','建造保存失败，操作未保存。',cause);}

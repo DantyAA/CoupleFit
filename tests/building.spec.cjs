@@ -43,3 +43,13 @@ test('move furniture to an empty grass tile without charging again',async({page}
  expect(await page.evaluate(()=>window.CoupleFit2D.getState().buildings.materials.wood)).toBe(8);
  await page.reload();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().buildings?.objects[0]?.tileId)).toBe('tile-9-15');
 });
+test('choose a lantern, place it with its own cost, persist and reclaim it',async({page})=>{
+ await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();
+ const choose=async()=>{const point=await page.evaluate(()=>{const c=window.CoupleFit2D.game.scene.getScene('farm').cameras.main;return{x:504-c.scrollX,y:744-c.scrollY}});await page.mouse.click(point.x,point.y);await expect.poll(()=>page.evaluate(()=>{const p=window.CoupleFit2D.getState().player;return Math.hypot(p.x-504,p.y-744)}),{timeout:10000}).toBeLessThan(90)};
+ await choose();await page.locator('#toggle-build').click();await page.locator('#build-kind').selectOption('lantern');await page.locator('#build-place').click();
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().buildings.objects[0]?.kind)).toBe('lantern');
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().buildings.materials)).toEqual({wood:10,stone:6});
+ await expect(page.locator('#plot-info')).toContainText('庭院灯');
+ await page.reload();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();await choose();await page.locator('#toggle-build').click();
+ await expect(page.locator('#plot-info')).toContainText('庭院灯');await page.locator('#build-remove').click();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().buildings.materials)).toEqual({wood:12,stone:8});
+});

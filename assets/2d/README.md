@@ -17,3 +17,5 @@
 `avatar-male-walk.webp` and `avatar-male-harvest.webp` are imagegen-generated four-frame prototypes based on `avatar-male.webp` (543×724 per frame, WebP quality 90). The walking frames face sideways and are mirrored for leftward movement; they are also used for vertical travel. Harvesting is cancellable before the state update. Frame consistency, directional coverage, alignment and real-device visual quality still need refinement; female character movement is not animated.
 
 `resource-stones.webp` is an imagegen-generated decorative stone pickup sprite (2026-12-02, WebP quality 90). It is a local prototype asset, without collision; existing tilled land or furniture hides overlapping pickup points.
+
+`garden-lantern.webp` and `garden-planter.webp` are imagegen-generated 2D prototype props based on `garden-bench.webp` (2026-12-02, WebP quality 90). Their in-game scale, placement silhouettes and lighting remain subject to art review; the lantern's glow is part of the sprite, not dynamic lighting.

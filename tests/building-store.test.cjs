@@ -104,3 +104,32 @@ test('resource collection checks location, day and conflicts before writing',asy
  assert.throws(()=>store.commit(cmd,{calendar:{year:2,season:'spring',day:1},playerPosition:node}),{code:'RESOURCE_RESTING'});
  assert.equal(store.commit(cmd,{calendar:{year:2,season:'spring',day:2},playerPosition:node}).materials.stone,12);
 });
+
+test('coercible arrays cannot bypass furniture and resource validation',async()=>{
+ const {createBuildingStore,BUILDING_SAVE_KEY,RESOURCE_NODES}=await modulePromise,storage=memory(),store=createBuildingStore({storage});
+ assert.throws(()=>store.commit({type:'place',kind:['bench'],tileId:'tile-10-15'},{occupiedPlots:[]}),{code:'INVALID_COMMAND'});
+ assert.throws(()=>store.commit({type:'place',kind:'bench',tileId:['tile-10-15']},{occupiedPlots:[]}),{code:'INVALID_GROUND'});
+ assert.throws(()=>store.commit({type:'gather',nodeId:['tree-west']},{calendar:{year:1,season:'spring',day:1},playerPosition:RESOURCE_NODES['tree-west']}),{code:'INVALID_COMMAND'});
+ assert.equal(storage.getItem(BUILDING_SAVE_KEY),null);
+ for(const object of [
+  {id:'object-1',kind:['bench'],tileId:'tile-10-15'},
+  {id:'object-1',kind:'bench',tileId:['tile-10-15']}
+ ]){
+  const raw=JSON.stringify({schemaVersion:1,revision:0,nextId:2,materials:{wood:8,stone:8},objects:[object]});
+  storage.setItem(BUILDING_SAVE_KEY,raw);
+  assert.throws(()=>store.load(),{code:'CORRUPT_SAVE'});
+  assert.throws(()=>store.commit({type:'remove',id:'object-1'}),{code:'CORRUPT_SAVE'});
+  assert.equal(storage.getItem(BUILDING_SAVE_KEY),raw);
+ }
+});
+
+test('reclaim and revision overflow leave the existing save intact',async()=>{
+ const {createBuildingStore,BUILDING_SAVE_KEY}=await modulePromise,storage=memory(),store=createBuildingStore({storage});
+ const save={schemaVersion:1,revision:1,nextId:2,materials:{wood:Number.MAX_SAFE_INTEGER,stone:0},objects:[{id:'object-1',kind:'bench',tileId:'tile-10-15'}]};
+ let raw=JSON.stringify(save);storage.setItem(BUILDING_SAVE_KEY,raw);
+ assert.throws(()=>store.commit({type:'remove',id:'object-1'}),{code:'MATERIAL_LIMIT'});
+ assert.equal(storage.getItem(BUILDING_SAVE_KEY),raw);
+ save.revision=Number.MAX_SAFE_INTEGER;save.materials.wood=10;raw=JSON.stringify(save);storage.setItem(BUILDING_SAVE_KEY,raw);
+ assert.throws(()=>store.commit({type:'remove',id:'object-1'}),{code:'REVISION_LIMIT'});
+ assert.equal(storage.getItem(BUILDING_SAVE_KEY),raw);
+});
