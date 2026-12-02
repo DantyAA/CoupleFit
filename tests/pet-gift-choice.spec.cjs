@@ -68,3 +68,12 @@ test('damaged keepsake storage is preserved and does not block basic pet care',a
  await expect(page.getByRole('region',{name:'小岛陪伴手记'})).toContainText('原内容已保留');await page.getByRole('button',{name:'轻轻摸摸'}).click();await expect(page.getByRole('region',{name:'团团的陪伴记录'})).toContainText('亲密 1 / 100');
  expect(await page.evaluate(()=>localStorage.getItem('couplefit-island-memories-v1'))).toBe('{bad');
 });
+
+test('planting leaves a keepsake available even if the crop is later cleared',async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem('couplefit-farm-terrain-v1',JSON.stringify({schemaVersion:1,revision:1,tiles:['tile-10-15']})));
+ await page.goto(gameUrl);await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+ const point=await page.evaluate(()=>{const c=window.CoupleFit2D.game.scene.getScene('farm').cameras.main;return{x:504-c.scrollX,y:744-c.scrollY}});await page.mouse.click(point.x,point.y);await page.locator('#plant').click();
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15']?.crop),{timeout:10000}).toBe('carrot');
+ await page.locator('#toggle-build').click();page.once('dialog',d=>d.accept());await page.locator('#clear-crop').click();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15'])).toBeUndefined();await page.locator('#toggle-build').click();
+ await page.locator('#pet-room').click();const journal=page.getByRole('region',{name:'小岛陪伴手记'}),button=journal.getByRole('button',{name:'保存这个瞬间：菜园的新芽'});await expect(button).toBeEnabled();await button.click();await expect(journal).toContainText('种下一颗种子，小岛的菜园有了新开始');
+});

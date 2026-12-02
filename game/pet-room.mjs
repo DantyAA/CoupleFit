@@ -98,7 +98,7 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJo
   function renderJournal(current,message=''){
     journal.replaceChildren();const heading=document.createElement('h3');heading.textContent='小岛陪伴手记';journal.append(heading);
     const status=document.createElement('p');status.setAttribute('role','status');status.textContent=message||'记录真实发生的瞬间，随时都可以回来看看。';journal.append(status);
-    try{if(!memoryJournal)throw Error('本机手记暂不可用。');const saved=memoryJournal.load(),available=availableMemories(current);
+    try{if(!memoryJournal)throw Error('本机手记暂不可用。');const saved=memoryJournal.load(),available=availableMemories(current);for(const id of saved.observed)available[id]=true;
       for(const [id,item] of Object.entries(MEMORIES)){const card=document.createElement('article');const title=document.createElement('strong');title.textContent=item.title;const text=document.createElement('p');const done=saved.saved.includes(id);text.textContent=done?item.story:item.hint;card.append(title,text);
         if(!done){const button=document.createElement('button');button.type='button';button.textContent=available[id]?'保存这个瞬间':'尚未发生';button.disabled=!available[id];button.setAttribute('aria-label',`保存这个瞬间：${item.title}`);button.onclick=()=>{try{memoryJournal.save(id,saved.revision);renderJournal(current,'已收进本机手记。')}catch(error){renderJournal(current,error.message||'手记未保存。')}};card.append(button)}
         journal.append(card);

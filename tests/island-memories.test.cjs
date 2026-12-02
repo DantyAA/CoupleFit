@@ -12,3 +12,11 @@ test('corrupt records, unknown entries and storage failures do not overwrite dat
  const {createIslandMemories}=await import('../game/island-memories.mjs');const corrupt=memory('{bad'),journal=createIslandMemories({storage:corrupt});assert.throws(()=>journal.load(),/原内容已保留/);assert.throws(()=>journal.save('first_hello',{farm,expectedRevision:0}));assert.equal(corrupt.getItem('couplefit-island-memories-v1'),'{bad');
  const broken={getItem:()=>null,setItem:()=>{throw Error('full')}};assert.throws(()=>createIslandMemories({storage:broken}).save('first_hello',{farm:{...farm,pet:{interactions:1}},expectedRevision:0}),/未保存/);
 });
+test('observed moments remain available after a crop is removed, without rewriting saved keepsakes',async()=>{
+ const {createIslandMemories,ISLAND_MEMORY_EVENTS_KEY}=await import('../game/island-memories.mjs');const storage=memory(),journal=createIslandMemories({storage});
+ journal.observe('garden_beginning');journal.observe('garden_beginning');assert.deepEqual(journal.load().observed,['garden_beginning']);assert.equal(JSON.parse(storage.getItem(ISLAND_MEMORY_EVENTS_KEY)).revision,1);
+ const result=journal.save('garden_beginning',{farm,expectedRevision:0});assert.deepEqual(result.saved,['garden_beginning']);assert.deepEqual(journal.load().saved,['garden_beginning']);
+});
+test('damaged observed events remain untouched',async()=>{
+ const {createIslandMemories,ISLAND_MEMORY_EVENTS_KEY}=await import('../game/island-memories.mjs');const storage=memory();storage.setItem(ISLAND_MEMORY_EVENTS_KEY,'{bad');const journal=createIslandMemories({storage});assert.throws(()=>journal.observe('first_hello'),/原内容已保留/);assert.equal(storage.getItem(ISLAND_MEMORY_EVENTS_KEY),'{bad');
+});
