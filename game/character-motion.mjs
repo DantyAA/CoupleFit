@@ -56,7 +56,8 @@ export function createCharacterMotion({stationaryGraceMs = 90} = {}) {
       }
       return {walking, facingLeft, speed, direction};
     },
-    face(left) { facingLeft = Boolean(left); direction = 'side'; candidateDirection = null; candidateMs = 0; }
+    face(left) { facingLeft = Boolean(left); direction = 'side'; candidateDirection = null; candidateMs = 0; },
+    pose() { return {direction, facingLeft}; }
   };
 }
 
