@@ -7,6 +7,7 @@ const sdkFixture=(signedIn=false)=>`
 export function createClient(){
  const user={id:'00000000-0000-4000-8000-000000000001'};
  window.cfMockRpcCalls=[];
+ window.cfSdkFixtureLoaded=true;
  return {auth:{getUser:async()=>({data:{user:${signedIn?'user':'null'}}}),signOut:async()=>({error:null})},
  from(name){if(name==='cf_members')return {select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'男方'}})})})};
  if(name==='cf_records')return {select:()=>({order:async()=>({data:[],error:null})})};
@@ -18,7 +19,18 @@ export function createClient(){
 async function mockSdk(page,signedIn=false){
  await page.route(sdkUrl,r=>r.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:sdkFixture(signedIn)}));
 }
-test.beforeEach(async({page})=>{await mockSdk(page)});
+test.beforeEach(async({page})=>{
+ await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await mockSdk(page);
+});
+test('signed-out SDK fixture loads even after reload without contacting a real account',async({page})=>{
+ await page.goto('/');
+ await expect.poll(()=>page.evaluate(()=>window.cfSdkFixtureLoaded===true)).toBe(true);
+ await expect(page.locator('#mode')).toHaveText('本地试用模式');
+ await page.reload();
+ await expect.poll(()=>page.evaluate(()=>window.cfSdkFixtureLoaded===true)).toBe(true);
+ await expect(page.locator('#mode')).toHaveText('本地试用模式');
+});
 
 test('mobile navigation and multi-image local check-in',async({page})=>{
  await page.context().route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
