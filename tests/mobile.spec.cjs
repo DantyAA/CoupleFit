@@ -109,3 +109,43 @@ test('legacy pet balances and active experience survive migration',async({page})
  await page.locator('#petCare').click();await expect(page.locator('#petCoins')).toHaveText('星星 4');
  await page.reload();await page.locator('[data-destination=garden]').click();await expect(page.locator('#petXp')).toHaveText('经验 35');await expect(page.locator('#petJournal')).toContainText('旧记录');
 });
+
+
+test('daily health habits give equal rest rewards and persist without weight records',async({page})=>{
+ await page.context().route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.goto('/');
+ await page.locator('[data-tab=check]').click();
+ await page.locator('#who').selectOption('男方');
+ await expect(page.locator('#habitSummary')).toContainText('0/3');
+ await page.locator('[data-habit=meal]').click();
+ await page.locator('[data-habit=rest]').click();
+ await expect(page.locator('[data-habit=movement]')).toBeDisabled();
+ await expect(page.locator('[data-habit=rest]')).toBeDisabled();
+ await page.locator('[data-habit=sleep]').click();
+ await expect(page.locator('#habitSummary')).toContainText('3/3');
+ await page.locator('#who').selectOption('女方');
+ await expect(page.locator('#habitSummary')).toContainText('0/3');
+ await page.locator('[data-habit=movement]').click();
+ await expect(page.locator('[data-habit=rest]')).toBeDisabled();
+ await page.locator('[data-tab=home]').click();
+ await page.locator('[data-destination=garden]').click();
+ await expect(page.locator('#petXp')).toHaveText('经验 8');
+ await expect(page.locator('#petCoins')).toHaveText('星星 4');
+ await expect(page.locator('#petFood')).toHaveText('零食 4');
+ await expect(page.locator('#petLedger li')).toHaveCount(4);
+ const snapshot=await page.evaluate(()=>JSON.parse(localStorage.getItem('cf-love-pet-v2')));
+ expect(Object.keys(snapshot.habits)).toHaveLength(4);
+ expect(snapshot.ledger.filter(e=>e.key.includes('|activity')).map(e=>[e.coins,e.food,e.xp])).toEqual([[1,0,2],[1,0,2]]);
+ await page.locator('[data-tab=home]').click();
+ await page.locator('[data-destination=stars]').click();
+ await expect(page.locator('#gachaDraw')).toBeEnabled();
+ await page.reload();
+ await page.locator('[data-tab=check]').click();
+ await page.locator('#who').selectOption('男方');
+ await expect(page.locator('#habitSummary')).toContainText('3/3');
+ await expect(page.locator('[data-habit=meal]')).toBeDisabled();
+ await expect(page.locator('[data-habit=movement]')).toBeDisabled();
+ await expect(page.locator('[data-habit=sleep]')).toBeDisabled();
+ expect(await page.evaluate(()=>window.cfLocal.getRecords().length)).toBe(0);
+ await page.screenshot({path:test.info().outputPath('health-habits.png'),fullPage:true});
+});
