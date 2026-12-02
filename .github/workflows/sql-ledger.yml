@@ -33,8 +33,10 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/fixture.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261202123300_daily_credits.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261202130000_pet_economy.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261202141000_care_milestones.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/daily_credits.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/pet_economy.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/sql/care_milestones.sql
       - name: Concurrent retries
         shell: bash
         run: |
@@ -80,3 +82,30 @@ jobs:
           test "$(psql -X -At -c 'select count(*) from public.cf_game_spends')" = 1
           test "$(psql -X -At -c 'select sum(food) from public.cf_daily_credits')" = 1
           test "$(psql -X -At -c 'select sum(food) from public.cf_game_spends')" = 1
+
+      - name: Concurrent care milestone and keepsake redemption
+        shell: bash
+        run: |
+          set -euo pipefail
+          auth="set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);"
+          psql -X -v ON_ERROR_STOP=1 -c "insert into public.cf_daily_credits(user_id,day,kind) select '00000000-0000-4000-8000-000000000001'::uuid,(now() at time zone 'UTC')::date-i,'rest' from generate_series(1,7) i;"
+          psql -X -v ON_ERROR_STOP=1 -c "$auth select public.cf_claim_care_milestones();" > /tmp/care1.log &
+          a=$!
+          psql -X -v ON_ERROR_STOP=1 -c "$auth select public.cf_claim_care_milestones();" > /tmp/care2.log &
+          b=$!
+          wait "$a"; wait "$b"
+          cat /tmp/care1.log /tmp/care2.log
+          test "$(psql -X -At -c 'select count(*) from public.cf_care_milestones')" = 1
+          test "$(grep -h -c '"new_tokens": 1' /tmp/care1.log /tmp/care2.log | awk '{s+=$1} END {print s}')" = 1
+          psql -X -v ON_ERROR_STOP=1 -c "$auth select public.cf_redeem_care_keepsake('1f430');" > /tmp/keep1.log 2>&1 &
+          a=$!
+          psql -X -v ON_ERROR_STOP=1 -c "$auth select public.cf_redeem_care_keepsake('1f431');" > /tmp/keep2.log 2>&1 &
+          b=$!
+          set +e
+          wait "$a"; ra=$?
+          wait "$b"; rb=$?
+          set -e
+          cat /tmp/keep1.log /tmp/keep2.log
+          test "$(( (ra == 0) + (rb == 0) ))" = 1
+          grep -q 'insufficient care tokens' /tmp/keep1.log /tmp/keep2.log
+          test "$(psql -X -At -c 'select count(*) from public.cf_care_keepsakes')" = 1
