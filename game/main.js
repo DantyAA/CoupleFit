@@ -294,7 +294,8 @@ $('bag').onclick=()=>{
  show('随身背包','');let view;
  function renderBag(message=''){
   const scroll=view?.scrollTop||0;
-  const next=createInventoryView({inventory:save.inventory,materials:buildings.materials,fish,dishes:save.dishes,currentCrop,message,
+  const next=createInventoryView({inventory:save.inventory,materials:buildings.materials,fish,dishes:save.dishes,currentCrop,message,canGetStarterSeeds:Object.keys(save.plots).length===0&&Object.values(CROPS).every(({seed,produce})=>save.inventory[seed]===0&&save.inventory[produce]===0),
+   onStarterSeeds:()=>{try{const current=store.load();save=store.commit({type:'starterSeeds'},{expectedRevision:current.revision});sync();renderBag('已领取 3 个胡萝卜种子。')}catch(e){try{save=store.load();sync();renderBag(e.message)}catch{$('dialog').close();refreshLocalState();toast(e.message)}}},
    onSelectSeed:crop=>{currentCrop=crop;$('crop').value=crop;$('dialog').close();toast(`已选择${CROPS[crop].name}种子，选择土地后播种。`)},
    onSaveSeeds:crop=>{
     try{const current=store.load();save=store.commit({type:'saveSeeds',crop},{expectedRevision:current.revision});sync();renderBag(`已将 1 个${CROPS[crop].name}留成 2 个种子。`)}

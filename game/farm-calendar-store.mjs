@@ -113,6 +113,12 @@ export function createFarmCalendarStore({storage} = {}) {
           if (state.dishes[command.recipe]===Number.MAX_SAFE_INTEGER) fail('INVENTORY_LIMIT','料理数量已达上限。');
           state.inventory[recipe.ingredient]-=recipe.amount; state.dishes[command.recipe]++; break;
         }
+        case 'starterSeeds': {
+          if (!exact(command,['type'])) fail('INVALID_COMMAND','补给参数无效。');
+          if (Object.keys(state.plots).length || Object.values(CROPS).some(({seed,produce}) => state.inventory[seed] > 0 || state.inventory[produce] > 0))
+            fail('SUPPLY_NOT_NEEDED','农场还有种子、作物或收获，暂时不需要补给。');
+          state.inventory.carrotSeed=3; break;
+        }
         case 'saveSeeds': {
           if (!exact(command,['type','crop']) || !Object.hasOwn(CROPS,command.crop)) fail('INVALID_COMMAND','留种作物无效。');
           const {produce,seed}=CROPS[command.crop];

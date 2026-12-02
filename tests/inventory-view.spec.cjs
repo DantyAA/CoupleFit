@@ -23,3 +23,11 @@ test('corrupt external inventory cannot be presented as current',async({context}
  await expect(first.locator('#notice')).toContainText('存档无法读取');await first.locator('#bag').click();
  await expect(first.locator('#dialog')).not.toBeVisible();expect(await second.evaluate(()=>localStorage.getItem('couplefit-farm-calendar-v2'))).toBe('{broken');
 });
+test('an exhausted farm can receive a basic seed supply',async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify({schemaVersion:2,revision:1,inventory:{carrotSeed:0,strawberrySeed:0,pumpkinSeed:0,carrot:0,strawberry:0,pumpkin:0},plots:{},pet:{affection:0,interactions:0,lastAction:null},calendar:{year:1,season:'spring',day:1}})));
+ await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+ await page.locator('#bag').click();await page.getByRole('button',{name:'领取 3 个胡萝卜种子'}).click();
+ await expect(page.getByRole('button',{name:'领取 3 个胡萝卜种子'})).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'胡萝卜种子，3 个，已选择'})).toBeVisible();
+ await page.reload();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().save?.inventory.carrotSeed)).toBe(3);
+});

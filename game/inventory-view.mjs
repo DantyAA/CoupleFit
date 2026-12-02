@@ -19,7 +19,7 @@ const crops = [
  * Call again with fresh snapshots when inventory changes. The caller owns the
  * container, dialog, persistence, and the selected seed's game action.
  */
-export function createInventoryView({inventory, materials, fish, dishes, currentCrop, onSelectSeed, onSaveSeeds, message = ''}) {
+export function createInventoryView({inventory, materials, fish, dishes, currentCrop, onSelectSeed, onSaveSeeds, onStarterSeeds, canGetStarterSeeds = false, message = ''}) {
   const root = document.createElement('div');
   root.className = 'inventory-view';
 
@@ -120,6 +120,13 @@ export function createInventoryView({inventory, materials, fish, dishes, current
     status.setAttribute('aria-live','polite');
     status.textContent = message;
     seedMaking.parentElement.append(status);
+  }
+  if (canGetStarterSeeds && onStarterSeeds) {
+    const supply = section('重新出发', '农场暂时没有种子或作物，可以免费领取基础种子。');
+    const button = document.createElement('button');
+    button.type = 'button'; button.className = 'inventory-seed-making';
+    button.textContent = '领取 3 个胡萝卜种子';
+    button.addEventListener('click', onStarterSeeds); supply.append(button);
   }
   const materialGrid = section('建造材料', '在岛上拾取，可用于建造家具。');
   readonlyItem(materialGrid, '木材', woodImage, materials.wood);

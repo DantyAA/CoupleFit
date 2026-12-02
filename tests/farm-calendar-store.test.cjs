@@ -81,3 +81,17 @@ test('migration detects a legacy write observed before its first write',async()=
  const storage={getItem(key){if(key===OVERWORLD_SAVE_KEY)return ++oldReads===1 ? null : '{changed';return null;},setItem(key){if(key===FARM_CALENDAR_SAVE_KEY)written=true;}};
  assert.throws(()=>createFarmCalendarStore({storage}).commit({type:'advanceDay'}),{code:'REVISION_CONFLICT'});assert.equal(written,false);
 });
+
+test('starter supply recovers a stranded farm without allowing duplicate claims',async()=>{
+ const [{createFarmCalendarStore,FARM_CALENDAR_SAVE_KEY}]=await modulePromise;
+ const storage=memory(),store=createFarmCalendarStore({storage}),state=store.load();
+ for(const key of Object.keys(state.inventory))state.inventory[key]=0;
+ const checkBlocked=(change)=>{const snapshot=structuredClone(state);change(snapshot);const raw=JSON.stringify(snapshot);storage.setItem(FARM_CALENDAR_SAVE_KEY,raw);assert.throws(()=>store.commit({type:'starterSeeds'}),{code:'SUPPLY_NOT_NEEDED'});assert.equal(storage.getItem(FARM_CALENDAR_SAVE_KEY),raw)};
+ checkBlocked(s=>s.inventory.strawberrySeed=1);
+ checkBlocked(s=>s.inventory.pumpkin=1);
+ checkBlocked(s=>s.plots.field={crop:'carrot',watered:0,wateredToday:false});
+ storage.setItem(FARM_CALENDAR_SAVE_KEY,JSON.stringify(state));
+ const recovered=store.commit({type:'starterSeeds'},{expectedRevision:state.revision});
+ assert.equal(recovered.inventory.carrotSeed,3);assert.deepEqual(store.load(),recovered);
+ assert.throws(()=>store.commit({type:'starterSeeds'},{expectedRevision:recovered.revision}),{code:'SUPPLY_NOT_NEEDED'});
+});
