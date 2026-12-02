@@ -583,7 +583,7 @@ $('photo').onclick=()=>{
  },'image/png')}catch{if(finish())toast('拍照暂时不可用，请重试。')}
 };
 $('help').onclick=()=>{show('在晴屿慢慢生活','点击草地选择位置，走近后先锄地，再播种、浇水和收获。石路、水边和树旁不能开垦。作物旁的水滴表示需要浇水，金色星光表示可以收获。走近小屋可以打开厨房，用收获制作料理。点击团团或照顾按钮可以打开宠物照护。建造模式可拖动附近家具到空地。方向键和屏幕方向按钮也可移动。走到池塘南岸，可使用钓鱼按钮。当前为本机开发原型：本机四季日历和按天生长为初版；联机、健康积分和最终美术还未完成。');
- const info=document.createElement('p');info.textContent='可导出本机农场、土地、家具及钓鱼的原始存档以便留存；不含健康记录或人物体型。当前尚不支持在游戏内自动恢复或跨设备同步。';$('dialog-content').append(info);
+ const info=document.createElement('p');info.textContent='可备份本机农场、土地、家具、钓鱼及旧版游戏的原始存档；不含健康记录或人物体型。旧版游戏进度尚未自动迁移到新农场，尚不支持在游戏内自动恢复或跨设备同步。';$('dialog-content').append(info);
  const status=document.createElement('p');status.setAttribute('role','status');const button=document.createElement('button');button.type='button';button.textContent='导出本机农场存档';button.onclick=async()=>{
   if(button.disabled)return;button.disabled=true;status.textContent='正在准备备份…';const generation=modalWriteGeneration;
   const read=()=>{if(document.hidden||generation!==modalWriteGeneration||!$('dialog').open||!button.isConnected)throw Error('备份已取消，请重新操作。');return exportLocalFarm()};

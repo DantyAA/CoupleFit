@@ -8,3 +8,13 @@ test('empty, changing and unreadable data fail without creating a snapshot',asyn
  const {exportLocalFarm}=await import('../game/farm-export.mjs');assert.throws(()=>exportLocalFarm({storage:{getItem:()=>null}}),/没有可导出/);
  let reads=0;assert.throws(()=>exportLocalFarm({storage:{getItem:()=>String(reads++)}}),/正在变化/);assert.throws(()=>exportLocalFarm({storage:{getItem(){throw Error('denied')}}}),/读取本机存档失败/);
 });
+test('a legacy world alone can be backed up unchanged without migrating it',async()=>{
+ const {exportLocalFarm}=await import('../game/farm-export.mjs');
+ const legacy='{ "pet": { "interactions": 5 }, "raw": true }';
+ const records=new Map([['couplefit-world-v1',legacy]]);
+ const storage={getItem:key=>records.get(key)??null,setItem(){throw Error('unexpected write')}};
+ const result=exportLocalFarm({storage});
+ assert.equal(result.records['couplefit-world-v1'],legacy);
+ assert.equal(result.records['couplefit-farm-calendar-v3'],null);
+ assert.deepEqual([...records],[['couplefit-world-v1',legacy]]);
+});
