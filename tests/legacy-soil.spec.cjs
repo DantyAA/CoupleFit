@@ -43,7 +43,33 @@ async function removeCrop(page, mode) {
     await page.locator('#clear-crop').click();
   }
 }
+test('legacy soil is preserved if a crop appears during restoration', async ({page}) => {
+  const plot=plots[0];
+  await setup(page, plot); await selectPlot(page, plot); await page.locator('#harvest').click();
+  await expect.poll(() => page.evaluate(id => window.CoupleFit2D.getState().save.plots[id], plot.id), {timeout:10000}).toBeUndefined();
+  await page.locator('#toggle-build').click(); await page.locator('#reclaim-soil').click();
+  await expect.poll(() => page.evaluate(() => Boolean(window.CoupleFit2D.game.scene.getScene('farm').actionSprite)), {intervals:[20]}).toBe(true);
+  await page.evaluate(id => {const s=window.CoupleFit2D.getState().save;s.revision++;s.plots[id]={crop:'carrot',watered:0,wateredToday:false};localStorage.setItem('couplefit-farm-calendar-v3',JSON.stringify(s));},plot.id);
+  await expect(page.locator('#notice')).toContainText('农场已变化');
+  expect(await page.evaluate(id => JSON.parse(localStorage.getItem('couplefit-legacy-soil-v1')).plots.includes(id),plot.id)).toBe(true);
+  expect(await page.evaluate(id => JSON.parse(localStorage.getItem('couplefit-farm-calendar-v3')).plots[id].crop,plot.id)).toBe('carrot');
+});
 for (const plot of plots) {
+  test(`${plot.id} harvested legacy soil can be cleared without changing crops`, async ({page}) => {
+    await setup(page, plot);
+    await selectPlot(page, plot);
+    await page.locator('#harvest').click();
+    await expect.poll(() => page.evaluate(id => window.CoupleFit2D.getState().save.plots[id], plot.id), {timeout:10000}).toBeUndefined();
+    await page.locator('#toggle-build').click();
+    await expect(page.locator('#reclaim-soil')).toHaveText('整理旧耕地');
+    await expect(page.locator('#reclaim-soil')).toBeVisible();
+    await page.locator('#reclaim-soil').click();
+    await expect(page.locator('#notice')).toContainText('旧耕地已整理');
+    expect(await page.evaluate(id => JSON.parse(localStorage.getItem('couplefit-legacy-soil-v1')).plots.includes(id), plot.id)).toBe(false);
+    await page.reload();
+    await expect.poll(() => page.evaluate(() => Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+    expect(await page.evaluate(id => JSON.parse(localStorage.getItem('couplefit-legacy-soil-v1')).plots.includes(id), plot.id)).toBe(false);
+  });
   for (const mode of ['harvest', 'clear']) {
     test(`${plot.id} legacy crop ${mode} retains usable soil after reload`, async ({page}) => {
       await setup(page, plot);

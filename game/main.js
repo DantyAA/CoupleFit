@@ -129,7 +129,7 @@ function allPlots(){const ids=new Set([...terrain.tiles,...legacySoil.plots,...O
 function updatePlotInfo(){
  const p=plotById(selectedPlot);let suggested=null;
  if(!p){$('plot-info').textContent='点击草地选择地块';for(const id of ['till','plant','water','harvest']){$(id).removeAttribute('data-suggested');$(id).removeAttribute('aria-description')}return}
- const crop=save.plots[p.id],object=buildings?.objects.find(o=>o.tileId===p.id);let detail=object?`${BUILDINGS[object.kind].name} · 可以收回`:soilExists(p.id)?legacySoil.plots.includes(p.id)?'旧耕地 · 可播种 · 暂不可恢复草地':'已开垦 · 可播种':canTill(p)?'草地 · 可以锄地':'这里不能开垦或建造';
+ const crop=save.plots[p.id],object=buildings?.objects.find(o=>o.tileId===p.id);let detail=object?`${BUILDINGS[object.kind].name} · 可以收回`:soilExists(p.id)?legacySoil.plots.includes(p.id)?'旧耕地 · 可播种':'已开垦 · 可播种':canTill(p)?'草地 · 可以锄地':'这里不能开垦或建造';
  if(crop){const c=CROPS[crop.crop];detail=crop.watered>=c.waters?`${c.name} · 已成熟 · 收获 ${harvestYield(crop.crop,save.calendar.season)} 个${c.bonusSeasons.includes(save.calendar.season)?'（当季 +1）':''}`:`${c.name} · ${crop.wateredToday?'今日已浇水':'需要浇水'} · 生长 ${crop.watered}/${c.waters}天`;if(c.regrowDays)detail+=' · 可再生'}
  const near=world&&Phaser.Math.Distance.Between(world.player.x,world.player.y,p.x,p.y)<95;const text=`${detail}${near?'':' · 走近后操作'}`;if($('plot-info').textContent!==text)$('plot-info').textContent=text;
  if($('build-controls').hidden&&!object&&!localStateUnavailable){const candidate=crop?(crop.watered>=CROPS[crop.crop].waters?'harvest':crop.wateredToday?null:'water'):soilExists(p.id)?'plant':'till';
@@ -320,7 +320,8 @@ $('gather').onclick=()=>{
 function furnitureOccupiedByActors(object){const items=[object];return furnitureOverlapsActor(items,world.player.body.center,20)||furnitureOverlapsActor(items,{x:world.partner.x,y:world.partner.y+20},20)||furnitureOverlapsActor(items,{x:world.cat.x,y:world.cat.y+18},18)}
 function refreshBuildPreview(){
  if(!world?.player||!buildings)return;const open=!$('build-controls').hidden,p=plotById(selectedPlot);
- $('reclaim-soil').hidden=!(open&&p&&terrain.tiles.includes(p.id)&&!legacySoil.plots.includes(p.id)&&!Object.hasOwn(save.plots,p.id));
+ $('reclaim-soil').hidden=!(open&&p&&(terrain.tiles.includes(p.id)!==legacySoil.plots.includes(p.id))&&!Object.hasOwn(save.plots,p.id));
+ $('reclaim-soil').textContent=p&&legacySoil.plots.includes(p.id)?'整理旧耕地':'恢复草地';
  $('clear-crop').hidden=!(open&&p&&Object.hasOwn(save.plots,p.id));
  if(!world.buildPreviewGraphics)world.buildPreviewGraphics=world.add.graphics();
  if(!open||!p||!p.id.startsWith('tile-')){world.buildPreviewGraphics.clear();world.buildPreviewSprite?.setVisible(false);if($('build-preview-info').textContent!=='选择地面查看摆放预览')$('build-preview-info').textContent='选择地面查看摆放预览';return}
@@ -412,14 +413,14 @@ $('clear-crop').onclick=()=>{
  }catch(e){toast(e.message)}
 };
 $('reclaim-soil').onclick=()=>{
- const p=plotById(selectedPlot);if(!p||!p.id.startsWith('tile-')){toast('请先选择已开垦的空地。');return}
+ const p=plotById(selectedPlot);if(!p){toast('请先选择已开垦的空地。');return}
  if(world.actionSprite||pendingFarmAction||pendingFarmWrite){toast('正在操作，请稍等。');return}
  if(!isAtFarmStance(p)){toast('先走近这块土地，再恢复草地。');return}
- try{save=store.load();terrain=terrainStore.load();legacySoil=legacySoilStore.load();buildings=buildingStore.load();if(!terrain.tiles.includes(p.id)||legacySoil.plots.includes(p.id)||Object.hasOwn(save.plots,p.id)){sync();toast('这块土地不是可恢复的空地。');return}
+ try{save=store.load();terrain=terrainStore.load();legacySoil=legacySoilStore.load();buildings=buildingStore.load();if(terrain.tiles.includes(p.id)===legacySoil.plots.includes(p.id)||Object.hasOwn(save.plots,p.id)){sync();toast('这块土地不是可恢复的空地。');return}
   const expected={farm:save.revision,terrain:terrain.revision,legacy:legacySoil.revision,buildings:buildings.revision};
   world.playFarmAction('till',p,()=>commitLandChange(p,expected,()=>{
-   if(legacySoil.plots.includes(p.id)||Object.hasOwn(save.plots,p.id))throw Error('农场已变化，请重新操作。');
-   terrain=terrainStore.reclaim(p.id,{expectedRevision:expected.terrain,occupiedPlotIds:Object.keys(save.plots)});toast('土地恢复成草地了。');
+   if(Object.hasOwn(save.plots,p.id)||terrain.tiles.includes(p.id)===legacySoil.plots.includes(p.id))throw Error('农场已变化，请重新操作。');
+   if(legacySoil.plots.includes(p.id)){legacySoil=legacySoilStore.reclaim(p.id,{expectedRevision:expected.legacy,occupiedPlotIds:Object.keys(save.plots)});toast('旧耕地已整理。')}else{terrain=terrainStore.reclaim(p.id,{expectedRevision:expected.terrain,occupiedPlotIds:Object.keys(save.plots)});toast('土地恢复成草地了。')}
   }));toast('正在整理土地。');
  }catch(e){toast(e.message)}
 };
