@@ -19,6 +19,7 @@ test('manual movement cancels an action before arrival',async({page})=>{
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().pendingFarmAction?.type)).toBe('till');
  await page.keyboard.down('ArrowRight');await page.waitForTimeout(150);await page.keyboard.up('ArrowRight');
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().pendingFarmAction)).toBeNull();
+ await expect(page.locator('#notice')).toContainText('已取消操作');
  await page.waitForTimeout(1200);
  expect(await page.evaluate(()=>window.CoupleFit2D.getState().terrain.tiles)).not.toContain('tile-10-15');
 });
@@ -46,7 +47,8 @@ test('interrupting the hoe animation leaves terrain unchanged and restores the p
  await selectPlot(page);await page.locator('#till').click();
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').actionSprite?.anims.currentAnim?.key),{timeout:10000,intervals:[50]}).toBe('farm-hoe');
  expect(await page.evaluate(()=>window.CoupleFit2D.getState().terrain.tiles)).not.toContain('tile-10-15');
- await page.keyboard.down('ArrowRight');await page.waitForTimeout(150);await page.keyboard.up('ArrowRight');await page.waitForTimeout(900);
+ await page.keyboard.down('ArrowRight');await page.waitForTimeout(150);await page.keyboard.up('ArrowRight');
+ await expect(page.locator('#notice')).toContainText('已取消操作');await page.waitForTimeout(900);
  expect(await page.evaluate(()=>window.CoupleFit2D.getState().terrain.tiles)).not.toContain('tile-10-15');
  expect(await page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').player.visible)).toBe(true);
 });
@@ -120,4 +122,15 @@ test('a replacement crop is never watered by an older animation',async({page})=>
  await page.evaluate(()=>{const s=window.CoupleFit2D.getState().save;s.revision++;s.plots['tile-10-15']={crop:'pumpkin',watered:0,wateredToday:false};localStorage.setItem('couplefit-farm-calendar-v3',JSON.stringify(s))});
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15']?.crop)).toBe('pumpkin');
  expect(await page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15'].wateredToday)).toBe(false);
+});
+
+test('direction pad reports cancelling a queued farm action',async({page})=>{
+ await selectPlot(page);
+ await page.locator('#toggle-dpad').click();
+ await page.locator('#till').click();
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().pendingFarmAction?.type)).toBe('till');
+ await page.locator('[data-dir="right"]').click();
+ await expect(page.locator('#notice')).toContainText('已取消操作');
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().pendingFarmAction)).toBeNull();
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().terrain.tiles)).not.toContain('tile-10-15');
 });
