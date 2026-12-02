@@ -14,7 +14,7 @@ import {CROPS,OVERWORLD_SAVE_KEY} from './overworld-systems.mjs';
 import {CALENDAR_SAVE_KEY} from './calendar.mjs';
 import {cropPresentation} from './crop-presentation.mjs';
 import {seasonalAtmosphere} from './season-visuals.mjs';
-import {weatherForDay} from './weather.mjs';
+import {weatherForDay,nextWeather} from './weather.mjs';
 import {createFarmCalendarStore,FARM_CALENDAR_SAVE_KEY,LEGACY_FARM_CALENDAR_SAVE_KEY,COOKING_RECIPES,harvestYield} from './farm-calendar-store.mjs';
 import {createKitchenView} from './kitchen-view.mjs';
 import {openPetRoom} from './pet-room.mjs';
@@ -360,6 +360,7 @@ $('pet-room').onclick=()=>{if(room)return;world?.stopFarmAction();cancelNavigati
 function show(title,content){world?.stopFarmAction();cancelNavigation();$('dialog-content').replaceChildren();const h=document.createElement('h2');h.id='dialog-title';h.textContent=title;const p=document.createElement('p');p.textContent=content;$('dialog-content').append(h);if(content)$('dialog-content').append(p);$('dialog').showModal()}
 $('body-profile').onclick=()=>{world?.stopFarmAction();world?.stopCompanionWalk();cancelNavigation();profileEditorOpen=true;try{openBodyProfileDialog({repository:bodyProfiles,weightLinks,readLatestWeight:readLatestLocalWeight,onChange:()=>reloadBodyProfiles(),onLinkChange:()=>reloadBodyProfiles(),onClose:()=>{profileEditorOpen=false}})}catch(e){profileEditorOpen=false;toast('人物资料暂时无法打开。')}};
 $('game-date').onclick=()=>{refreshLocalState();if(localStateUnavailable){toast('本机存档无法读取，已暂停修改，请检查后重试。');return}const counts={water:0,ready:0,watered:0};for(const plot of Object.values(save.plots)){const indicator=cropPresentation(plot).indicator;if(indicator==='needs-water')counts.water++;else if(indicator==='ready')counts.ready++;else counts.watered++}show(`第 ${save.calendar.year} 年 · ${SEASON_NAMES[save.calendar.season]}天 ${save.calendar.day} 日`,`${weatherForDay(save.calendar)==='rain'?'今日小雨：新播种的作物会自动浇水。':'今日天气晴朗。'}游戏时间只在你主动选择后推进。春季草莓、春秋胡萝卜、秋季南瓜收获时额外获得 1 个；其他季节也能正常种植。`);const summary=document.createElement('p');summary.id='day-farm-summary';summary.textContent=Object.keys(save.plots).length?`今日农事：${counts.water} 块待浇水 · ${counts.watered} 块已浇水 · ${counts.ready} 块可收获。已浇水的作物会在新的一天生长。`:'田地里还没有作物，开垦后可以播种。';$('dialog-content').append(summary);
+ const forecast=nextWeather(save.calendar),forecastText=document.createElement('p');forecastText.id='weather-forecast';forecastText.textContent=forecast?`明日预报：${forecast.weather==='rain'?'小雨，未成熟作物会自动浇水':'晴朗，作物需要自行浇水'}。`:'日历已到最后一天。';$('dialog-content').append(forecastText);
  const guidance=document.createElement('div');guidance.className='island-photo-actions';const guidanceStatus=document.createElement('p');guidanceStatus.setAttribute('role','status');
  for(const [kind,label,count] of [['needs-water','去照看待浇水的作物',counts.water],['ready','去看看成熟的作物',counts.ready]]){
   if(!count)continue;const button=document.createElement('button');button.type='button';button.textContent=label;

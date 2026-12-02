@@ -65,3 +65,10 @@ test('rainy days water crops, show rain and persist without advancing real time'
  await page.reload();await expect(page.locator('#game-weather')).toContainText('小雨');expect(await page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15'].wateredToday)).toBe(true);
  await page.locator('#game-date').click();await expect(page.getByRole('dialog')).toContainText('今日小雨');await page.locator('#next-day').click();expect(await page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15'].watered)).toBe(1);
 });
+
+test('calendar forecasts tomorrow without changing the farm',async({page})=>{
+ const state=structuredClone(beforeAutumn);state.calendar={year:1,season:'spring',day:5};await page.addInitScript(s=>localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify(s)),state);
+ await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);const before=await page.evaluate(()=>window.CoupleFit2D.getState().save);
+ await page.locator('#game-date').click();await expect(page.locator('#weather-forecast')).toHaveText('明日预报：小雨，未成熟作物会自动浇水。');expect(await page.evaluate(()=>window.CoupleFit2D.getState().save)).toEqual(before);
+ await page.locator('#next-day').click();await page.locator('#game-date').click();await expect(page.locator('#weather-forecast')).toHaveText('明日预报：晴朗，作物需要自行浇水。');
+});
