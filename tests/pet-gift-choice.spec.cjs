@@ -30,3 +30,20 @@ test('touching the cat and keyboard activation give the same local care',async({
  await cat.focus();await page.keyboard.press('Enter');await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.pet.affection)).toBe(2);
  await page.reload();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.pet.affection)).toBe(2);
 });
+test('a cooked meal can become a picnic with the cat without spending a different item',async({page})=>{
+ await page.addInitScript(()=>{if(!localStorage.getItem('couplefit-farm-calendar-v2'))localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify({schemaVersion:2,revision:1,inventory:{carrotSeed:4,strawberrySeed:3,pumpkinSeed:2,carrot:2,strawberry:1,pumpkin:0},plots:{},pet:{affection:0,interactions:0,lastAction:null},calendar:{year:1,season:'spring',day:1}}))});
+ await page.goto(gameUrl);await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+ await page.locator('#kitchen').click();await page.getByRole('button',{name:'制作胡萝卜汤'}).click();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.dishes.carrot_soup)).toBe(1);
+ await page.locator('#close').click();await page.locator('#pet-room').click();const select=page.getByLabel('选择农场礼物');await select.selectOption('carrot_soup');await page.getByRole('button',{name:'送收获礼物'}).click();
+ await expect(page.getByRole('status').filter({hasText:'准备了胡萝卜汤，记录了一次陪伴'})).toBeVisible();
+ const result=await page.evaluate(()=>window.CoupleFit2D.getState().save);expect(result.dishes.carrot_soup).toBe(0);expect(result.inventory.strawberry).toBe(1);expect(result.pet.interactions).toBe(1);
+ await page.reload();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().save?.pet.interactions)).toBe(1);
+});
+test('a stale picnic selection cannot spend a different dish or crop',async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify({schemaVersion:2,revision:1,inventory:{carrotSeed:4,strawberrySeed:3,pumpkinSeed:2,carrot:2,strawberry:2,pumpkin:0},plots:{},pet:{affection:0,interactions:0,lastAction:null},calendar:{year:1,season:'spring',day:1}})));
+ await page.goto(gameUrl);await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+ await page.locator('#kitchen').click();await page.getByRole('button',{name:'制作胡萝卜汤'}).click();await page.locator('#close').click();await page.locator('#pet-room').click();await page.getByLabel('选择农场礼物').selectOption('carrot_soup');
+ await page.evaluate(()=>{const s=window.CoupleFit2D.getState().save;s.revision++;s.dishes.carrot_soup=0;localStorage.setItem('couplefit-farm-calendar-v3',JSON.stringify(s))});
+ await page.getByRole('button',{name:'送收获礼物'}).click();await expect(page.getByRole('status').filter({hasText:'照护未保存'})).toBeVisible();
+ const s=await page.evaluate(()=>JSON.parse(localStorage.getItem('couplefit-farm-calendar-v3')));expect(s.inventory.strawberry).toBe(2);expect(s.pet.interactions).toBe(0);
+});

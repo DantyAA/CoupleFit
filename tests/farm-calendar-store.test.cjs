@@ -135,3 +135,11 @@ test('seasonal harvest bonus follows the harvest day and preserves safe limits',
  storage.setItem(FARM_CALENDAR_SAVE_KEY,JSON.stringify(state));let result=store.commit({type:'advanceDay'});assert.equal(result.calendar.season,'summer');result=store.commit({type:'harvest',plotId:'a'});assert.equal(result.inventory.strawberry,2);
  result.calendar.season='autumn';result.plots.b={crop:'pumpkin',watered:3,wateredToday:false};result.inventory.pumpkin=Number.MAX_SAFE_INTEGER-2;const raw=JSON.stringify(result);storage.setItem(FARM_CALENDAR_SAVE_KEY,raw);assert.throws(()=>store.commit({type:'harvest',plotId:'b'}),{code:'INVENTORY_LIMIT'});assert.equal(storage.getItem(FARM_CALENDAR_SAVE_KEY),raw);
 });
+
+test('a prepared dish makes a picnic memory in the same farm transaction',async()=>{
+ const [{createFarmCalendarStore,FARM_CALENDAR_SAVE_KEY}]=await modulePromise;const storage=memory(),store=createFarmCalendarStore({storage}),state=store.load();
+ state.inventory.carrot=2;state.inventory.strawberry=1;storage.setItem(FARM_CALENDAR_SAVE_KEY,JSON.stringify(state));
+ const cooked=store.commit({type:'cook',recipe:'carrot_soup'},{expectedRevision:0});assert.equal(cooked.dishes.carrot_soup,1);
+ const result=store.commit({type:'gift',item:'carrot_soup'},{expectedRevision:cooked.revision});assert.equal(result.dishes.carrot_soup,0);assert.equal(result.inventory.strawberry,1);assert.equal(result.pet.interactions,1);assert.equal(result.pet.affection,2);
+ const saved=storage.getItem(FARM_CALENDAR_SAVE_KEY);assert.throws(()=>store.commit({type:'gift',item:'carrot_soup'},{expectedRevision:result.revision}),{code:'NO_HARVEST'});assert.equal(storage.getItem(FARM_CALENDAR_SAVE_KEY),saved);
+});

@@ -318,7 +318,7 @@ $('reclaim-soil').onclick=()=>{
 $('build-kind').onchange=()=>refreshBuildPreview();
 $('build-place').onclick=()=>buildCommand('place');$('build-remove').onclick=()=>buildCommand('remove');
 $('crop').onchange=e=>{currentCrop=e.target.value};
-function petRoomView(state){return {schemaVersion:1,revision:state.revision,inventory:state.inventory,plots:Object.fromEntries(Object.entries(state.plots).map(([id,p])=>[id,{crop:p.crop,watered:p.watered}])),pet:state.pet}}
+function petRoomView(state){return {schemaVersion:1,revision:state.revision,inventory:state.inventory,dishes:state.dishes,plots:Object.fromEntries(Object.entries(state.plots).map(([id,p])=>[id,{crop:p.crop,watered:p.watered}])),pet:state.pet}}
 $('pet-room').onclick=()=>{if(room)return;world?.stopFarmAction();cancelNavigation();let healthCatView=null;try{healthCatView=createLocalHealthCatView()}catch{}room=openPetRoom({catUrl,catSheetUrl,state:petRoomView(save),healthCatView,onVisitPlot:kind=>{
  try{save=store.load();terrain=terrainStore.load();buildings=buildingStore.load();
   const plots=Object.entries(save.plots).filter(([,plot])=>kind==='garden-walk'||(kind==='harvest-time'&&plot.watered>=CROPS[plot.crop].waters))

@@ -1,5 +1,6 @@
 import {getPetGardenActivities} from './pet-adventures.mjs';
 import {CROPS} from './overworld-systems.mjs';
+import {COOKING_RECIPES} from './farm-calendar-store.mjs';
 
 /** A local care view; the caller owns persistence and action results. */
 export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, onAction, onVisitPlot, onClose}={}) {
@@ -43,9 +44,11 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, onAction
   buttons.append(pat,feed,play,gift);
   const giftLabel=document.createElement('label');giftLabel.className='pet-room-gift-label';giftLabel.textContent='选择农场礼物';
   const giftSelect=document.createElement('select');giftSelect.setAttribute('aria-label','选择农场礼物');giftLabel.append(giftSelect);
+  const giftHint=document.createElement('p');giftHint.className='pet-room-gift-hint';giftHint.textContent='料理用于准备野餐陪伴，基础照护始终免费。';
   function renderGiftChoices(current){
     const previous=giftSelect.value;giftSelect.replaceChildren();
     for(const [id,crop] of Object.entries(CROPS)){const count=current.inventory[crop.produce];if(count>0){const option=document.createElement('option');option.value=crop.produce;option.textContent=`${crop.name} · ${count} 个`;giftSelect.append(option)}}
+    for(const [id,recipe] of Object.entries(COOKING_RECIPES)){const count=current.dishes?.[id]??0;if(count>0){const option=document.createElement('option');option.value=id;option.textContent=`${recipe.name} · 野餐 ${count} 份`;giftSelect.append(option)}}
     if(!giftSelect.options.length){const option=document.createElement('option');option.value='';option.textContent='暂时没有可送的收获';giftSelect.append(option)}
     if(Array.from(giftSelect.options).some(option=>option.value===previous))giftSelect.value=previous;
   }
@@ -84,7 +87,7 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, onAction
     }
   }
   renderActivities(state);
-  dialog.append(header,portrait,description,feedback,buttons,giftLabel,growth,activities,note); shade.append(dialog); document.body.append(shade);
+  dialog.append(header,portrait,description,feedback,buttons,giftLabel,giftHint,growth,activities,note); shade.append(dialog); document.body.append(shade);
   let closed = false, busy = false;
   function dismiss() {
     if (closed) return;
@@ -105,13 +108,14 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, onAction
     if (busy || closed) return;
     if (typeof onAction !== 'function') { feedback.textContent='照护功能暂不可用。'; return; }
     if(kind==='gift'&&!giftSelect.value){feedback.textContent='先去菜地收获，再选择一份礼物。';return}
-    const giftName=kind==='gift'?Object.values(CROPS).find(c=>c.produce===giftSelect.value)?.name:null;
+    const picnic=kind==='gift'&&Object.hasOwn(COOKING_RECIPES,giftSelect.value);
+    const giftName=kind==='gift'?(picnic?COOKING_RECIPES[giftSelect.value].name:Object.values(CROPS).find(c=>c.produce===giftSelect.value)?.name):null;
     busy=true; portrait.disabled=true;pat.disabled=true; feed.disabled=true; play.disabled=true; gift.disabled=true;giftSelect.disabled=true;
     try {
       const nextState=await onAction(kind,kind==='gift'?giftSelect.value:undefined);
       if (!closed && nextState) {renderActivities(nextState);renderGiftChoices(nextState)}
       if (!closed && kind==='pet' && catSprite) {catSprite.classList.remove('pet-room-cat-sprite--response');void catSprite.offsetWidth;catSprite.classList.add('pet-room-cat-sprite--response')}
-      if (!closed) feedback.textContent = kind === 'pet' ? '团团收到了你的温柔抚摸。' : kind === 'gift' ? `${giftName||'农场收获'}变成了一份陪伴礼物。` : kind === 'play' ? '你陪团团玩了一会儿。' : '团团享受了一次照护时光。';
+      if (!closed) feedback.textContent = kind === 'pet' ? '团团收到了你的温柔抚摸。' : kind === 'gift' ? picnic?`准备了${giftName}，记录了一次陪伴。`:`${giftName||'农场收获'}变成了一份陪伴礼物。` : kind === 'play' ? '你陪团团玩了一会儿。' : '团团享受了一次照护时光。';
     } catch (error) {
       if (!closed) feedback.textContent = error.message || '这次照护没有保存成功，请稍后再试。';
     } finally {busy=false; if(!closed){portrait.disabled=false;pat.disabled=false;feed.disabled=false;play.disabled=false;gift.disabled=false;giftSelect.disabled=false;}}

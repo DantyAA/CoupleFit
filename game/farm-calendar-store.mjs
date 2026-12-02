@@ -142,11 +142,12 @@ export function createFarmCalendarStore({storage} = {}) {
         }
         case 'gift': {
           if (!exact(command,['type'])&&!exact(command,['type','item'])) fail('INVALID_COMMAND','照护参数无效。');
-          if (Object.hasOwn(command,'item')&&!Object.values(CROPS).some(c=>c.produce===command.item)) fail('INVALID_COMMAND','礼物作物无效。');
+          if (Object.hasOwn(command,'item')&&!Object.values(CROPS).some(c=>c.produce===command.item)&&!Object.hasOwn(COOKING_RECIPES,command.item)) fail('INVALID_COMMAND','礼物无效。');
           const item=command.item??['strawberry','carrot','pumpkin'].find(key=>state.inventory[key]>0);
-          if (!item||state.inventory[item]<1) fail('NO_HARVEST','所选收获不足，请重新选择礼物。');
+          const source=item&&Object.hasOwn(COOKING_RECIPES,item)?state.dishes:state.inventory;
+          if (!item||source[item]<1) fail('NO_HARVEST','所选收获或料理不足，请重新选择礼物。');
           if (state.pet.interactions === Number.MAX_SAFE_INTEGER) fail('INTERACTION_LIMIT','陪伴记录已达到上限。');
-          state.inventory[item]--; state.pet.affection=Math.min(100,state.pet.affection+2); state.pet.interactions++; state.pet.lastAction='gift'; break;
+          source[item]--; state.pet.affection=Math.min(100,state.pet.affection+2); state.pet.interactions++; state.pet.lastAction='gift'; break;
         }
         case 'pet': case 'feed': case 'play': {
           if (!exact(command,['type'])) fail('INVALID_COMMAND','照护参数无效。');
