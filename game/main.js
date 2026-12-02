@@ -14,6 +14,8 @@ import {CALENDAR_SAVE_KEY} from './calendar.mjs';
 import {cropPresentation} from './crop-presentation.mjs';
 import {createFarmCalendarStore,FARM_CALENDAR_SAVE_KEY} from './farm-calendar-store.mjs';
 import {openPetRoom} from './pet-room.mjs';
+import {createInventoryView} from './inventory-view.mjs';
+import './inventory-view.css';
 import catUrl from '../assets/2d/silver-cat.png';
 import catSheetUrl from '../assets/2d/silver-cat-blink.webp';
 import cottageUrl from '../assets/2d/cottage.webp';
@@ -171,9 +173,9 @@ $('build-place').onclick=()=>buildCommand('place');$('build-remove').onclick=()=
 $('crop').onchange=e=>{currentCrop=e.target.value};
 function petRoomView(state){return {schemaVersion:1,revision:state.revision,inventory:state.inventory,plots:Object.fromEntries(Object.entries(state.plots).map(([id,p])=>[id,{crop:p.crop,watered:p.watered}])),pet:state.pet}}
 $('pet-room').onclick=()=>{if(room)return;world?.stopFarmAction();cancelNavigation();room=openPetRoom({catUrl,catSheetUrl,state:petRoomView(save),onAction:type=>{if(!commit({type}))throw Error('照护未保存');return petRoomView(save)},onClose:()=>{room=null}})};
-function show(title,content){world?.stopFarmAction();cancelNavigation();$('dialog-content').replaceChildren();const h=document.createElement('h2');h.textContent=title;const p=document.createElement('p');p.textContent=content;$('dialog-content').append(h,p);$('dialog').showModal()}
+function show(title,content){world?.stopFarmAction();cancelNavigation();$('dialog-content').replaceChildren();const h=document.createElement('h2');h.id='dialog-title';h.textContent=title;const p=document.createElement('p');p.textContent=content;$('dialog-content').append(h);if(content)$('dialog-content').append(p);$('dialog').showModal()}
 $('body-profile').onclick=()=>{world?.stopFarmAction();world?.stopCompanionWalk();cancelNavigation();profileEditorOpen=true;try{openBodyProfileDialog({repository:bodyProfiles,onChange:next=>{profiles=next},onClose:()=>{profileEditorOpen=false}})}catch(e){profileEditorOpen=false;toast('人物资料暂时无法打开。')}};
 $('game-date').onclick=()=>{show(`第 ${save.calendar.year} 年 · ${SEASON_NAMES[save.calendar.season]}天 ${save.calendar.day} 日`,'给作物浇水后，进入下一天会生长。游戏时间只在你主动选择后推进。');const next=document.createElement('button');next.id='next-day';next.textContent='休息，进入下一天';next.onclick=()=>{try{save=store.load();sync();if(commit({type:'advanceDay'})){$('dialog').close();toast('新的一天开始了。')}}catch(e){toast(e.message)}};$('dialog-content').append(next)};
-$('bag').onclick=()=>show('随身背包',`胡萝卜种子 ${save.inventory.carrotSeed} · 草莓种子 ${save.inventory.strawberrySeed} · 南瓜种子 ${save.inventory.pumpkinSeed}\n胡萝卜 ${save.inventory.carrot} · 草莓 ${save.inventory.strawberry} · 南瓜 ${save.inventory.pumpkin}。`);
+$('bag').onclick=()=>{refreshLocalState();if(localStateUnavailable){toast('本机存档无法读取，已暂停修改，请检查后重试。');return}show('随身背包','');const view=createInventoryView({inventory:save.inventory,materials:buildings.materials,currentCrop,onSelectSeed:crop=>{currentCrop=crop;$('crop').value=crop;$('dialog').close();toast(`已选择${CROPS[crop].name}种子，选择土地后播种。`)}});$('dialog-content').append(view)};
 $('help').onclick=()=>show('在晴屿慢慢生活','点击草地选择位置，走近后先锄地，再播种、浇水和收获。石路、水边和树旁不能开垦。作物旁的水滴表示需要浇水，金色星光表示可以收获。方向键和屏幕方向按钮也可移动。当前为本机开发原型：本机四季日历和按天生长为初版；联机、健康积分和最终美术还未完成。');$('close').onclick=()=>$('dialog').close();
 window.CoupleFit2D={getState:()=>({save,terrain,buildings,selectedPlot,player:world?{x:world.player.x,y:world.player.y}:null,destination:destination?{...destination}:null,pendingFarmAction:pendingFarmAction?{...pendingFarmAction}:null}),moveTo:(x,y)=>{selectedPlot=null;cancelNavigation();return navigateTo({x,y})},game};

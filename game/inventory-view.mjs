@@ -1,0 +1,102 @@
+import carrotImage from '../assets/2d/carrot.webp';
+import strawberryImage from '../assets/2d/strawberry.webp';
+import pumpkinImage from '../assets/2d/pumpkin.webp';
+import treeImage from '../assets/2d/cherry-tree.webp';
+import stoneImage from '../assets/2d/resource-stones.webp';
+
+const crops = [
+  {id: 'carrot', name: '胡萝卜', image: carrotImage},
+  {id: 'strawberry', name: '草莓', image: strawberryImage},
+  {id: 'pumpkin', name: '南瓜', image: pumpkinImage},
+];
+
+/** Render a read-only inventory snapshot with a seed selection control.
+ * Call again with fresh snapshots when inventory changes. The caller owns the
+ * container, dialog, persistence, and the selected seed's game action.
+ */
+export function createInventoryView({inventory, materials, currentCrop, onSelectSeed}) {
+  const root = document.createElement('div');
+  root.className = 'inventory-view';
+
+  function section(title, description) {
+    const section = document.createElement('section');
+    section.className = 'inventory-section';
+    const heading = document.createElement('h3');
+    heading.textContent = title;
+    const help = document.createElement('p');
+    help.className = 'inventory-section__hint';
+    help.textContent = description;
+    const grid = document.createElement('div');
+    grid.className = 'inventory-grid';
+    section.append(heading, help, grid);
+    root.append(section);
+    return grid;
+  }
+
+  function art(src) {
+    const image = document.createElement('img');
+    image.src = src;
+    image.alt = '';
+    image.draggable = false;
+    return image;
+  }
+
+  const seedGrid = section('种子', '选择后用于播种；先找一块开垦好的土地。');
+  const seedButtons = [];
+  for (const crop of crops) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'inventory-item inventory-item--seed';
+    button.dataset.crop = crop.id;
+    button.setAttribute('aria-pressed', String(currentCrop === crop.id));
+    button.setAttribute('aria-label', `${crop.name}种子，${inventory[`${crop.id}Seed`]} 个${currentCrop === crop.id ? '，已选择' : ''}`);
+    const visual = document.createElement('span');
+    visual.className = 'inventory-item__art inventory-item__art--seed';
+    visual.append(art(crop.image));
+    const name = document.createElement('span');
+    name.className = 'inventory-item__name';
+    name.textContent = `${crop.name}种子`;
+    const count = document.createElement('span');
+    count.className = 'inventory-item__count';
+    count.textContent = `× ${inventory[`${crop.id}Seed`]}`;
+    const selected = document.createElement('span');
+    selected.className = 'inventory-item__selected';
+    selected.textContent = '已选择';
+    button.append(visual, name, count, selected);
+    button.addEventListener('click', () => {
+      for (const item of seedButtons) {
+        const isSelected = item.dataset.crop === crop.id;
+        item.setAttribute('aria-pressed', String(isSelected));
+        const itemCrop = crops.find(entry => entry.id === item.dataset.crop);
+        item.setAttribute('aria-label', `${itemCrop.name}种子，${inventory[`${itemCrop.id}Seed`]} 个${isSelected ? '，已选择' : ''}`);
+      }
+      onSelectSeed(crop.id);
+    });
+    seedButtons.push(button);
+    seedGrid.append(button);
+  }
+
+  function readonlyItem(grid, name, image, count) {
+    const item = document.createElement('div');
+    item.className = 'inventory-item inventory-item--readonly';
+    item.setAttribute('aria-label', `${name}，${count} 个`);
+    const visual = document.createElement('span');
+    visual.className = 'inventory-item__art';
+    visual.append(art(image));
+    const label = document.createElement('span');
+    label.className = 'inventory-item__name';
+    label.textContent = name;
+    const quantity = document.createElement('span');
+    quantity.className = 'inventory-item__count';
+    quantity.textContent = `× ${count}`;
+    item.append(visual, label, quantity);
+    grid.append(item);
+  }
+
+  const produceGrid = section('收获', '种植成熟后收获；现有作物也可作为宠物礼物。');
+  for (const crop of crops) readonlyItem(produceGrid, crop.name, crop.image, inventory[crop.id]);
+  const materialGrid = section('建造材料', '在岛上拾取，可用于建造家具。');
+  readonlyItem(materialGrid, '木材', treeImage, materials.wood);
+  readonlyItem(materialGrid, '石材', stoneImage, materials.stone);
+  return root;
+}
