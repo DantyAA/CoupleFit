@@ -11,10 +11,15 @@ test('fish at the pond, collect once, and retain the catch after reload',async({
  await expect(page.getByRole('button',{name:'收竿',exact:true})).toBeEnabled({timeout:7000});
  await page.getByRole('button',{name:'收竿',exact:true}).click();
  await expect(page.getByText(/钓到了.*已放入背包/)).toBeVisible();
+ await expect(page.locator('.fishing-view__catch')).toBeVisible();
+ await expect(page.getByRole('button',{name:'再抛一竿'})).toBeEnabled();
  const result=await page.evaluate(()=>JSON.parse(localStorage.getItem('couplefit-fishing-v1')));
  expect(Object.values(result.inventory).reduce((a,b)=>a+b,0)).toBe(1);
+ await page.getByRole('button',{name:'再抛一竿'}).click();
+ await expect(page.getByRole('button',{name:'等待鱼儿'})).toBeDisabled();
  await page.locator('#close').click();await page.locator('#bag').click();
  await expect(page.getByRole('heading',{name:'鱼篓'})).toBeVisible();
+ await expect(page.locator('.inventory-section').filter({has:page.getByRole('heading',{name:'鱼篓'})}).locator('img')).toHaveCount(3);
  await page.reload();
  expect(await page.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('couplefit-fishing-v1')).inventory).reduce((a,b)=>a+b,0))).toBe(1);
 });

@@ -185,9 +185,9 @@ $('bag').onclick=()=>{refreshLocalState();if(localStateUnavailable){toast('本�
 $('fish').onclick=()=>{
  if(!world||Math.hypot(world.player.x-1480,world.player.y-630)>105)return;
  let fishing;try{fishing=createFishingStore();fishing.load()}catch(e){toast(e.message);return}
- let message='';let view;let timer;
- function render(){try{const state=fishing.load();const phase=state.pending?(Date.now()>=state.pending.readyAt?'ready':'waiting'):'idle';view.render({phase,message});}catch(e){view.render({phase:'idle',message:e.message,disabled:true})}}
- function command(type){try{const before=fishing.load();const name=before.pending?FISH[before.pending.fish].name:'';fishing.commit({type},{expectedRevision:before.revision,now:Date.now()});message=type==='reel'?`钓到了${name}，已放入背包。`:'';}catch(e){message=e.message}render()}
+ let message='',catchName='';let view;let timer;
+ function render(){try{const state=fishing.load();const phase=state.pending?(Date.now()>=state.pending.readyAt?'ready':'waiting'):(catchName?'caught':'idle');view.render({phase,message,catchName});}catch(e){view.render({phase:'idle',message:e.message,disabled:true})}}
+ function command(type){try{const before=fishing.load();const name=before.pending?FISH[before.pending.fish].name:'';fishing.commit({type},{expectedRevision:before.revision,now:Date.now()});catchName=type==='reel'?name:'';message=type==='reel'?`钓到了${name}，已放入背包。`:'';}catch(e){message=e.message}render()}
  show('池塘钓鱼','');view=createFishingView({onCast:()=>command('cast'),onReel:()=>command('reel')});$('dialog-content').append(view.element);render();timer=setInterval(render,250);$('dialog').addEventListener('close',()=>clearInterval(timer),{once:true});
 };
 $('help').onclick=()=>show('在晴屿慢慢生活','点击草地选择位置，走近后先锄地，再播种、浇水和收获。石路、水边和树旁不能开垦。作物旁的水滴表示需要浇水，金色星光表示可以收获。方向键和屏幕方向按钮也可移动。走到池塘南岸，可使用钓鱼按钮。当前为本机开发原型：本机四季日历和按天生长为初版；联机、健康积分和最终美术还未完成。');$('close').onclick=()=>$('dialog').close();

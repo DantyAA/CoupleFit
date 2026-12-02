@@ -4,6 +4,7 @@ import pumpkinImage from '../assets/2d/inventory-pumpkin.webp';
 import woodImage from '../assets/2d/inventory-wood.webp';
 import stoneImage from '../assets/2d/resource-stones.webp';
 import {FISH} from './fishing-store.mjs';
+import fishImage from '../assets/2d/inventory-fish.webp';
 import seedPacketImage from '../assets/2d/inventory-seed-packet.webp';
 
 const crops = [
@@ -80,10 +81,10 @@ export function createInventoryView({inventory, materials, fish, currentCrop, on
     seedGrid.append(button);
   }
 
-  function readonlyItem(grid, name, image, count) {
+  function readonlyItem(grid, name, image, count, unit = '个') {
     const item = document.createElement('div');
     item.className = 'inventory-item inventory-item--readonly';
-    item.setAttribute('aria-label', `${name}，${count} 个`);
+    item.setAttribute('aria-label', `${name}，${count} ${unit}`);
     const visual = document.createElement('span');
     visual.className = 'inventory-item__art';
     visual.append(art(image));
@@ -105,12 +106,7 @@ export function createInventoryView({inventory, materials, fish, currentCrop, on
   if (fish) {
     const fishGrid = section('鱼篓', '在池塘钓到的鱼，暂存于本机。');
     for (const [id, info] of Object.entries(FISH)) {
-      const item = document.createElement('div');
-      item.className = 'inventory-item inventory-item--readonly';
-      item.setAttribute('aria-label', `${info.name}，${fish[id]} 条`);
-      const label = document.createElement('span'); label.className = 'inventory-item__name'; label.textContent = info.name;
-      const count = document.createElement('span'); count.className = 'inventory-item__count'; count.textContent = `× ${fish[id]}`;
-      item.append(label, count); fishGrid.append(item);
+      readonlyItem(fishGrid, info.name, fishImage, fish[id], '条');
     }
   }
   return root;

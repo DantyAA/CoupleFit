@@ -1,3 +1,5 @@
+import fishImage from '../assets/2d/inventory-fish.webp';
+
 /** A small presentational fishing panel. The caller owns timing, persistence,
  * opening/closing, and supplies the latest state via render().
  */
@@ -10,6 +12,9 @@ export function createFishingView({onCast, onReel, onClose}) {
   scene.className = 'fishing-view__scene';
   scene.setAttribute('aria-hidden', 'true');
   scene.innerHTML = '<span class="fishing-view__reeds fishing-view__reeds--left"></span><span class="fishing-view__reeds fishing-view__reeds--right"></span><span class="fishing-view__waterline fishing-view__waterline--one"></span><span class="fishing-view__waterline fishing-view__waterline--two"></span><span class="fishing-view__float"><span></span></span>';
+
+  const catchArt = document.createElement('img');
+  catchArt.className = 'fishing-view__catch'; catchArt.src = fishImage; catchArt.alt = ''; catchArt.hidden = true; scene.append(catchArt);
 
   const body = document.createElement('div');
   body.className = 'fishing-view__body';
@@ -44,12 +49,13 @@ export function createFishingView({onCast, onReel, onClose}) {
   let phase = 'idle';
   action.addEventListener('click', () => {
     if (phase === 'ready') onReel?.();
-    else if (phase === 'idle') onCast?.();
+    else if (phase === 'idle' || phase === 'caught') onCast?.();
   });
 
   function render(state = {}) {
     phase = state.phase || 'idle';
     element.dataset.phase = phase;
+    catchArt.hidden = phase !== 'caught';
     const copy = {
       idle: ['找一处安静的水边', '抛下鱼线，等一份小惊喜。', '抛竿'],
       waiting: ['鱼线已入水', '静静等一等，鱼儿来了会提醒你。', '等待鱼儿'],
