@@ -81,3 +81,15 @@ test('companion eases into its walk and slows near its destination', () => {
   assert.ok(steps.at(-1) < fastest / 2, 'slows on approach');
   assert.ok(Math.hypot(position.x-leader.x,position.y-leader.y) <= 85.01);
 });
+
+test('a stale route cannot move a companion through the leader personal space', () => {
+  const nav={isWalkable:()=>true,segmentClear:()=>true,findPath:(_start,goal)=>[goal]};
+  const follow=createCompanionFollow({speed:130,stopDistance:60,resumeDistance:90});
+  const first=follow.update({position:{x:0,y:0},leader:{x:300,y:0},now:0,delta:100,navigator:nav});
+  const leader={x:68,y:0};
+  const next=follow.update({position:first.position,leader,now:100,delta:100,navigator:nav});
+  assert.ok(next.moving);
+  assert.ok(Math.hypot(next.position.x-leader.x,next.position.y-leader.y)>=60-1e-8);
+  const stopped=follow.update({position:next.position,leader,now:200,delta:100,navigator:nav});
+  assert.equal(stopped.moving,false);
+});

@@ -61,11 +61,22 @@ export function createCompanionFollow({speed = 105, stopDistance = 85, resumeDis
       if (!nav.segmentClear(current, next)) { route = []; blocked = true; travelSpeed = 0; break; }
       const d = distance(current, next);
       if (d < 0.001) { route.shift(); continue; }
-      const amount = Math.min(d, remaining);
+      let amount = Math.min(d, remaining);
+      // A route can be stale when the leader moves between replans. Stop at
+      // their personal-space circle instead of stepping through the leader.
+      const ux = (next.x - current.x) / d, uy = (next.y - current.y) / d;
+      const rx = current.x - leader.x, ry = current.y - leader.y;
+      const projection = rx * ux + ry * uy;
+      const discriminant = projection * projection - (rx * rx + ry * ry - stopDistance * stopDistance);
+      if (projection < 0 && discriminant >= 0) {
+        const entry = -projection - Math.sqrt(discriminant);
+        if (entry >= 0 && entry < amount) amount = entry;
+      }
       current.x += (next.x - current.x) * amount / d;
       current.y += (next.y - current.y) * amount / d;
       remaining -= amount;
       if (amount === d) route.shift();
+      else if (amount < 0.001) { route = []; travelSpeed = 0; break; }
     }
     if (!route.length && distance(current, position) <= 0.001) travelSpeed = 0;
     return {position:current, moving:distance(current, position) > 0.001, blocked};
