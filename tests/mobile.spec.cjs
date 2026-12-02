@@ -1,4 +1,25 @@
 const {test,expect}=require('@playwright/test');
+
+// All local tests use an explicit signed-out SDK fixture; no real account or network calls.
+// The cloud preview test overrides this route with a synthetic authenticated member.
+const sdkUrl='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
+const sdkFixture=(signedIn=false)=>`
+export function createClient(){
+ const user={id:'00000000-0000-4000-8000-000000000001'};
+ window.cfMockRpcCalls=[];
+ return {auth:{getUser:async()=>({data:{user:${signedIn?'user':'null'}}}),signOut:async()=>({error:null})},
+ from(name){if(name==='cf_members')return {select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'男方'}})})})};
+ if(name==='cf_records')return {select:()=>({order:async()=>({data:[],error:null})})};
+ throw Error('unexpected fixture table '+name)},
+ rpc:async(name)=>{window.cfMockRpcCalls.push(name);return window.cfMockSnapshot||{error:{code:'PGRST202'}}}
+ };
+}
+`;
+async function mockSdk(page,signedIn=false){
+ await page.route(sdkUrl,r=>r.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:sdkFixture(signedIn)}));
+}
+test.beforeEach(async({page})=>{await mockSdk(page)});
+
 test('mobile navigation and multi-image local check-in',async({page})=>{
  await page.context().route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
  await page.goto('/');
@@ -63,7 +84,7 @@ test('local numeric records, independent trend series and all screen widths',asy
   await page.screenshot({path:test.info().outputPath(tab+'.png'),fullPage:true});
  }
 });
-test('couple interactions persist and remain independent of weight',async({page})=>{await page.route('https://cdn.jsdelivr.net/**',r=>r.abort());await page.goto('/');await page.locator('[data-destination=couple]').click();await expect(page.locator('#loveCount')).toContainText('0');await page.locator('#hug').click();await expect(page.locator('#loveCount')).toContainText('1');const before=await page.locator('#loveNote').textContent();await page.locator('#nextNote').click();await expect(page.locator('#loveNote')).not.toHaveText(before);await page.locator('[data-mood=疲惫]').click();await expect(page.locator('#moodReply')).toContainText('休息');await page.locator('#wishInput').fill('一起看电影');await page.locator('#wishForm button').click();await expect(page.locator('#wishes')).toContainText('一起看电影');await page.reload();await page.locator('[data-destination=couple]').click();await expect(page.locator('#loveCount')).toContainText('1');await expect(page.locator('#wishes')).toContainText('一起看电影');await page.locator('#wishes input').check();await expect(page.locator('#wishes input')).toBeChecked();await page.locator('#wishes button').click();await expect(page.locator('#wishes')).toBeEmpty();});
+test('couple interactions persist and remain independent of weight',async({page})=>{await page.context().route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());await page.goto('/');await page.locator('[data-destination=couple]').click();await expect(page.locator('#loveCount')).toContainText('0');await page.locator('#hug').click();await expect(page.locator('#loveCount')).toContainText('1');const before=await page.locator('#loveNote').textContent();await page.locator('#nextNote').click();await expect(page.locator('#loveNote')).not.toHaveText(before);await page.locator('[data-mood=疲惫]').click();await expect(page.locator('#moodReply')).toContainText('休息');await page.locator('#wishInput').fill('一起看电影');await page.locator('#wishForm button').click();await expect(page.locator('#wishes')).toContainText('一起看电影');await page.reload();await page.locator('[data-destination=couple]').click();await expect(page.locator('#loveCount')).toContainText('1');await expect(page.locator('#wishes')).toContainText('一起看电影');await page.locator('#wishes input').check();await expect(page.locator('#wishes input')).toBeChecked();await page.locator('#wishes button').click();await expect(page.locator('#wishes')).toBeEmpty();});
 test('health reward gate and dedicated game screens',async({page})=>{await page.context().route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());await page.goto('/');await page.locator('[data-destination=stars]').click();await expect(page.locator('#gachaDraw')).toBeDisabled();await page.locator('[data-tab=check]').click();await page.locator('#weight').fill('160');await page.locator('#form button').click();await expect(page.locator('#status')).toHaveText('已保存');await page.locator('[data-tab=home]').click();await page.locator('[data-destination=stars]').click();await expect(page.locator('#gachaDraw')).toBeEnabled();await page.locator('#gachaDraw').click();await expect(page.locator('#gachaResult')).toBeVisible();await expect(page.locator('#gachaDraw')).toBeDisabled();await page.locator('[data-tab=home]').click();await page.locator('[data-destination=garden]').click();await expect(page.locator('#petCard')).toBeVisible();await page.locator('#petFeed').click();await expect(page.locator('#petMessage')).toContainText('好吃');});
 
 test('independent pet experience, free care and auditable health-gated outfit',async({page})=>{
@@ -259,4 +280,31 @@ test('individual fixed-stage review rewards adherence or recovery, never weight 
  expect(Object.keys(state.stageReviews)).toHaveLength(2);
  expect(await page.evaluate(()=>window.cfLocal.getRecords().length)).toBe(0);
  await page.screenshot({path:test.info().outputPath('stage-review.png'),fullPage:true});
+});
+
+test('cloud game preview is read-only, scoped and fails closed without touching local resources',async({page})=>{
+ await page.context().route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await mockSdk(page,true);
+ await page.goto('/');
+ await page.locator('[data-destination=garden]').click();
+ await expect(page.locator('#cloudPetStatus')).toContainText('尚未部署');
+ await expect(page.locator('#cloudPetData')).toBeHidden();
+ const localBefore=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await page.evaluate(()=>{window.cfMockSnapshot={data:{schema_version:1,server_day:'2026-12-02',coins:42,food:7,care:{tokens:3},pets:[{species:'1f430',display_name:'合成宠物',xp:90,level:4,life_stage:'mature',scarf:true,keepsake:true}]}}});
+ await page.locator('#cloudPetRefresh').click();
+ await expect(page.locator('#cloudPetWallet')).toHaveText('星星 42 · 零食 7 · 星徽 3');
+ await expect(page.locator('#cloudPetList')).toContainText('合成宠物 · Lv.4 · 90 XP · 成熟期');
+ await expect(page.locator('#petCoins')).not.toContainText('42');
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(localBefore);
+ await page.evaluate(()=>{window.cfMockSnapshot.data.coins=-1});
+ await page.locator('#cloudPetRefresh').click();
+ await expect(page.locator('#cloudPetStatus')).toContainText('版本不兼容');
+ await expect(page.locator('#cloudPetData')).toBeHidden();
+ await expect(page.locator('#cloudPetWallet')).toBeEmpty();
+ await page.evaluate(()=>{window.cfMockSnapshot={error:{code:'network'}}});
+ await page.locator('#cloudPetRefresh').click();
+ await expect(page.locator('#cloudPetStatus')).toContainText('未将错误当作零余额');
+ expect(await page.evaluate(()=>window.cfMockRpcCalls)).toEqual(Array(4).fill('cf_game_snapshot'));
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(localBefore);
+ await page.screenshot({path:test.info().outputPath('cloud-preview.png'),fullPage:true});
 });
