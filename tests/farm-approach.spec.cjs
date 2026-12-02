@@ -30,3 +30,14 @@ test('farm state is checked again when a queued action arrives',async({page})=>{
  const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('couplefit-farm-terrain-v1')));
  expect(stored.revision).toBe(1);expect(stored.tiles).toEqual(['tile-10-15']);
 });
+test('repeated taps while approaching or animating do not replace or duplicate work',async({page})=>{
+ await selectPlot(page);await page.locator('#till').click();
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().pendingFarmAction?.type)).toBe('till');
+ await page.locator('#plant').click();await expect(page.locator('#notice')).toContainText('请稍等');
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().terrain.tiles),{timeout:10000}).toContain('tile-10-15');
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').actionSprite?.anims.currentAnim?.key)).toBe('farm-hoe');
+ await page.locator('#plant').click();await expect(page.locator('#notice')).toContainText('请稍等');
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15'])).toBeUndefined();
+ await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D.game.scene.getScene('farm').actionSprite))).toBe(false);
+ await page.locator('#plant').click();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15']?.crop)).toBe('carrot');
+});

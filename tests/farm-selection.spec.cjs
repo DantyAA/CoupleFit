@@ -15,7 +15,7 @@ test('selecting a plot targets that plot and shows its current growth',async({pa
  const point=await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm'),c=s.cameras.main;return{x:504-c.scrollX,y:744-c.scrollY}});
  await page.mouse.click(point.x,point.y);await expect(page.locator('#plot-info')).toContainText('草地 · 可以锄地');
  await expect.poll(()=>page.evaluate(()=>{const p=window.CoupleFit2D.getState().player;return Math.hypot(p.x-504,p.y-744)}),{timeout:10000}).toBeLessThan(90);
- await page.locator('#till').click();await expect(page.locator('#plot-info')).toContainText('已开垦');await page.locator('#plant').click();await expect(page.locator('#plot-info')).toContainText('胡萝卜');
+ await page.locator('#till').click();await expect(page.locator('#plot-info')).toContainText('已开垦');await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D.game.scene.getScene('farm').actionSprite))).toBe(false);await page.locator('#plant').click();await expect(page.locator('#plot-info')).toContainText('胡萝卜');
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').actionSprite?.anims.currentAnim?.key)).toBe('farm-plant');
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15']?.crop)).toBe('carrot');
 });
@@ -40,4 +40,15 @@ test('cat close-up has a blink animation and respects reduced motion',async({pag
  expect(await sprite.evaluate(el=>getComputedStyle(el).animationName)).toBe('cat-blink');
  const positions=await sprite.evaluate(el=>{const a=el.getAnimations()[0];a.pause();a.currentTime=0;const start=getComputedStyle(el).backgroundPositionX;a.currentTime=4650;return[start,getComputedStyle(el).backgroundPositionX]});
  expect(positions[0]).not.toBe(positions[1]);await page.emulateMedia({reducedMotion:'reduce'});expect(await sprite.evaluate(el=>getComputedStyle(el).animationName)).toBe('none');
+});
+test('farm actions move a player standing on the plot to its side before working',async({page})=>{
+ await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();
+ const point=await page.evaluate(()=>{const c=window.CoupleFit2D.game.scene.getScene('farm').cameras.main;return{x:504-c.scrollX,y:744-c.scrollY}});
+ await page.mouse.click(point.x,point.y);
+ await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');s.player.body.reset(504,744)});
+ await page.locator('#till').click();
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().terrain.tiles)).not.toContain('tile-10-15');
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().terrain.tiles),{timeout:10000}).toContain('tile-10-15');
+ const player=await page.evaluate(()=>window.CoupleFit2D.getState().player);
+ expect(Math.abs(player.x-504)).toBeGreaterThan(40);expect(Math.abs(player.y-744)).toBeLessThan(16);
 });

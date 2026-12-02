@@ -28,3 +28,26 @@
 .actions button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:11px;line-height:1}
 .actions button::before{content:"";width:23px;height:23px;background:center/contain no-repeat}
 #till::before{background-image:url('./icons/hoe.svg')}#plant::before{background-image:url('./icons/seed.svg')}#water::before{background-image:url('./icons/water.svg')}#harvest::before{background-image:url('./icons/harvest.svg')}#bag::before{background-image:url('./icons/bag.svg')}
+
+/* Keep the controls readable against the detailed farm scene. */
+.top{padding:calc(12px + env(safe-area-inset-top)) 14px 24px;background:linear-gradient(#38281899,transparent)}
+.top small,.top h1,.top p{color:#fff8e6;text-shadow:0 1px 3px #422d1b,0 1px 8px #422d1b}
+.top small{letter-spacing:.1em;font-size:10px}.top h1{font-size:25px;margin:2px 0 0}.top p{font-size:11px}
+.top a{display:inline-flex;align-items:center;min-height:44px;padding:8px 13px;background:#f7e6c7;color:#69452f;border:2px solid #926442;border-radius:12px;box-shadow:inset 0 0 0 1px #fff3da,0 2px 0 #67442e;font-weight:700;font-size:13px}
+#notice{top:calc(91px + env(safe-area-inset-top));border:1px solid #b78a65;background:#fdf0d8;color:#654832;box-shadow:0 2px 0 #78523b,0 4px 12px #42331e55;font-weight:600}
+.status button{min-height:44px;flex-shrink:0}.status>div{min-width:0}.status span{line-height:1.35}
+.actions button,.actions select{min-height:48px}.actions button{font-size:12px}.actions button::before{width:24px;height:24px}
+.actions select{font-size:12px;cursor:pointer}.actions select:focus-visible{outline:3px solid #fff0a5;outline-offset:2px}
+.foot{gap:6px;align-items:center}.foot>span:first-child{line-height:1.35;max-width:165px}.foot-actions{flex-shrink:0}.foot-actions button{min-height:44px;min-width:44px;font-size:11px;padding:6px 8px}
+.build-controls{flex-wrap:wrap}.build-controls span{min-width:100%;line-height:1.35}.build-controls button{min-height:44px;flex:1;white-space:nowrap}
+.dpad{bottom:calc(240px + env(safe-area-inset-bottom))}.dpad button{min-width:40px;min-height:40px;opacity:1}
+@media(max-width:360px){
+  .bottom{padding-left:8px;padding-right:8px}.actions{gap:2px;padding:4px}.actions button{font-size:11px}.actions select{width:62px;font-size:11px}
+  .foot{flex-wrap:wrap}.foot>span:first-child{max-width:none;width:100%;font-size:10px}.foot-actions{width:100%;justify-content:flex-end}.foot-actions button{min-height:44px;font-size:11px;padding:6px 10px}
+  .dpad{bottom:calc(260px + env(safe-area-inset-bottom))}
+}
+@media(min-width:760px){.dpad{bottom:calc(250px + env(safe-area-inset-bottom))}}
+/* Move the directional pad clear of the expanded building tray. */
+#app:has(#build-controls:not([hidden])) .dpad{bottom:calc(350px + env(safe-area-inset-bottom))}
+@media(max-width:360px){#app:has(#build-controls:not([hidden])) .dpad{bottom:calc(370px + env(safe-area-inset-bottom))}}
+@media(min-width:361px){.foot>span:first-child{max-width:180px;font-size:9px}}
