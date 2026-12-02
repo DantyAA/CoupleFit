@@ -182,7 +182,7 @@ window.addEventListener('storage',e=>{if(e.storageArea===localStorage&&(e.key===
 document.addEventListener('visibilitychange',()=>{if(document.hidden)suspendControls();else refreshLocalState()});
 // Fail closed if a snapshot could not be validated; a later valid storage event
 // or returning to the page retries the read without changing the saved bytes.
-document.addEventListener('click',e=>{if(localStateUnavailable&&e.target.closest?.('#till,#plant,#water,#harvest,#gather,#reclaim-soil,#build-place,#build-move,#build-rotate,#build-remove,#pet-room,#next-day')){e.preventDefault();e.stopImmediatePropagation();toast('本机存档无法读取，已暂停修改，请检查后重试。')}},true);
+document.addEventListener('click',e=>{if(localStateUnavailable&&e.target.closest?.('#till,#plant,#water,#harvest,#gather,#reclaim-soil,#clear-crop,#build-place,#build-move,#build-rotate,#build-remove,#pet-room,#next-day')){e.preventDefault();e.stopImmediatePropagation();toast('本机存档无法读取，已暂停修改，请检查后重试。')}},true);
 $('toggle-dpad').onclick=()=>{const pad=$('direction-pad');pad.hidden=!pad.hidden;$('toggle-dpad').setAttribute('aria-expanded',String(!pad.hidden));if(pad.hidden){directionPointers.clear();if(world)world.dirs={}}};
 for(const b of document.querySelectorAll('[data-dir]')){
  const dir=b.dataset.dir;
@@ -205,6 +205,7 @@ function furnitureOccupiedByActors(object){const items=[object];return furniture
 function refreshBuildPreview(){
  if(!world?.player||!buildings)return;const open=!$('build-controls').hidden,p=plotById(selectedPlot);
  $('reclaim-soil').hidden=!(open&&p&&terrain.tiles.includes(p.id)&&!Object.hasOwn(save.plots,p.id));
+ $('clear-crop').hidden=!(open&&p&&Object.hasOwn(save.plots,p.id));
  if(!world.buildPreviewGraphics)world.buildPreviewGraphics=world.add.graphics();
  if(!open||!p||!p.id.startsWith('tile-')){world.buildPreviewGraphics.clear();world.buildPreviewSprite?.setVisible(false);if($('build-preview-info').textContent!=='选择地面查看摆放预览')$('build-preview-info').textContent='选择地面查看摆放预览';return}
  const selectedObject=!movingFurniture?buildings.objects.find(o=>o.tileId===p.id):null;
@@ -279,6 +280,21 @@ function buildCommand(type){
   });toast(type==='place'?'正在摆放家具。':'正在收回家具。');
  }catch(e){toast(e.message)}
 }
+$('clear-crop').onclick=()=>{
+ const p=plotById(selectedPlot);if(!p||!world||world.actionSprite||pendingFarmAction){toast('请先选择作物并等待当前操作结束。');return}
+ if(!isAtFarmStance(p)){toast('先走近这块土地，再清理作物。');return}
+ try{
+  save=store.load();terrain=terrainStore.load();const plot=save.plots[p.id];if(!plot){sync();toast('这块地没有作物。');return}
+  if(!confirm(`清理${CROPS[plot.crop].name}？作物和已投入的种子不会返还。`))return;
+  const revision=save.revision;
+  world.playFarmAction('till',p,()=>{try{
+   if($('build-controls').hidden||selectedPlot!==p.id||!isAtFarmStance(p))throw Error('位置已改变，请重新选择。');
+   save=store.load();if(save.revision!==revision)throw Error('农场已变化，请重新确认。');
+   save=store.commit({type:'clearCrop',plotId:p.id},{expectedRevision:revision});sync();toast('作物已清理，土地可以重新播种。');
+  }catch(e){toast(e.message);refreshLocalState()}});
+  toast('正在清理作物。');
+ }catch(e){toast(e.message)}
+};
 $('reclaim-soil').onclick=()=>{
  const p=plotById(selectedPlot);if(!p||!p.id.startsWith('tile-')){toast('请先选择已开垦的空地。');return}
  if(world.actionSprite||pendingFarmAction){toast('正在操作，请稍等。');return}

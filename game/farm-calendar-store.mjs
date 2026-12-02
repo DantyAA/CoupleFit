@@ -97,6 +97,11 @@ export function createFarmCalendarStore({storage} = {}) {
             state.inventory[def.produce]+=def.yield; state.inventory[def.seed]++; delete state.plots[command.plotId];
           } break;
         }
+        case 'clearCrop': {
+          if (!exact(command,['type','plotId']) || !validId(command.plotId)) fail('INVALID_COMMAND','地块参数无效。');
+          if (!Object.hasOwn(state.plots,command.plotId)) fail('EMPTY_PLOT','这块地还没有作物。');
+          delete state.plots[command.plotId]; break;
+        }
         case 'advanceDay': {
           if (!exact(command,['type'])) fail('INVALID_COMMAND','日历操作无效。');
           const cal=state.calendar;

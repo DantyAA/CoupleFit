@@ -95,3 +95,13 @@ test('starter supply recovers a stranded farm without allowing duplicate claims'
  assert.equal(recovered.inventory.carrotSeed,3);assert.deepEqual(store.load(),recovered);
  assert.throws(()=>store.commit({type:'starterSeeds'},{expectedRevision:recovered.revision}),{code:'SUPPLY_NOT_NEEDED'});
 });
+
+test('clearing a crop preserves the rest of the farm and rejects a stale revision',async()=>{
+ const [{createFarmCalendarStore,FARM_CALENDAR_SAVE_KEY}]=await modulePromise;
+ const storage=memory(),store=createFarmCalendarStore({storage}),state=store.load();
+ state.plots.field={crop:'carrot',watered:1,wateredToday:true};storage.setItem(FARM_CALENDAR_SAVE_KEY,JSON.stringify(state));
+ assert.throws(()=>store.commit({type:'clearCrop',plotId:'field'},{expectedRevision:state.revision+1}),{code:'REVISION_CONFLICT'});
+ const cleared=store.commit({type:'clearCrop',plotId:'field'},{expectedRevision:state.revision});
+ assert.equal(cleared.plots.field,undefined);assert.deepEqual(cleared.inventory,state.inventory);
+ assert.throws(()=>store.commit({type:'clearCrop',plotId:'field'}),{code:'EMPTY_PLOT'});assert.deepEqual(store.load(),cleared);
+});
