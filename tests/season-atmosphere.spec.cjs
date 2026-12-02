@@ -1,0 +1,23 @@
+const {test,expect}=require('@playwright/test');
+test.use({baseURL:'http://127.0.0.1:5173'});
+const beforeAutumn={schemaVersion:2,revision:1,inventory:{carrotSeed:6,strawberrySeed:3,pumpkinSeed:2,carrot:0,strawberry:0,pumpkin:0},plots:{},pet:{affection:0,interactions:0,lastAction:null},calendar:{year:1,season:'summer',day:28}};
+
+test('the visible atmosphere follows the saved calendar across a season change',async({page})=>{
+ await page.addInitScript(state=>localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify(state)),beforeAutumn);
+ await page.goto('/game/');
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.game.scene.getScene('farm')?.seasonParticles?.[0]?.kind)).toBe('leaf');
+ const summer=await page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').seasonParticles[0].color);
+ await page.locator('#game-date').click();await page.locator('#next-day').click();
+ await expect(page.locator('#game-date')).toHaveText('秋 · 1日');
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').seasonParticles[0].color)).not.toBe(summer);
+ await page.reload();
+ await expect(page.locator('#game-date')).toHaveText('秋 · 1日');
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.game.scene.getScene('farm')?.seasonParticles?.[0]?.color)).not.toBe(summer);
+});
+
+test('reduced motion removes ambient particles without disabling the calendar',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/game/');
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.game.scene.getScene('farm')?.seasonParticles)).toEqual([]);
+ await page.locator('#game-date').click();await page.locator('#next-day').click();
+ await expect(page.locator('#game-date')).toHaveText('春 · 2日');
+});
