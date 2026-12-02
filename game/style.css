@@ -8,3 +8,5 @@
 
 .dpad[hidden]{display:none}.foot-actions{display:flex;gap:5px}
 @media(max-width:360px){.foot>span:first-child{max-width:116px;line-height:1.25}.foot-actions{gap:4px}.foot-actions button{font-size:10px;padding:6px 7px}.actions{gap:5px}.actions button{font-size:12px}.actions select{width:66px;font-size:11px}}
+
+.build-controls{display:flex;align-items:center;gap:6px;margin-top:6px;padding:7px 9px;border-radius:14px;background:#fbf8ebed;font-size:11px}.build-controls[hidden]{display:none}.build-controls span{flex:1}.build-controls button{padding:7px 9px;box-shadow:none;font-size:11px}

@@ -16,6 +16,7 @@ test('selecting a plot targets that plot and shows its current growth',async({pa
  await page.mouse.click(point.x,point.y);await expect(page.locator('#plot-info')).toContainText('草地 · 可以锄地');
  await expect.poll(()=>page.evaluate(()=>{const p=window.CoupleFit2D.getState().player;return Math.hypot(p.x-504,p.y-744)}),{timeout:10000}).toBeLessThan(90);
  await page.locator('#till').click();await expect(page.locator('#plot-info')).toContainText('已开垦');await page.locator('#plant').click();await expect(page.locator('#plot-info')).toContainText('胡萝卜');
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').actionSprite?.anims.currentAnim?.key)).toBe('farm-plant');
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15']?.crop)).toBe('carrot');
 });
 test('opening pet care stops movement in the background',async({page})=>{
