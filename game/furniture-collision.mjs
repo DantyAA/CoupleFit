@@ -13,18 +13,24 @@ export const FURNITURE_FOOTPRINTS = Object.freeze({
   planter: Object.freeze({width:40, height:22, offsetY:0})
 });
 
+export function validFurnitureOrientation(kind, orientation) {
+  return Object.hasOwn(FURNITURE_FOOTPRINTS, kind) &&
+    (orientation === undefined || orientation === 'normal' || (kind === 'bench' && orientation === 'side'));
+}
+
 export function furnitureObstacles(objects) {
   if (!Array.isArray(objects)) throw new TypeError('Furniture must be an array');
   return objects.map(object => {
     const footprint = object && Object.hasOwn(FURNITURE_FOOTPRINTS, object.kind)
       ? FURNITURE_FOOTPRINTS[object.kind] : null;
     const tile = object && tileFromId(object.tileId);
-    if (!footprint || !tile || typeof object.id !== 'string' || !object.id) {
+    if (!footprint || !tile || typeof object.id !== 'string' || !object.id || !validFurnitureOrientation(object.kind, object.orientation)) {
       throw new TypeError('Invalid furniture');
     }
-    return {id:object.id, x:tile.x-footprint.width/2,
-      y:tile.y+footprint.offsetY-footprint.height/2,
-      width:footprint.width, height:footprint.height};
+    const width = object.orientation === 'side' ? footprint.height : footprint.width;
+    const height = object.orientation === 'side' ? footprint.width : footprint.height;
+    return {id:object.id, x:tile.x-width/2,
+      y:tile.y+footprint.offsetY-height/2, width, height};
   });
 }
 

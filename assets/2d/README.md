@@ -33,3 +33,5 @@
 - `avatar-male-fishing.webp`：参考现有人物用 OpenAI imagegen 制作的四帧抛竿原型（每帧 543×724），用于钓鱼面板；仍需正式动作制作与多体型、多方向适配。
 
 - `inventory-carrot-soup.webp`、`inventory-strawberry-jam.webp`：OpenAI imagegen 制作的两种料理原型图标，透明 WebP，游戏内食谱与现实健康建议无关。
+
+- `garden-bench-side.webp`：参考现有长椅用 OpenAI imagegen 生成的侧向原型，透明 WebP；仅作长椅第二朝向，尺寸及遮挡仍需真实设备验收。
