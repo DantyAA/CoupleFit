@@ -140,6 +140,25 @@ test('farm action restores the same side-facing pose immediately when completed 
   expect(interrupted).toEqual({texture:'male-idle-side',flip:false,visible:true});
 });
 
+test('planting scatters seeds toward the plot from either side', async ({page}) => {
+  await page.goto('http://127.0.0.1:5173/game/');
+  await expect.poll(() => page.evaluate(() => Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+  const poses = await page.evaluate(() => {
+    const s = window.CoupleFit2D.game.scene.getScene('farm');
+    return [-58, 58].map(offset => {
+      s.playFarmAction('plant', {x:s.player.x+offset,y:s.player.y});
+      const pose = {offset, actionFlip:s.actionSprite.flipX, idleFlip:s.player.flipX};
+      s.stopFarmAction();
+      return pose;
+    });
+  });
+  // The source art scatters to the left; the side-facing idle art faces right.
+  expect(poses).toEqual([
+    {offset:-58, actionFlip:false, idleFlip:true},
+    {offset:58, actionFlip:true, idleFlip:false},
+  ]);
+});
+
 test('initial hint clears without hiding later action feedback', async ({page}) => {
   await page.goto('http://127.0.0.1:5173/game/');
   await expect(page.locator('#notice')).toHaveText('点击草地选择，走近后锄地种植。');
