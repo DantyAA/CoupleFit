@@ -49,6 +49,20 @@ export function createSharedHomePending({storage,locks,client,home}={}) {
  return Object.freeze({
   async read() {return locked(async()=>{const id=await identity();const value=owned(read(),id);return value?copyCommand(value.command):null;});},
   async submit(command,{coupleId}={}) {if(!uuid(coupleId)) fail('INVALID_COUPLE','情侣关系无效。');if(!validCommand(command)) fail('INVALID_COMMAND','共享家园操作无效。');const snapshot=copyCommand(command);return locked(async()=>{const id=await identity();if(owned(read(),id)) fail('PENDING_EXISTS','请先确认之前的操作。');const value={accountId:id,coupleId:coupleId.toLowerCase(),command:snapshot};write(value);return run(value,id);});},
+  async resolve() {return locked(async()=>{
+   const id=await identity();const value=owned(read(),id);
+   if(!value) fail('NO_PENDING','没有待确认的操作。');
+   if(value.legacy) fail('LEGACY_UNBOUND','旧操作未绑定情侣关系，已保留，不能自动处理。');
+   if(typeof home.resolveBound!=='function') fail('RESOLUTION_UNAVAILABLE','当前服务不支持安全处理待确认操作。');
+   const result=await home.resolveBound(copyCommand(value.command),{expectedUserId:id,expectedCoupleId:value.coupleId});
+   if(!result || !['cancelled','committed'].includes(result.status)) fail('OUTCOME_UNKNOWN','操作结果尚未确认，请重试。');
+   let after;try{after=await identity()}catch(cause){fail('OUTCOME_UNKNOWN','无法确认账号，请用原账号重试。',cause)}
+   if(after!==id) fail('ACCOUNT_CHANGED','账号已切换，请用原账号确认操作。');
+   let current;try{current=read()}catch{return {result,pendingCleared:false}}
+   if(!current||current.accountId!==id||current.coupleId!==value.coupleId||JSON.stringify(current.command)!==JSON.stringify(value.command))return {result,pendingCleared:false};
+   try{storage.removeItem(KEY)}catch{return {result,pendingCleared:false}}
+   return {result,pendingCleared:true};
+  });},
   async retry() {return locked(async()=>{const id=await identity();const value=owned(read(),id);if(!value) fail('NO_PENDING','没有待确认的操作。');if(value.legacy) fail('LEGACY_UNBOUND','旧操作未绑定情侣关系，已保留，不能自动重试。');return run(value,id);});}
  });
 }

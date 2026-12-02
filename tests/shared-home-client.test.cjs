@@ -86,3 +86,11 @@ test('logout during an in-flight write reports an uncertain outcome',async()=>{
  const {createSharedHomeClient}=await load;let client;client=fake(async()=>{client.setUser(null);return {data:{version:3,item:{id,kind:'bench',x:10,y:15}}}});
  await assert.rejects(createSharedHomeClient({client}).apply(command),code('OUTCOME_UNKNOWN'));
 });
+test('resolution validates bound cancellation and committed receipts',async()=>{
+ const {createSharedHomeClient}=await load;const couple='00000000-0000-4000-8000-000000000005';let response={status:'cancelled',actorId:user,coupleId:couple};let sent;
+ const home=createSharedHomeClient({client:fake(async(name,args)=>{sent={name,args};return {data:response}})});
+ assert.deepEqual(await home.resolveBound(command,{expectedUserId:user,expectedCoupleId:couple}),{status:'cancelled'});assert.equal(sent.name,'cf_home_resolve_bound');assert.equal(sent.args.p_request_id,request);
+ response={status:'committed',actorId:user,coupleId:couple,result:{version:3,item:{id,kind:'bench',x:10,y:15}}};assert.equal((await home.resolveBound(command,{expectedUserId:user,expectedCoupleId:couple})).result.version,3);
+ response.result.item.x=11;await assert.rejects(home.resolveBound(command,{expectedUserId:user,expectedCoupleId:couple}),code('OUTCOME_UNKNOWN'));
+ response={status:'cancelled',actorId:user,coupleId:id};await assert.rejects(home.resolveBound(command,{expectedUserId:user,expectedCoupleId:couple}),code('OUTCOME_UNKNOWN'));
+});

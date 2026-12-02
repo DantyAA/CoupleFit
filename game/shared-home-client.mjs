@@ -28,7 +28,7 @@ export function createSharedHomeClient({client}={}){
   try{return validate(result?.data)}catch(cause){
    // The mutation may already have committed even when its response cannot be
    // decoded. Only the original request can safely confirm that outcome.
-   if((name==='cf_home_apply'||name==='cf_home_apply_bound')&&cause instanceof SharedHomeError&&cause.code==='INVALID_RESPONSE')fail('OUTCOME_UNKNOWN','共享家园响应无效，操作结果尚未确认；请使用原请求重试。',cause);
+   if((name==='cf_home_apply'||name==='cf_home_apply_bound'||name==='cf_home_resolve_bound')&&cause instanceof SharedHomeError&&cause.code==='INVALID_RESPONSE')fail('OUTCOME_UNKNOWN','共享家园响应无效，操作结果尚未确认；请使用原请求重试。',cause);
    throw cause;
   }
  }
@@ -44,6 +44,15 @@ export function createSharedHomeClient({client}={}){
  },async apply(command,{expectedUserId}={}){
   const params=validateCommand(command);if(expectedUserId!==undefined&&!uuid(expectedUserId))fail('INVALID_COMMAND','请求账号无效。');
   return invoke('cf_home_apply',params,value=>validateReceipt(value,params),expectedUserId);
+ },async resolveBound(command,{expectedUserId,expectedCoupleId}={}){
+  const params=validateCommand(command);if(!uuid(expectedUserId)||!uuid(expectedCoupleId))fail('INVALID_COMMAND','请求账号或情侣关系无效。');
+  const actor=expectedUserId.toLowerCase(),couple=expectedCoupleId.toLowerCase();
+  return invoke('cf_home_resolve_bound',{...params,p_expected_actor:actor,p_expected_couple:couple},value=>{
+   if(!uuid(value?.actorId)||!uuid(value?.coupleId)||value.actorId.toLowerCase()!==actor||value.coupleId.toLowerCase()!==couple)fail('INVALID_RESPONSE','共享家园回执身份不一致。');
+   if(value.status==='cancelled')return {status:'cancelled'};
+   if(value.status==='committed')return {status:'committed',result:validateReceipt(value.result,params)};
+   fail('INVALID_RESPONSE','共享家园处理结果无效。');
+  },actor);
  },async applyBound(command,{expectedUserId,expectedCoupleId}={}){
   const params=validateCommand(command);if(!uuid(expectedUserId)||!uuid(expectedCoupleId))fail('INVALID_COMMAND','请求账号或情侣关系无效。');
   const actor=expectedUserId.toLowerCase(),couple=expectedCoupleId.toLowerCase();

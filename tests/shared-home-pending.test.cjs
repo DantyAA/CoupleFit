@@ -17,3 +17,15 @@ test('an exhausted version is not persisted as an unresolvable pending request',
 test('legacy unbound request remains readable only by its owner, cannot be replayed or overwritten',async()=>{let calls=0;const e=env(async()=>{calls++});const raw=JSON.stringify({schemaVersion:1,accountId:user,command});e.setRaw(raw);const p=await create(e);assert.deepEqual(await p.read(),command);await assert.rejects(p.retry(),hasCode('LEGACY_UNBOUND'));await assert.rejects(p.submit(command,{coupleId:couple}),hasCode('PENDING_EXISTS'));e.setUser(other);await assert.rejects(p.read(),hasCode('ACCOUNT_MISMATCH'));assert.equal(e.raw(),raw);assert.equal(calls,0)});
 test('a couple identity is required before any request is saved or sent',async()=>{let calls=0;const e=env(async()=>{calls++});const p=await create(e);for(const value of [undefined,null,'not-a-uuid']) await assert.rejects(p.submit(command,{coupleId:value}),hasCode('INVALID_COUPLE'));assert.equal(e.raw(),null);assert.equal(calls,0)});
 test('unexpected modification of the bound couple does not clear pending storage',async()=>{let e;e=env(async()=>{const v=JSON.parse(e.raw());v.coupleId=other;e.setRaw(JSON.stringify(v));return {version:3}});const p=await create(e);assert.deepEqual(await p.submit(command,{coupleId:couple}),{result:{version:3},pendingCleared:false});assert.equal(JSON.parse(e.raw()).coupleId,other)});
+test('safe resolution retains uncertain operations until a bound server result is confirmed',async()=>{
+ const e=env(async()=>{throw Object.assign(Error('lost'),{code:'OUTCOME_UNKNOWN'})});const p=await create(e);
+ await assert.rejects(p.submit(command,{coupleId:couple}),hasCode('OUTCOME_UNKNOWN'));const raw=e.raw();
+ e.home.resolveBound=async()=>{throw Object.assign(Error('offline'),{code:'OUTCOME_UNKNOWN'})};await assert.rejects(p.resolve(),hasCode('OUTCOME_UNKNOWN'));assert.equal(e.raw(),raw);
+ let args;e.home.resolveBound=async(...a)=>{args=a;return {status:'cancelled'}};
+ assert.deepEqual(await p.resolve(),{result:{status:'cancelled'},pendingCleared:true});assert.equal(e.raw(),null);assert.deepEqual(args,[command,{expectedUserId:user,expectedCoupleId:couple}]);
+});
+test('resolution keeps original record when account changes or storage is replaced',async()=>{
+ const e=env(async()=>{throw Error('offline')});const p=await create(e);await assert.rejects(p.submit(command,{coupleId:couple}));const raw=e.raw();
+ e.home.resolveBound=async()=>{e.setUser(other);return {status:'cancelled'}};await assert.rejects(p.resolve(),hasCode('ACCOUNT_CHANGED'));assert.equal(e.raw(),raw);
+ e.setUser(user);e.home.resolveBound=async()=>{const v=JSON.parse(e.raw());v.coupleId=other;e.setRaw(JSON.stringify(v));return {status:'cancelled'}};assert.deepEqual(await p.resolve(),{result:{status:'cancelled'},pendingCleared:false});
+});
