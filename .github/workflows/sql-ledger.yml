@@ -17,7 +17,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+          --health-cmd 'pg_isready -U postgres -d couplefit_test' --health-interval 5s --health-timeout 5s --health-retries 12
     env:
       PGHOST: localhost
       PGPORT: 5432
@@ -32,7 +32,9 @@ jobs:
         run: |
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/fixture.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261202123300_daily_credits.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261202130000_pet_economy.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/daily_credits.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/sql/pet_economy.sql
       - name: Concurrent retries
         shell: bash
         run: |
@@ -47,3 +49,34 @@ jobs:
           cat /tmp/claim1.log /tmp/claim2.log
           test "$(psql -X -At -c 'select count(*) from public.cf_daily_credits')" = 1
           test "$(grep -h -c '"inserted": true' /tmp/claim1.log /tmp/claim2.log | awk '{s+=$1} END {print s}')" = 1
+
+      - name: Concurrent pet allocation and spending
+        shell: bash
+        run: |
+          set -euo pipefail
+          auth="set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);"
+          day="(now() at time zone 'UTC')::date"
+          psql -X -v ON_ERROR_STOP=1 -c "$auth select public.cf_adopt_game_pet('1f430'); select public.cf_adopt_game_pet('1f431');"
+          psql -X -v ON_ERROR_STOP=1 -c "$auth select public.cf_claim_pet_credit('meal','1f430',$day);" > /tmp/assign1.log &
+          a=$!
+          psql -X -v ON_ERROR_STOP=1 -c "$auth select public.cf_claim_pet_credit('meal','1f431',$day);" > /tmp/assign2.log &
+          b=$!
+          wait "$a"
+          wait "$b"
+          cat /tmp/assign1.log /tmp/assign2.log
+          test "$(psql -X -At -c 'select count(*) from public.cf_pet_credit_assignments')" = 1
+          test "$(psql -X -At -c 'select count(*) from public.cf_daily_credits')" = 1
+          psql -X -v ON_ERROR_STOP=1 -c "$auth select public.cf_spend_game_resource('20000000-0000-4000-8000-000000000001','1f430','treat',$day);" > /tmp/spend1.log 2>&1 &
+          a=$!
+          psql -X -v ON_ERROR_STOP=1 -c "$auth select public.cf_spend_game_resource('20000000-0000-4000-8000-000000000002','1f431','treat',$day);" > /tmp/spend2.log 2>&1 &
+          b=$!
+          set +e
+          wait "$a"; ra=$?
+          wait "$b"; rb=$?
+          set -e
+          cat /tmp/spend1.log /tmp/spend2.log
+          test "$(( (ra == 0) + (rb == 0) ))" = 1
+          grep -q 'insufficient resource' /tmp/spend1.log /tmp/spend2.log
+          test "$(psql -X -At -c 'select count(*) from public.cf_game_spends')" = 1
+          test "$(psql -X -At -c 'select sum(food) from public.cf_daily_credits')" = 1
+          test "$(psql -X -At -c 'select sum(food) from public.cf_game_spends')" = 1
