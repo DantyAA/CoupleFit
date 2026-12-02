@@ -71,6 +71,12 @@ export function playWalkDirection(sprite, key) {
   if (wasWalking && Number.isFinite(progress)) animation.setProgress(progress);
 }
 
+/** Match the stride to actual travel, including slow approaches to a target. */
+export function strideTimeScale(speed, fullSpeed) {
+  if (!Number.isFinite(speed) || !Number.isFinite(fullSpeed) || fullSpeed <= 0) return 0;
+  return Math.max(0.15, Math.min(1, speed / fullSpeed));
+}
+
 /** Ease changes of direction while a control is held; releasing stops at once. */
 export function steerManualVelocity(current, input, delta, speed = 175) {
   const length = Math.hypot(input.x, input.y);

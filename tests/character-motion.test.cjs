@@ -124,3 +124,13 @@ test('navigation slows at a waypoint and converges under irregular frame interva
  let distance=120;for(const dt of [0.12,0.18,0.08,0.2,0.16,0.1,0.18,0.1,0.12,0.15]){if(distance<=8)break;distance-=navigationApproachSpeed(distance,175)*dt;assert.ok(distance>=0)}assert.ok(distance<=8);
  assert.throws(()=>navigationApproachSpeed(-1,175),TypeError);
 });
+
+test('stride slows with actual travel speed and handles invalid inputs', async () => {
+  const {strideTimeScale} = await import('../game/character-motion.mjs');
+  assert.equal(strideTimeScale(175,175),1);
+  assert.equal(strideTimeScale(35,175),0.2);
+  assert.equal(strideTimeScale(0,175),0.15);
+  assert.equal(strideTimeScale(300,175),1);
+  assert.equal(strideTimeScale(NaN,175),0);
+  assert.equal(strideTimeScale(10,0),0);
+});
