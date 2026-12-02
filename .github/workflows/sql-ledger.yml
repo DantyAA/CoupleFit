@@ -1,0 +1,115 @@
+name: SQL ledger tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  ledger:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: couplefit_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: ci-only
+      PGDATABASE: couplefit_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Isolated SQL fixtures and migration
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f tests/sql/fixture.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261202123300_daily_credits.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261202130000_pet_economy.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261202141000_care_milestones.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261202150000_stage_reviews.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261202162000_pet_profiles.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/sql/daily_credits.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/sql/pet_economy.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/sql/care_milestones.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/sql/stage_reviews.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/sql/pet_profiles.sql
+      - name: Concurrent retries
+        shell: bash
+        run: |
+          set -euo pipefail
+          claim="set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false); select public.cf_claim_daily_credit('meal');"
+          psql -X -v ON_ERROR_STOP=1 -c "$claim" > /tmp/claim1.log &
+          a=$!
+          psql -X -v ON_ERROR_STOP=1 -c "$claim" > /tmp/claim2.log &
+          b=$!
+          wait "$a"
+          wait "$b"
+          cat /tmp/claim1.log /tmp/claim2.log
+          test "$(psql -X -At -c 'select count(*) from public.cf_daily_credits')" = 1
+          test "$(grep -h -c '"inserted": true' /tmp/claim1.log /tmp/claim2.log | awk '{s+=$1} END {print s}')" = 1
+
+      - name: Concurrent pet allocation and spending
+        shell: bash
+        run: |
+          set -euo pipefail
+          auth="set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);"
+          day="(now() at time zone 'UTC')::date"
+          psql -X -v ON_ERROR_STOP=1 -c "$auth select public.cf_adopt_game_pet('1f430'); select public.cf_adopt_game_pet('1f431');"
+          psql -X -v ON_ERROR_STOP=1 -c "$auth select public.cf_claim_pet_credit('meal','1f430',$day);" > /tmp/assign1.log &
+          a=$!
+          psql -X -v ON_ERROR_STOP=1 -c "$auth select public.cf_claim_pet_credit('meal','1f431',$day);" > /tmp/assign2.log &
+          b=$!
+          wait "$a"
+          wait "$b"
+          cat /tmp/assign1.log /tmp/assign2.log
+          test "$(psql -X -At -c 'select count(*) from public.cf_pet_credit_assignments')" = 1
+          test "$(psql -X -At -c 'select count(*) from public.cf_daily_credits')" = 1
+          psql -X -v ON_ERROR_STOP=1 -c "$auth select public.cf_spend_game_resource('20000000-0000-4000-8000-000000000001','1f430','treat',$day);" > /tmp/spend1.log 2>&1 &
+          a=$!
+          psql -X -v ON_ERROR_STOP=1 -c "$auth select public.cf_spend_game_resource('20000000-0000-4000-8000-000000000002','1f431','treat',$day);" > /tmp/spend2.log 2>&1 &
+          b=$!
+          set +e
+          wait "$a"; ra=$?
+          wait "$b"; rb=$?
+          set -e
+          cat /tmp/spend1.log /tmp/spend2.log
+          test "$(( (ra == 0) + (rb == 0) ))" = 1
+          grep -q 'insufficient resource' /tmp/spend1.log /tmp/spend2.log
+          test "$(psql -X -At -c 'select count(*) from public.cf_game_spends')" = 1
+          test "$(psql -X -At -c 'select sum(food) from public.cf_daily_credits')" = 1
+          test "$(psql -X -At -c 'select sum(food) from public.cf_game_spends')" = 1
+
+      - name: Concurrent care milestone and keepsake redemption
+        shell: bash
+        run: |
+          set -euo pipefail
+          auth="set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);"
+          psql -X -v ON_ERROR_STOP=1 -c "insert into public.cf_daily_credits(user_id,day,kind) select '00000000-0000-4000-8000-000000000001'::uuid,(now() at time zone 'UTC')::date-i,'rest' from generate_series(1,7) i;"
+          psql -X -v ON_ERROR_STOP=1 -c "$auth select public.cf_claim_care_milestones();" > /tmp/care1.log &
+          a=$!
+          psql -X -v ON_ERROR_STOP=1 -c "$auth select public.cf_claim_care_milestones();" > /tmp/care2.log &
+          b=$!
+          wait "$a"; wait "$b"
+          cat /tmp/care1.log /tmp/care2.log
+          test "$(psql -X -At -c 'select count(*) from public.cf_care_milestones')" = 1
+          test "$(grep -h -c '"new_tokens": 1' /tmp/care1.log /tmp/care2.log | awk '{s+=$1} END {print s}')" = 1
+          psql -X -v ON_ERROR_STOP=1 -c "$auth select public.cf_redeem_care_keepsake('1f430');" > /tmp/keep1.log 2>&1 &
+          a=$!
+          psql -X -v ON_ERROR_STOP=1 -c "$auth select public.cf_redeem_care_keepsake('1f431');" > /tmp/keep2.log 2>&1 &
+          b=$!
+          set +e
+          wait "$a"; ra=$?
+          wait "$b"; rb=$?
+          set -e
+          cat /tmp/keep1.log /tmp/keep2.log
+          test "$(( (ra == 0) + (rb == 0) ))" = 1
+          grep -q 'insufficient care tokens' /tmp/keep1.log /tmp/keep2.log
+          test "$(psql -X -At -c 'select count(*) from public.cf_care_keepsakes')" = 1
