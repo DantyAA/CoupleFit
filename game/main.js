@@ -494,9 +494,26 @@ $('kitchen').onclick=()=>{
 $('fish').onclick=()=>{
  if(!world||Math.hypot(world.player.x-1480,world.player.y-630)>105)return;
  let fishing;try{fishing=createFishingStore();fishing.load()}catch(e){toast(e.message);return}
- let message='',catchName='';let view;let timer;
- function render(){try{const state=fishing.load();const phase=state.pending?(Date.now()>=state.pending.readyAt?'ready':'waiting'):(catchName?'caught':'idle');view.render({phase,message,catchName,inventory:state.inventory,released:state.released,weather:weatherForDay(save.calendar)});}catch(e){view.render({phase:'idle',message:e.message,disabled:true})}}
- function command(type,fish){try{const before=fishing.load();const name=type==='release'?FISH[fish].name:before.pending?FISH[before.pending.fish].name:'';fishing.commit(type==='release'?{type,fish}:{type},{expectedRevision:before.revision,now:Date.now(),weather:weatherForDay(save.calendar)});catchName=type==='reel'?name:'';message=type==='reel'?`钓到了${name}，已放入背包。`:type==='release'?`一条${name}游回池塘了。`:type==='cancel'?'鱼竿收好了，随时可以再来。':'';}catch(e){message=e.message}render()}
+ let message='',catchName='',busy=false;let view;let timer;
+ function render(){try{const state=fishing.load();const phase=state.pending?(Date.now()>=state.pending.readyAt?'ready':'waiting'):(catchName?'caught':'idle');view.render({phase,message,catchName,inventory:state.inventory,released:state.released,weather:weatherForDay(save.calendar),disabled:busy});}catch(e){view.render({phase:'idle',message:e.message,disabled:true})}}
+ async function command(type,fish){
+  if(busy||!view.element.isConnected)return;
+  let before;try{before=fishing.load()}catch(e){message=e.message;render();return}
+  const generation=modalWriteGeneration,anchor=view.element;busy=true;render();
+  try{
+   const name=await withFarmWriteLock(()=>{
+    if(document.hidden||generation!==modalWriteGeneration||!$('dialog').open||!anchor.isConnected||!world||Math.hypot(world.player.x-1480,world.player.y-630)>105)throw Error('钓鱼操作已取消，没有保存。');
+    const current=fishing.load();
+    if(current.revision!==before.revision)throw Error('钓鱼记录已变化，请重新选择。');
+    const latestFarm=store.load();
+    const name=type==='release'?FISH[fish].name:current.pending?FISH[current.pending.fish].name:'';
+    fishing.commit(type==='release'?{type,fish}:{type},{expectedRevision:before.revision,now:Date.now(),weather:weatherForDay(latestFarm.calendar)});
+    return name;
+   });
+   catchName=type==='reel'?name:'';message=type==='reel'?`钓到了${name}，已放入背包。`:type==='release'?`一条${name}游回池塘了。`:type==='cancel'?'鱼竿收好了，随时可以再来。':'';
+  }catch(e){message=e.message}
+  finally{busy=false;if(anchor.isConnected&&$('dialog').open){if(generation!==modalWriteGeneration)message='钓鱼操作已取消，请重试。';render()}}
+ }
  show('池塘钓鱼','');view=createFishingView({onCast:()=>command('cast'),onReel:()=>command('reel'),onCancel:()=>command('cancel'),onRelease:id=>command('release',id)});$('dialog-content').append(view.element);render();timer=setInterval(render,250);$('dialog').addEventListener('close',()=>clearInterval(timer),{once:true});
 };
 const activeAlbumSaves=new Set();
