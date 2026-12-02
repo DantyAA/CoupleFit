@@ -18,3 +18,14 @@ test('unavailable garden visits do not offer a misleading action',async({page})=
  await page.goto('http://127.0.0.1:5173/game/');await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
  await page.locator('#pet-room').click();await expect(page.getByRole('button',{name:'一起去菜园'})).toHaveCount(0);await expect(page.getByText('先在菜地种下一颗种子。')).toBeVisible();
 });
+test('walk with the cat to the pond without spending or changing farm progress',async({page})=>{
+ await page.goto('http://127.0.0.1:5173/game/');await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+ const before=await page.evaluate(()=>window.CoupleFit2D.getState().save);
+ const catBefore=await page.evaluate(()=>{const c=window.CoupleFit2D.game.scene.getScene('farm').cat;return{x:c.x,y:c.y}});
+ await page.locator('#pet-room').click();await page.getByRole('button',{name:'一起去池塘'}).click();await expect(page.getByRole('dialog',{name:'和团团待一会儿'})).toHaveCount(0);
+ await expect.poll(()=>page.evaluate(()=>{const p=window.CoupleFit2D.getState().player;return Math.hypot(p.x-1480,p.y-630)}),{timeout:25000}).toBeLessThan(25);
+ await expect(page.locator('#fish')).toBeVisible();
+ await expect.poll(()=>page.evaluate(start=>{const c=window.CoupleFit2D.game.scene.getScene('farm').cat;return Math.hypot(c.x-start.x,c.y-start.y)},catBefore),{timeout:10000}).toBeGreaterThan(100);
+ await expect.poll(()=>page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');return Math.hypot(s.cat.x-s.player.x,s.cat.y-s.player.y)}),{timeout:15000}).toBeLessThan(140);
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().save)).toEqual(before);
+});

@@ -16,10 +16,11 @@ export function getPetGardenActivities(state) {
   const picnic = Object.values(state.dishes||{}).some(count=>count>0);
   const lastGift = state.pet.lastAction === 'gift';
   const activities = [
+    {id:'pond-walk', title:'去池塘散散步', available:true, hint:'带团团去水边走走，想钓鱼时也可以停下来。'},
     {id:'garden-walk', title:'一起逛菜园', available:planted, hint:planted ? '菜园有新芽了，带团团来看看。' : '先在菜地种下一颗种子。'},
     {id:'harvest-time', title:'和团团看收成', available:ready, hint:ready ? '有作物成熟了，可以去菜地收获。' : '给作物浇水，等它成熟。'},
     {id:'farm-gift', title:'把收获做成礼物', available:harvest||picnic, hint:harvest||picnic ? '选择农场收获或料理，留下一次陪伴。' : '收获作物后，可以送团团一份礼物。'},
     {id:'shared-moment', title:'刚刚的陪伴', available:lastGift, hint:lastGift ? '团团收到了你用农场收获准备的礼物。' : '给团团送一份农场礼物，留下此刻的陪伴。'}
   ];
-  return {activities, next: harvest||picnic ? 'farm-gift' : ready ? 'harvest-time' : planted ? 'garden-walk' : 'garden-walk'};
+  return {activities, next: harvest||picnic ? 'farm-gift' : ready ? 'harvest-time' : planted ? 'garden-walk' : 'pond-walk'};
 }

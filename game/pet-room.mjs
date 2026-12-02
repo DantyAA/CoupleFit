@@ -79,15 +79,15 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, onAction
     for(const item of getPetGardenActivities(current).activities){
       const row=document.createElement('p');const label=document.createElement('strong');label.textContent=item.title;
       const hint=document.createElement('span');hint.textContent=item.hint;row.append(label,hint);
-      if(item.available&&typeof onVisitPlot==='function'&&['garden-walk','harvest-time'].includes(item.id)){
-        const visit=document.createElement('button');visit.type='button';visit.className='pet-room-visit';visit.textContent=item.id==='harvest-time'?'去看成熟作物':'一起去菜园';
+      if(item.available&&typeof onVisitPlot==='function'&&['garden-walk','harvest-time','pond-walk'].includes(item.id)){
+        const visit=document.createElement('button');visit.type='button';visit.className='pet-room-visit';visit.textContent=item.id==='harvest-time'?'去看成熟作物':item.id==='pond-walk'?'一起去池塘':'一起去菜园';
         visit.addEventListener('click',()=>{if(busy||closed)return;try{if(onVisitPlot(item.id)!==false)dismiss()}catch(error){feedback.textContent=error.message||'暂时无法前往菜园。'}});row.append(visit);
       }
       activities.append(row);
     }
   }
   renderActivities(state);
-  dialog.append(header,portrait,description,feedback,buttons,giftLabel,giftHint,growth,activities,note); shade.append(dialog); document.body.append(shade);
+  dialog.append(header,portrait,description,feedback,buttons,giftLabel,giftHint,activities,growth,note); shade.append(dialog); document.body.append(shade);
   let closed = false, busy = false;
   function dismiss() {
     if (closed) return;

@@ -321,6 +321,11 @@ $('crop').onchange=e=>{currentCrop=e.target.value};
 function petRoomView(state){return {schemaVersion:1,revision:state.revision,inventory:state.inventory,dishes:state.dishes,plots:Object.fromEntries(Object.entries(state.plots).map(([id,p])=>[id,{crop:p.crop,watered:p.watered}])),pet:state.pet}}
 $('pet-room').onclick=()=>{if(room)return;world?.stopFarmAction();cancelNavigation();let healthCatView=null;try{healthCatView=createLocalHealthCatView()}catch{}room=openPetRoom({catUrl,catSheetUrl,state:petRoomView(save),healthCatView,onVisitPlot:kind=>{
  try{save=store.load();terrain=terrainStore.load();buildings=buildingStore.load();
+  if(kind==='pond-walk'){
+   const pondBank={x:1480,y:630};
+   if(Math.hypot(world.player.x-pondBank.x,world.player.y-pondBank.y)>16&&!navigateTo(pondBank))throw Error('池塘边暂时无法到达，请调整路径。');
+   selectedPlot=null;sync();toast('一起去池塘边走走。');return true;
+  }
   const plots=Object.entries(save.plots).filter(([,plot])=>kind==='garden-walk'||(kind==='harvest-time'&&plot.watered>=CROPS[plot.crop].waters))
    .map(([id])=>plotById(id)).filter(Boolean).sort((a,b)=>Math.hypot(a.x-world.player.x,a.y-world.player.y)-Math.hypot(b.x-world.player.x,b.y-world.player.y));
   if(!plots.length)throw Error('菜园状态已变化，暂时没有可前往的作物。');
