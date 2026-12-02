@@ -10,3 +10,5 @@
 .pet-room-portrait{display:flex;align-items:center;justify-content:center}.pet-room-cat-sprite{height:100%;aspect-ratio:543/724;background-size:400% 100%;background-repeat:no-repeat;background-position:0 0;animation:cat-blink 5s steps(1,end) infinite}@keyframes cat-blink{0%,89%{background-position:0% 0}91%{background-position:33.3333% 0}93%{background-position:66.6667% 0}95%{background-position:100% 0}97%,100%{background-position:0% 0}}@media(prefers-reduced-motion:reduce){.pet-room-cat-sprite{animation:none}}
 
 .pet-room-activities .pet-room-visit{display:block;margin-top:7px;min-height:44px;padding:8px 14px;border:1px solid #b78b68;border-radius:10px;background:#fff5df;color:#6b5038;font:inherit;font-weight:700;cursor:pointer}
+
+.pet-room-gift-label{display:flex;align-items:center;gap:9px;margin-top:12px;color:#6b775c;font-size:12px}.pet-room-gift-label select{min-width:0;min-height:44px;flex:1;padding:8px;border:1px solid #b9c4aa;border-radius:10px;background:#fffdf4;color:#465c44;font:inherit}.pet-room-gift-label select:focus-visible{outline:3px solid #bb8458;outline-offset:2px}

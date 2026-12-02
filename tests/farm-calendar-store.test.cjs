@@ -118,3 +118,12 @@ test('seed exchange atomically spends the specified harvest and rejects invalid 
  assert.equal(result.inventory.carrot,0);assert.equal(result.inventory.strawberrySeed,1);assert.deepEqual(store.load(),result);
  assert.throws(()=>store.commit({type:'exchangeSeeds',source:'carrot',target:'strawberry'}),{code:'INSUFFICIENT_INGREDIENTS'});
 });
+
+test('a selected crop is spent as a gift without consuming a different harvest',async()=>{
+ const [{createFarmCalendarStore,FARM_CALENDAR_SAVE_KEY}]=await modulePromise;
+ const storage=memory(),store=createFarmCalendarStore({storage}),state=store.load();state.inventory.strawberry=2;state.inventory.carrot=1;
+ storage.setItem(FARM_CALENDAR_SAVE_KEY,JSON.stringify(state));
+ const result=store.commit({type:'gift',item:'carrot'},{expectedRevision:state.revision});
+ assert.equal(result.inventory.carrot,0);assert.equal(result.inventory.strawberry,2);assert.equal(result.pet.lastAction,'gift');
+ const raw=storage.getItem(FARM_CALENDAR_SAVE_KEY);assert.throws(()=>store.commit({type:'gift',item:'carrot'}),{code:'NO_HARVEST'});assert.throws(()=>store.commit({type:'gift',item:'toString'}),{code:'INVALID_COMMAND'});assert.equal(storage.getItem(FARM_CALENDAR_SAVE_KEY),raw);
+});

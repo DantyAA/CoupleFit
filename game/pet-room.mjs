@@ -1,4 +1,5 @@
 import {getPetGardenActivities} from './pet-adventures.mjs';
+import {CROPS} from './overworld-systems.mjs';
 
 /** A local care view; the caller owns persistence and action results. */
 export function openPetRoom({catUrl, catSheetUrl, state, onAction, onVisitPlot, onClose}={}) {
@@ -39,6 +40,16 @@ export function openPetRoom({catUrl, catSheetUrl, state, onAction, onVisitPlot, 
   const play = document.createElement('button'); play.type='button'; play.className='pet-room-action pet-room-action-secondary'; play.textContent='陪团团玩';
   const gift = document.createElement('button'); gift.type='button'; gift.className='pet-room-action pet-room-action-secondary'; gift.textContent='送收获礼物';
   buttons.append(pat,feed,play,gift);
+  const giftLabel=document.createElement('label');giftLabel.className='pet-room-gift-label';giftLabel.textContent='选择农场礼物';
+  const giftSelect=document.createElement('select');giftSelect.setAttribute('aria-label','选择农场礼物');giftLabel.append(giftSelect);
+  function renderGiftChoices(current){
+    const previous=giftSelect.value;giftSelect.replaceChildren();
+    for(const [id,crop] of Object.entries(CROPS)){const count=current.inventory[crop.produce];if(count>0){const option=document.createElement('option');option.value=crop.produce;option.textContent=`${crop.name} · ${count} 个`;giftSelect.append(option)}}
+    if(!giftSelect.options.length){const option=document.createElement('option');option.value='';option.textContent='暂时没有可送的收获';giftSelect.append(option)}
+    if(Array.from(giftSelect.options).some(option=>option.value===previous))giftSelect.value=previous;
+  }
+  renderGiftChoices(state);
+
   const note = document.createElement('p'); note.className='pet-room-note'; note.textContent='基础照护免费 · 健康积分尚未接通';
   const activities = document.createElement('section'); activities.className='pet-room-activities';
   activities.setAttribute('aria-label','农场陪伴提示');
@@ -56,7 +67,7 @@ export function openPetRoom({catUrl, catSheetUrl, state, onAction, onVisitPlot, 
     }
   }
   renderActivities(state);
-  dialog.append(header,portrait,description,feedback,buttons,activities,note); shade.append(dialog); document.body.append(shade);
+  dialog.append(header,portrait,description,feedback,buttons,giftLabel,activities,note); shade.append(dialog); document.body.append(shade);
   let closed = false, busy = false;
   function dismiss() {
     if (closed) return;
@@ -67,7 +78,7 @@ export function openPetRoom({catUrl, catSheetUrl, state, onAction, onVisitPlot, 
   function onKeydown(event) {
     if (event.key === 'Escape') { event.preventDefault(); dismiss(); return; }
     if (event.key !== 'Tab') return;
-    const focusable = Array.from(dialog.querySelectorAll('button:not(:disabled)'));
+    const focusable = Array.from(dialog.querySelectorAll('button:not(:disabled),select:not(:disabled)'));
     if (!focusable.length) { event.preventDefault(); return; }
     const first = focusable[0], last = focusable[focusable.length-1];
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
@@ -76,14 +87,16 @@ export function openPetRoom({catUrl, catSheetUrl, state, onAction, onVisitPlot, 
   async function act(kind) {
     if (busy || closed) return;
     if (typeof onAction !== 'function') { feedback.textContent='照护功能暂不可用。'; return; }
-    busy=true; pat.disabled=true; feed.disabled=true; play.disabled=true; gift.disabled=true;
+    if(kind==='gift'&&!giftSelect.value){feedback.textContent='先去菜地收获，再选择一份礼物。';return}
+    const giftName=kind==='gift'?Object.values(CROPS).find(c=>c.produce===giftSelect.value)?.name:null;
+    busy=true; pat.disabled=true; feed.disabled=true; play.disabled=true; gift.disabled=true;giftSelect.disabled=true;
     try {
-      const nextState=await onAction(kind);
-      if (!closed && nextState) renderActivities(nextState);
-      if (!closed) feedback.textContent = kind === 'pet' ? '团团收到了你的温柔抚摸。' : kind === 'gift' ? '农场的收获变成了一份陪伴礼物。' : kind === 'play' ? '你陪团团玩了一会儿。' : '团团享受了一次照护时光。';
+      const nextState=await onAction(kind,kind==='gift'?giftSelect.value:undefined);
+      if (!closed && nextState) {renderActivities(nextState);renderGiftChoices(nextState)}
+      if (!closed) feedback.textContent = kind === 'pet' ? '团团收到了你的温柔抚摸。' : kind === 'gift' ? `${giftName||'农场收获'}变成了一份陪伴礼物。` : kind === 'play' ? '你陪团团玩了一会儿。' : '团团享受了一次照护时光。';
     } catch (error) {
       if (!closed) feedback.textContent = error.message || '这次照护没有保存成功，请稍后再试。';
-    } finally {busy=false; if(!closed){pat.disabled=false;feed.disabled=false;play.disabled=false;gift.disabled=false;}}
+    } finally {busy=false; if(!closed){pat.disabled=false;feed.disabled=false;play.disabled=false;gift.disabled=false;giftSelect.disabled=false;}}
   }
   close.addEventListener('click',dismiss);
   shade.addEventListener('click',event=>{if(event.target===shade)dismiss();});
