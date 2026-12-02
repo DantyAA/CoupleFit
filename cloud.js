@@ -1,11 +1,12 @@
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
 const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable_Uwj6ZDUgUtkJ9w-UCinUCQ_wAglezjG');const $=id=>document.getElementById(id);let member=null,user=null,cloudRows=[];const msg=s=>$('authStatus').textContent=s;
 
- // Read-only cloud game preview. No localStorage writes or economy mutation.
+ // Independent cloud pet adoption. No localStorage writes, credits, or economy spends.
  // A successful health login does not imply the game migrations are deployed.
- let gameReadVersion=0;
+ let gameReadVersion=0, gameAccountVersion=0, gameSnapshot=null, gameBusy=false;
+ const gameNames={'1f430':'兔兔','1f431':'猫咪','1f436':'小狗','1f43b':'小熊','1f43c':'熊猫','1f98a':'狐狸','1f427':'企鹅','1f439':'仓鼠','1f9a6':'水獭'};
  function clearGamePreview(message,canRefresh=false){
-   $('cloudPetData').hidden=true;$('cloudPetWallet').textContent='';
+   gameSnapshot=null;$('cloudAdoptForm').hidden=true;$('cloudPetData').hidden=true;$('cloudPetWallet').textContent='';
    $('cloudPetList').replaceChildren();$('cloudPetStatus').textContent=message;
    $('cloudPetRefresh').disabled=!canRefresh;
  }
@@ -28,7 +29,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
      if(version!==gameReadVersion||user?.id!==owner||!member)return;
      if(error)throw error;
      if(!validGameSnapshot(data)){clearGamePreview('云端档案版本不兼容，未读取余额。',true);return;}
-     const names={'1f430':'兔兔','1f431':'猫咪','1f436':'小狗','1f43b':'小熊','1f43c':'熊猫','1f98a':'狐狸','1f427':'企鹅','1f439':'仓鼠','1f9a6':'水獭'};
+     const names=gameNames;
      const stages={young:'幼年期',growing:'成长期',mature:'成熟期',companion:'陪伴期'};
      $('cloudPetWallet').textContent='星星 '+data.coins+' · 零食 '+data.food+' · 星徽 '+data.care.tokens;
      for(const pet of data.pets){
@@ -37,20 +38,53 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
        $('cloudPetList').append(li);
      }
      if(!data.pets.length){const li=document.createElement('li');li.textContent='云端暂无已领养宠物；本机宠物未被迁移。';$('cloudPetList').append(li);}
+     gameSnapshot=data;
+     const select=$('cloudSpecies');select.replaceChildren();
+     for(const [id,label] of Object.entries(gameNames)){
+       if(data.pets.some(p=>p.species===id))continue;
+       const option=document.createElement('option');option.value=id;option.textContent=label;select.append(option);
+     }
+     $('cloudAdoptForm').hidden=!select.options.length;
      $('cloudPetData').hidden=false;
      $('cloudPetStatus').textContent='已读取本人云端档案 · 服务端日期 '+data.server_day;
-     $('cloudPetRefresh').disabled=false;
+     $('cloudPetRefresh').disabled=gameBusy;
    }catch(error){
      if(version!==gameReadVersion||user?.id!==owner)return;
      clearGamePreview(['PGRST202','42883'].includes(error?.code)?'云端成长服务尚未部署；本机档案保持原样。':'暂时无法读取云端档案；未将错误当作零余额。',true);
    }
  }
- $('cloudPetRefresh').onclick=refreshGamePreview;
+ function setGameBusy(busy){
+   gameBusy=busy;
+   for(const el of $('cloudAdoptForm').querySelectorAll('button,select'))el.disabled=busy;
+   $('cloudPetRefresh').disabled=busy||!user||!member;
+ }
+ $('cloudAdoptForm').onsubmit=async e=>{
+   e.preventDefault();
+   const species=$('cloudSpecies').value;
+   if(gameBusy||!gameSnapshot||!user||!member||!Object.hasOwn(gameNames,species)||gameSnapshot.pets.some(p=>p.species===species))return;
+   const account=gameAccountVersion,owner=user.id;
+   const current=()=>account===gameAccountVersion&&user?.id===owner&&!!member;
+   setGameBusy(true);$('cloudPetActionStatus').textContent='正在确认免费领养…';
+   try{
+     const {data,error}=await sb.rpc('cf_adopt_game_pet',{p_species:species});
+     if(!current())return;
+     if(error)throw error;
+     if(!data||data.species!==species)throw Error('unexpected adoption response');
+     $('cloudPetActionStatus').textContent='免费领养已确认。';
+   }catch(error){
+     if(!current())return;
+     $('cloudPetActionStatus').textContent='未能确认领养结果，已请求刷新；请核对云端档案后再操作。';
+   }finally{
+     if(current()){try{await refreshGamePreview()}finally{if(current())setGameBusy(false)}}
+   }
+ };
+ $('cloudPetRefresh').onclick=()=>{if(!gameBusy){$('cloudPetActionStatus').textContent='';void refreshGamePreview()}};
 
-async function loginState(){++gameReadVersion;clearGamePreview('正在检查云端账号…');const {data,error}=await sb.auth.getUser();user=data?.user;if(!user){member=null;$('authForm').hidden=false;$('logout').hidden=true;$('who').disabled=false;$('mode').textContent='本地试用模式';msg('请登录或注册两个独立账号');clearGamePreview('登录并绑定账号后可查看云端档案。');return} $('authForm').hidden=true;$('logout').hidden=false;const r=await sb.from('cf_members').select('role').eq('user_id',user.id).maybeSingle();member=r.data;if(!member){msg('账号已登录，等待管理员绑定比赛身份。');$('mode').textContent='尚未绑定，不可上传云端';clearGamePreview('账号尚未绑定，不能读取云端成长档案。');return} $('who').value=member.role;$('who').disabled=true;$('mode').textContent='云端同步 · '+member.role;msg('已登录：'+member.role);await Promise.all([refresh(),refreshGamePreview()])}
+
+async function loginState(){++gameAccountVersion;++gameReadVersion;setGameBusy(false);member=null;$('cloudPetActionStatus').textContent='';clearGamePreview('正在检查云端账号…');const {data,error}=await sb.auth.getUser();user=data?.user;if(!user){member=null;$('authForm').hidden=false;$('logout').hidden=true;$('who').disabled=false;$('mode').textContent='本地试用模式';msg('请登录或注册两个独立账号');clearGamePreview('登录并绑定账号后可查看云端档案。');return} $('authForm').hidden=true;$('logout').hidden=false;const r=await sb.from('cf_members').select('role').eq('user_id',user.id).maybeSingle();member=r.data;if(!member){msg('账号已登录，等待管理员绑定比赛身份。');$('mode').textContent='尚未绑定，不可上传云端';clearGamePreview('账号尚未绑定，不能读取云端成长档案。');return} $('who').value=member.role;$('who').disabled=true;$('mode').textContent='云端同步 · '+member.role;msg('已登录：'+member.role);await Promise.all([refresh(),refreshGamePreview()])}
 $('authForm').onsubmit=async e=>{e.preventDefault();const {error}=await sb.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error)msg(error.message);else{$('password').value='';await loginState()}};
 $('signup').onclick=async()=>{if(!$('authForm').reportValidity())return;const {error}=await sb.auth.signUp({email:$('email').value,password:$('password').value,options:{emailRedirectTo:location.origin+location.pathname}});$('password').value='';msg(error?error.message:'注册请求已提交，请检查邮箱并验证，再登录。')};
-$('logout').onclick=async()=>{++gameReadVersion;clearGamePreview('已退出云端档案预览。');await sb.auth.signOut();location.reload()};
+$('logout').onclick=async()=>{++gameAccountVersion;++gameReadVersion;member=null;user=null;setGameBusy(false);$('cloudPetActionStatus').textContent='';clearGamePreview('已退出云端档案预览。');await sb.auth.signOut();location.reload()};
 async function refresh(){const {data,error}=await sb.from('cf_records').select('*').order('day',{ascending:false});if(error){msg(error.message);return}cloudRows=data;const el=$('history');el.replaceChildren();for(const r of data){const p=document.createElement('p');p.textContent=r.day+' · '+(r.user_id===user.id?member.role:member.role==='男方'?'女方':'男方')+' · '+r.weight+'斤 · 体脂 '+(r.fat??'未填');el.append(p);for(const path of r.photos){const b=document.createElement('button');b.textContent='查看截图';b.onclick=async()=>{const {data,error}=await sb.storage.from('cf-images').download(path);if(error){alert(error.message);return}const img=document.createElement('img');img.src=URL.createObjectURL(data);img.onload=()=>URL.revokeObjectURL(img.src);b.replaceWith(img)};el.append(b)}}$('latest').textContent='云端打卡 '+data.length+' 条';if(window.cfSetTrend)window.cfSetTrend(data.map(r=>({who:r.user_id===user.id?member.role:member.role==='男方'?'女方':'男方',date:r.day,weight:r.weight,fat:r.fat,muscle:r.muscle,water:r.water,sleep:r.sleep,period:r.period,unwell:r.unwell})));}
 
 $('form').addEventListener('submit',async e=>{if(!user)return;e.preventDefault();e.stopImmediatePropagation();if(!member){$('status').textContent='请等待账号绑定';return}const button=$('form').querySelector('button');button.disabled=true;const uploaded=[];try{const day=$('date').value;const old=cloudRows.find(r=>r.user_id===user.id&&r.day===day);if(old&&!confirm('更新当天记录并保留原截图？'))return;const photos=[...(old?.photos||[])];for(const f of $('photos').files){const path=user.id+'/'+day+'/'+crypto.randomUUID();const {error}=await sb.storage.from('cf-images').upload(path,f,{contentType:f.type});if(error)throw error;uploaded.push(path);photos.push(path)}const row={user_id:user.id,day,photos,notes:$('notes').value,period:$('period').checked,unwell:$('unwell').checked};for(const k of ['weight','fat','muscle','water','sleep'])row[k]=$(k).value?Number($(k).value):null;const {error}=await sb.from('cf_records').upsert(row);if(error)throw error;uploaded.length=0;$('photos').value='';$('preview').replaceChildren();if($('photoCount'))$('photoCount').textContent='尚未选择截图';$('status').textContent='云端保存成功';await refresh()}catch(err){if(uploaded.length)await sb.storage.from('cf-images').remove(uploaded);$('status').textContent='保存失败：'+err.message}finally{button.disabled=false}},true);
