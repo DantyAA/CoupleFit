@@ -188,3 +188,40 @@ test('14-day independent health review is robust and never issues trend rewards'
  }
  await page.screenshot({path:test.info().outputPath('health-review.png'),fullPage:true});
 });
+
+
+test('individual care arrangements and cumulative milestones unlock a permanent keepsake without weight loss',async({page})=>{
+ await page.context().route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.goto('/');await page.locator('[data-tab=check]').click();
+ await page.locator('#who').selectOption('男方');
+ await page.locator('#careMode').selectOption('recovery');await page.locator('#saveCareMode').click();
+ await expect(page.locator('[data-habit=movement]')).toBeDisabled();
+ await page.locator('[data-habit=rest]').click();await page.locator('[data-habit=meal]').click();
+ await expect(page.locator('#careMilestoneStatus')).toContainText('累计 1 个健康日');
+ await page.locator('#who').selectOption('女方');
+ await expect(page.locator('#careMode')).toHaveValue('balance');
+ await expect(page.locator('[data-habit=movement]')).toBeEnabled();
+ await page.locator('#unwell').check();await expect(page.locator('[data-habit=movement]')).toBeDisabled();await expect(page.locator('[data-habit=rest]')).toBeEnabled();await page.locator('#unwell').uncheck();
+ await page.evaluate(()=>{
+  const today=petDay(), end=Date.parse(today+'T00:00:00Z');
+  const s=JSON.parse(localStorage.getItem('cf-love-pet-v2'));
+  for(let i=1;i<=6;i++){
+   const day=new Date(end-i*3*86400000).toISOString().slice(0,10);
+   for(const kind of ['meal','rest'])applyHealthHabit(s,healthHabitEvent('男方',day,kind,day));
+  }
+  localStorage.setItem('cf-love-pet-v2',JSON.stringify(s));
+ });
+ await page.reload();await page.locator('[data-tab=check]').click();await page.locator('#who').selectOption('男方');
+ await expect(page.locator('#careMode')).toHaveValue('recovery');
+ await expect(page.locator('#careMilestoneStatus')).toContainText('累计 7 个健康日');
+ await page.locator('#claimCareMilestone').click();await expect(page.locator('#claimCareMilestone')).toBeDisabled();
+ await page.locator('[data-tab=home]').click();await page.locator('[data-destination=garden]').click();
+ await expect(page.locator('#petKeepsakeStatus')).toContainText('纪念星徽 1');await page.locator('#petKeepsake').click();
+ await expect(page.locator('#petKeepsakeStatus')).toContainText('纪念星徽 0');await expect(page.locator('#petKeepsake')).toBeDisabled();
+ await page.reload();await page.locator('[data-destination=garden]').click();
+ await expect(page.locator('#petKeepsakeStatus')).toContainText('已收藏成长纪念挂饰');
+ const state=await page.evaluate(()=>JSON.parse(localStorage.getItem('cf-love-pet-v2')));
+ expect(state.claimed.filter(k=>k.startsWith('care-milestone|'))).toHaveLength(1);
+ expect(state.ledger.filter(e=>e.tokens).map(e=>e.tokens)).toEqual([1,-1]);
+ expect(await page.evaluate(()=>window.cfLocal.getRecords().length)).toBe(0);
+});
