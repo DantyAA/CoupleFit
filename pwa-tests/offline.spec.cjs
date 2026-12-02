@@ -29,6 +29,7 @@ test('built health shell and game load after the server disconnects without cach
  test.setTimeout(60000);
  const server=await staticServer();const origin=`http://127.0.0.1:${server.address().port}`;let stopped=false;
  try{
+  await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
   await page.goto(origin+'/');
   await page.evaluate(()=>navigator.serviceWorker.ready);
   await page.reload();
@@ -45,6 +46,11 @@ test('built health shell and game load after the server disconnects without cach
   expect(hasPrivate).toBe(false);
   await new Promise(resolve=>{server.close(resolve);server.closeAllConnections?.()});stopped=true;
   await page.goto(origin+'/index.html');await expect(page).toHaveTitle('CoupleFit 夫妻健康挑战');
+  await expect(page.locator('#mode')).toContainText('仅保存在本机');
+  await page.locator('[data-tab=check]').first().click();
+  await page.locator('#date').fill('2020-01-01');await page.locator('#weight').fill('160');
+  await page.locator('#form').evaluate(form=>form.requestSubmit());
+  await expect(page.locator('#status')).toHaveText('已保存到本机，尚未同步云端');
   await page.goto(origin+'/game/?offline=1');
   await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player)),{timeout:20000}).toBe(true);
   await expect(page.locator('canvas')).toBeVisible();
@@ -94,4 +100,51 @@ test('a direct online game visit installs the offline shell',async({page})=>{
   await page.reload();
   await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player)),{timeout:20000}).toBe(true);
  }finally{if(!stopped)await new Promise(resolve=>{server.close(resolve);server.closeAllConnections?.()})}
+});
+
+test('bundled cloud client works with a synthetic authenticated account',async({page})=>{
+ test.setTimeout(60000);
+ const server=await staticServer();const origin=`http://127.0.0.1:${server.address().port}`;
+ const user={id:'11111111-1111-4111-8111-111111111111',aud:'authenticated',role:'authenticated',email:'synthetic@example.invalid'};
+ const payload=Buffer.from(JSON.stringify({sub:user.id,exp:Math.floor(Date.now()/1000)+3600,role:'authenticated'})).toString('base64url');
+ const session={access_token:`eyJhbGciOiJub25lIn0.${payload}.synthetic`,refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user};
+ let rows=[];
+ try{
+  await page.addInitScript(value=>localStorage.setItem('sb-uaedhyqvaiazpvfsixqg-auth-token',JSON.stringify(value)),session);
+  await page.route('**/*',async route=>{
+   const url=new URL(route.request().url());if(url.origin===origin)return route.continue();
+   if(url.hostname==='uaedhyqvaiazpvfsixqg.supabase.co'){
+    const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
+    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+    if(url.pathname==='/auth/v1/user')return route.fulfill({json:user,headers});
+    if(url.pathname==='/rest/v1/cf_members')return route.fulfill({json:{role:'男方'},headers});
+    if(url.pathname==='/rest/v1/cf_records'){
+     if(route.request().method()==='POST'){rows=[{...route.request().postDataJSON(),photos:[]}];return route.fulfill({status:201,body:'',headers})}
+     return route.fulfill({json:rows,headers});
+    }
+   }
+   return route.abort();
+  });
+  await page.goto(origin+'/');await expect(page.locator('#mode')).toHaveText('云端同步 · 男方');
+  await page.locator('[data-tab=check]').first().click();await page.locator('#date').fill('2020-01-01');await page.locator('#weight').fill('160');
+  await page.locator('#form').evaluate(form=>form.requestSubmit());await expect(page.locator('#status')).toHaveText('云端保存成功');
+  expect(rows).toHaveLength(1);expect(rows[0].weight).toBe(160);expect(rows[0].user_id).toBe(user.id);
+ }finally{await new Promise(resolve=>{server.close(resolve);server.closeAllConnections?.()})}
+});
+
+test('an unverifiable saved session is clearly identified as local-only',async({page})=>{
+ test.setTimeout(60000);
+ const server=await staticServer();const origin=`http://127.0.0.1:${server.address().port}`;
+ const user={id:'11111111-1111-4111-8111-111111111111',aud:'authenticated',role:'authenticated',email:'synthetic@example.invalid'};
+ const payload=Buffer.from(JSON.stringify({sub:user.id,exp:Math.floor(Date.now()/1000)+3600,role:'authenticated'})).toString('base64url');
+ const session={access_token:`eyJhbGciOiJub25lIn0.${payload}.synthetic`,refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user};
+ try{
+  await page.addInitScript(value=>localStorage.setItem('sb-uaedhyqvaiazpvfsixqg-auth-token',JSON.stringify(value)),session);
+  await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+  await page.goto(origin+'/');
+  await expect(page.locator('#authStatus')).toContainText('无法确认云端登录',{timeout:20000});
+  await expect(page.locator('#mode')).toContainText('仅保存在本机');
+  await page.locator('[data-tab=check]').first().click();await page.locator('#date').fill('2020-01-01');await page.locator('#weight').fill('160');
+  await page.locator('#form').evaluate(form=>form.requestSubmit());await expect(page.locator('#status')).toHaveText('已保存到本机，尚未同步云端');
+ }finally{await new Promise(resolve=>{server.close(resolve);server.closeAllConnections?.()})}
 });

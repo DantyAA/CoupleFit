@@ -12,10 +12,10 @@ test('explicit local mapping updates avatar from the latest valid jin record wit
  const health=await context.newPage();await health.goto('/index.html');
  await health.locator('[data-tab=check]').first().click();
  await health.locator('#date').fill('2020-01-01');await health.locator('#weight').fill('200');
- await health.locator('#form').evaluate(form=>form.requestSubmit());await expect(health.locator('#status')).toHaveText('已保存');
+ await health.locator('#form').evaluate(form=>form.requestSubmit());await expect(health.locator('#status')).toHaveText('已保存到本机，尚未同步云端');
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').selfBodyLayer?.displayWidth),{timeout:10000}).toBeGreaterThan(105);
  const firstWidth=await page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').selfBodyLayer.displayWidth);
- await health.locator('#date').fill('2099-01-01');await health.locator('#weight').fill('300');await health.locator('#form').evaluate(form=>form.requestSubmit());await expect(health.locator('#status')).toHaveText('已保存');
+ await health.locator('#date').fill('2099-01-01');await health.locator('#weight').fill('300');await health.locator('#form').evaluate(form=>form.requestSubmit());await expect(health.locator('#status')).toHaveText('已保存到本机，尚未同步云端');
  await page.bringToFront();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').selfBodyLayer?.displayWidth)).toBeCloseTo(firstWidth,2);
  await page.locator('#body-profile').click();await expect(self.getByText('当前使用 2020-01-01 的本机体重 100 公斤。')).toBeVisible();
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('couplefit-body-profiles-v1')).self.weightKg)).toBe(55);
