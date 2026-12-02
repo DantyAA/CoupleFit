@@ -94,3 +94,24 @@ test('switching away clears held controls and stops automatic navigation', async
   await page.evaluate(() => { const s=window.CoupleFit2D.game.scene.getScene('farm'); s.dirs.right=true; window.CoupleFit2D.moveTo(s.player.x+150,s.player.y); window.dispatchEvent(new Event('blur')); });
   expect(await page.evaluate(() => ({destination:window.CoupleFit2D.getState().destination,dirs:window.CoupleFit2D.game.scene.getScene('farm').dirs}))).toEqual({destination:null,dirs:{}});
 });
+
+test('touch controls stop on cancel and preserve another finger holding the same direction',async({page})=>{
+ await page.goto('http://127.0.0.1:5173/game/');
+ await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+ await page.locator('#toggle-dpad').click();
+ const button=page.locator('[data-dir=right]');
+ await button.evaluate(el=>{el.setPointerCapture=()=>{}});
+ const fire=(type,id)=>button.dispatchEvent(type,{pointerId:id,pointerType:'touch',button:0,bubbles:true});
+ await fire('pointerdown',11);await fire('pointerdown',12);
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').dirs.right)).toBe(true);
+ await fire('pointerup',11);
+ expect(await page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').dirs.right)).toBe(true);
+ await fire('pointercancel',12);
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').dirs.right)).toBe(false);
+ await fire('pointerdown',13);await page.locator('#toggle-dpad').click();
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').player.body.velocity.length())).toBe(0);
+ await page.locator('#toggle-dpad').click();await fire('pointerdown',14);await fire('lostpointercapture',13);
+ expect(await page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').dirs.right)).toBe(true);
+ await fire('lostpointercapture',14);
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').dirs.right)).toBe(false);
+});
