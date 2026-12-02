@@ -3,7 +3,7 @@ import fishImage from '../assets/2d/inventory-fish.webp';
 /** A small presentational fishing panel. The caller owns timing, persistence,
  * opening/closing, and supplies the latest state via render().
  */
-export function createFishingView({onCast, onReel, onClose}) {
+export function createFishingView({onCast, onReel, onCancel, onClose}) {
   const element = document.createElement('section');
   element.className = 'fishing-view';
   element.setAttribute('aria-label', '池塘钓鱼');
@@ -45,7 +45,12 @@ export function createFishingView({onCast, onReel, onClose}) {
   close.addEventListener('click', () => onClose?.());
   close.hidden = typeof onClose !== 'function';
   controls.append(action, close);
-  body.append(eyebrow, status, controls);
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.className = 'fishing-view__cancel';
+  cancel.textContent = '收起鱼竿';
+  cancel.addEventListener('click', () => onCancel?.());
+  body.append(eyebrow, status, controls, cancel);
   element.append(scene, body);
 
   let phase = 'idle';
@@ -70,6 +75,8 @@ export function createFishingView({onCast, onReel, onClose}) {
     if (description.textContent !== detail) description.textContent = detail;
     if (action.textContent !== copy[2]) action.textContent = copy[2];
     action.disabled = phase === 'waiting' || Boolean(state.disabled);
+    cancel.hidden = typeof onCancel !== 'function' || (phase !== 'waiting' && phase !== 'ready');
+    cancel.disabled = Boolean(state.disabled);
   }
   render();
   return {element, render};

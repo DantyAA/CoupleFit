@@ -12,6 +12,9 @@
 
 .fishing-view__angler{position:absolute;z-index:2;left:12px;bottom:-3px;width:90px;height:120px;background-image:url('../assets/2d/avatar-male-fishing.webp');background-size:400% 100%;background-repeat:no-repeat;background-position:0% 0%;pointer-events:none}
 .fishing-view[data-phase=waiting] .fishing-view__angler{animation:cast-rod .65s steps(3,end) forwards}
+.fishing-view .fishing-view__cancel{display:block;margin:8px auto 0;padding:7px 16px;border:0;background:transparent;color:#79553b;font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.fishing-view .fishing-view__cancel[hidden]{display:none}
+.fishing-view .fishing-view__cancel:focus-visible{outline:3px solid #5d7662;outline-offset:2px}
 .fishing-view[data-phase=ready] .fishing-view__angler,.fishing-view[data-phase=caught] .fishing-view__angler{background-position:100% 0%}
 @keyframes cast-rod{from{background-position:0% 0%}to{background-position:100% 0%}}
 @media(prefers-reduced-motion:reduce){.fishing-view[data-phase=waiting] .fishing-view__angler{animation:none;background-position:100% 0%}}

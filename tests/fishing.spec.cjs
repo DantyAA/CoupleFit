@@ -31,6 +31,22 @@ test('damaged fishing data does not stop the farm or overwrite the save',async({
  await page.locator('#fish').click();await expect(page.locator('#notice')).toContainText('钓鱼存档');
  expect(await page.evaluate(()=>localStorage.getItem('couplefit-fishing-v1'))).toBe('broken');
 });
+test('a cast can be cancelled after reopening without adding a fish',async({page})=>{
+ await page.goto('/game/');
+ await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+ await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');s.player.setPosition(1480,630);s.player.body.reset(1480,630)});
+ await page.locator('#fish').click();
+ await expect(page.getByRole('button',{name:'收起鱼竿'})).toBeHidden();
+ await page.getByRole('button',{name:'抛竿',exact:true}).click();
+ await page.locator('#close').click();
+ await page.locator('#fish').click();
+ await page.getByRole('button',{name:'收起鱼竿'}).click();
+ await expect(page.getByText('鱼竿收好了，随时可以再来。')).toBeVisible();
+ await expect(page.getByRole('button',{name:'抛竿',exact:true})).toBeEnabled();
+ const state=await page.evaluate(()=>JSON.parse(localStorage.getItem('couplefit-fishing-v1')));
+ expect(state.pending).toBeNull();
+ expect(Object.values(state.inventory).reduce((a,b)=>a+b,0)).toBe(0);
+});
 test('pond collision prevents walking through the water from the south bank',async({page})=>{
  await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
  await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');s.player.setPosition(1480,630);s.player.body.reset(1480,630)});
