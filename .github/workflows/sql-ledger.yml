@@ -1,0 +1,49 @@
+name: SQL ledger tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  ledger:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: couplefit_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: ci-only
+      PGDATABASE: couplefit_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Isolated SQL fixtures and migration
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f tests/sql/fixture.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261202123300_daily_credits.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/sql/daily_credits.sql
+      - name: Concurrent retries
+        shell: bash
+        run: |
+          set -euo pipefail
+          claim="set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false); select public.cf_claim_daily_credit('meal');"
+          psql -X -v ON_ERROR_STOP=1 -c "$claim" > /tmp/claim1.log &
+          a=$!
+          psql -X -v ON_ERROR_STOP=1 -c "$claim" > /tmp/claim2.log &
+          b=$!
+          wait "$a"
+          wait "$b"
+          cat /tmp/claim1.log /tmp/claim2.log
+          test "$(psql -X -At -c 'select count(*) from public.cf_daily_credits')" = 1
+          test "$(grep -h -c '"inserted": true' /tmp/claim1.log /tmp/claim2.log | awk '{s+=$1} END {print s}')" = 1
