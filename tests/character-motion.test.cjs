@@ -72,6 +72,25 @@ test('vertical path corrections do not reverse the remembered side facing', asyn
   assert.equal(right.facingLeft,false);
 });
 
+test('diagonal jitter does not repeatedly switch the walking view', async () => {
+  const {createCharacterMotion} = await import('../game/character-motion.mjs');
+  const motion = createCharacterMotion(); let x = 0, y = 0;
+  motion.reset({x, y});
+  y -= 3;
+  assert.equal(motion.update({position:{x,y},movingIntent:true,delta:16}).direction,'back');
+  for (let i = 0; i < 12; i++) {
+    x += i % 2 ? 1 : 1.4; y -= i % 2 ? 1.4 : 1;
+    assert.equal(motion.update({position:{x,y},movingIntent:true,delta:16}).direction,'back');
+  }
+  for (let i = 0; i < 5; i++) {
+    x += 1.4; y -= 1;
+    var state = motion.update({position:{x,y},movingIntent:true,delta:16});
+  }
+  assert.equal(state.direction,'side');
+  y += 3;
+  assert.equal(motion.update({position:{x,y},movingIntent:true,delta:16}).direction,'front');
+});
+
 test('direction changes preserve the stride phase without restarting an unchanged animation', async () => {
   const {playWalkDirection} = await import('../game/character-motion.mjs');
   let plays = 0, restored = null;

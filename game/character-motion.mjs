@@ -3,8 +3,9 @@
  */
 export function createCharacterMotion({stationaryGraceMs = 90} = {}) {
   let previous = null, stillMs = 0, facingLeft = false, walking = false, speed = 0, direction = 'front';
+  let candidateDirection = null, candidateMs = 0;
   return {
-    reset(position, {preserveDirection = false} = {}) { previous = position ? {...position} : null; stillMs = 0; walking = false; speed = 0; if (!preserveDirection) direction = 'front'; },
+    reset(position, {preserveDirection = false} = {}) { previous = position ? {...position} : null; stillMs = 0; walking = false; speed = 0; candidateDirection = null; candidateMs = 0; if (!preserveDirection) direction = 'front'; },
     update({position, movingIntent, delta}) {
       const dx = previous ? position.x - previous.x : 0;
       const dy = previous ? position.y - previous.y : 0;
@@ -20,9 +21,22 @@ export function createCharacterMotion({stationaryGraceMs = 90} = {}) {
       if (movingIntent && moved) {
         // Use a small dead band between diagonal directions to avoid flicker
         // when pathfinding or physics alternate by a fraction of a pixel.
-        if (dy < -0.05 && -dy > Math.abs(dx) * 1.2) direction = 'back';
-        else if (dy > 0.05 && dy > Math.abs(dx) * 1.2) direction = 'front';
-        else if (Math.abs(dx) > Math.abs(dy) * 1.2) direction = 'side';
+        let next = direction;
+        if (dy < -0.05 && -dy > Math.abs(dx) * 1.2) next = 'back';
+        else if (dy > 0.05 && dy > Math.abs(dx) * 1.2) next = 'front';
+        else if (Math.abs(dx) > Math.abs(dy) * 1.2) next = 'side';
+        // Strong, deliberate turns should respond immediately. Near a diagonal,
+        // require a short sustained change so physics jitter cannot alternate
+        // between front and side sprites every frame.
+        const dominant = Math.max(Math.abs(dx), Math.abs(dy));
+        const minor = Math.min(Math.abs(dx), Math.abs(dy));
+        if (next === direction) { candidateDirection = null; candidateMs = 0; }
+        else if (!walking || dominant > minor * 2.5) { direction = next; candidateDirection = null; candidateMs = 0; }
+        else {
+          if (candidateDirection !== next) { candidateDirection = next; candidateMs = 0; }
+          candidateMs += dt;
+          if (candidateMs >= 80) { direction = next; candidateDirection = null; candidateMs = 0; }
+        }
         // Do not let tiny horizontal navigation corrections change the side
         // facing while the character is primarily travelling vertically.
         if (Math.abs(dx) > 0.05 && Math.abs(dx) > Math.abs(dy) * 1.2) facingLeft = dx < 0;
@@ -31,6 +45,8 @@ export function createCharacterMotion({stationaryGraceMs = 90} = {}) {
         walking = false;
         stillMs = 0;
         speed = 0;
+        candidateDirection = null;
+        candidateMs = 0;
       } else if (moved) {
         walking = true;
         stillMs = 0;
@@ -40,7 +56,7 @@ export function createCharacterMotion({stationaryGraceMs = 90} = {}) {
       }
       return {walking, facingLeft, speed, direction};
     },
-    face(left) { facingLeft = Boolean(left); direction = 'side'; }
+    face(left) { facingLeft = Boolean(left); direction = 'side'; candidateDirection = null; candidateMs = 0; }
   };
 }
 
