@@ -8,8 +8,8 @@ test('the visible atmosphere follows the saved calendar across a season change',
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.game.scene.getScene('farm')?.seasonParticles?.[0]?.kind)).toBe('leaf');
  const summer=await page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').seasonParticles[0].color);
  const treesBefore=await page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').treeSprites.map(({sprite})=>({x:sprite.x,y:sprite.y,width:sprite.displayWidth,key:sprite.texture.key})));
- expect(treesBefore.every(tree=>tree.key==='cherry')).toBe(true);
- expect(await page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').ground.displayTexture.key)).toBe('grass');
+ expect(treesBefore.every(tree=>tree.key==='tree-summer')).toBe(true);
+ expect(await page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').ground.displayTexture.key)).toBe('grass-summer');
  await page.locator('#game-date').click();await page.locator('#next-day').click();
  await expect(page.locator('#game-date')).toHaveText('秋 · 1日');
  const treesAfter=await page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').treeSprites.map(({sprite})=>({x:sprite.x,y:sprite.y,width:sprite.displayWidth,key:sprite.texture.key})));
@@ -40,4 +40,16 @@ test('winter snow and trees appear on season change and after reload',async({pag
  await expect.poll(()=>page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');return [s.ground.displayTexture.key,s.treeSprites[0].sprite.texture.key,s.seasonParticles?.[0]?.kind]})).toEqual(['grass-winter','tree-winter','snow']);
  await page.reload();
  await expect.poll(()=>page.evaluate(()=>{const s=window.CoupleFit2D?.game.scene.getScene('farm');return [s?.ground?.displayTexture.key,s?.treeSprites?.[0]?.sprite.texture.key]})).toEqual(['grass-winter','tree-winter']);
+});
+
+test('spring changes to summer artwork and keeps it after reload',async({page})=>{
+ const state=structuredClone(beforeAutumn);state.calendar={year:1,season:'spring',day:28};
+ await page.addInitScript(s=>localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify(s)),state);
+ await page.goto('/game/');
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.game.scene.getScene('farm')?.ground?.displayTexture.key)).toBe('grass');
+ await page.locator('#game-date').click();await page.locator('#next-day').click();
+ await expect(page.locator('#game-date')).toHaveText('夏 · 1日');
+ await expect.poll(()=>page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');return [s.ground.displayTexture.key,s.treeSprites[0].sprite.texture.key]})).toEqual(['grass-summer','tree-summer']);
+ await page.reload();
+ await expect.poll(()=>page.evaluate(()=>{const s=window.CoupleFit2D?.game.scene.getScene('farm');return [s?.ground?.displayTexture.key,s?.treeSprites?.[0]?.sprite.texture.key]})).toEqual(['grass-summer','tree-summer']);
 });
