@@ -13,7 +13,7 @@ export function createClient(){
  from(name){if(name==='cf_members')return {select:()=>({eq:()=>({maybeSingle:async()=>{if(window.cfMockMemberWait)await window.cfMockMemberWait;return {data:{role:'男方'}}}})})};
  if(name==='cf_records')return {select:()=>({order:async()=>{if(window.cfMockRecordsWait)await window.cfMockRecordsWait;return {data:window.cfMockRecords||[],error:null}}})};
  throw Error('unexpected fixture table '+name)},
- rpc:async(name,args)=>{window.cfMockRpcCalls.push(name);window.cfMockRpcArgs.push(args);if(name==='cf_home_snapshot_bound')return window.cfMockHome||{error:{code:'PGRST202'}};if(name==='cf_adopt_game_pet_bound'){if(window.cfMockWaitAdopt)await window.cfMockWaitAdopt;if(window.cfMockAdoptError)return {error:{code:'network'}};if(args.p_expected_actor!==user.id)return {error:{code:'42501'}};const pets=window.cfMockSnapshot.data.snapshot.pets;let pet=pets.find(p=>p.species===args.p_species);if(!pet){pet={species:args.p_species,display_name:null,profile_revision:0,xp:0,level:1,life_stage:'young',skills:['basic_care'],adopted_at:'2026-12-01T00:00:00Z',trip_day:null,scarf:false,keepsake:false};pets.push(pet)}return {data:{actor_id:user.id,pet:{...pet,user_id:user.id}}}}return window.cfMockSnapshot||{error:{code:'PGRST202'}}}
+ rpc:async(name,args)=>{window.cfMockRpcCalls.push(name);window.cfMockRpcArgs.push(args);if(name==='cf_home_snapshot_bound')return window.cfMockHome||{error:{code:'PGRST202'}};if(name.startsWith('cf_couple_')||name==='cf_create_couple_bound'||name==='cf_create_couple_invite_bound'||name==='cf_join_couple_bound'){if(!window.cfMockCouple)return {error:{code:'PGRST202'}};if(args.p_expected_actor!==user.id)return {error:{code:'42501'}};const state=window.cfMockCouple;if(name==='cf_couple_status_bound')return {data:{actorId:user.id,...state}};if(name==='cf_create_couple_bound'){state.coupleId='00000000-0000-4000-8000-000000000002';state.slot=1;return {data:{actorId:user.id,coupleId:state.coupleId}}}if(name==='cf_create_couple_invite_bound')return {data:{actorId:user.id,coupleId:state.coupleId,invite:'a'.repeat(64)}};if(name==='cf_join_couple_bound'){state.coupleId='00000000-0000-4000-8000-000000000002';state.slot=2;state.paired=true;return {data:{actorId:user.id,coupleId:state.coupleId}}}}if(name==='cf_adopt_game_pet_bound'){if(window.cfMockWaitAdopt)await window.cfMockWaitAdopt;if(window.cfMockAdoptError)return {error:{code:'network'}};if(args.p_expected_actor!==user.id)return {error:{code:'42501'}};const pets=window.cfMockSnapshot.data.snapshot.pets;let pet=pets.find(p=>p.species===args.p_species);if(!pet){pet={species:args.p_species,display_name:null,profile_revision:0,xp:0,level:1,life_stage:'young',skills:['basic_care'],adopted_at:'2026-12-01T00:00:00Z',trip_day:null,scarf:false,keepsake:false};pets.push(pet)}return {data:{actor_id:user.id,pet:{...pet,user_id:user.id}}}}return window.cfMockSnapshot||{error:{code:'PGRST202'}}}
  };
 }
 `;
@@ -376,4 +376,21 @@ test('shared home preview is explicit, account-bound and keeps the local farm un
  expect(await page.evaluate(()=>window.cfMockRpcArgs.at(-1))).toEqual({p_expected_actor:'00000000-0000-4000-8000-000000000001',p_expected_couple:null});
  await page.evaluate(()=>window.cfMockHome.data.actorId='00000000-0000-4000-8000-000000000005');await page.locator('#cloudHomeRead').click();await expect(page.locator('#cloudHomeList')).toBeEmpty();await expect(page.locator('#cloudHomeStatus')).toContainText('无法读取');
  expect(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage)))).toEqual(before);
+});
+
+
+test('couple setup creates a relationship and keeps the invitation out of persistent storage',async({page})=>{
+ await mockSdk(page,true);await page.addInitScript(()=>{window.cfMockCouple={coupleId:null,slot:null,paired:false}});await page.goto('/');await page.locator('[data-destination=garden]').click();
+ await page.locator('#coupleRefresh').click();await expect(page.locator('#coupleStatus')).toContainText('尚未绑定');await page.locator('#coupleCreate').click();await expect(page.locator('#coupleStatus')).toContainText('等待伴侣');await page.locator('#coupleSetup').screenshot({path:test.info().outputPath('couple-setup.png')});
+ page.once('dialog',d=>d.accept());await page.locator('#coupleInvite').click();await expect(page.locator('#coupleSecret')).toHaveValue('a'.repeat(64));
+ const persisted=await page.evaluate(()=>JSON.stringify(localStorage));expect(persisted).not.toContain('a'.repeat(64));expect(page.url()).not.toContain('a'.repeat(64));
+ await page.locator('#coupleRefresh').click();await expect(page.locator('#coupleSecret')).toHaveValue('');await expect(page.locator('#coupleSecretLabel')).toBeHidden();
+});
+
+test('couple setup joins only after an explicit valid invite',async({page})=>{
+ await mockSdk(page,true);await page.addInitScript(()=>{window.cfMockCouple={coupleId:null,slot:null,paired:false}});await page.goto('/');await page.locator('[data-destination=garden]').click();await page.locator('#coupleRefresh').click();
+ await page.locator('#coupleToken').fill('bad');await page.locator('#coupleJoin button').click();await expect(page.locator('#coupleStatus')).toContainText('邀请码格式无效');
+ expect(await page.evaluate(()=>window.cfMockRpcCalls.includes('cf_join_couple_bound'))).toBe(false);
+ await page.locator('#coupleRefresh').click();await page.locator('#coupleToken').fill('a'.repeat(64));await page.locator('#coupleJoin button').click();await expect(page.locator('#coupleStatus')).toHaveText('双人家园已绑定。');await expect(page.locator('#coupleToken')).toHaveValue('');
+ expect(await page.evaluate(()=>JSON.stringify(localStorage))).not.toContain('a'.repeat(64));
 });
