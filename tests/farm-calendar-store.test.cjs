@@ -42,7 +42,7 @@ test('watering once per day and advancing days grows and harvests crops',async()
  let s=store.commit({type:'advanceDay'});assert.equal(s.plots['tile-2-2'].watered,1);assert.equal(s.plots['tile-2-2'].wateredToday,false);
  s=store.commit({type:'advanceDay'});assert.equal(s.plots['tile-2-2'].watered,1);
  store.commit({type:'water',plotId:'tile-2-2'});s=store.commit({type:'advanceDay'});assert.equal(s.plots['tile-2-2'].watered,2);
- s=store.commit({type:'harvest',plotId:'tile-2-2'});assert.equal(s.inventory.carrot,2);assert.equal(s.calendar.day,4);
+ s=store.commit({type:'harvest',plotId:'tile-2-2'});assert.equal(s.inventory.carrot,3);assert.equal(s.calendar.day,4);
  assert.deepEqual(createFarmCalendarStore({storage}).load(),s);
 });
 
@@ -54,7 +54,7 @@ test('migration preserves old plots, inventory, pet and date without modifying l
  const store=createFarmCalendarStore({storage});let s=store.load();
  assert.equal(storage.getItem(FARM_CALENDAR_SAVE_KEY),null);assert.equal(s.plots['field-4'].watered,1);assert.equal(s.pet.affection,1);assert.equal(s.calendar.day,2);
  s=store.commit({type:'water',plotId:'field-4'},{expectedRevision:s.revision});s=store.commit({type:'advanceDay'});s=store.commit({type:'harvest',plotId:'field-4'});
- assert.equal(s.inventory.carrot,2);assert.equal(storage.getItem(OVERWORLD_SAVE_KEY),beforeWorld);assert.equal(storage.getItem(CALENDAR_SAVE_KEY),beforeCalendar);
+ assert.equal(s.inventory.carrot,3);assert.equal(storage.getItem(OVERWORLD_SAVE_KEY),beforeWorld);assert.equal(storage.getItem(CALENDAR_SAVE_KEY),beforeCalendar);
 });
 
 test('old ready crops stay ready; year transition moves in one saved mutation',async()=>{
@@ -62,7 +62,7 @@ test('old ready crops stay ready; year transition moves in one saved mutation',a
  const storage=memory(), old=createOverworldStore({storage});old.commit({type:'plant',plotId:'field',crop:'carrot'});old.commit({type:'water',plotId:'field'});old.commit({type:'water',plotId:'field'});
  const calendar=createCalendarStore({storage});for(let i=0;i<111;i++)calendar.advanceDay();
  const store=createFarmCalendarStore({storage});let s=store.commit({type:'advanceDay'});
- assert.deepEqual(s.calendar,{year:2,season:'spring',day:1});s=store.commit({type:'harvest',plotId:'field'});assert.equal(s.inventory.carrot,2);
+ assert.deepEqual(s.calendar,{year:2,season:'spring',day:1});s=store.commit({type:'harvest',plotId:'field'});assert.equal(s.inventory.carrot,3);
 });
 
 test('conflicts, failed writes and malformed old data never overwrite old or new saves',async()=>{
@@ -126,4 +126,12 @@ test('a selected crop is spent as a gift without consuming a different harvest',
  const result=store.commit({type:'gift',item:'carrot'},{expectedRevision:state.revision});
  assert.equal(result.inventory.carrot,0);assert.equal(result.inventory.strawberry,2);assert.equal(result.pet.lastAction,'gift');
  const raw=storage.getItem(FARM_CALENDAR_SAVE_KEY);assert.throws(()=>store.commit({type:'gift',item:'carrot'}),{code:'NO_HARVEST'});assert.throws(()=>store.commit({type:'gift',item:'toString'}),{code:'INVALID_COMMAND'});assert.equal(storage.getItem(FARM_CALENDAR_SAVE_KEY),raw);
+});
+
+test('seasonal harvest bonus follows the harvest day and preserves safe limits',async()=>{
+ const [{createFarmCalendarStore,FARM_CALENDAR_SAVE_KEY,harvestYield}]=await modulePromise;
+ assert.equal(harvestYield('strawberry','spring'),3);assert.equal(harvestYield('strawberry','winter'),2);assert.equal(harvestYield('pumpkin','autumn'),3);assert.equal(harvestYield('carrot','summer'),2);assert.throws(()=>harvestYield('unknown','spring'));
+ const storage=memory(),store=createFarmCalendarStore({storage}),state=store.load();state.calendar.season='spring';state.calendar.day=28;state.plots.a={crop:'strawberry',watered:2,wateredToday:false};
+ storage.setItem(FARM_CALENDAR_SAVE_KEY,JSON.stringify(state));let result=store.commit({type:'advanceDay'});assert.equal(result.calendar.season,'summer');result=store.commit({type:'harvest',plotId:'a'});assert.equal(result.inventory.strawberry,2);
+ result.calendar.season='autumn';result.plots.b={crop:'pumpkin',watered:3,wateredToday:false};result.inventory.pumpkin=Number.MAX_SAFE_INTEGER-2;const raw=JSON.stringify(result);storage.setItem(FARM_CALENDAR_SAVE_KEY,raw);assert.throws(()=>store.commit({type:'harvest',plotId:'b'}),{code:'INVENTORY_LIMIT'});assert.equal(storage.getItem(FARM_CALENDAR_SAVE_KEY),raw);
 });

@@ -11,6 +11,7 @@ export const COOKING_RECIPES = Object.freeze({
   strawberry_jam: Object.freeze({name:'草莓果酱', ingredient:'strawberry', amount:2}),
   carrot_soup: Object.freeze({name:'胡萝卜汤', ingredient:'carrot', amount:2})
 });
+export function harvestYield(crop,season){if(!Object.hasOwn(CROPS,crop)||!SEASONS.includes(season))throw new TypeError('Invalid harvest');const def=CROPS[crop];return def.yield+(def.bonusSeasons.includes(season)?1:0)}
 export class FarmCalendarError extends Error {
   constructor(code, message, cause) { super(message, {cause}); this.name = 'FarmCalendarError'; this.code = code; }
 }
@@ -92,9 +93,10 @@ export function createFarmCalendarStore({storage} = {}) {
             plot.wateredToday=true;
           } else {
             if (plot.watered < def.waters) fail('CROP_NOT_READY','作物还在生长，需要浇水并等到新的一天。');
-            if (state.inventory[def.produce] > Number.MAX_SAFE_INTEGER-def.yield || state.inventory[def.seed] === Number.MAX_SAFE_INTEGER)
+            const amount=harvestYield(plot.crop,state.calendar.season);
+            if (state.inventory[def.produce] > Number.MAX_SAFE_INTEGER-amount || state.inventory[def.seed] === Number.MAX_SAFE_INTEGER)
               fail('INVENTORY_LIMIT','库存已达到上限，暂时无法收获。');
-            state.inventory[def.produce]+=def.yield; state.inventory[def.seed]++; delete state.plots[command.plotId];
+            state.inventory[def.produce]+=amount; state.inventory[def.seed]++; delete state.plots[command.plotId];
           } break;
         }
         case 'clearCrop': {

@@ -69,7 +69,7 @@ test('a changed terrain save is rechecked when the hoe animation completes',asyn
  await selectPlot(page);await page.locator('#till').click();
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').actionSprite?.anims.currentAnim?.key),{timeout:10000,intervals:[50]}).toBe('farm-hoe');
  await page.evaluate(()=>localStorage.setItem('couplefit-farm-terrain-v1',JSON.stringify({schemaVersion:1,revision:1,tiles:['tile-10-15']})));
- await expect(page.locator('#notice')).toContainText('已经开垦',{timeout:5000});
+ await expect(page.locator('#notice')).toContainText('农场已变化',{timeout:5000});
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('couplefit-farm-terrain-v1')).revision)).toBe(1);
 });
 test('watering animation is cancellable and applies water on completion',async({page})=>{
@@ -107,7 +107,7 @@ test('harvest only commits after its animation and can be interrupted',async({pa
  await page.locator('#help').click();await page.waitForTimeout(900);
  expect(await page.evaluate(()=>window.CoupleFit2D.getState().save.inventory.carrot)).toBe(0);
  await page.locator('#close').click();await page.locator('#harvest').click();
- await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.inventory.carrot),{timeout:10000}).toBe(2);
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.inventory.carrot),{timeout:10000}).toBe(3);
 });
 
 test('a replacement crop is never watered by an older animation',async({page})=>{
