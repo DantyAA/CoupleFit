@@ -1,7 +1,7 @@
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
 const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable_Uwj6ZDUgUtkJ9w-UCinUCQ_wAglezjG');const $=id=>document.getElementById(id);let member=null,user=null,cloudRows=[];const msg=s=>$('authStatus').textContent=s;
 
- // Independent cloud pet adoption. No localStorage writes, credits, or economy spends.
+ // Independent cloud pet adoption and profile editing. No localStorage writes, credits, or economy spends.
  // A successful health login does not imply the game migrations are deployed.
  let gameReadVersion=0, gameAccountVersion=0, gameSnapshot=null, gameBusy=false;
  const gameNames={'1f430':'兔兔','1f431':'猫咪','1f436':'小狗','1f43b':'小熊','1f43c':'熊猫','1f98a':'狐狸','1f427':'企鹅','1f439':'仓鼠','1f9a6':'水獭'};
@@ -16,7 +16,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
      &&validCount(s.coins)&&validCount(s.food)&&validCount(s.care?.tokens)
      &&Array.isArray(s.pets)&&s.pets.length<=9&&new Set(s.pets.map(p=>p?.species)).size===s.pets.length
      &&s.pets.every(p=>p&&['1f430','1f431','1f436','1f43b','1f43c','1f98a','1f427','1f439','1f9a6'].includes(p.species)
-       &&validCount(p.xp)&&validCount(p.level)&&p.level>=1&&['young','growing','mature','companion'].includes(p.life_stage)
+       &&validCount(p.profile_revision)&&validCount(p.xp)&&validCount(p.level)&&p.level>=1&&['young','growing','mature','companion'].includes(p.life_stage)
        &&(p.display_name===null||typeof p.display_name==='string'&&p.display_name.length<=48)
        &&typeof p.scarf==='boolean'&&typeof p.keepsake==='boolean');
  }
@@ -35,6 +35,12 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
      for(const pet of data.pets){
        const li=document.createElement('li');
        li.textContent=(pet.display_name||names[pet.species])+' · Lv.'+pet.level+' · '+pet.xp+' XP · '+stages[pet.life_stage]+(pet.scarf?' · 已解锁围巾':'')+(pet.keepsake?' · 已收藏挂饰':'');
+       const form=document.createElement('form');form.className='cloud-rename-form';
+       const label=document.createElement('label');label.textContent='修改 '+(pet.display_name||names[pet.species])+' 的名字';
+       const input=document.createElement('input');input.type='text';input.required=true;input.maxLength=48;input.value=pet.display_name||names[pet.species];input.autocomplete='off';label.append(input);
+       const button=document.createElement('button');button.type='submit';button.textContent='保存云端名字';
+       input.disabled=button.disabled=gameBusy;form.append(label,button);li.append(form);
+       form.onsubmit=e=>{e.preventDefault();void renameGamePet(pet,input.value)};
        $('cloudPetList').append(li);
      }
      if(!data.pets.length){const li=document.createElement('li');li.textContent='云端暂无已领养宠物；本机宠物未被迁移。';$('cloudPetList').append(li);}
@@ -55,7 +61,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
  }
  function setGameBusy(busy){
    gameBusy=busy;
-   for(const el of $('cloudAdoptForm').querySelectorAll('button,select'))el.disabled=busy;
+   for(const el of $('cloudPetData').querySelectorAll('button,select,input'))el.disabled=busy;
    $('cloudPetRefresh').disabled=busy||!user||!member;
  }
  $('cloudAdoptForm').onsubmit=async e=>{
@@ -78,6 +84,29 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
      if(current()){try{await refreshGamePreview()}finally{if(current())setGameBusy(false)}}
    }
  };
+ async function renameGamePet(pet,rawName){
+   if(gameBusy||!gameSnapshot||!user||!member||!gameSnapshot.pets.includes(pet))return;
+   const name=rawName.trim(), length=Array.from(name).length;
+   if(length<1||length>24||/[\u0000-\u001f\u007f-\u009f]/u.test(name)){
+     $('cloudPetActionStatus').textContent='请输入1至24个字符，不含控制字符。';return;
+   }
+   if(name===pet.display_name){$('cloudPetActionStatus').textContent='名字未变化。';return;}
+   const account=gameAccountVersion,owner=user.id;
+   const current=()=>account===gameAccountVersion&&user?.id===owner&&!!member;
+   setGameBusy(true);$('cloudPetActionStatus').textContent='正在保存云端名字…';
+   try{
+     const {data,error}=await sb.rpc('cf_rename_game_pet',{p_species:pet.species,p_name:name,p_revision:pet.profile_revision});
+     if(!current())return;
+     if(error)throw error;
+     if(data?.species!==pet.species||data.display_name!==name||!validCount(data.profile_revision)||data.profile_revision<=pet.profile_revision)throw Error('unexpected rename response');
+     $('cloudPetActionStatus').textContent='云端名字已确认。';
+   }catch(error){
+     if(!current())return;
+     $('cloudPetActionStatus').textContent=error?.code==='40001'?'另一设备已修改名字；正在刷新，请核对后自行决定是否修改。':'未能确认改名结果，已请求刷新；不会自动覆盖或重试。';
+   }finally{
+     if(current()){try{await refreshGamePreview()}finally{if(current())setGameBusy(false)}}
+   }
+ }
  $('cloudPetRefresh').onclick=()=>{if(!gameBusy){$('cloudPetActionStatus').textContent='';void refreshGamePreview()}};
 
 

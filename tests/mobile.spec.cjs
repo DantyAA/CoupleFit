@@ -12,7 +12,7 @@ export function createClient(){
  from(name){if(name==='cf_members')return {select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'男方'}})})})};
  if(name==='cf_records')return {select:()=>({order:async()=>({data:[],error:null})})};
  throw Error('unexpected fixture table '+name)},
- rpc:async(name,args)=>{window.cfMockRpcCalls.push(name);if(name==='cf_adopt_game_pet'){if(window.cfMockAdoptError)return {error:{code:'network'}};const pets=window.cfMockSnapshot.data.pets;let pet=pets.find(p=>p.species===args.p_species);if(!pet){pet={species:args.p_species,display_name:null,xp:0,level:1,life_stage:'young',scarf:false,keepsake:false};pets.push(pet)}return {data:pet}}if(name!=='cf_game_snapshot')throw Error('unexpected RPC '+name);return window.cfMockSnapshot||{error:{code:'PGRST202'}}}
+ rpc:async(name,args)=>{window.cfMockRpcCalls.push(name);if(name==='cf_adopt_game_pet'){if(window.cfMockAdoptError)return {error:{code:'network'}};const pets=window.cfMockSnapshot.data.pets;let pet=pets.find(p=>p.species===args.p_species);if(!pet){pet={species:args.p_species,display_name:null,profile_revision:0,xp:0,level:1,life_stage:'young',scarf:false,keepsake:false};pets.push(pet)}return {data:pet}}if(name==='cf_rename_game_pet'){const pet=window.cfMockSnapshot.data.pets.find(p=>p.species===args.p_species);if(window.cfMockRenameError)return {error:{code:'network'}};if(!pet)return {error:{code:'42501'}};if(pet.display_name!==args.p_name){if(pet.profile_revision!==args.p_revision)return {error:{code:'40001'}};pet.display_name=args.p_name;pet.profile_revision++}return {data:{species:pet.species,display_name:pet.display_name,profile_revision:pet.profile_revision}}}if(name!=='cf_game_snapshot')throw Error('unexpected RPC '+name);return window.cfMockSnapshot||{error:{code:'PGRST202'}}}
  };
 }
 `;
@@ -302,7 +302,7 @@ test('cloud game preview is read-only, scoped and fails closed without touching 
  await expect(page.locator('#cloudPetStatus')).toContainText('尚未部署');
  await expect(page.locator('#cloudPetData')).toBeHidden();
  const localBefore=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
- await page.evaluate(()=>{window.cfMockSnapshot={data:{schema_version:1,server_day:'2026-12-02',coins:42,food:7,care:{tokens:3},pets:[{species:'1f430',display_name:'合成宠物',xp:90,level:4,life_stage:'mature',scarf:true,keepsake:true}]}}});
+ await page.evaluate(()=>{window.cfMockSnapshot={data:{schema_version:1,server_day:'2026-12-02',coins:42,food:7,care:{tokens:3},pets:[{species:'1f430',display_name:'合成宠物',profile_revision:0,xp:90,level:4,life_stage:'mature',scarf:true,keepsake:true}]}}});
  await page.locator('#cloudPetRefresh').click();
  await expect(page.locator('#cloudPetWallet')).toHaveText('星星 42 · 零食 7 · 星徽 3');
  await expect(page.locator('#cloudPetList')).toContainText('合成宠物 · Lv.4 · 90 XP · 成熟期');
@@ -344,4 +344,33 @@ test('cloud free adoption is explicit and never writes local resources',async({p
  await expect(page.locator('#cloudPetWallet')).toHaveText('星星 0 · 零食 0 · 星徽 0');
  expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(localBefore);
  await page.screenshot({path:test.info().outputPath('cloud-adoption.png'),fullPage:true});
+});
+
+test('cloud pet rename uses revision checks and never overwrites a conflicting device edit',async({page})=>{
+ await mockSdk(page,true);
+ await page.addInitScript(()=>{window.cfMockSnapshot={data:{schema_version:1,server_day:'2026-12-02',coins:4,food:1,care:{tokens:2},pets:[{species:'1f430',display_name:'初始名字',profile_revision:0,xp:30,level:2,life_stage:'growing',scarf:false,keepsake:false},{species:'1f431',display_name:'另一只',profile_revision:0,xp:0,level:1,life_stage:'young',scarf:false,keepsake:false}]}}});
+ await page.goto('/');
+ await page.locator('[data-destination=garden]').click();
+ const form=page.locator('.cloud-rename-form').first(), input=form.locator('input'), button=form.locator('button');
+ await expect(input).toHaveValue('初始名字');
+ const localBefore=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await input.fill('甲'.repeat(25));await button.click();
+ await expect(page.locator('#cloudPetActionStatus')).toContainText('1至24');
+ expect(await page.evaluate(()=>window.cfMockRpcCalls)).toEqual(['cf_game_snapshot']);
+ await input.fill('新名字');await button.click();
+ await expect(page.locator('#cloudPetActionStatus')).toContainText('云端名字已确认');
+ await expect(input).toHaveValue('新名字');
+ await expect(page.locator('.cloud-rename-form').nth(1).locator('input')).toHaveValue('另一只');
+ await page.evaluate(()=>{const p=window.cfMockSnapshot.data.pets[0];p.display_name='另一设备';p.profile_revision++});
+ await input.fill('过期修改');await button.click();
+ await expect(page.locator('#cloudPetActionStatus')).toContainText('另一设备已修改');
+ await expect(input).toHaveValue('另一设备');
+ await page.evaluate(()=>{window.cfMockRenameError=true});
+ await input.fill('网络故障');await button.click();
+ await expect(page.locator('#cloudPetActionStatus')).toContainText('不会自动覆盖或重试');
+ await expect(input).toHaveValue('另一设备');
+ await expect(page.locator('#cloudPetWallet')).toHaveText('星星 4 · 零食 1 · 星徽 2');
+ expect(await page.evaluate(()=>window.cfMockRpcCalls)).toEqual(['cf_game_snapshot','cf_rename_game_pet','cf_game_snapshot','cf_rename_game_pet','cf_game_snapshot','cf_rename_game_pet','cf_game_snapshot']);
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(localBefore);
+ await page.screenshot({path:test.info().outputPath('cloud-rename.png'),fullPage:true});
 });
