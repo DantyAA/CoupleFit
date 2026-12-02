@@ -9,9 +9,9 @@ grant usage on schema auth to anon, authenticated;
 create table public.cf_members(user_id uuid primary key, role text unique not null);
 create table public.cf_records(user_id uuid references public.cf_members(user_id), day date,
   weight numeric not null, period boolean not null default false, unwell boolean not null default false,
-  primary key(user_id,day));
+  fat numeric, muscle numeric, water numeric, sleep numeric, primary key(user_id,day));
 insert into public.cf_members values
  ('00000000-0000-4000-8000-000000000001','男方'),
  ('00000000-0000-4000-8000-000000000002','女方');
-insert into public.cf_records values
+insert into public.cf_records(user_id,day,weight,period,unwell) values
  ('00000000-0000-4000-8000-000000000002',(now() at time zone 'UTC')::date,120,true,false);
