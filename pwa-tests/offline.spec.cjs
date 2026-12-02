@@ -57,7 +57,7 @@ test('built health shell and game load after the server disconnects without cach
   await page.locator('#game-date').click();await page.locator('#next-day').click();
   await expect(page.locator('#game-date')).toContainText('2日');
   await page.reload();await expect(page.locator('#game-date')).toContainText('2日');
-  await page.locator('#photo').click();const photo=page.getByRole('img',{name:'刚刚拍摄的小岛地图画面'});await expect(photo).toBeVisible();await expect.poll(()=>photo.evaluate(el=>el.naturalWidth)).toBeGreaterThan(100);await page.locator('#close').click();
+  await page.locator('#photo').click();const photo=page.getByRole('img',{name:'刚刚拍摄的小岛地图画面'});await expect(photo).toBeVisible();await expect.poll(()=>photo.evaluate(el=>el.naturalWidth)).toBeGreaterThan(100);await page.getByRole('button',{name:'收入本机相册'}).click();await expect(page.getByRole('status').filter({hasText:'已收入本机相册'})).toBeVisible();await page.getByRole('button',{name:'查看相册'}).click();await expect(page.getByRole('img',{name:'保存的小岛照片'})).toHaveCount(1);await page.locator('#close').click();
   expect(await page.evaluate(()=>fetch('/uncached-private?marker=synthetic',{cache:'no-store'}).then(()=>true,()=>false))).toBe(false);
  }finally{if(!stopped)await new Promise(resolve=>{server.close(resolve);server.closeAllConnections?.()})}
 });
