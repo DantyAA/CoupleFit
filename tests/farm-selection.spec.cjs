@@ -1,13 +1,22 @@
 const {test,expect}=require('@playwright/test');
 test.use({baseURL:'http://127.0.0.1:5173'});
+test('successful till plays the hoe frames and restores the character',async({page})=>{
+ await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();
+ const point=await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm'),c=s.cameras.main;return{x:504-c.scrollX,y:744-c.scrollY}});
+ await page.mouse.click(point.x,point.y);
+ await expect.poll(()=>page.evaluate(()=>{const p=window.CoupleFit2D.getState().player;return Math.hypot(p.x-504,p.y-744)}),{timeout:10000}).toBeLessThan(90);
+ await page.locator('#till').click();
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').actionSprite?.anims.currentAnim?.key)).toBe('farm-hoe');
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').player.visible)).toBe(true);
+});
 test('selecting a plot targets that plot and shows its current growth',async({page})=>{
  await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();
  await expect.poll(()=>page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');return Math.abs((s.cameras.main.scrollX+s.cameras.main.width/2)-s.player.x)})).toBeLessThan(3);
- const point=await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm'),c=s.cameras.main;return{x:538-c.scrollX,y:720-c.scrollY}});
- await page.mouse.click(point.x,point.y);await expect(page.locator('#plot-info')).toContainText('菜地 3');
- await expect.poll(()=>page.evaluate(()=>{const p=window.CoupleFit2D.getState().player;return Math.hypot(p.x-538,p.y-720)}),{timeout:10000}).toBeLessThan(90);
- await page.locator('#plant').click();await expect(page.locator('#plot-info')).toContainText('胡萝卜');
- await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.plots['field-3']?.crop)).toBe('carrot');
+ const point=await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm'),c=s.cameras.main;return{x:504-c.scrollX,y:744-c.scrollY}});
+ await page.mouse.click(point.x,point.y);await expect(page.locator('#plot-info')).toContainText('草地 · 可以锄地');
+ await expect.poll(()=>page.evaluate(()=>{const p=window.CoupleFit2D.getState().player;return Math.hypot(p.x-504,p.y-744)}),{timeout:10000}).toBeLessThan(90);
+ await page.locator('#till').click();await expect(page.locator('#plot-info')).toContainText('已开垦');await page.locator('#plant').click();await expect(page.locator('#plot-info')).toContainText('胡萝卜');
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15']?.crop)).toBe('carrot');
 });
 test('opening pet care stops movement in the background',async({page})=>{
  await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();
