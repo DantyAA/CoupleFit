@@ -1,7 +1,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const mod=import('../game/fishing-store.mjs');
-function memory(raw=null) {let value=raw; return {getItem(){return value;},setItem(_k,v){value=v;},raw(){return value;}};}
+function memory(raw=null) {const values=new Map();if(raw!==null)values.set('couplefit-fishing-v1',raw);return {getItem(k){return values.get(k)??null;},setItem(k,v){values.set(k,v);},raw(){return values.get('couplefit-fishing-v1')??null;}};}
 const rejectsCode=(fn,code)=>assert.throws(fn,e=>e.code===code);
 test('cast persists result across reload; reel pays once after bite',async()=>{
  const {createFishingStore}=await mod, storage=memory(); const first=createFishingStore({storage,random:()=>0.7});
@@ -30,6 +30,22 @@ test('inventory overflow and change during transaction preserve stored state',as
  const {createFishingStore}=await mod; const state={schemaVersion:1,revision:3,inventory:{silverMinnow:Number.MAX_SAFE_INTEGER,goldenCarp:0,moonGoby:0},pending:{fish:'silverMinnow',castAt:1,readyAt:2}};
  const storage=memory(JSON.stringify(state)), store=createFishingStore({storage}); const raw=storage.raw();
  rejectsCode(()=>store.commit({type:'reel'},{expectedRevision:3,now:2}),'INVENTORY_LIMIT'); assert.equal(storage.raw(),raw);
- let reads=0; const racing={getItem(){return ++reads===1?null:raw;},setItem(){throw Error('must not write');}};
+ let reads=0; const racing={getItem(key){if(key==='couplefit-fishing-v2')return null;return ++reads===1?null:raw;},setItem(){throw Error('must not write');}};
  rejectsCode(()=>createFishingStore({storage:racing,random:()=>0}).commit({type:'cast'},{expectedRevision:0,now:0}),'REVISION_CONFLICT');
+});
+
+test('release preserves the legacy save, records one release and rejects stale legacy changes',async()=>{
+ const {createFishingStore,FISHING_SAVE_KEY,FISHING_SAVE_V2_KEY}=await mod;
+ const old={schemaVersion:1,revision:5,inventory:{silverMinnow:2,goldenCarp:0,moonGoby:0},pending:null};const raw=JSON.stringify(old),storage=memory(raw),store=createFishingStore({storage});
+ let state=store.commit({type:'release',fish:'silverMinnow'},{expectedRevision:5});assert.equal(state.inventory.silverMinnow,1);assert.equal(state.released.silverMinnow,1);assert.equal(storage.getItem(FISHING_SAVE_KEY),raw);
+ rejectsCode(()=>store.commit({type:'release',fish:'silverMinnow'},{expectedRevision:5}),'REVISION_CONFLICT');
+ state=store.commit({type:'release',fish:'silverMinnow'},{expectedRevision:6});assert.equal(state.inventory.silverMinnow,0);assert.equal(state.released.silverMinnow,2);
+ const saved=storage.getItem(FISHING_SAVE_V2_KEY);rejectsCode(()=>store.commit({type:'release',fish:'silverMinnow'},{expectedRevision:7}),'NO_FISH');assert.equal(storage.getItem(FISHING_SAVE_V2_KEY),saved);
+ const resumed=createFishingStore({storage,random:()=>0});const cast=resumed.commit({type:'cast'},{expectedRevision:7,now:100});const reeled=resumed.commit({type:'reel'},{expectedRevision:8,now:cast.pending.readyAt});assert.equal(reeled.inventory.silverMinnow,1);assert.equal(reeled.released.silverMinnow,2);
+ const newest=storage.getItem(FISHING_SAVE_V2_KEY);
+ storage.setItem(FISHING_SAVE_KEY,JSON.stringify({...old,revision:6}));rejectsCode(()=>store.load(),'LEGACY_CHANGED');assert.equal(storage.getItem(FISHING_SAVE_V2_KEY),newest);
+});
+test('future and malformed v2 snapshots are preserved',async()=>{
+ const {createFishingStore,FISHING_SAVE_V2_KEY}=await mod;const storage=memory();const store=createFishingStore({storage});
+ for(const [raw,code] of [['{"schemaVersion":3}','UNSUPPORTED_SCHEMA'],['{broken','CORRUPT_SAVE']]){storage.setItem(FISHING_SAVE_V2_KEY,raw);rejectsCode(()=>store.load(),code);rejectsCode(()=>store.commit({type:'cast'},{expectedRevision:0,now:0}),code);assert.equal(storage.getItem(FISHING_SAVE_V2_KEY),raw)}
 });

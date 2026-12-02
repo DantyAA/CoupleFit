@@ -1,9 +1,10 @@
 import fishImage from '../assets/2d/inventory-fish.webp';
+import {FISH} from './fishing-store.mjs';
 
 /** A small presentational fishing panel. The caller owns timing, persistence,
  * opening/closing, and supplies the latest state via render().
  */
-export function createFishingView({onCast, onReel, onCancel, onClose}) {
+export function createFishingView({onCast, onReel, onCancel, onClose, onRelease}) {
   const element = document.createElement('section');
   element.className = 'fishing-view';
   element.setAttribute('aria-label', '池塘钓鱼');
@@ -50,7 +51,11 @@ export function createFishingView({onCast, onReel, onCancel, onClose}) {
   cancel.className = 'fishing-view__cancel';
   cancel.textContent = '收起鱼竿';
   cancel.addEventListener('click', () => onCancel?.());
-  body.append(eyebrow, status, controls, cancel);
+  const album=document.createElement('details');album.className='fishing-view__album';
+  const summary=document.createElement('summary');summary.textContent='看看鱼篓与放生记录';album.append(summary);
+  const albumNote=document.createElement('p');albumNote.textContent='可以选择把鱼送回池塘；放生不会产生奖励。';album.append(albumNote);
+  const rows=new Map();for(const [id,info] of Object.entries(FISH)){const row=document.createElement('div');row.className='fishing-view__fish-row';const label=document.createElement('span');const release=document.createElement('button');release.type='button';release.textContent='放生';release.setAttribute('aria-label',`放生一条${info.name}`);release.addEventListener('click',()=>onRelease?.(id));row.append(label,release);album.append(row);rows.set(id,{label,release})}
+  body.append(eyebrow, status, controls, cancel, album);
   element.append(scene, body);
 
   let phase = 'idle';
@@ -77,6 +82,7 @@ export function createFishingView({onCast, onReel, onCancel, onClose}) {
     action.disabled = phase === 'waiting' || Boolean(state.disabled);
     cancel.hidden = typeof onCancel !== 'function' || (phase !== 'waiting' && phase !== 'ready');
     cancel.disabled = Boolean(state.disabled);
+    for(const [id,row] of rows){const count=state.inventory?.[id]??0,released=state.released?.[id]??0;row.label.textContent=`${FISH[id].name} · 鱼篓 ${count} · 已放生 ${released}`;row.release.disabled=Boolean(state.disabled)||count<1||typeof onRelease!=='function'}
   }
   render();
   return {element, render};

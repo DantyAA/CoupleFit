@@ -3,6 +3,7 @@
  * revision check detects stale snapshots but cannot guarantee cross-tab exclusion.
  */
 export const FISHING_SAVE_KEY = 'couplefit-fishing-v1';
+export const FISHING_SAVE_V2_KEY = 'couplefit-fishing-v2';
 export const FISH = Object.freeze({
   silverMinnow: Object.freeze({name:'银光小鱼', weight:60}),
   goldenCarp: Object.freeze({name:'金斑鲤', weight:30}),
@@ -28,11 +29,20 @@ function validate(s) {
 export function createFishingStore({storage,random=Math.random}={}) {
   if(storage===undefined) { try {storage=globalThis.localStorage;} catch(cause) {throw new FishingError('STORAGE_UNAVAILABLE','本机存档不可用。',cause);} }
   if(!storage || typeof storage.getItem!=='function' || typeof storage.setItem!=='function' || typeof random!=='function') fail('STORAGE_UNAVAILABLE','本机存档不可用。');
-  const read=()=>{try{return storage.getItem(FISHING_SAVE_KEY);}catch(cause){throw new FishingError('STORAGE_READ','读取钓鱼存档失败。',cause);}};
+  const read=(key=FISHING_SAVE_KEY)=>{try{return storage.getItem(key);}catch(cause){throw new FishingError('STORAGE_READ','读取钓鱼存档失败。',cause);}};
   function snapshot() {
-    const raw=read(); if(raw===null) return {raw,state:initial()};
+    const rawV2=read(FISHING_SAVE_V2_KEY), raw=read();
+    if(rawV2!==null){
+      let v;try{v=JSON.parse(rawV2)}catch(cause){throw new FishingError('CORRUPT_SAVE','钓鱼存档无法解析，原内容已保留。',cause)}
+      if(v&&Number.isSafeInteger(v.schemaVersion)&&v.schemaVersion!==2)fail('UNSUPPORTED_SCHEMA','钓鱼存档版本不支持，原内容已保留。');
+      if(!exact(v,['schemaVersion','revision','inventory','pending','released','legacy'])||v.schemaVersion!==2||!exact(v.released,Object.keys(FISH))||!Object.values(v.released).every(integer)||(typeof v.legacy!=='string'&&v.legacy!==null))fail('CORRUPT_SAVE','钓鱼存档格式异常，原内容已保留。');
+      if(v.legacy!==raw)fail('LEGACY_CHANGED','旧钓鱼存档发生变化，已暂停修改，请检查存档。');
+      validate({schemaVersion:1,revision:v.revision,inventory:v.inventory,pending:v.pending});
+      return {raw,rawV2,state:v};
+    }
+    if(raw===null) return {raw,rawV2,state:initial()};
     let state; try {state=JSON.parse(raw);}catch(cause){throw new FishingError('CORRUPT_SAVE','钓鱼存档无法解析，原内容已保留。',cause);}
-    return {raw,state:validate(state)};
+    return {raw,rawV2,state:validate(state)};
   }
   function roll() {const n=random(); if(typeof n!=='number' || !Number.isFinite(n) || n<0 || n>=1) fail('INVALID_RANDOM','随机结果无效。'); return n;}
   return Object.freeze({
@@ -40,10 +50,15 @@ export function createFishingStore({storage,random=Math.random}={}) {
     commit(command,{expectedRevision,now}={}) {
       const snap=snapshot(), state=snap.state;
       if(!integer(expectedRevision) || expectedRevision!==state.revision) fail('REVISION_CONFLICT','钓鱼存档已更新，请重新读取。');
-      if(!exact(command,['type']) || !['cast','reel','cancel'].includes(command.type)) fail('INVALID_COMMAND','未知钓鱼操作。');
+      if(!((exact(command,['type'])&&['cast','reel','cancel'].includes(command.type))||(exact(command,['type','fish'])&&command.type==='release'&&Object.hasOwn(FISH,command.fish)))) fail('INVALID_COMMAND','未知钓鱼操作。');
       if((command.type==='cast' || command.type==='reel') && !integer(now)) fail('INVALID_TIME','钓鱼时间无效。');
       if(state.revision===Number.MAX_SAFE_INTEGER) fail('REVISION_LIMIT','钓鱼存档已达到版本上限。');
-      if(command.type==='cast') {
+      if(command.type==='release'){
+        if(state.inventory[command.fish]<1)fail('NO_FISH','鱼篓中没有这条鱼。');
+        if(state.schemaVersion===1){state.schemaVersion=2;state.released=Object.fromEntries(Object.keys(FISH).map(key=>[key,0]));state.legacy=snap.raw;}
+        if(state.released[command.fish]===Number.MAX_SAFE_INTEGER)fail('RELEASE_LIMIT','放生记录已达到上限。');
+        state.inventory[command.fish]--;state.released[command.fish]++;
+      } else if(command.type==='cast') {
         if(state.pending!==null) fail('ALREADY_CAST','鱼竿已经抛出。');
         const choice=roll()*100;
         const fish=choice<60?'silverMinnow':choice<90?'goldenCarp':'moonGoby';
@@ -61,9 +76,9 @@ export function createFishingStore({storage,random=Math.random}={}) {
         }
         state.pending=null;
       }
-      state.revision++; validate(state);
-      if(read()!==snap.raw) fail('REVISION_CONFLICT','钓鱼存档已更新，请重新读取。');
-      try {storage.setItem(FISHING_SAVE_KEY,JSON.stringify(state));} catch(cause) {throw new FishingError('STORAGE_WRITE','钓鱼存档保存失败。',cause);}
+      state.revision++; validate({schemaVersion:1,revision:state.revision,inventory:state.inventory,pending:state.pending});
+      if(read()!==snap.raw||read(FISHING_SAVE_V2_KEY)!==snap.rawV2) fail('REVISION_CONFLICT','钓鱼存档已更新，请重新读取。');
+      try {storage.setItem(state.schemaVersion===2?FISHING_SAVE_V2_KEY:FISHING_SAVE_KEY,JSON.stringify(state));} catch(cause) {throw new FishingError('STORAGE_WRITE','钓鱼存档保存失败。',cause);}
       return clone(state);
     }
   });
