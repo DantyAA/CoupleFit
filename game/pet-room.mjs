@@ -34,6 +34,12 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, onAction
   }
   const description = document.createElement('p'); description.className = 'pet-room-description';
   description.textContent = '点点团团，陪它安静地玩一会儿。';
+  const bond=document.createElement('section');bond.className='pet-room-bond';bond.setAttribute('aria-label','团团的陪伴记录');
+  const bondText=document.createElement('p');bondText.className='pet-room-bond-text';
+  const bondMeter=document.createElement('meter');bondMeter.min=0;bondMeter.max=100;bondMeter.setAttribute('aria-label','团团的亲密度');
+  const bondNote=document.createElement('small');bondNote.textContent='慢慢陪伴即可，不来时也不会扣除。';bond.append(bondText,bondMeter,bondNote);
+  function renderBond(current){bondText.textContent=`亲密 ${current.pet.affection} / 100 · 相伴 ${current.pet.interactions} 次`;bondMeter.value=current.pet.affection}
+  renderBond(state);
   const feedback = document.createElement('p'); feedback.className='pet-room-feedback'; feedback.setAttribute('role','status'); feedback.setAttribute('aria-live','polite');
   feedback.textContent = state?.pet?.lastAction ? '团团记得你们的陪伴。' : '团团正在等你陪伴。';
   const buttons = document.createElement('div'); buttons.className = 'pet-room-actions';
@@ -87,7 +93,7 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, onAction
     }
   }
   renderActivities(state);
-  dialog.append(header,portrait,description,feedback,buttons,giftLabel,giftHint,activities,growth,note); shade.append(dialog); document.body.append(shade);
+  dialog.append(header,portrait,description,bond,feedback,buttons,giftLabel,giftHint,activities,growth,note); shade.append(dialog); document.body.append(shade);
   let closed = false, busy = false;
   function dismiss() {
     if (closed) return;
@@ -113,7 +119,7 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, onAction
     busy=true; portrait.disabled=true;pat.disabled=true; feed.disabled=true; play.disabled=true; gift.disabled=true;giftSelect.disabled=true;
     try {
       const nextState=await onAction(kind,kind==='gift'?giftSelect.value:undefined);
-      if (!closed && nextState) {renderActivities(nextState);renderGiftChoices(nextState)}
+      if (!closed && nextState) {renderBond(nextState);renderActivities(nextState);renderGiftChoices(nextState)}
       if (!closed && kind==='pet' && catSprite) {catSprite.classList.remove('pet-room-cat-sprite--response');void catSprite.offsetWidth;catSprite.classList.add('pet-room-cat-sprite--response')}
       if (!closed) feedback.textContent = kind === 'pet' ? '团团收到了你的温柔抚摸。' : kind === 'gift' ? picnic?`准备了${giftName}，记录了一次陪伴。`:`${giftName||'农场收获'}变成了一份陪伴礼物。` : kind === 'play' ? '你陪团团玩了一会儿。' : '团团享受了一次照护时光。';
     } catch (error) {

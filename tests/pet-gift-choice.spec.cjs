@@ -16,6 +16,7 @@ test('a changed inventory cannot cause a different gift to be spent',async({page
  await page.evaluate(()=>{const s=window.CoupleFit2D.getState().save;s.revision++;s.inventory.carrot=0;localStorage.setItem('couplefit-farm-calendar-v3',JSON.stringify(s))});
  await page.getByRole('button',{name:'送收获礼物'}).click();await expect(page.getByRole('status').filter({hasText:'照护未保存'})).toBeVisible();
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('couplefit-farm-calendar-v3')).inventory.strawberry)).toBe(2);
+ await expect(page.getByRole('region',{name:'团团的陪伴记录'})).toContainText('亲密 0 / 100 · 相伴 0 次');
 });
 test('basic care remains available when there are no harvest gifts',async({page})=>{
  await page.goto(gameUrl);await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
@@ -46,4 +47,11 @@ test('a stale picnic selection cannot spend a different dish or crop',async({pag
  await page.evaluate(()=>{const s=window.CoupleFit2D.getState().save;s.revision++;s.dishes.carrot_soup=0;localStorage.setItem('couplefit-farm-calendar-v3',JSON.stringify(s))});
  await page.getByRole('button',{name:'送收获礼物'}).click();await expect(page.getByRole('status').filter({hasText:'照护未保存'})).toBeVisible();
  const s=await page.evaluate(()=>JSON.parse(localStorage.getItem('couplefit-farm-calendar-v3')));expect(s.inventory.strawberry).toBe(2);expect(s.pet.interactions).toBe(0);
+});
+
+test('care room displays saved affection and updates it only after a successful interaction',async({page})=>{
+ await page.goto(gameUrl);await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+ await page.locator('#pet-room').click();const bond=page.getByRole('region',{name:'团团的陪伴记录'});await expect(bond).toContainText('亲密 0 / 100 · 相伴 0 次');await expect(page.getByRole('meter',{name:'团团的亲密度'})).toHaveJSProperty('value',0);
+ await page.getByRole('button',{name:'轻轻摸摸'}).click();await expect(bond).toContainText('亲密 1 / 100 · 相伴 1 次');await expect(page.getByRole('meter',{name:'团团的亲密度'})).toHaveJSProperty('value',1);
+ await page.reload();await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);await page.locator('#pet-room').click();await expect(page.getByRole('region',{name:'团团的陪伴记录'})).toContainText('亲密 1 / 100 · 相伴 1 次');await page.screenshot({path:test.info().outputPath('cat-bond.png')});
 });

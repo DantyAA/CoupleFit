@@ -20,3 +20,5 @@
 .pet-room-portrait{position:relative;isolation:isolate;background:#d4b88f url('../assets/2d/pet-room-cottage-v1.webp') center 52%/cover no-repeat;box-shadow:inset 0 0 0 1px #fff7e777}
 .pet-room-portrait::before{content:"";position:absolute;z-index:0;left:50%;bottom:10%;width:32%;height:7%;transform:translateX(-50%);border-radius:50%;background:#4b322b75;filter:blur(7px);pointer-events:none}
 .pet-room-portrait .pet-room-cat-sprite,.pet-room-portrait img{position:relative;z-index:1}
+.pet-room-bond{margin:10px 0 2px;padding:9px 12px;border:1px solid #dfcfb4;border-radius:12px;background:#fff9ec;color:#6b5843}.pet-room-bond-text{margin:0;font-size:13px;font-weight:700}.pet-room-bond meter{display:block;width:100%;height:10px;margin:5px 0;accent-color:#8fa774}.pet-room-bond small{display:block;color:#7b866e;font-size:11px;line-height:1.35}
+.pet-room-bond meter::-webkit-meter-bar{background:#e8e0cf;border:0;border-radius:999px;height:8px}.pet-room-bond meter::-webkit-meter-optimum-value{background:#8fa774;border-radius:999px}.pet-room-bond meter::-moz-meter-bar{background:#8fa774;border-radius:999px}
