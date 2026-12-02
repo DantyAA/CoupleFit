@@ -1,5 +1,16 @@
 const {test, expect} = require('@playwright/test');
 
+test('upward movement uses a back-facing walk and turning switches to the side', async ({page}) => {
+  await page.goto('http://127.0.0.1:5173/game/');
+  await expect.poll(() => page.evaluate(() => Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+  await page.keyboard.down('ArrowUp');
+  await expect.poll(() => page.evaluate(() => window.CoupleFit2D.game.scene.getScene('farm').walkSprite?.anims.currentAnim?.key)).toBe('walk-male-back');
+  await page.keyboard.up('ArrowUp');await page.keyboard.down('ArrowRight');
+  await expect.poll(() => page.evaluate(() => window.CoupleFit2D.game.scene.getScene('farm').walkSprite?.anims.currentAnim?.key)).toBe('walk-male');
+  await page.keyboard.up('ArrowRight');
+  await expect.poll(() => page.evaluate(() => Boolean(window.CoupleFit2D.game.scene.getScene('farm').walkSprite))).toBe(false);
+});
+
 test('walking pose follows movement, stops when blocked, and preserves action facing', async ({page}) => {
   await page.goto('http://127.0.0.1:5173/game/');
   await expect.poll(() => page.evaluate(() => Boolean(window.CoupleFit2D?.getState().player))).toBe(true);

@@ -49,3 +49,13 @@ test('stride speed tracks displacement smoothly and resets after stopping', asyn
   motion.reset({x:0,y:0});
   assert.equal(motion.update({position:{x:0,y:0},movingIntent:true,delta:20}).speed,0);
 });
+test('uses the back view for upward movement and avoids diagonal flicker', async () => {
+  const {createCharacterMotion} = await import('../game/character-motion.mjs');
+  const motion = createCharacterMotion(); motion.reset({x:0,y:0});
+  assert.equal(motion.update({position:{x:0,y:-2},movingIntent:true,delta:16}).direction,'back');
+  assert.equal(motion.update({position:{x:1,y:-3},movingIntent:true,delta:16}).direction,'back');
+  assert.equal(motion.update({position:{x:4,y:-3},movingIntent:true,delta:16}).direction,'side');
+  assert.equal(motion.update({position:{x:4,y:0},movingIntent:true,delta:16}).direction,'side');
+  motion.reset({x:4,y:0});
+  assert.equal(motion.update({position:{x:4,y:0},movingIntent:false,delta:16}).direction,'side');
+});

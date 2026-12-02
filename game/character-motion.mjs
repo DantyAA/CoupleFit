@@ -2,9 +2,9 @@
  * The short grace period avoids flicker on frames without a physics step.
  */
 export function createCharacterMotion({stationaryGraceMs = 90} = {}) {
-  let previous = null, stillMs = 0, facingLeft = false, walking = false, speed = 0;
+  let previous = null, stillMs = 0, facingLeft = false, walking = false, speed = 0, direction = 'side';
   return {
-    reset(position) { previous = position ? {...position} : null; stillMs = 0; walking = false; speed = 0; },
+    reset(position) { previous = position ? {...position} : null; stillMs = 0; walking = false; speed = 0; direction = 'side'; },
     update({position, movingIntent, delta}) {
       const dx = previous ? position.x - previous.x : 0;
       const dy = previous ? position.y - previous.y : 0;
@@ -18,6 +18,12 @@ export function createCharacterMotion({stationaryGraceMs = 90} = {}) {
         speed += (measured - speed) * (1 - Math.exp(-dt / 100));
       }
       if (movingIntent && moved && Math.abs(dx) > 0.05) facingLeft = dx < 0;
+      if (movingIntent && moved) {
+        // Use a small dead band between diagonal directions to avoid flicker
+        // when pathfinding or physics alternate by a fraction of a pixel.
+        if (dy < -0.05 && -dy > Math.abs(dx) * 1.2) direction = 'back';
+        else if (dy > 0.05 || Math.abs(dx) > Math.abs(dy) * 1.2) direction = 'side';
+      }
       if (!movingIntent) {
         walking = false;
         stillMs = 0;
@@ -29,7 +35,7 @@ export function createCharacterMotion({stationaryGraceMs = 90} = {}) {
         stillMs += Math.max(0, Math.min(delta || 0, 100));
         if (stillMs >= stationaryGraceMs) { walking = false; speed = 0; }
       }
-      return {walking, facingLeft, speed};
+      return {walking, facingLeft, speed, direction};
     },
     face(left) { facingLeft = Boolean(left); }
   };
