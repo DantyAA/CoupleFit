@@ -40,6 +40,7 @@ test('cat close-up has a blink animation and respects reduced motion',async({pag
  expect(await sprite.evaluate(el=>getComputedStyle(el).animationName)).toBe('cat-blink');
  const positions=await sprite.evaluate(el=>{const a=el.getAnimations()[0];a.pause();a.currentTime=0;const start=getComputedStyle(el).backgroundPositionX;a.currentTime=4650;return[start,getComputedStyle(el).backgroundPositionX]});
  expect(positions[0]).not.toBe(positions[1]);await page.emulateMedia({reducedMotion:'reduce'});expect(await sprite.evaluate(el=>getComputedStyle(el).animationName)).toBe('none');
+ await page.getByRole('button',{name:'抚摸团团'}).click();await expect(page.getByRole('status').filter({hasText:'团团收到了你的温柔抚摸'})).toBeVisible();expect(await sprite.evaluate(el=>getComputedStyle(el).animationName)).toBe('none');
 });
 test('farm actions move a player standing on the plot to its side before working',async({page})=>{
  await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();

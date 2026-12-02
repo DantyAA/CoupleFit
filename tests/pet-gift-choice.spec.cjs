@@ -22,3 +22,11 @@ test('basic care remains available when there are no harvest gifts',async({page}
  await page.locator('#pet-room').click();await page.getByRole('button',{name:'送收获礼物'}).click();await expect(page.getByRole('status').filter({hasText:'先去菜地收获'})).toBeVisible();
  await page.getByRole('button',{name:'轻轻摸摸'}).click();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.pet.affection)).toBe(1);
 });
+test('touching the cat and keyboard activation give the same local care',async({page})=>{
+ await page.goto(gameUrl);await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+ await page.locator('#pet-room').click();const cat=page.getByRole('button',{name:'抚摸团团'});await expect(cat.getByRole('img',{name:'银渐层团团的近景'})).toBeVisible();
+ await cat.click();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.pet.affection)).toBe(1);
+ await expect(page.getByRole('status').filter({hasText:'团团收到了你的温柔抚摸'})).toBeVisible();
+ await cat.focus();await page.keyboard.press('Enter');await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.pet.affection)).toBe(2);
+ await page.reload();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.pet.affection)).toBe(2);
+});

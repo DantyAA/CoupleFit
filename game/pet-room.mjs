@@ -21,17 +21,18 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, onAction
   const close = document.createElement('button'); close.type = 'button'; close.className = 'pet-room-close';
   close.textContent = '×'; close.setAttribute('aria-label','关闭宠物照护');
   header.append(heading,close);
-  const portrait = document.createElement('div'); portrait.className = 'pet-room-portrait';
+  const portrait = document.createElement('button'); portrait.type='button';portrait.className = 'pet-room-portrait';portrait.setAttribute('aria-label','抚摸团团');
+  let catSprite=null;
   if (catSheetUrl) {
     const sprite = document.createElement('div');sprite.className='pet-room-cat-sprite';
     sprite.setAttribute('role','img');sprite.setAttribute('aria-label','银渐层团团的近景');
-    sprite.style.backgroundImage=`url(${JSON.stringify(catSheetUrl)})`;portrait.append(sprite);
+    sprite.style.backgroundImage=`url(${JSON.stringify(catSheetUrl)})`;portrait.append(sprite);catSprite=sprite;
   } else if (catUrl) {
     const image = document.createElement('img'); image.src = catUrl; image.alt = '团团的近景'; image.decoding = 'async';
     portrait.append(image);
   }
   const description = document.createElement('p'); description.className = 'pet-room-description';
-  description.textContent = '陪它安静地玩一会儿，随时都可以回来。';
+  description.textContent = '点点团团，陪它安静地玩一会儿。';
   const feedback = document.createElement('p'); feedback.className='pet-room-feedback'; feedback.setAttribute('role','status'); feedback.setAttribute('aria-live','polite');
   feedback.textContent = state?.pet?.lastAction ? '团团记得你们的陪伴。' : '团团正在等你陪伴。';
   const buttons = document.createElement('div'); buttons.className = 'pet-room-actions';
@@ -105,17 +106,20 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, onAction
     if (typeof onAction !== 'function') { feedback.textContent='照护功能暂不可用。'; return; }
     if(kind==='gift'&&!giftSelect.value){feedback.textContent='先去菜地收获，再选择一份礼物。';return}
     const giftName=kind==='gift'?Object.values(CROPS).find(c=>c.produce===giftSelect.value)?.name:null;
-    busy=true; pat.disabled=true; feed.disabled=true; play.disabled=true; gift.disabled=true;giftSelect.disabled=true;
+    busy=true; portrait.disabled=true;pat.disabled=true; feed.disabled=true; play.disabled=true; gift.disabled=true;giftSelect.disabled=true;
     try {
       const nextState=await onAction(kind,kind==='gift'?giftSelect.value:undefined);
       if (!closed && nextState) {renderActivities(nextState);renderGiftChoices(nextState)}
+      if (!closed && kind==='pet' && catSprite) {catSprite.classList.remove('pet-room-cat-sprite--response');void catSprite.offsetWidth;catSprite.classList.add('pet-room-cat-sprite--response')}
       if (!closed) feedback.textContent = kind === 'pet' ? '团团收到了你的温柔抚摸。' : kind === 'gift' ? `${giftName||'农场收获'}变成了一份陪伴礼物。` : kind === 'play' ? '你陪团团玩了一会儿。' : '团团享受了一次照护时光。';
     } catch (error) {
       if (!closed) feedback.textContent = error.message || '这次照护没有保存成功，请稍后再试。';
-    } finally {busy=false; if(!closed){pat.disabled=false;feed.disabled=false;play.disabled=false;gift.disabled=false;giftSelect.disabled=false;}}
+    } finally {busy=false; if(!closed){portrait.disabled=false;pat.disabled=false;feed.disabled=false;play.disabled=false;gift.disabled=false;giftSelect.disabled=false;}}
   }
   close.addEventListener('click',dismiss);
   shade.addEventListener('click',event=>{if(event.target===shade)dismiss();});
+  portrait.addEventListener('click',()=>act('pet'));
+  catSprite?.addEventListener('animationend',event=>{if(event.animationName==='cat-pet-response')catSprite.classList.remove('pet-room-cat-sprite--response')});
   pat.addEventListener('click',()=>act('pet')); feed.addEventListener('click',()=>act('feed'));
   play.addEventListener('click',()=>act('play'));
   gift.addEventListener('click',()=>act('gift'));
