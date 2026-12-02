@@ -35,3 +35,5 @@
 - `inventory-carrot-soup.webp`、`inventory-strawberry-jam.webp`：OpenAI imagegen 制作的两种料理原型图标，透明 WebP，游戏内食谱与现实健康建议无关。
 
 - `garden-bench-side.webp`：参考现有长椅用 OpenAI imagegen 生成的侧向原型，透明 WebP；仅作长椅第二朝向，尺寸及遮挡仍需真实设备验收。
+
+- `tree-autumn.webp`：使用内置 OpenAI imagegen，以 `cherry-tree.webp` 为编辑参考生成的秋季树木原型，保留透明通道并转换为 WebP。提示词要求保留原树干、根部位置、轮廓、俯视角和精细插画风格，将粉色花朵换为琥珀、金色和红褐色秋叶；现用于游戏秋季。仍需结合四季地面及真实设备做最终美术验收。
