@@ -17,6 +17,8 @@ import pumpkinArt from '../assets/2d/inventory-pumpkin.webp';
 import soupArt from '../assets/2d/inventory-carrot-soup.webp';
 import jamArt from '../assets/2d/inventory-strawberry-jam.webp';
 import catPortraitArt from '../assets/2d/silver-cat.png';
+import originalCatSheet from '../assets/2d/silver-cat-blink.webp';
+import tailSwishArt from '../assets/2d/silver-cat-tail-swish.webp';
 import foodBowlArt from '../assets/2d/pet-food-bowl.webp';
 
 const ACTIVITY_ART={'pond-walk':pondArt,'kitchen-walk':cottageArt,'garden-walk':seedlingArt,'farm-gift':carrotArt};
@@ -84,10 +86,17 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, healthPe
   header.append(heading,close);
   const portrait = document.createElement('button'); portrait.type='button';portrait.className = 'pet-room-portrait';portrait.setAttribute('aria-label','抚摸团团');
   let catSprite=null;
+  let tailSwishReady=false;
   if (catSheetUrl) {
     const sprite = document.createElement('div');sprite.className='pet-room-cat-sprite';
     sprite.setAttribute('role','img');sprite.setAttribute('aria-label','银渐层团团的近景');
-    sprite.style.backgroundImage=`url(${JSON.stringify(catSheetUrl)})`;portrait.append(sprite);catSprite=sprite;
+    sprite.style.setProperty('--pet-room-cat-sheet',`url(${JSON.stringify(catSheetUrl)})`);
+    portrait.append(sprite);catSprite=sprite;
+    if(catSheetUrl===originalCatSheet){
+      const swish=new Image();
+      swish.onload=()=>{tailSwishReady=true;};
+      swish.src=tailSwishArt;
+    }
   } else {
     const image = document.createElement('img'); image.src = catUrl || catPortraitArt; image.alt = '团团的近景'; image.decoding = 'async';
     image.draggable = false;
@@ -458,6 +467,7 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, healthPe
   function reactCat(reaction) {
     if (!catSprite) return;
     delete catSprite.dataset.reaction;
+    catSprite.classList.toggle('pet-room-cat-with-tail',reaction==='play'&&tailSwishReady);
     void catSprite.offsetWidth;
     catSprite.dataset.reaction = reaction;
   }

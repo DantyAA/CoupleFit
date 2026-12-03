@@ -6,7 +6,7 @@ const HEIGHT = 480;
 const CAT_SHEET_FRAMES = 4;
 
 export function readPetPortraitFrame(sprite) {
-  if (!sprite) return 0;
+  if (!sprite || sprite.dataset.reaction==='play') return 0;
   const position = getComputedStyle(sprite).backgroundPositionX;
   if (!position.endsWith('%')) return 0;
   const offset = Number(position.slice(0,-1));

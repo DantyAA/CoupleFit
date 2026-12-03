@@ -64,11 +64,17 @@
 #pet-outing-preference-status:empty{margin:0}
 
 /* Reuse the existing silver-cat blink sheet. These are short 2D responses. */
+.pet-room-cat-sprite {background-image:var(--pet-room-cat-sheet)}
 .pet-room-cat-sprite[data-reaction] {transform-origin:50% 86%}
 @media (prefers-reduced-motion:no-preference) {
   .pet-room-cat-sprite[data-reaction="pet"] {animation:cat-care-pet 1.12s steps(1,end)}
   .pet-room-cat-sprite[data-reaction="feed"] {animation:cat-care-feed 1.15s ease-in-out}
   .pet-room-cat-sprite[data-reaction="play"] {animation:cat-care-play var(--pet-play-duration) ease-in-out}
+  .pet-room-cat-sprite[data-reaction="play"].pet-room-cat-with-tail {
+    background-image:url('../assets/2d/silver-cat-tail-swish.webp');
+    background-size:900% 100%;
+    animation:cat-care-play var(--pet-play-duration) ease-in-out, cat-tail-swish .751s steps(1,end) .38s both;
+  }
   .pet-room-cat-sprite[data-reaction="gift"],
   .pet-room-cat-sprite[data-reaction="picnic"] {animation:cat-care-gift 1.05s ease-in-out}
 }
@@ -86,6 +92,17 @@
   0%,25%,100% {transform:none}
   41%,53% {transform:translateX(-2%) rotate(-3deg)}
   72% {transform:rotate(-1deg)}
+}
+@keyframes cat-tail-swish {
+  0% {background-position:0 0}
+  9.32% {background-position:12.5% 0}
+  21.30% {background-position:25% 0}
+  33.95% {background-position:37.5% 0}
+  44.34% {background-position:50% 0}
+  53.93% {background-position:62.5% 0}
+  63.78% {background-position:75% 0}
+  75.77% {background-position:87.5% 0}
+  86.68%,100% {background-position:100% 0}
 }
 @keyframes cat-care-gift {
   32% {transform:translateY(2%) rotate(-2deg)}
