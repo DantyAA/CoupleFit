@@ -1,6 +1,8 @@
-# 正式钓鱼接线
+# 钓鱼事务适配与正式入口
 
-`createFarmFishingAdapter` 位于 `game/ported/fishing/farm-fishing-adapter.mjs`。它让新收线玩法复用现有鱼篓和原子写入。正式农场还需把当前钓鱼界面和生命周期交给适配器，原入口仍运行原有流程。
+正式场景采用 `game/fishing-attempt.mjs` 和现有钓鱼窗口处理游戏鱼篓。此前发布的 `createFarmFishingAdapter` 仍供独立宿主验证不同的取消、写锁等待与遗留竿策略。游戏只使用正式场景的领取路径。 [正式场景接线](../FISHING_INTEGRATION_01.md)
+
+两套调用共用 `createFishingSession`。正式入口可在构造时传 `biteDelayMs`。独立宿主可在 `cast` 传本次延时，该值优先于构造默认值。已有延时的会话跳过随机咬钩时间，独立试玩继续随机等待。
 
 ## 接法
 
@@ -17,4 +19,6 @@
 
 ## 验证
 
-`node --test tests/ported-fishing-adapter.test.cjs tests/ported-fishing-session.test.cjs tests/ported-fishing-tank.test.cjs tests/fishing-store.test.cjs` 共 24 项通过，其中六项适配器检查覆盖原存档鱼种与时间、系统时钟跳变、异步生命周期误用、晚锁取消、旧竿或并发冲突及写入失败清理。验证使用真实钓鱼存档模块和合成存储。正式场景仍待选择新入口和跨版本策略。
+六项适配器检查覆盖原存档鱼种与时间、系统时钟跳变、异步生命周期误用、晚锁取消、旧竿或并发冲突及写入失败清理。验证使用真实钓鱼存档模块和合成存储。正式场景跨版本待定竿由其现有交互处理，尚未接入跨设备权威事务。
+
+合入正式入口后，23 项钓鱼规则和存档检查通过，Vite 构建通过。Android Chromium 在开发版核对真实塘边入账与重载、按住收线和失焦不发鱼。iPhone WebKit 单独复测按住收线和失焦，随后在构建版以触控提竿验证一次入账与重载。最初 iPhone 并行验证在启动等待和提竿阶段各有失败，回归结果采用上述单独复测。

@@ -73,8 +73,8 @@ async function driveCatch({adapter, clock}) {
   assert.fail('fishing attempt did not finish');
 }
 
-test('the supplied bite delay bypasses the preview RNG and has bounded valid inputs', () => {
-  const fishing = createFishingSession({random:() => { throw Error('unexpected random draw'); }});
+test('a per-cast bite delay overrides the default and bypasses the preview RNG', () => {
+  const fishing = createFishingSession({biteDelayMs:6000, random:() => { throw Error('unexpected random draw'); }});
   for (const biteDelayMs of [-1, Infinity, 60001])
     assert.throws(() => fishing.dispatch({type:'cast',now:0,biteDelayMs}),TypeError);
   assert.equal(fishing.dispatch({type:'cast',now:0,biteDelayMs:3500}).phase,'waiting');
