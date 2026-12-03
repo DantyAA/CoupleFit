@@ -7,14 +7,16 @@ const layerModule = import('../game/ported/fishing/fish-tank-scene-layer.mjs');
 function makeScene() {
   const sprites = [];
   const assets = new Map();
+  const frames = new Map();
   const scene = {
     events: new EventEmitter(),
-    textures: {exists: key => assets.has(key)},
+    textures: {exists: key => assets.has(key),get:key => frames.get(key)},
     load: {image: (key,url) => assets.set(key,url)},
-    add: {image(x,y,key) {
+    add: {image(x,y,key,frame) {
       assert.ok(assets.has(key));
+      if (frame !== undefined) assert.ok(frames.get(key)?.has(frame));
       const sprite = {
-        x,y,key,width:70,height:40,destroyed:0,
+        x,y,key,frame,width:70,height:40,destroyed:0,
         setOrigin(originX,originY) { return Object.assign(this,{originX,originY}); },
         setPosition(x,y) { return Object.assign(this,{x,y}); },
         setDisplaySize(displayWidth,displayHeight) {return Object.assign(this,{displayWidth,displayHeight});},
@@ -26,7 +28,7 @@ function makeScene() {
       return sprite;
     }}
   };
-  return {scene,sprites,assets};
+  return {scene,sprites,assets,frames};
 }
 
 test('scene assets preload once per texture and include the real tank artwork and six species', async () => {
@@ -97,4 +99,68 @@ test('mounted layers display actual slots, follow placement and stop motion or c
   assert.equal(sprites.length,6);
   assert.ok(sprites.every(sprite => sprite.destroyed === 1));
   assert.equal(scene.events.listenerCount('destroy'),0);
+});
+
+test('held bottom items draw from approved frames, follow the tank and clear without changing the swimming fish', async () => {
+  const {createFishTankSceneLayer,preloadFishTankSceneAssets} = await layerModule;
+  const {scene,sprites,assets,frames} = makeScene();
+  const visible = () => sprites.filter(sprite => !sprite.destroyed);
+  preloadFishTankSceneAssets(scene);
+  assets.set('approved-bottom','fixture');
+  assets.set('approved-decor','fixture');
+  frames.set('approved-decor',new Set(['different-frame']));
+  const layer = createFishTankSceneLayer(scene);
+  const tank = {homeId:'home',furnitureId:'tank',slots:['silverMinnow',null,null]};
+  const sleeper = {slotId:'left',itemId:'test-bottom'};
+  const pebble = {slotId:'right',itemId:'test-decor'};
+  const bottom = {
+    bounds:{x:.125,y:.625,width:.625,height:.25},
+    slots:[
+      {id:'left',category:'bottom',x:0,y:0,width:.5,height:1},
+      {id:'right',category:'decoration',x:.5,y:0,width:.5,height:1}
+    ],
+    contents:[pebble,sleeper],
+    catalog:{
+      'test-bottom':{category:'bottom',textureKey:'approved-bottom',width:40,height:20},
+      'test-decor':{category:'decoration',textureKey:'approved-decor',frame:'pebble',width:25,height:25}
+    }
+  };
+  const placement = {tank,x:200,y:120,width:160,depth:21,bottom};
+  layer.render([placement]);
+  const [body,fish,bottomItem] = visible();
+  assert.deepEqual(visible().map(sprite => sprite.key),['interior-fish-tank','interior-fish-tank-silverMinnow','approved-bottom']);
+  assert.equal(bottomItem.originY,1);
+  assert.ok(body.depth < bottomItem.depth && bottomItem.depth < fish.depth);
+  const firstX = bottomItem.x;
+  const firstY = bottomItem.y;
+  layer.update(100);
+  assert.equal(bottomItem.x,firstX);
+  assert.equal(bottomItem.y,firstY);
+
+  frames.get('approved-decor').add('pebble');
+  const moved = {...placement,x:280,y:160,flipX:true};
+  layer.render([moved]);
+  const decoration = visible()[3];
+  assert.deepEqual(visible(),[body,fish,bottomItem,decoration]);
+  assert.equal(decoration.frame,'pebble');
+  assert.equal(bottomItem.x,moved.x - (firstX - placement.x));
+  assert.ok(Math.abs(bottomItem.y - firstY - 40) < 1e-9);
+  assert.equal(bottomItem.flipX,true);
+  assert.ok(bottomItem.x > decoration.x);
+
+  layer.render([{...moved,bottom:{...bottom,contents:[pebble]}}]);
+  assert.deepEqual(visible(),[body,fish,decoration]);
+  assert.equal(bottomItem.destroyed,1);
+  assets.delete('approved-decor');
+  layer.render([moved]);
+  assert.equal(decoration.destroyed,1);
+  assert.deepEqual(visible().map(sprite => sprite.key),['interior-fish-tank','interior-fish-tank-silverMinnow','approved-bottom']);
+  layer.render([{...moved,bottom:{...bottom,catalog:{}}}]);
+  assert.deepEqual(visible(),[body,fish]);
+  layer.render([moved]);
+  scene.events.emit('shutdown');
+  layer.destroy();
+  layer.render([moved]);
+  assert.equal(visible().length,0);
+  assert.ok(sprites.every(sprite => sprite.destroyed === 1));
 });

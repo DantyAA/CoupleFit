@@ -25,6 +25,8 @@ this.tankLayer.render(tankViews);
 this.tankLayer.update(delta, {active: this.sys.isActive() && !this.exiting && !this.editing});
 ```
 
+已批准可摆放的底栖和装饰可随同一记录传入 `entry.bottom = {bounds, slots, contents, catalog}`。`bounds` 是未翻转缸体全图内实测的归一水底范围，`slots` 是范围内归一、按类别登记且互不重叠的固定矩形，`contents` 来自该缸保存的 `{slotId,itemId}`。`catalog` 指向批准且已预载的 `textureKey` 及可选 `frame` 和帧尺寸。缸底位置随整缸运动与镜像。缺少已批准纹理的物品保留在实物记录中，场景该帧不绘制。取回、离屋、场景销毁时清理对应显示对象。6 项布局和场景合成测试已通过，真实缸型、水域标注和用图仍待整合端接入并现场验收。
+
 整合端需在 `game/interior-layout.mjs` 的 `INTERIOR_CATALOG` 与现有制作/装修入口登记正式缸型，定义占格、可摆放朝向及装修预览。当前 `showPreview()` 依赖 `drawFurniture(item, true)` 返回可设透明度和色调的图像，需保留独立的空缸预览分支。预览移动原缸不写入持有状态。尚缺正式外观时，由整合端决定是否提供清晰标识的装修占位；图层只使用既有的 `family-aquarium.webp` 和真实鱼种图。
 
 现有 `handleCellTap`、`requestFurnitureInteraction`、`canInteractWithFurniture` 和 `emitFurnitureInteraction` 的家具互动分支受 `isKitchenFurniture` 限制。整合端可复用目前的相邻格和路线抵达判断，并为展示缸引入独立的上下文操作，随后挂 `createFishTankPanel`。应保留桌面与厨房的原事件。真实放入或取回提交后，用同一正式快照刷新缸图层和面板。使用单独的场景快照刷新入口可以避免每次取放都调用会停止移动、清除装修预览的 `renderRoom`。
@@ -38,7 +40,7 @@ this.tankLayer.update(delta, {active: this.sys.isActive() && !this.exiting && !t
 | `drawBuildings()` 与 `sync()` | 整合端先从已保存的鱼塘设施登记生成塘体、岸边交互和真实水域位置。`sync()` 在建筑或布局、鱼篓或持有鱼、已保存日期变化时导出全量鱼塘视图，供独立鱼层渲染方法调用。日期成熟计算读取 `save.calendar`，不能用 `tickClock(delta)` 或系统时间代替。 |
 | `FarmScene.update(time, delta)` 与现有 `shutdown` | 传入 `delta`，参考 `outdoorLife` 暂停条件处理弹层和离开农场；进屋时 `openInteriorWorld` 会让农场睡眠。图层自行处理后台和减少动态效果，并在 `shutdown` 或 `destroy` 清理。醒来后以最新已保存快照重新同步水域。 |
 
-每条 `{pond, water, clip?, center?, depth}` 使用当前真实建造设施的 ID，`pond.id` 必须等于该设施的稳定编号。`pond` 来自 `fishPondView(state, {calendar: save.calendar})`。若正式宿主允许空设施首次操作时才建鱼塘记录，可投影同 ID 的纯空快照，读取时不入账。移动设施使用旧 ID 和新像素位置。
+每条 `{pond, water, clip?, center?, depth}` 使用当前真实建造设施的 ID，`pond.id` 必须等于该设施的稳定编号。`pond` 来自 `fishPondView(state, {calendar: save.calendar, capacity: habitat.capacity})`，容量取同一塘当前确认的栖息地。若正式宿主允许空设施首次操作时才建鱼塘记录，可投影同 ID 的纯空快照，读取时不入账。移动设施使用旧 ID 和新像素位置。
 
 `water` 与可选 `clip` 都是左上角世界像素矩形。整合端从正式鱼塘显示用美术的实际可绘制水面标注，按该设施位置、缩放和朝向映射到场景像素。若水面为不规则形状，选完全落在水内的矩形或由更窄 `clip` 限制，矩形要避开岸、栈桥和会盖住鱼的装饰。`center` 可选，省略时取有效矩形中心。`depth` 由整合端按塘体与岸边前景层级指定。图层使用 `water` 与 `clip` 的交集约束整张鱼图，范围空或缺失则不画鱼。
 

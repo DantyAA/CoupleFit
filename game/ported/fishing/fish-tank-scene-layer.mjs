@@ -1,4 +1,5 @@
-import {TANK_CAPACITY} from './fish-tank-rules.mjs';
+import {FishTankError,TANK_CAPACITY} from './fish-tank-rules.mjs';
+import {layoutTankBottomItems} from './tank-bottom-layout.mjs';
 
 const TANK_TEXTURE = 'interior-fish-tank';
 const TANK_URL = new URL('../../../assets/2d/fishing/family-aquarium.webp',import.meta.url).href;
@@ -28,8 +29,28 @@ function validPlacement(entry) {
     [entry.x,entry.y,entry.width,entry.depth].every(Number.isFinite) && entry.width > 0;
 }
 
-/** Presentation only. render() receives all visible {tank, x, y, width, depth, flipX} records.
+function bottomPlacements({tank,x,y,width,depth,flipX=false,bottom},height) {
+  const bounds = bottom?.bounds;
+  if (!bounds || ![bounds.x,bounds.y,bounds.width,bounds.height].every(Number.isFinite) ||
+      bounds.x < 0 || bounds.y < 0 || bounds.width <= 0 || bounds.height <= 0 ||
+      bounds.x + bounds.width > 1 || bounds.y + bounds.height > 1) return [];
+  const left = flipX ? 1-bounds.x-bounds.width : bounds.x;
+  try {
+    return layoutTankBottomItems({
+      homeId:tank.homeId,furnitureId:tank.furnitureId,depth:depth+.005,flipX,
+      bounds:{x:x-width/2+left*width,y:y-height+bounds.y*height,width:bounds.width*width,height:bounds.height*height},
+      slots:bottom.slots,contents:bottom.contents,catalog:bottom.catalog
+    }).placements;
+  } catch (error) {
+    if (!(error instanceof FishTankError)) throw error;
+    return [];
+  }
+}
+
+/** Presentation only. render() receives all visible {tank, x, y, width, depth, flipX, bottom?} records.
  * tank is the host's fishTankView; x is centered, y is the bottom anchor. No sprites receive input.
+ * bottom optionally supplies {bounds, slots, contents, catalog}; bounds are relative to the unmirrored tank image.
+ * The host registers approved textures and optional frames before using their keys in catalog.
  * The host supplies its scene update delta and may pause motion while the room is inactive.
  */
 export function createFishTankSceneLayer(scene) {
@@ -38,13 +59,35 @@ export function createFishTankSceneLayer(scene) {
   let destroyed = false;
   let elapsed = 0;
 
-  function createNode(key, originY) {
-    return scene.add.image(0,0,key).setOrigin(.5,originY);
+  function createNode(key, originY, frame) {
+    return scene.add.image(0,0,key,frame).setOrigin(.5,originY);
   }
 
   function removeTank(node) {
     node.body.destroy();
     for (const fish of node.fish) fish?.sprite.destroy();
+    for (const item of node.bottom.values()) item.sprite.destroy();
+  }
+
+  function syncBottomItems(node, placements) {
+    const keep = new Set();
+    for (const item of placements) {
+      const {slotId,textureKey,frame} = item;
+      if (!scene.textures.exists(textureKey) || (frame !== undefined && !scene.textures.get(textureKey).has(frame))) continue;
+      keep.add(slotId);
+      let placed = node.bottom.get(slotId);
+      if (!placed || placed.textureKey !== textureKey || placed.frame !== frame) {
+        placed?.sprite.destroy();
+        placed = {textureKey,frame,sprite:createNode(textureKey,1,frame)};
+        node.bottom.set(slotId,placed);
+      }
+      placed.sprite.setPosition(item.x,item.y).setDisplaySize(item.width,item.height).setDepth(item.depth).setFlipX(item.flipX);
+    }
+    for (const [slotId,{sprite}] of node.bottom) {
+      if (keep.has(slotId)) continue;
+      sprite.destroy();
+      node.bottom.delete(slotId);
+    }
   }
 
   function positionFish(node, motionTime) {
@@ -56,7 +99,8 @@ export function createFishTankSceneLayer(scene) {
     }
   }
 
-  function layoutTank(node, {tank,x,y,width,depth,flipX=false}) {
+  function layoutTank(node, entry) {
+    const {tank,x,y,width,depth,flipX=false} = entry;
     const height = width * (297/896);
     node.width = width;
     node.height = height;
@@ -82,6 +126,7 @@ export function createFishTankSceneLayer(scene) {
       sprite.setDisplaySize(sprite.width * scale,sprite.height * scale).setDepth(depth + .01).setFlipX(flipX);
     }
     positionFish(node,reducedMotion?.matches ? 0 : elapsed);
+    syncBottomItems(node,bottomPlacements(entry,height));
   }
 
   function render(entries) {
@@ -95,7 +140,7 @@ export function createFishTankSceneLayer(scene) {
         keep.add(key);
         let node = tanks.get(key);
         if (!node) {
-          node = {body:createNode(TANK_TEXTURE,1),fish:Array(TANK_CAPACITY).fill(null)};
+          node = {body:createNode(TANK_TEXTURE,1),fish:Array(TANK_CAPACITY).fill(null),bottom:new Map()};
           tanks.set(key,node);
         }
         layoutTank(node,entry);
