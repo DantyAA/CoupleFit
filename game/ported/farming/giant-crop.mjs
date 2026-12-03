@@ -1,6 +1,7 @@
 /** GiantCrop.cs + Crop.newDay's giant conversion, without engine globals.
  * Catalog, RNG, conditions and item queries belong to the host. No world data,
  * original art or gameplay catalog is bundled, and no storage is written here. */
+import {normalizeGiantCropDataForRuntime} from '../data/giant-crops/giant-crop-data.mjs';
 import {resourceClumpBoundingBox,resourceClumpOccupiesTile} from '../terrain/resource-clump.mjs';
 export {resourceClumpBoundingBox as giantCropBoundingBox,resourceClumpOccupiesTile as giantCropOccupiesTile};
 const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
@@ -15,21 +16,7 @@ function matches(condition,checkCondition,context){if(condition===null)return tr
 function point(p){if(!record(p)||!int(p.x)||!int(p.y))bad('Invalid giant crop tile');return {x:p.x,y:p.y};}
 function dimensions(p){if(!record(p)||!int(p.x,1)||!int(p.y,1)||p.x>256||p.y>256)bad('Invalid giant crop dimensions');return {x:p.x,y:p.y};}
 export function qualifyGiantCropItemId(id){if(!text(id))return null;return id.startsWith('(')?id:`(O)${id}`;}
-export function normalizeGiantCropData(input){
- if(!record(input))bad();
- const data={FromItemId:null,HarvestItems:null,Texture:null,TexturePosition:{x:0,y:0},TileSize:{x:3,y:3},Health:3,Chance:.01,Condition:null,CustomFields:null,...clone(input)};
- if(Object.keys(data).some(k=>!['FromItemId','HarvestItems','Texture','TexturePosition','TileSize','Health','Chance','Condition','CustomFields'].includes(k))||data.FromItemId!==null&&!text(data.FromItemId)||data.Texture!==null&&!text(data.Texture)||!int(data.Health,1)||data.Condition!==null&&typeof data.Condition!=='string')bad();
- data.TexturePosition=point(data.TexturePosition);data.TileSize=dimensions(data.TileSize);chance(data.Chance);
- if(data.CustomFields!==null&&(!record(data.CustomFields)||!Object.values(data.CustomFields).every(v=>typeof v==='string')))bad();
- if(data.HarvestItems!==null){if(!Array.isArray(data.HarvestItems)||data.HarvestItems.length>256)bad();data.HarvestItems=data.HarvestItems.map(raw=>{
-  if(!record(raw))bad();const drop={Chance:1,Condition:null,ForShavingEnchantment:null,ScaledMinStackWhenShaving:2,ScaledMaxStackWhenShaving:2,...raw};chance(drop.Chance);
-  if(drop.Condition!==null&&typeof drop.Condition!=='string'||drop.ForShavingEnchantment!==null&&typeof drop.ForShavingEnchantment!=='boolean')bad();
-  for(const key of ['ScaledMinStackWhenShaving','ScaledMaxStackWhenShaving'])if(drop[key]!==null&&!int(drop[key]))bad();
-  if(drop.ScaledMinStackWhenShaving!==null&&drop.ScaledMaxStackWhenShaving!==null&&drop.ScaledMinStackWhenShaving>drop.ScaledMaxStackWhenShaving)bad();
-  return Object.freeze(drop);
- });}
- return Object.freeze(data);
-}
+export function normalizeGiantCropData(input){return normalizeGiantCropDataForRuntime(input);}
 export function giantCropCandidates(catalog,harvestItemId,{qualify=qualifyGiantCropItemId}={}){
  if(!Array.isArray(catalog)||typeof qualify!=='function')bad();const ids=new Set();
  const entries=catalog.map(entry=>{if(!record(entry)||!text(entry.id)||ids.has(entry.id))bad('Invalid giant crop catalog');ids.add(entry.id);return {id:entry.id,data:normalizeGiantCropData(entry.data)};});

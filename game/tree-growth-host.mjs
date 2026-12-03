@@ -4,6 +4,7 @@ import {createTree,validateTree,applyTreeCommand,treeBoundingBox,treeIsPassable,
 import {tileFromId,FARM_CELL} from './farm-grid.mjs';
 import {totalDays} from './ported/world-date.mjs';
 import {resolveSpawnItem} from './ported/items/item-query-resolver.mjs';
+import {createCatalogQueryResolvers} from './ported/items/catalog-query-resolvers.mjs';
 import {applyQuantityModifiers} from './ported/data/wild-trees/quantity-modifier.mjs';
 export const TREE_GROWTH_CATALOG=Object.freeze({
  shade:Object.freeze({SeedItemId:'couplefit:shade-seed',GrowthChance:.2,FertilizedGrowthChance:1,SeedOnShakeChance:.05,SeedSpreadChance:.15,GrowsMoss:true,Textures:Object.freeze([{Texture:'cherry',Season:0},{Texture:'tree-summer',Season:1},{Texture:'tree-autumn',Season:2},{Texture:'tree-winter',Season:3}])}),
@@ -40,7 +41,9 @@ function resolveItem(id,count,quality){const normalized=id.startsWith('(')||id.s
 function combine(target,result){target.drops.push(...result.drops);target.experience.push(...result.experience);target.stats.push(...result.stats);target.effects.push(...result.effects);target.spawns.push(...result.spawns);target.removed=result.removed;target.tapper=result.tapper??target.tapper;target.state=result.state;return target;}
 export function treeHostContext(tree,calendar,{player={},neighbors=[],location={},canSpreadSeed,...extensions}={}){
  const day=totalDays(calendar),ctx={catalog:TREE_GROWTH_CATALOG,calendar,player:{foragingLevel:1,luckLevel:0,dailyLuck:0,professions:[],...player},location:{isFarm:true,isOutdoors:true,...location},neighbors:neighbors.map(t=>t.lifecycle??t),rng:treeRandom(`tree:${tree.id}:${day}`),seededRng:treeRandom(`seeded:${tree.id}:${day}`),mossRng:treeRandom(`moss:${day}:${tree.id}`),resolveItem,canSpreadSeed,specialRulesEnabled:false,...extensions};
- ctx.resolveDrop??=(entry,queryContext={})=>{const result=resolveSpawnItem(entry,{rng:queryContext.rng??ctx.rng,selectionRng:ctx.rng,createItem:id=>({...resolveItem(id,1,0),itemId:id.startsWith('(')||id.startsWith('couplefit:')?id:`(O)${id}`,objectType:true,maxStack:999}),queryResolvers:ctx.queryResolvers,checkCondition:ctx.checkCondition?(q,info)=>ctx.checkCondition(q,{...queryContext,...info}):undefined,formatItemId:queryContext.formatItemId,inputItem:ctx.inputItem});if(result&&(result.isRecipe||result.modData||result.internalName!==undefined||result.displayNameFormat!==undefined))fail('TREE_ITEM_INSTANCE_STORAGE_REQUIRED');return result;};
+ const createQueryItem=id=>({...resolveItem(id,1,0),itemId:id.startsWith('(')||id.startsWith('couplefit:')?id:`(O)${id}`,objectType:true,maxStack:999});
+ ctx.queryResolvers={...createCatalogQueryResolvers({listItems:()=>Object.keys(TREE_ITEM_CATALOG).map(itemId=>({itemId,typeId:'(O)',localItemId:itemId.replace(/^\(O\)/,'')})),createItem:createQueryItem}),...ctx.queryResolvers};
+ ctx.resolveDrop??=(entry,queryContext={})=>{const result=resolveSpawnItem(entry,{rng:queryContext.rng??ctx.rng,selectionRng:ctx.rng,createItem:createQueryItem,queryResolvers:ctx.queryResolvers,checkCondition:ctx.checkCondition?(q,info)=>ctx.checkCondition(q,{...queryContext,...info}):undefined,formatItemId:queryContext.formatItemId,inputItem:ctx.inputItem});if(result&&(result.isRecipe||result.modData||result.internalName!==undefined||result.displayNameFormat!==undefined))fail('TREE_ITEM_INSTANCE_STORAGE_REQUIRED');return result;};
  ctx.modifyQuantity??=((value,modifiers,mode)=>applyQuantityModifiers(value,modifiers,mode,{rng:ctx.seededRng,checkCondition:ctx.checkCondition?(q)=>ctx.checkCondition(q,{tree,player:ctx.player,location:ctx.location}):undefined}));return ctx;
 }
 /** Returns the same record shape expected by building.trees. The caller owns

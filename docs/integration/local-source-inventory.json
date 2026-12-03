@@ -6502,23 +6502,28 @@
       "destination": [
         "game/ported/items/item-query-resolver.mjs",
         "game/tree-growth-host.mjs",
-        "game/fruit-tree-host.mjs"
+        "game/fruit-tree-host.mjs",
+        "game/ported/items/item-query-string.mjs",
+        "game/ported/items/catalog-query-resolvers.mjs"
       ],
       "verification": [
         "Source SHA verified; full data source or explicitly scoped engine methods read as documented",
         "Shared executable spawn evaluator now called by formal tree and fruit-tree hosts",
-        "Single synthetic quantity/random/quality/drop conservation chains passed; no persistent writes in checks"
+        "Single synthetic quantity/random/quality/drop conservation chains passed; no persistent writes in checks",
+        "Full 964-line source read; Register, string query resolution, four search modes and two catalog query handlers executable",
+        "Formal default tree query RANDOM_ITEMS range92..92 returned sap count2; formal default fruit ALL_ITEMS returned cherry stack3 without writes"
       ],
       "bytes": 43633,
       "sha256": "7280a10834955f3c3bc56c792ddd586e9bc8d1dc2909ee1d6e435f8b24803286",
       "methodMap": {
-        "path": "docs/integration/GENERIC_SPAWN_BATCH_01.md",
-        "reviewedMembers": 4
+        "path": "docs/integration/ITEM_QUERY_BATCH_02.md",
+        "reviewedMembers": 24
       },
       "remaining": [
         "ItemQueryResolver whole built-in query library and general Item/Utility engine methods are not complete",
         "Recipes, tools, names and ModData require instance inventory integration; current hosts reject unsupported variants",
-        "Tree resource counter does not persist quality-separated stacks; fruit tree bank does"
+        "Tree resource counter does not persist quality-separated stacks; fruit tree bank does",
+        "14 of 16 built-in query handlers still need real feature dependencies; source flags need price/sale/furniture adapters"
       ]
     },
     {
@@ -6535,11 +6540,21 @@
       "path": "Stardew Valley/StardewValley.Internal/ItemQuerySearchMode.cs",
       "namespace": "StardewValley.Internal",
       "imports": [],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "integrated-enum-adapter",
+      "destination": [
+        "game/ported/items/item-query-string.mjs"
+      ],
+      "verification": [
+        "All four source enum values read and mapped exactly to0..3",
+        "Executable resolveItems search dispatch consumes enum; same combined synthetic mode proof passed"
+      ],
       "bytes": 769,
-      "sha256": "da625a5eb3d0b76b927ebda42a894f42406391e084b9d72e7e2ab30cb258ae05"
+      "sha256": "da625a5eb3d0b76b927ebda42a894f42406391e084b9d72e7e2ab30cb258ae05",
+      "methodMap": {
+        "path": "docs/integration/ITEM_QUERY_BATCH_02.md",
+        "reviewedMembers": 4
+      },
+      "remaining": []
     },
     {
       "path": "Stardew Valley/StardewValley.Internal/OtherNamesAttribute.cs",
@@ -16001,11 +16016,25 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/giant-crops/giant-crop-data.mjs",
+        "game/ported/farming/giant-crop.mjs"
+      ],
+      "verification": [
+        "Entire source data class read and SHA verified; executable fields/defaults/nullability/inheritance",
+        "Existing giant crop core normalizer delegates to adapter; real planned pumpkin catalog and source defaults smoke passed"
+      ],
       "bytes": 2221,
-      "sha256": "a95c7698a8970108708658236ca08f41ca26d5e749f217d98dfaab1a5eb64d1e"
+      "sha256": "a95c7698a8970108708658236ca08f41ca26d5e749f217d98dfaab1a5eb64d1e",
+      "methodMap": {
+        "path": "docs/integration/GIANT_CROP_DATA_BATCH_01.md",
+        "reviewedMembers": 9
+      },
+      "remaining": [
+        "Formal giant crop farm entity conversion/chopping is currently in progress, not yet delivered",
+        "Whole original catalog, final art and advanced condition/instance contexts pending"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.GiantCrops/GiantCropHarvestItemData.cs",
@@ -16013,11 +16042,25 @@
       "imports": [
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/giant-crops/giant-crop-harvest-item-data.mjs",
+        "game/ported/farming/giant-crop.mjs"
+      ],
+      "verification": [
+        "Entire source data class read and SHA verified; executable fields/defaults/nullability/inheritance",
+        "Existing giant crop core normalizer delegates to adapter; real planned pumpkin catalog and source defaults smoke passed"
+      ],
       "bytes": 1894,
-      "sha256": "35c92aa31c3a7a7f546fc4180c9a03a1824d9a6ec1e55363f20a62b036eb23f4"
+      "sha256": "35c92aa31c3a7a7f546fc4180c9a03a1824d9a6ec1e55363f20a62b036eb23f4",
+      "methodMap": {
+        "path": "docs/integration/GIANT_CROP_DATA_BATCH_01.md",
+        "reviewedMembers": 4
+      },
+      "remaining": [
+        "Formal giant crop farm entity conversion/chopping is currently in progress, not yet delivered",
+        "Whole original catalog, final art and advanced condition/instance contexts pending"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.HomeRenovations/HomeRenovation.cs",

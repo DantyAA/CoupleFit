@@ -2,6 +2,7 @@
  * and names below are CoupleFit content, not a copied original-game catalog. */
 import {createFruitTree,validateFruitTree,normalizeFruitTreeData,fruitTreeTooClose,fruitTreeGrowthBlocked,fruitTreeDayUpdate,fruitTreeSeasonUpdate,fruitTreeUseAction,fruitTreeToolAction,finishFruitTreeFall,fruitTreeBoundingBox,fruitTreeDrawIntent} from './ported/terrain/fruit-tree.mjs';
 import {resolveSpawnItem} from './ported/items/item-query-resolver.mjs';
+import {createCatalogQueryResolvers} from './ported/items/catalog-query-resolvers.mjs';
 import {totalDays,dateFromTotalDays} from './ported/world-date.mjs';
 import {FARM_CELL,tileFromId} from './farm-grid.mjs';
 import {canTill,originalTreeObstacles} from './farm-geometry.mjs';
@@ -19,6 +20,7 @@ export function createFruitTreeRegistryItem(id){const item=Object.hasOwn(FRUIT_T
  * terrain's GetQuality rule after this returns, exactly as TryCreateFruit. */
 export function resolveFruitTreeSpawnItem(drop,{rng,checkCondition,queryResolvers={},createItem=createFruitTreeRegistryItem,location,onError}={}){
  try{
+  queryResolvers={...createCatalogQueryResolvers({listItems:()=>Object.keys(FRUIT_TREE_ITEM_CATALOG).map(itemId=>({itemId,typeId:'(O)',localItemId:itemId})),createItem}),...queryResolvers};
   const item=resolveSpawnItem(drop,{rng,selectionRng:rng,createItem:id=>{const item=createItem(id);if(item===null)throw new FruitTreeHostError('FRUIT_ITEM_NOT_REGISTERED',`未登记的果树产物：${id}`);return item;},queryResolvers,avoidRepeat:false,inputItem:null,checkCondition:checkCondition?(query,extra)=>checkCondition(query,{...extra,location,player:null}):undefined});
   if(item===null)return null;
   // The present bank stores itemId@quality counts, not instance metadata.
