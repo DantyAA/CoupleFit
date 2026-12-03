@@ -37,6 +37,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261202150000_stage_reviews.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261202162000_pet_profiles.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261202184000_daily_goal_provenance.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261202235000_daily_status.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/daily_credits.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/pet_economy.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/care_milestones.sql
