@@ -1,15 +1,13 @@
 const {test, expect} = require('@playwright/test');
+const {clickGameWorld,openGameMenuAction}=require('./helpers/game-world-point.cjs');
 const gameUrl = process.env.CF_GAME_TEST_URL || 'http://127.0.0.1:5173/game/';
 const lockName = 'couplefit.local-farm.write.v1';
 const terrainKey = 'couplefit-farm-terrain-v1';
 const farmKey = 'couplefit-farm-calendar-v3';
 
 async function selectPlot(page, x = 504, y = 744) {
-  const point = await page.evaluate(({x,y}) => {
-    const camera = window.CoupleFit2D.game.scene.getScene('farm').cameras.main;
-    return {x:x-camera.scrollX, y:y-camera.scrollY};
-  }, {x,y});
-  await page.mouse.click(point.x, point.y);
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  await clickGameWorld(page,x,y);
 }
 async function openFarm(page) {
   await page.goto(gameUrl);
@@ -33,7 +31,8 @@ async function holdLock(context, page) {
   return holder;
 }
 async function queueTill(page) {
-  await page.locator('#till').click();
+  await selectPlot(page);
+  await page.locator('[data-context-action="till"]').click();
   await expect.poll(() => page.evaluate(async name => (await navigator.locks.query()).pending.some(lock => lock.name === name), lockName), {timeout:15000}).toBe(true);
 }
 async function snapshot(page) {
@@ -100,7 +99,8 @@ test('tilling preserves existing saves when Web Locks are unavailable', async ({
   await page.addInitScript(() => Object.defineProperty(navigator, 'locks', {configurable:true, value:undefined}));
   await openFarm(page);
   const before = await snapshot(page);
-  await page.locator('#till').click();
+  await selectPlot(page);
+  await page.locator('[data-context-action="till"]').click();
   await expect(page.getByRole('status').filter({hasText:'当前环境无法安全协调农场写入'})).toBeVisible({timeout:15000});
   expect(await snapshot(page)).toEqual(before);
   expect(await page.evaluate(() => window.CoupleFit2D.getState().terrain.tiles)).not.toContain('tile-10-15');
@@ -113,7 +113,8 @@ test('planting waits for the lock before consuming a seed', async ({page, contex
   try {
     const before = await snapshot(page);
     const seeds = await page.evaluate(() => window.CoupleFit2D.getState().save.inventory.carrotSeed);
-    await page.locator('#plant').click();
+    await selectPlot(page);
+    await page.locator('[data-context-action="plant-carrot"]').click();
     await expect.poll(() => page.evaluate(async name => (await navigator.locks.query()).pending.some(lock => lock.name === name), lockName), {timeout:15000}).toBe(true);
     expect(await snapshot(page)).toEqual(before);
     expect(await page.evaluate(() => window.CoupleFit2D.getState().save.inventory.carrotSeed)).toBe(seeds);
@@ -132,7 +133,7 @@ test('opening and closing help cancels tilling while waiting for the lock', asyn
   try {
     const before = await snapshot(page);
     await queueTill(page);
-    await page.locator('#help').click();
+    await openGameMenuAction(page,'help');
     await page.locator('#close').click();
     await releaseAndDrain(holder);
     expect(await snapshot(page)).toEqual(before);

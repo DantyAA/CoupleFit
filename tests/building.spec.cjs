@@ -1,6 +1,5 @@
 const {test,expect}=require('@playwright/test');
 const {readyGame,gameWorldPoint,clickGameWorld,openBuildCategory,openGameMenuAction}=require('./helpers/game-world-point.cjs');
-async function openFarmTools(page){if(await page.locator('.farm-tools').getAttribute('open')===null)await page.locator('.farm-tools>summary').click();}
 async function frame(page){await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));}
 test.use({baseURL:'http://127.0.0.1:5173'});
 test('interrupting furniture construction does not spend materials or place an object',async({page})=>{
@@ -33,7 +32,9 @@ test('place a bench, preserve it on reload, and reclaim its materials',async({pa
  await openGameMenuAction(page,'toggle-build');await select();await openBuildCategory(page,'摆放家具');await page.locator('#build-place').click();
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().buildings.objects.length)).toBe(1);
  expect(await page.evaluate(()=>window.CoupleFit2D.getState().buildings.materials.wood)).toBe(8);
- await openFarmTools(page);await page.locator('#till').click();await expect(page.locator('#notice')).toContainText('这里有家具');
+ const blockedBefore=await page.evaluate(()=>Object.fromEntries(['couplefit-building-v1','couplefit-farm-terrain-v1','couplefit-farm-calendar-v2'].map(key=>[key,localStorage.getItem(key)])));
+ await openGameMenuAction(page,'toggle-build');await clickGameWorld(page,504,744);await expect(page.locator('[data-context-action="till"]')).toBeHidden();
+ expect(await page.evaluate(()=>Object.fromEntries(['couplefit-building-v1','couplefit-farm-terrain-v1','couplefit-farm-calendar-v2'].map(key=>[key,localStorage.getItem(key)])))).toEqual(blockedBefore);
  await page.reload();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().buildings?.objects.length)).toBe(1);
  await readyGame(page);
  await openGameMenuAction(page,'toggle-build');await select();await openBuildCategory(page,'调整家具');await page.locator('#build-remove').click();
@@ -45,7 +46,7 @@ test('a cultivated tile cannot be covered by furniture',async({page})=>{
  await readyGame(page);
  await clickGameWorld(page,504,744);
  await expect.poll(()=>page.evaluate(()=>{const p=window.CoupleFit2D.getState().player;return Math.hypot(p.x-504,p.y-744)}),{timeout:10000}).toBeLessThan(90);
- await openFarmTools(page);await page.locator('#till').click();
+ await page.locator('[data-context-action="till"]').click();
  await expect(page.locator('#plot-info')).toContainText('已开垦');
  await openGameMenuAction(page,'toggle-build');await openBuildCategory(page,'摆放家具');await page.locator('#build-place').click();
  await expect(page.locator('#notice')).toContainText('农田或作物');
@@ -56,7 +57,7 @@ test('a bench on the neighboring tile blocks tilling its overlapping footprint',
  await page.goto('/game/');await readyGame(page);
  await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');s.player.setPosition(562,744);s.player.body.reset(562,744);s.cameras.main.centerOn(562,899)});await frame(page);
  await clickGameWorld(page,504,744);await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().selectedPlot)).toBe('tile-10-15');
- await openFarmTools(page);await page.locator('#till').click();await expect(page.locator('#notice')).toContainText('这里有家具');
+ const before=await page.evaluate(()=>Object.fromEntries(['couplefit-building-v1','couplefit-farm-terrain-v1','couplefit-farm-calendar-v2'].map(key=>[key,localStorage.getItem(key)])));await expect(page.locator('[data-context-action="till"]')).toBeHidden();expect(await page.evaluate(()=>Object.fromEntries(['couplefit-building-v1','couplefit-farm-terrain-v1','couplefit-farm-calendar-v2'].map(key=>[key,localStorage.getItem(key)])))).toEqual(before);
  expect(await page.evaluate(()=>window.CoupleFit2D.getState().terrain.tiles)).not.toContain('tile-10-15');
 });
 test('move furniture to an empty grass tile without charging again',async({page})=>{

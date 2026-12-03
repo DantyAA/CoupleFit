@@ -1,4 +1,5 @@
 const {test,expect}=require('@playwright/test');
+const {openGameMenuAction}=require('./helpers/game-world-point.cjs');
 test.use({baseURL:'http://127.0.0.1:5173'});
 test('crop draw order follows the player position north and south',async({page})=>{
  await page.addInitScript(()=>localStorage.setItem('couplefit-overworld-2d-v1',JSON.stringify({schemaVersion:1,revision:1,inventory:{carrotSeed:5,strawberrySeed:3,pumpkinSeed:2,carrot:0,strawberry:0,pumpkin:0},plots:{'field-1':{crop:'carrot',watered:2}},pet:{affection:0,interactions:0,lastAction:null}})));
@@ -10,6 +11,9 @@ test('crop draw order follows the player position north and south',async({page})
 });
 test('arrow keys in the seed selector do not move the player or leave a held key',async({page})=>{
  await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+ // The seed selector is in the advanced notebook; open its real ancestors
+ // before testing form focus suppression.
+ await openGameMenuAction(page,'tool-hand');
  await page.locator('#crop').focus();const before=await page.evaluate(()=>window.CoupleFit2D.getState().player);
  await page.keyboard.down('ArrowDown');await page.waitForTimeout(500);await page.keyboard.up('ArrowDown');
  const after=await page.evaluate(()=>window.CoupleFit2D.getState().player);expect(Math.hypot(after.x-before.x,after.y-before.y)).toBeLessThan(1);
@@ -20,7 +24,7 @@ test('arrow keys in the seed selector do not move the player or leave a held key
 });
 test('on-screen direction buttons respond to keyboard hold and release on blur',async({page})=>{
  await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
- await page.locator('#toggle-dpad').click();const button=page.getByRole('button',{name:'向右'});await button.focus();
+ await openGameMenuAction(page,'toggle-dpad');const button=page.getByRole('button',{name:'向右'});await button.focus();
  const before=await page.evaluate(()=>window.CoupleFit2D.getState().player);
  await page.keyboard.down('Space');await page.waitForTimeout(400);await page.keyboard.up('Space');
  const after=await page.evaluate(()=>window.CoupleFit2D.getState().player);expect(after.x).toBeGreaterThan(before.x+5);

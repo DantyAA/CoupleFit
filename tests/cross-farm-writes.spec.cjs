@@ -1,4 +1,6 @@
 const {test, expect} = require('@playwright/test');
+const {clickGameWorld}=require('./helpers/game-world-point.cjs');
+async function plantCarrot(page){await page.locator('#context-actions button[data-context-action="plant-carrot"]').click();}
 test.setTimeout(60000);
 const gameUrl = process.env.CF_GAME_TEST_URL || 'http://127.0.0.1:5173/game/';
 const lockName = 'couplefit.local-farm.write.v1';
@@ -28,11 +30,7 @@ async function drain(holder) {
   await holder.evaluate(name => navigator.locks.request(name, () => {}), lockName);
 }
 async function selectPlot(page) {
-  const point = await page.evaluate(() => {
-    const camera = window.CoupleFit2D.game.scene.getScene('farm').cameras.main;
-    return {x:504-camera.scrollX,y:744-camera.scrollY};
-  });
-  await page.mouse.click(point.x,point.y);
+  await clickGameWorld(page,504,744);
   await expect.poll(() => page.evaluate(() => window.CoupleFit2D.getState().selectedPlot)).toBe('tile-10-15');
 }
 
@@ -49,7 +47,7 @@ test('queued pet care and planting preserve both effects or cancel when changing
   try {
     await page.bringToFront(); await selectPlot(page);
     const seeds = await page.evaluate(() => window.CoupleFit2D.getState().save.inventory.carrotSeed);
-    await page.locator('#plant').click(); await pending(page,1);
+    await plantCarrot(page); await pending(page,1);
     await care.bringToFront(); await care.locator('#pet-room').click();
     await care.getByRole('button',{name:'轻轻摸摸'}).click(); await pending(care,2);
     await drain(holder);
@@ -98,7 +96,7 @@ test('mixed care and farming actions leave storage untouched without Web Locks',
   });
   await ready(page); const care=await context.newPage(); await ready(care);
   const before=await page.evaluate(keys => keys.map(key=>localStorage.getItem(key)),[farmKey,terrainKey]);
-  await page.bringToFront(); await selectPlot(page); await page.locator('#plant').click();
+  await page.bringToFront(); await selectPlot(page); await plantCarrot(page);
   await expect(page.getByRole('status').filter({hasText:'当前环境无法安全协调农场写入'})).toBeVisible({timeout:15000});
   await care.bringToFront(); await care.locator('#pet-room').click(); await care.getByRole('button',{name:'轻轻摸摸'}).click();
   await expect(care.getByRole('status').filter({hasText:'当前环境无法安全协调农场写入'})).toBeVisible();

@@ -1,4 +1,4 @@
-const {openGameMenuAction}=require('./helpers/game-world-point.cjs');
+const {clickGameWorld,openGameMenuAction,openBuildCategory}=require('./helpers/game-world-point.cjs');
 const {test, expect} = require('@playwright/test');
 const gameUrl = process.env.CF_GAME_TEST_URL || 'http://127.0.0.1:5173/game/';
 const lockName = 'couplefit.local-farm.write.v1';
@@ -13,11 +13,12 @@ async function setup(page, crop, noLocks = false) {
   }, {crop, noLocks});
   await page.goto(gameUrl);
   await expect.poll(() => page.evaluate(() => Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
-  const point = await page.evaluate(() => { const c = window.CoupleFit2D.game.scene.getScene('farm').cameras.main; return {x:504-c.scrollX,y:744-c.scrollY}; });
-  await page.mouse.click(point.x,point.y);
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  await clickGameWorld(page,504,744);
   await expect.poll(() => page.evaluate(() => window.CoupleFit2D.getState().selectedPlot)).toBe(plot);
   await expect.poll(() => page.evaluate(() => {const p=window.CoupleFit2D.getState().player;return Math.min(Math.hypot(p.x-446,p.y-744),Math.hypot(p.x-562,p.y-744));}), {timeout:10000}).toBeLessThan(16);
   await openGameMenuAction(page,'toggle-build');
+  await openBuildCategory(page,'整理土地');
   await expect(page.locator(crop ? '#clear-crop' : '#reclaim-soil')).toBeVisible();
 }
 async function snapshot(page) { return page.evaluate(keys => keys.map(key => localStorage.getItem(key)), keys); }

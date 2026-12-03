@@ -22,8 +22,14 @@ async function openBuildCategory(page,name){
 async function openGameMenuAction(page,id){
  const action=page.locator(id.startsWith('#')?id:`#${id}`);
  if(!await action.isVisible()){
-  const menu=page.locator('.more-tools');
-  if(!await menu.evaluate(element=>element.open))await menu.locator(':scope > summary').click();
+  // Menus can contain settings or the advanced notebook. Open actual ancestor
+  // disclosures from the outside in; clicking a descendant of a closed details
+  // element would otherwise wait forever or tempt a force-click workaround.
+  const ancestors=action.locator('xpath=ancestor::details');
+  for(let index=0;index<await ancestors.count();index++){
+   const menu=ancestors.nth(index);
+   if(!await menu.evaluate(element=>element.open))await menu.locator(':scope > summary').click();
+  }
  }
  await action.click();
 }
