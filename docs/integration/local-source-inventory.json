@@ -14506,11 +14506,26 @@
         "StardewValley.Extensions",
         "StardewValley.TerrainFeatures"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/tools/axe.mjs",
+        "game/source-tool-host.mjs",
+        "game/building-store.mjs"
+      ],
+      "verification": [
+        "Source read in full; source hash verified; all explicit members mapped",
+        "Formal building tree Axe and resource-clump Pickaxe use source dispatch; one existing eight-strike loot transaction passed; Vite bundle passed"
+      ],
       "bytes": 2942,
-      "sha256": "9887e5163be8c3dd7c4a00cad5b680a6644fc47b5d8746234006e4fe88eea7c8"
+      "sha256": "9887e5163be8c3dd7c4a00cad5b680a6644fc47b5d8746234006e4fe88eea7c8",
+      "methodMap": {
+        "path": "docs/integration/AXE_PICKAXE_BATCH_01.md",
+        "reviewedMembers": 6
+      },
+      "remaining": [
+        "Generic Tool base engine and animation/Net events not fully adapted",
+        "Object stones/Boulder/large features/custom objects and enchantment/equipment branches require formal world consumers"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Tools/ErrorTool.cs",
@@ -14703,11 +14718,26 @@
         "StardewValley.Extensions",
         "System"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/tools/pickaxe.mjs",
+        "game/source-tool-host.mjs",
+        "game/building-store.mjs"
+      ],
+      "verification": [
+        "Source read in full; source hash verified; all explicit members mapped",
+        "Formal building tree Axe and resource-clump Pickaxe use source dispatch; one existing eight-strike loot transaction passed; Vite bundle passed"
+      ],
       "bytes": 7817,
-      "sha256": "4561ac04080dcd5d60c090cc82d6a00ad67b76f98057c0d7a0edb00cef07efc7"
+      "sha256": "4561ac04080dcd5d60c090cc82d6a00ad67b76f98057c0d7a0edb00cef07efc7",
+      "methodMap": {
+        "path": "docs/integration/AXE_PICKAXE_BATCH_01.md",
+        "reviewedMembers": 7
+      },
+      "remaining": [
+        "Generic Tool base engine and animation/Net events not fully adapted",
+        "Object stones/Boulder/large features/custom objects and enchantment/equipment branches require formal world consumers"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Tools/Raft.cs",
@@ -16252,11 +16282,24 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/fences/fence-data.mjs",
+        "game/ported/terrain/fence.mjs"
+      ],
+      "verification": [
+        "Source58 lines read in full; twelve fields/defaults/null adapted",
+        "Actual FENCE_CATALOG and default runtime projections matched existing behavior; health0 source vs health100 runtime default recorded"
+      ],
       "bytes": 4057,
-      "sha256": "232601a93e211fad19b60e89894251da5b990b37bf30f14ad2f9303b3dbb59d5"
+      "sha256": "232601a93e211fad19b60e89894251da5b990b37bf30f14ad2f9303b3dbb59d5",
+      "methodMap": {
+        "path": "docs/integration/FENCE_DATA_BATCH_01.md",
+        "reviewedMembers": 12
+      },
+      "remaining": [
+        "Fence engine and visual/network completeness are tracked separately from this data-only class"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.FishPonds/FishPondData.cs",

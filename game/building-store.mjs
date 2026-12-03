@@ -1,3 +1,5 @@
+import {applySourceAxeToTree,applySourcePickaxeToResourceClump} from './source-tool-host.mjs';
+import {validateTools} from './tool-rules.mjs';
 import {INTERIOR_FISH_TANK_RECIPES,upgradeInteriorFishTanks} from './interior-fish-tanks.mjs';
 import {giantCropOccupiedPlots,validateGiantCropLedger} from './giant-crop-host.mjs';
 import {checkFarmFishFacilityRemoval} from './fish-facility-host.mjs';
@@ -186,6 +188,7 @@ export function createBuildingStore({storage,supportsCottageLayout=false,support
       // relocated-house geometry. Older clients cannot overwrite that layout.
       requireCapabilities(state);
       let grassFarmRaw;
+      let farmToolLevels={axe:0,pickaxe:0};
       let checkedLegacyPathRaw; // Only set for initial-path edits; recheck before writing.
       if(expectedRevision!==undefined&&(!integer(expectedRevision)||expectedRevision!==state.revision))fail('REVISION_CONFLICT','建造存档已更新，请重新读取。');
       if(!command||typeof command!=='object'||Array.isArray(command))fail('INVALID_COMMAND','未知建造操作。');
@@ -199,7 +202,7 @@ export function createBuildingStore({storage,supportsCottageLayout=false,support
         state.trees=state.trees.map(t=>upgradePlayerTreeState(t,calendar));state.schemaVersion=Math.max(12,state.schemaVersion);
       }
       if(fruitCommand){if(!exact(command,['type','command']))fail('INVALID_COMMAND','果树操作参数无效。');state.fruitTrees??=createFruitTreeLedger(calendar);state.schemaVersion=13;}
-      try{grassFarmRaw=storage.getItem('couplefit-farm-calendar-v3');if(read()!==raw)fail('REVISION_CONFLICT','建造存档已更新，请重试。');const farm=grassFarmRaw===null?null:JSON.parse(grassFarmRaw);if(farm?.giantCrops){validateGiantCropLedger(farm.giantCrops);if(Array.isArray(occupiedPlots))occupiedPlots=[...occupiedPlots,...giantCropOccupiedPlots(farm.giantCrops)];}if(farm?.grass){validateGrassLedger(farm.grass.ledger);if(Array.isArray(occupiedPlots))occupiedPlots=[...occupiedPlots,...grassOccupiedPlots(farm.grass.ledger)];if(command.type==='remove'){const object=state.objects.find(o=>o.id===command.id);if(object?.kind==='silo'&&farm.grass.ledger.silos.some(s=>s.id===object.id&&s.hay>0))fail('SILO_NOT_EMPTY','先取出仓内干草，再拆除饲草仓。');}}}catch(cause){if(cause instanceof BuildingError)throw cause;throw new BuildingError('INVALID_GRASS_STATE','无法确认草场与储草仓库存，未保存。',cause);}
+      try{grassFarmRaw=storage.getItem('couplefit-farm-calendar-v3');if(read()!==raw)fail('REVISION_CONFLICT','建造存档已更新，请重试。');const farm=grassFarmRaw===null?null:JSON.parse(grassFarmRaw);if(farm?.tools){validateTools(farm.tools);farmToolLevels={axe:farm.tools.axe,pickaxe:farm.tools.pickaxe};}if(farm?.giantCrops){validateGiantCropLedger(farm.giantCrops);if(Array.isArray(occupiedPlots))occupiedPlots=[...occupiedPlots,...giantCropOccupiedPlots(farm.giantCrops)];}if(farm?.grass){validateGrassLedger(farm.grass.ledger);if(Array.isArray(occupiedPlots))occupiedPlots=[...occupiedPlots,...grassOccupiedPlots(farm.grass.ledger)];if(command.type==='remove'){const object=state.objects.find(o=>o.id===command.id);if(object?.kind==='silo'&&farm.grass.ledger.silos.some(s=>s.id===object.id&&s.hay>0))fail('SILO_NOT_EMPTY','先取出仓内干草，再拆除饲草仓。');}}}catch(cause){if(cause instanceof BuildingError)throw cause;throw new BuildingError('INVALID_GRASS_STATE','无法确认草场与储草仓库存，未保存。',cause);}
       if(command.type==='place'&&command.kind==='fish_pond'&&!supportsFishFacilities)fail('FISH_FACILITIES_NOT_READY','此版本暂不支持养殖塘。');
       if(command.type==='remove'&&state.objects.some(o=>o.id===command.id&&o.kind==='fish_pond')){
         const farm=grassFarmRaw===null?{calendar:calendar??{year:1,season:'spring',day:1}}:JSON.parse(grassFarmRaw);
@@ -234,7 +237,7 @@ export function createBuildingStore({storage,supportsCottageLayout=false,support
         const targets=action==='settleDays'?[...state.trees]:[current],outcomes=[];
         for(const t of targets){
           const options={neighbors:state.trees,player:{id:'self',x:(playerPosition?.x??0)*64/48,y:(playerPosition?.y??0)*64/48},canSpreadSeed:tile=>{if(!Array.isArray(occupiedPlots)||!Array.isArray(roadTiles))fail('INVALID_OCCUPANCY','请先确认当前土地和道路，再更新树木。');return checkTreePlacement('tile-'+tile.x+'-'+tile.y,{trees:state.trees,objects:state.objects,occupiedPlots,roadTiles,originalTrees:state.originalTrees,removedOriginalTiles:state.removedOriginalTiles,cottageLayout:cottageLayoutFromBuilding(state)}).ok;}};
-          let result;try{result=action==='settleDays'?settlePlayerTreeDays(t,calendar,options):action==='finishFall'?finishPlayerTreeFall(t,calendar,options):applyPlayerTreeCommand(t,action==='axe'?{type:'tool',tool:{type:'axe',level:0}}:{type:action},calendar,options);}catch(cause){throw new BuildingError(cause.code??'TREE_ACTION_FAILED',cause.message===cause.code?'树木操作未完成，请重新读取后重试。':cause.message,cause);}
+          let result;try{result=action==='settleDays'?settlePlayerTreeDays(t,calendar,options):action==='finishFall'?finishPlayerTreeFall(t,calendar,options):action==='axe'?applySourceAxeToTree(t,calendar,{...options,upgradeLevel:farmToolLevels.axe}):applyPlayerTreeCommand(t,{type:action},calendar,options);}catch(cause){throw new BuildingError(cause.code??'TREE_ACTION_FAILED',cause.message===cause.code?'树木操作未完成，请重新读取后重试。':cause.message,cause);}
           const applied=applyTreeHostDrops(state.materials,state.treeInventory,result.drops);state.materials=applied.materials;state.treeInventory=applied.treeInventory;
           if(action==='fertilize')state.treeInventory.treeFertilizer--;
           const index=state.trees.findIndex(e=>e.id===t.id);if(result.removed){state.trees.splice(index,1);delete state.resourceReadyDays[t.id];}else state.trees[index]=result.tree;
@@ -264,7 +267,7 @@ export function createBuildingStore({storage,supportsCottageLayout=false,support
           state.schemaVersion=Math.max(10,state.schemaVersion);
         }
         if(command.type==='strikeResourceClump'){
-          let result;try{result=strikeResourceClump(state.resourceClumps,state.materials,command,{playerPosition,actorId:resourceClumpActorId,day:resourceDay(calendar)});}catch(cause){throw new BuildingError(cause.code??'INVALID_CLUMP_COMMAND',cause.message,cause);}
+          let result;try{const ledger=state.resourceClumps,context={playerPosition,actorId:resourceClumpActorId,day:resourceDay(calendar)};result=command.tool==='pickaxe'?applySourcePickaxeToResourceClump(ledger,state.materials,command,context):strikeResourceClump(ledger,state.materials,command,context);}catch(cause){throw new BuildingError(cause.code??'INVALID_CLUMP_COMMAND',cause.message,cause);}
           state.resourceClumps=result.ledger;state.materials=result.materials;
         }
       }else if(command.type==='gardenAction'){

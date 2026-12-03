@@ -1,3 +1,4 @@
+import {normalizeFenceDataForRuntime} from '../data/fences/fence-data.mjs';
 /** Fence.cs rules with host-owned inventory, authority, clock, assets and storage.
  * A result is a transaction PLAN. Commit fences + consumed + drops together.
  */
@@ -11,13 +12,7 @@ const directions=Object.freeze([[1,0,100],[-1,0,10],[0,1,500],[0,-1,1000]]);
 export const FENCE_DRAW_GUIDE=Object.freeze({0:5,10:9,100:10,1000:3,500:5,1010:8,1100:6,1500:3,600:0,510:2,110:7,1600:0,1610:4,1510:2,1110:7,610:4});
 export const FENCE_GATE_CONNECTIONS=Object.freeze([110,1500,1000,500,100,10]);
 const pairDirections=Object.freeze({100:[-1,0,10],10:[1,0,100],1000:[0,1,500],500:[0,-1,1000]});
-export function normalizeFenceData(data={}){
- if(!record(data))fail('INVALID_FENCE_DATA');
- const result={Health:100,RepairHealthAdjustmentMinimum:0,RepairHealthAdjustmentMaximum:0,Texture:null,PlacementSound:null,RemovalSound:null,RemovalToolIds:[],RemovalToolTypes:[],RemovalDebrisType:14,HeldObjectDrawOffset:{X:0,Y:-20},LeftEndHeldObjectDrawX:-1,RightEndHeldObjectDrawX:0,...copy(data)};
- if(result.RemovalToolIds===null)result.RemovalToolIds=[];if(result.RemovalToolTypes===null)result.RemovalToolTypes=[];
- if(Object.keys(result).some(k=>!['Health','RepairHealthAdjustmentMinimum','RepairHealthAdjustmentMaximum','Texture','PlacementSound','RemovalSound','RemovalToolIds','RemovalToolTypes','RemovalDebrisType','HeldObjectDrawOffset','LeftEndHeldObjectDrawX','RightEndHeldObjectDrawX'].includes(k))||!finite(result.Health)||result.Health<=1||!finite(result.RepairHealthAdjustmentMinimum)||!finite(result.RepairHealthAdjustmentMaximum)||result.RepairHealthAdjustmentMinimum>result.RepairHealthAdjustmentMaximum||result.Health+result.RepairHealthAdjustmentMinimum<=0||![result.Texture,result.PlacementSound,result.RemovalSound].every(v=>v===null||typeof v==='string')||!integer(result.RemovalDebrisType)||![result.RemovalToolIds,result.RemovalToolTypes].every(v=>Array.isArray(v)&&v.every(identifier))||!record(result.HeldObjectDrawOffset)||Object.keys(result.HeldObjectDrawOffset).sort().join(',')!=='X,Y'||![result.HeldObjectDrawOffset.X,result.HeldObjectDrawOffset.Y,result.LeftEndHeldObjectDrawX,result.RightEndHeldObjectDrawX].every(finite))fail('INVALID_FENCE_DATA');
- return result;
-}
+export function normalizeFenceData(data={}){try{return normalizeFenceDataForRuntime(data);}catch{fail('INVALID_FENCE_DATA');}}
 function dataFor(itemId,catalog){if(!record(catalog)||!own(catalog,itemId))fail('UNKNOWN_FENCE_ITEM');return normalizeFenceData(catalog[itemId]);}
 function roll(rng){if(typeof rng!=='function')fail('RANDOM_REQUIRED');const n=rng();if(!finite(n)||n<0||n>=1)fail('INVALID_RANDOM');return n;}
 export function validateFences(fences){
