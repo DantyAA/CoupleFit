@@ -1015,4 +1015,19 @@ test('stage review uses paired composition, retains evidence and never rewards b
  await expect(page.locator('#stageTrend')).toContainText('体测变化不影响星徽');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  await page.screenshot({path:test.info().outputPath('stage-composition-review.png'),fullPage:true});
+ // Persist a review via the actual UI, without qualifying health days or recovery.
+ await page.locator('#stageAction').selectOption('continue');
+ await page.locator('#saveStageReview').click();
+ await expect(page.locator('#stageTrend')).toContainText('当时联合样本：前7天 3 日 / 后7天 3 日');
+ const savedRaw=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ const savedSnapshot=JSON.parse(savedRaw);
+ expect(savedSnapshot.careTokens||0).toBe(0);
+ expect(savedSnapshot.stageReviews['stage-review|男方|2026-12-02'].composition.status).toBe('muscle-review');
+ // A later observation with no measurements must not rewrite the saved evidence.
+ await page.evaluate(()=>{healthRewardRows=[];drawStage();});
+ await expect(page.locator('#stageTrend')).toContainText('同日联合样本：前7天 0 日 / 后7天 0 日');
+ await expect(page.locator('#stageTrend')).toContainText('当时联合样本：前7天 3 日 / 后7天 3 日');
+ await expect(page.locator('#stageTrend')).toContainText('已保存复核的证据状态：骨骼肌读数下降');
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(savedRaw);
+ await page.screenshot({path:test.info().outputPath('stage-current-vs-saved.png'),fullPage:true});
 });
