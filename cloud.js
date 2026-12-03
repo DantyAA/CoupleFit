@@ -434,7 +434,92 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
    shareGrant.disabled=managementBusy||!ready||!p.partner_available||!savedScoreReady(day)||p.own_shared_revision===managementPreview?.revision;
    shareRevoke.disabled=managementBusy||!ready;
  }
+
+ // Explicit review of the exact server-issued pair; never store partner evidence locally.
+ let confirmationPreview=null;
+ const confirmationRead=$('cloudConfirmationRead'),confirmationAccept=$('cloudConfirmationAccept'),confirmationRevoke=$('cloudConfirmationRevoke');
+ function validConfirmationPreview(p,day,owner){
+   if(!p||p.day!==day||!validCount(p.version)||!['own_confirmed','partner_confirmed','both_confirmed'].every(k=>typeof p[k]==='boolean')||
+      p.both_confirmed!==(p.own_confirmed&&p.partner_confirmed)||p.own_confirmed&&p.version===0)return false;
+   if(p.pair_key===null)return p.scores===null&&!p.own_confirmed&&!p.partner_confirmed;
+   const k=p.pair_key,m=k?.members,q=p.scores;
+   if(k?.day!==day||k.rule!==1||!m||typeof m!=='object'||Array.isArray(m)||!q||typeof q!=='object'||Array.isArray(q))return false;
+   const ids=Object.keys(m);
+   return ids.length===2&&ids.includes(owner)&&Object.keys(q).length===2&&ids.every(id=>
+     shareUuid(id)&&Number.isSafeInteger(m[id]?.revision)&&m[id].revision>0&&
+     Number.isSafeInteger(m[id]?.consent_version)&&m[id].consent_version>0&&
+     Object.hasOwn(q,id)&&Number.isFinite(q[id])&&q[id]>=0&&q[id]<=100&&Number.isInteger(q[id]*2));
+ }
+ function sameConfirmationPair(a,b){
+   if(!a||!b||a.day!==b.day||a.rule!==b.rule)return false;
+   const ids=Object.keys(a.members);
+   return ids.length===Object.keys(b.members).length&&ids.every(id=>a.members[id].revision===b.members[id]?.revision&&a.members[id].consent_version===b.members[id]?.consent_version);
+ }
+ function updateConfirmationButtons(){
+   if(!confirmationRead)return;
+   const day=managementDay.value,p=confirmationPreview,available=!!user&&!!member&&validShareDay(day);
+   const ready=available&&validConfirmationPreview(p,day,user?.id)&&p.pair_key!==null;
+   confirmationRead.disabled=managementBusy||!available;
+   confirmationAccept.disabled=managementBusy||!ready||p.own_confirmed;
+   confirmationRevoke.disabled=managementBusy||!ready||!p.own_confirmed;
+ }
+ function clearConfirmation(message='尚未读取确认报告。'){
+   confirmationPreview=null;
+   if(!confirmationRead)return;
+   $('cloudConfirmationDetails').hidden=true;
+   for(const id of ['cloudConfirmationOwn','cloudConfirmationPartner','cloudConfirmationResult'])$(id).textContent='';
+   $('cloudConfirmationStatus').textContent=message;updateConfirmationButtons();
+ }
+ function renderConfirmation(p,message=''){
+   confirmationPreview=p;
+   if(p.pair_key===null){clearConfirmation((message?message+' ':'')+'双方尚未共享同一日期的完整评分，暂无可确认报告。');return;}
+   const owner=user.id,partner=Object.keys(p.pair_key.members).find(id=>id!==owner);
+   const describe=id=>p.scores[id]+'/100 · 评价版本 '+p.pair_key.members[id].revision+' · 授权版本 '+p.pair_key.members[id].consent_version;
+   $('cloudConfirmationOwn').textContent='本人：'+describe(owner)+' · '+(p.own_confirmed?'已确认':'未确认');
+   $('cloudConfirmationPartner').textContent='伴侣（账号尾号 '+partner.slice(-8)+'）：'+describe(partner)+' · '+(p.partner_confirmed?'已确认':'未确认');
+   $('cloudConfirmationResult').textContent=p.both_confirmed?'双方已确认同一版本健康证据。':'尚未完成双方确认。';
+   $('cloudConfirmationDetails').hidden=false;
+   $('cloudConfirmationStatus').textContent=message||'请核对所选日期和双方已保存评分后，自主决定是否确认。';
+   updateConfirmationButtons();
+ }
+ async function readConfirmation(day,current,message=''){
+   clearConfirmation('正在读取双方确认报告…');
+   try{
+     const {data,error}=await sb.rpc('cf_management_confirmation_preview',{p_day:day});
+     if(!current())return;if(error)throw error;
+     if(!validConfirmationPreview(data,day,user.id))throw Error('unexpected confirmation preview');
+     renderConfirmation(data,message);
+   }catch(error){
+     if(current())clearConfirmation((message?message+' ':'')+(['PGRST202','42883'].includes(error?.code)?'云端确认服务尚未部署。':'确认报告暂不可用，请重新读取。'));
+   }
+ }
+ async function changeConfirmation(accept){
+   const day=managementDay.value,p=confirmationPreview;
+   if(managementBusy||!user||!member||!validShareDay(day)||!validConfirmationPreview(p,day,user.id)||
+      !p.pair_key||p.own_confirmed===accept)return;
+   const current=managementContext(day);setManagementBusy(true);clearConfirmation('正在核对本人确认…');
+   try{
+     const {data,error}=await sb.rpc('cf_set_management_confirmation',{p_day:day,p_version:p.version,p_pair_key:accept?p.pair_key:null});
+     if(!current())return;if(error)throw error;
+     if(!validConfirmationPreview(data,day,user.id)||data.version<Math.max(1,p.version)||data.own_confirmed!==accept||
+        (accept&&(!sameConfirmationPair(p.pair_key,data.pair_key)||Object.keys(p.scores).some(id=>p.scores[id]!==data.scores[id]))))throw Error('unexpected confirmation response');
+     renderConfirmation(data,accept?'本人已确认此版本健康证据。':'本人确认已撤回。');
+   }catch(error){
+     if(current())await readConfirmation(day,current,error?.code==='40001'?'报告或确认版本已变化，请核对后自行操作。':'未能确认操作结果，已请求读取；不会自动重试。');
+   }finally{if(current())setManagementBusy(false)}
+ }
+ if(confirmationRead){
+   confirmationRead.onclick=async()=>{
+     const day=managementDay.value;
+     if(managementBusy||!user||!member||!validShareDay(day))return;
+     const current=managementContext(day);setManagementBusy(true);
+     try{await readConfirmation(day,current)}finally{if(current())setManagementBusy(false)}
+   };
+   confirmationAccept.onclick=()=>changeConfirmation(true);
+   confirmationRevoke.onclick=()=>changeConfirmation(false);
+ }
  function clearShare(message='尚未读取授权状态。'){
+   clearConfirmation();
    sharePreview=null;$('cloudShareDetails').hidden=true;$('cloudShareOwn').textContent='';$('cloudSharePartner').textContent='';
    $('cloudShareStatus').textContent=message;updateShareButtons();
  }
@@ -481,7 +566,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
  }
  shareGrant.onclick=()=>changeShare(true);
  shareRevoke.onclick=()=>changeShare(false);
- managementForm.addEventListener('change',updateShareButtons);
+ managementForm.addEventListener('change',()=>{updateShareButtons();clearConfirmation('评价表单已变化，请核对已保存报告。');});
  function clearManagementPreview(message){
    clearShare();
    managementPreview=null;managementForm.hidden=true;$('cloudManagementFields').replaceChildren();
@@ -490,7 +575,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
  function setManagementBusy(busy){
    managementBusy=busy;
    for(const el of managementPanelControls.querySelectorAll('button,input,select'))el.disabled=busy;
-   updateShareButtons();
+   updateShareButtons();updateConfirmationButtons();
  }
  function resetManagementAccount(message,enabled=false){
    ++managementRequest;clearManagementPreview(message);managementPanelControls.hidden=!enabled;
