@@ -27,9 +27,14 @@ export function getPetGardenActivities(state) {
   const harvest = Object.values(CROPS).some(crop => state.inventory[crop.produce] > 0);
   const picnic = Object.values(state.dishes||{}).some(count=>count>0);
   const lastGift = state.pet.lastAction === 'gift';
+  const soup = COOKING_RECIPES.carrot_soup;
+  let kitchenHint = '先从农场收获一点食材，也可以回小屋看看食谱。';
+  if (state.dishes?.carrot_soup > 0) kitchenHint = `背包里有${soup.name}，可以选为野餐礼物。`;
+  else if (state.inventory[soup.ingredient] >= soup.amount) kitchenHint = `小屋备好工位后，${soup.amount} 根胡萝卜能做一份${soup.name}，用来和团团野餐。`;
+  else if (harvest) kitchenHint = '把农场收获带回小屋，看看能做什么。';
   const activities = [
     {id:'pond-walk', title:'去池塘散散步', available:true, hint:'带团团去水边走走，想钓鱼时也可以停下来。'},
-    {id:'kitchen-walk', title:'一起回小屋做料理', available:true, hint:harvest ? '把农场收获带回小屋，看看能做什么。' : '一起回小屋看看食谱，想做时再准备食材。'},
+    {id:'kitchen-walk', title:'一起回小屋做料理', available:true, hint:kitchenHint},
     {id:'garden-walk', title:'一起逛菜园', available:planted, hint:planted ? `菜园里有 ${plots.length} 株作物，带团团来看看。` : '先在菜地种下一颗种子。'},
     {id:'water-time', title:'和团团照看幼苗', available:thirsty, hint:thirsty ? `有 ${thirstyCount} 株作物今天还没浇水，可以一起去看看。` : planted && !ready ? '今天的作物已浇水，等到新的一天继续生长。' : '有待浇水的作物时，可以一起去照看。'},
     {id:'harvest-time', title:'和团团看收成', available:ready, hint:ready ? `有 ${readyCount} 株作物成熟了，可以去菜地收获。` : planted ? '作物还在生长，成熟后可以一起收获。' : '种下作物后，可以一起等待收成。'},

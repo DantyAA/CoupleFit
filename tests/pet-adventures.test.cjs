@@ -43,3 +43,15 @@ test('care suggestions distinguish thirsty, watered and mature crops', async () 
  state.plots.a.watered=2;
  assert.equal(water().available,false);assert.equal(getPetGardenActivities(state).activities.find(x=>x.id==='harvest-time').available,true);
 });
+
+test('cottage outing distinguishes ingredients from a real dish already stored for a picnic', async () => {
+  const {getPetGardenActivities}=await import('../game/pet-adventures.mjs');
+  const {COOKING_RECIPES}=await import('../game/farm-calendar-store.mjs');
+  const state={schemaVersion:1,inventory:{},pet:{},plots:{}};
+  const hint=()=>getPetGardenActivities(state).activities.find(item=>item.id==='kitchen-walk').hint;
+  assert.match(hint(),/收获一点食材/);
+  state.inventory.carrot=COOKING_RECIPES.carrot_soup.amount;
+  assert.match(hint(),/工位.*胡萝卜汤.*野餐/);
+  state.dishes={carrot_soup:1};
+  assert.match(hint(),/背包里有胡萝卜汤/);
+});
