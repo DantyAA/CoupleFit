@@ -1,4 +1,5 @@
 import {createPetFarmCuriosity} from './pet-farm-curiosity.mjs';
+import {getFurniturePetInterests} from './furniture-collision.mjs';
 
 /** Navigation-only companion following. Positions are navigation centres in
  * world pixels, not sprite top-lefts. The scene owns rendering and animation.
@@ -14,12 +15,20 @@ export function createCompanionFollow({speed = 105, stopDistance = 85, resumeDis
   if (typeof autonomous !== 'boolean' || typeof farmCuriosity !== 'boolean' || typeof rng !== 'function') throw new TypeError('Invalid companion autonomy options');
   let navigator, route = [], lastLeader, lastPlan = -Infinity, following = false, blocked = false, travelSpeed = 0;
   let curiosityRoute = [], curiosityDelay = 2, curiositySpeed = 0;
-  const farm = farmCuriosity ? createPetFarmCuriosity({rng}) : null;
+  let watchedLeader = null, lookRemaining = 0;
+  function resetExploration() {
+    curiosityRoute = []; curiositySpeed = 0;
+    watchedLeader = null; lookRemaining = 0;
+  }
+  const farm = farmCuriosity ? createPetFarmCuriosity({rng, ownerRadius: resumeDistance}) : null;
   let farmRoute = [], farmGoal = null, farmSpeed = 0;
   function resetFarm() { farm?.reset(); farmRoute = []; farmGoal = null; farmSpeed = 0; }
 
   function visitFarm(position, leader, delta, nav, interests) {
-    const intent = farm.update({dt:delta, position, owner:leader, interests, navigator:nav});
+    const intent = farm.update({
+      dt:delta, position, owner:leader, interests, navigator:nav,
+      furnitureInterests:getFurniturePetInterests(nav),
+    });
     if (!intent) { farmRoute = []; farmGoal = null; farmSpeed = 0; return null; }
     if (intent.phase === 'observe') {
       farmRoute = []; farmGoal = null; farmSpeed = 0;
@@ -30,15 +39,14 @@ export function createCompanionFollow({speed = 105, stopDistance = 85, resumeDis
       farmRoute = (nav.findPath(position, farmGoal) || []).map(p => ({...p}));
     }
     const current = {...position}, dt = Math.min(delta, 100) / 1000;
-    // Ease into the approach and slow down near the plant rather than stopping
-    // abruptly. This controls movement only; it does not create new artwork.
+    // Ease into the approach and slow down near the plant.
     const lastDistance = farmRoute.length === 1 ? distance(current, farmRoute[0]) : Infinity;
     const desiredSpeed = Math.min(speed * 0.4, Math.max(12, lastDistance * 2.5));
     farmSpeed = Math.min(desiredSpeed, farmSpeed + speed * dt);
     let remaining = farmSpeed * dt;
     while (farmRoute.length && remaining > 0) {
       const next = farmRoute[0];
-      if (!nav.segmentClear(current, next) || distance(next, leader) > 130) { resetFarm(); return null; }
+      if (!nav.segmentClear(current, next) || distance(next, leader) > resumeDistance) { resetFarm(); return null; }
       const d = distance(current, next);
       if (d < 0.001) { farmRoute.shift(); continue; }
       const step = Math.min(d, remaining);
@@ -56,6 +64,17 @@ export function createCompanionFollow({speed = 105, stopDistance = 85, resumeDis
   // Timers use capped frame time so a background tab cannot fast-forward it.
   function explore(position, leader, delta, nav) {
     const dt = Math.min(delta, 100) / 1000;
+    if (!watchedLeader) watchedLeader = {...leader};
+    if (distance(leader, watchedLeader) >= 12) {
+      resetExploration();
+      watchedLeader = {...leader};
+      lookRemaining = 1.1;
+      curiosityDelay = Math.max(curiosityDelay, 2);
+    }
+    if (lookRemaining > 0) {
+      lookRemaining -= dt;
+      return {position, moving:false, blocked:false, lookAt:{...leader}};
+    }
     if (!curiosityRoute.length) {
       curiosityDelay -= dt;
       if (curiosityDelay > 0) return null;
@@ -74,12 +93,14 @@ export function createCompanionFollow({speed = 105, stopDistance = 85, resumeDis
       curiosityRoute = found.map(p => ({...p}));
     }
     const current = {...position};
-    curiositySpeed = Math.min(speed * 0.32, curiositySpeed + speed * dt);
+    const lastDistance = curiosityRoute.length === 1 ? distance(position, curiosityRoute[0]) : Infinity;
+    const desiredSpeed = Math.min(speed * 0.32, Math.max(10, lastDistance * 3));
+    curiositySpeed = Math.min(desiredSpeed, curiositySpeed + speed * dt);
     let amount = curiositySpeed * dt;
     while (curiosityRoute.length && amount > 0) {
       const next = curiosityRoute[0];
       if (!nav.segmentClear(current, next) || distance(next, leader) >= resumeDistance) {
-        curiosityRoute = []; curiositySpeed = 0; break;
+        resetExploration(); break;
       }
       const d = distance(current, next);
       if (d < 0.001) { curiosityRoute.shift(); continue; }
@@ -89,8 +110,12 @@ export function createCompanionFollow({speed = 105, stopDistance = 85, resumeDis
       amount -= step;
       if (step === d) curiosityRoute.shift();
     }
-    if (!curiosityRoute.length) curiositySpeed = 0;
-    return {position: current, moving: distance(current, position) > 0.001, blocked: false, exploring: true};
+    const moving = distance(current, position) > 0.001;
+    if (!curiosityRoute.length) {
+      curiositySpeed = 0;
+      if (moving) lookRemaining = 1.4;
+    }
+    return {position: current, moving, blocked: false, exploring: true};
   }
 
   function plan(nav, position, leader, now) {
@@ -116,9 +141,9 @@ export function createCompanionFollow({speed = 105, stopDistance = 85, resumeDis
       throw new TypeError('Invalid companion follow input');
     const current = {...position};
     if (farmInterests !== undefined && !Array.isArray(farmInterests)) throw new TypeError('Invalid farm interests');
-    if (navigator !== nav) { navigator = nav; route = []; curiosityRoute = []; curiositySpeed = 0; lastPlan = -Infinity; lastLeader = undefined; blocked = false; resetFarm(); }
+    if (navigator !== nav) { navigator = nav; route = []; resetExploration(); lastPlan = -Infinity; lastLeader = undefined; blocked = false; resetFarm(); }
     if (!nav.isWalkable(current)) {
-      route = []; curiosityRoute = []; curiositySpeed = 0; blocked = true; travelSpeed = 0; resetFarm();
+      route = []; resetExploration(); blocked = true; travelSpeed = 0; resetFarm();
       const exit = nav.findClearanceExit?.(current);
       if (exit) {
         const d=distance(current,exit), step=Math.min(d,45*Math.min(delta,100)/1000);
@@ -134,7 +159,7 @@ export function createCompanionFollow({speed = 105, stopDistance = 85, resumeDis
       following = false; route = []; blocked = false; travelSpeed = 0;
       if (farm && farmInterests !== undefined) {
         const visit = visitFarm(current, leader, delta, nav, farmInterests);
-        if (visit) { curiosityRoute = []; curiositySpeed = 0; return visit; }
+        if (visit) { resetExploration(); return visit; }
       } else if (farm) resetFarm();
       if (autonomous) {
         const exploration = explore(current, leader, delta, nav);
@@ -142,7 +167,7 @@ export function createCompanionFollow({speed = 105, stopDistance = 85, resumeDis
       }
       return {position:current, moving:false, blocked:false};
     }
-    curiosityRoute = []; curiositySpeed = 0; resetFarm();
+    resetExploration(); resetFarm();
     following = true;
     const elapsed = now - lastPlan;
     if (elapsed < 0) { route = []; lastPlan = -Infinity; }

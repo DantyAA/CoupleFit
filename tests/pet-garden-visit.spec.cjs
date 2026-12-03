@@ -37,7 +37,7 @@ test('cat can guide the player to a thirsty crop without watering or spending',a
  });
  await page.goto('http://127.0.0.1:5173/game/');await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
  const before=await page.evaluate(()=>window.CoupleFit2D.getState().save);
- await page.locator('#pet-room').click();await expect(page.getByText('有作物今天还没浇水，可以一起去看看。')).toBeVisible();
+ await page.locator('#pet-room').click();await expect(page.getByRole('region',{name:'和团团一起出门'}).getByText('有 1 株作物今天还没浇水，可以一起去看看。')).toBeVisible();
  await page.getByRole('button',{name:'去看待浇水作物'}).click();
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().selectedPlot)).toBe('tile-10-15');
  expect(await page.evaluate(()=>window.CoupleFit2D.getState().save)).toEqual(before);

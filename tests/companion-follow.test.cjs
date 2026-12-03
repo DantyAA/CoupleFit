@@ -115,3 +115,134 @@ test('a stale route cannot move a companion through the leader personal space', 
   const stopped=follow.update({position:next.position,leader,now:200,delta:100,navigator:nav});
   assert.equal(stopped.moving,false);
 });
+
+test('the cat inspects a crop from within its follow radius and leaves when the player moves away', () => {
+  const nav = {isWalkable:()=>true, segmentClear:()=>true, findPath:(_start,goal)=>[goal]};
+  const follow = createCompanionFollow({speed:130,stopDistance:60,resumeDistance:90,farmCuriosity:true,rng:()=>0});
+  const farmInterests = Object.freeze([Object.freeze({id:'carrot',kind:'ready',x:202,y:100})]);
+  let position = {x:160,y:100};
+  const leader = {x:100,y:100};
+  let result;
+  let frame = 0;
+  for (;frame<150;frame++) {
+    result = follow.update({position,leader,now:frame*100,delta:100,navigator:nav,farmInterests});
+    position = result.position;
+    assert.ok(Math.hypot(position.x-leader.x,position.y-leader.y) <= 90);
+    if (result.lookAt) break;
+  }
+  assert.equal(result.farmPose,'look');
+  assert.deepEqual(result.lookAt,{x:202,y:100});
+  assert.ok(Math.hypot(position.x-202,position.y-100) >= 19);
+  const next = follow.update({position,leader:{x:25,y:100},now:(frame+1)*100,delta:100,navigator:nav,farmInterests});
+  assert.equal(next.farmPose,undefined);
+  assert.ok(next.moving && next.position.x < position.x);
+});
+
+test('the cat skips a crop that would require leaving the leash and stops when its target changes', () => {
+  const nav = {isWalkable:()=>true,segmentClear:()=>true,findPath:(_start,goal)=>goal.x>100?[{x:260,y:100},goal]:[goal]};
+  const follow = createCompanionFollow({speed:130,stopDistance:60,resumeDistance:90,farmCuriosity:true,rng:()=>0});
+  const leader = {x:100,y:100};
+  const farmInterests = [{id:'blocked',kind:'ready',x:150,y:100},{id:'watered',kind:'watered',x:60,y:100}];
+  let position = {x:84,y:100};
+  let result;
+  let frame = 0;
+  for (;frame<110;frame++) {
+    result = follow.update({position,leader,now:frame*100,delta:100,navigator:nav,farmInterests});
+    position = result.position;
+    if (result.lookAt) break;
+    assert.notEqual(result.interestId,'blocked');
+  }
+  assert.equal(result.farmPose,'sniff');
+  assert.equal(result.interestId,'watered');
+  const afterHarvest = follow.update({position,leader,now:(frame+1)*100,delta:100,navigator:nav,farmInterests:[]});
+  assert.equal(afterHarvest.farmPose,undefined);
+  assert.deepEqual(afterHarvest.position,position);
+});
+
+test('a wandering cat pauses and watches when the nearby player moves', () => {
+  const nav = {isWalkable:()=>true, segmentClear:()=>true, findPath:(_start,goal)=>[goal]};
+  const follow = createCompanionFollow({speed:130,stopDistance:60,resumeDistance:90,autonomous:true,rng:()=>0});
+  let position = {x:140,y:100};
+  let leader = {x:100,y:100};
+  let now = 0;
+  function frame() {
+    const result = follow.update({position,leader,now,delta:100,navigator:nav});
+    now += 100;
+    position = result.position;
+    return result;
+  }
+
+  for (let i=0;i<20;i++) frame();
+  assert.ok(frame().moving);
+  const stoppedAt = position;
+  leader = {x:113,y:100};
+  const glance = frame();
+  assert.deepEqual(glance.lookAt,leader);
+  assert.deepEqual(glance.position,stoppedAt);
+  assert.equal(glance.moving,false);
+  for (let i=0;i<10;i++) assert.equal(frame().moving,false);
+
+  leader = {x:15,y:100};
+  const following = frame();
+  assert.equal(following.lookAt,undefined);
+  assert.ok(following.position.x < stoppedAt.x);
+});
+
+test('after a short walk, the cat settles and turns towards its player', () => {
+  const nav = {isWalkable:()=>true, segmentClear:()=>true, findPath:(_start,goal)=>[goal]};
+  const follow = createCompanionFollow({speed:130,stopDistance:60,resumeDistance:90,autonomous:true,rng:()=>0});
+  const leader = {x:100,y:100};
+  let position = {x:140,y:100};
+  let walked = false;
+  let rest;
+  for (let i=0;i<60;i++) {
+    const frame = follow.update({position,leader,now:i*100,delta:100,navigator:nav});
+    position = frame.position;
+    walked ||= frame.moving;
+    if (walked && frame.lookAt) { rest = frame; break; }
+  }
+  assert.ok(rest);
+  assert.equal(rest.moving,false);
+  assert.ok(rest.position.x > 150);
+  assert.deepEqual(rest.lookAt,leader);
+});
+
+test('the farm cat visits a reachable spot beside furniture and abandons it after removal', async () => {
+  const {createFurnitureNavigation, getFurniturePetInterests} = await import('../game/furniture-collision.mjs');
+  const setup = objects => createFurnitureNavigation({
+    width:900, height:900, cellSize:12, radius:20, objects
+  }).navigator;
+  const bench = {id:'rest-seat', kind:'bench', tileId:'tile-10-10', orientation:'side'};
+  const navigator = setup([bench]);
+  const [interest] = getFurniturePetInterests(navigator);
+  assert.equal(interest.id,'furniture:rest-seat');
+  assert.equal(navigator.isWalkable(interest),false);
+  assert.ok(interest.approachPoints.every(point => navigator.isWalkable(point)));
+  assert.ok(Object.isFrozen(interest.approachPoints));
+
+  const follow = createCompanionFollow({speed:130, stopDistance:60, resumeDistance:90, farmCuriosity:true, rng:()=>0});
+  const leader = {x:420,y:504};
+  let position = {x:440,y:504};
+  let frame = 0;
+  let rest;
+  for (;frame<160;frame++) {
+    const next = follow.update({position, leader, now:frame*100, delta:100, navigator, farmInterests:[]});
+    assert.ok(navigator.segmentClear(position,next.position));
+    position = next.position;
+    if (next.farmPose === 'rest') {
+      rest = next;
+      break;
+    }
+  }
+  assert.ok(rest);
+  assert.equal(rest.interestId, interest.id);
+  assert.deepEqual(rest.lookAt,{x:504,y:504});
+  assert.ok(interest.approachPoints.some(point => Math.hypot(point.x-position.x,point.y-position.y)<=5));
+
+  const removed = setup([]);
+  assert.deepEqual(getFurniturePetInterests(removed),[]);
+  assert.deepEqual(getFurniturePetInterests(navigator),[interest]);
+  const afterRemoval = follow.update({position, leader, now:(frame+1)*100, delta:100, navigator:removed, farmInterests:[]});
+  assert.equal(afterRemoval.farmPose,undefined);
+  assert.deepEqual(afterRemoval.position,position);
+});
