@@ -158,3 +158,51 @@ test('the cat skips a crop that would require leaving the leash and stops when i
   assert.equal(afterHarvest.farmPose,undefined);
   assert.deepEqual(afterHarvest.position,position);
 });
+
+test('a wandering cat pauses and watches when the nearby player moves', () => {
+  const nav = {isWalkable:()=>true, segmentClear:()=>true, findPath:(_start,goal)=>[goal]};
+  const follow = createCompanionFollow({speed:130,stopDistance:60,resumeDistance:90,autonomous:true,rng:()=>0});
+  let position = {x:140,y:100};
+  let leader = {x:100,y:100};
+  let now = 0;
+  function frame() {
+    const result = follow.update({position,leader,now,delta:100,navigator:nav});
+    now += 100;
+    position = result.position;
+    return result;
+  }
+
+  for (let i=0;i<20;i++) frame();
+  assert.ok(frame().moving);
+  const stoppedAt = position;
+  leader = {x:113,y:100};
+  const glance = frame();
+  assert.deepEqual(glance.lookAt,leader);
+  assert.deepEqual(glance.position,stoppedAt);
+  assert.equal(glance.moving,false);
+  for (let i=0;i<10;i++) assert.equal(frame().moving,false);
+
+  leader = {x:15,y:100};
+  const following = frame();
+  assert.equal(following.lookAt,undefined);
+  assert.ok(following.position.x < stoppedAt.x);
+});
+
+test('after a short walk, the cat settles and turns towards its player', () => {
+  const nav = {isWalkable:()=>true, segmentClear:()=>true, findPath:(_start,goal)=>[goal]};
+  const follow = createCompanionFollow({speed:130,stopDistance:60,resumeDistance:90,autonomous:true,rng:()=>0});
+  const leader = {x:100,y:100};
+  let position = {x:140,y:100};
+  let walked = false;
+  let rest;
+  for (let i=0;i<60;i++) {
+    const frame = follow.update({position,leader,now:i*100,delta:100,navigator:nav});
+    position = frame.position;
+    walked ||= frame.moving;
+    if (walked && frame.lookAt) { rest = frame; break; }
+  }
+  assert.ok(rest);
+  assert.equal(rest.moving,false);
+  assert.ok(rest.position.x > 150);
+  assert.deepEqual(rest.lookAt,leader);
+});
