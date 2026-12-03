@@ -1,4 +1,6 @@
 import {getPetGardenActivities, getPetFarmGifts} from './pet-adventures.mjs';
+import {COOKING_RECIPES} from './farm-calendar-store.mjs';
+import {CROPS} from './overworld-systems.mjs';
 import {ISLAND_MEMORIES_KEY,ISLAND_MEMORY_EVENTS_KEY,MEMORIES,availableMemories} from './island-memories.mjs';
 import {createPetOutingPreference,PET_OUTING_DESTINATIONS,PET_OUTING_PREFERENCE_KEY} from './pet-outing-preference.mjs';
 import {createPetPortrait,readPetPortraitFrame} from './pet-portrait.mjs';
@@ -26,6 +28,32 @@ const CARE_WELCOME={
   play:'上次的陪伴里，团团玩了一会儿。',
   gift:'上次的陪伴，留下了一份农场礼物。'
 };
+const ROOM_INVENTORY_ITEMS = Object.values(CROPS).flatMap(({seed,produce})=>[seed,produce]);
+const ROOM_DISHES = Object.keys(COOKING_RECIPES);
+const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const hasFields = (value,fields) => isRecord(value) && Object.keys(value).length === fields.length &&
+  fields.every(field => Object.hasOwn(value,field));
+const isCount = value => Number.isSafeInteger(value) && value >= 0;
+const hasCounts = (value,fields) => hasFields(value,fields) && fields.every(field=>isCount(value[field]));
+
+function copyRoomSnapshot(snapshot) {
+  // Accept the farm host's view projection only, and detach queued data from the caller.
+  if(!hasFields(snapshot,['schemaVersion','revision','inventory','dishes','plots','pet']) ||
+      snapshot.schemaVersion!==1 || !isCount(snapshot.revision) || !hasCounts(snapshot.inventory,ROOM_INVENTORY_ITEMS) ||
+      !hasCounts(snapshot.dishes,ROOM_DISHES) || !isRecord(snapshot.plots)) return null;
+  const {pet,plots}=snapshot;
+  if(!hasFields(pet,['affection','interactions','lastAction']) || !isCount(pet.affection) || pet.affection>100 ||
+      !isCount(pet.interactions) || (pet.lastAction!==null &&
+      (typeof pet.lastAction!=='string' || !Object.hasOwn(CARE_WELCOME,pet.lastAction)))) return null;
+  const entries=Object.entries(plots);
+  if(entries.length>1000 || !entries.every(([id,plot]) =>
+    /^[a-zA-Z0-9_-]{1,40}$/.test(id) && !['__proto__','constructor','prototype'].includes(id) &&
+    hasFields(plot,['crop','watered','wateredToday']) && typeof plot.crop==='string' && Object.hasOwn(CROPS,plot.crop) &&
+    isCount(plot.watered) && plot.watered<=CROPS[plot.crop].waters && typeof plot.wateredToday==='boolean'
+  )) return null;
+  return {...snapshot,inventory:{...snapshot.inventory},dishes:{...snapshot.dishes},pet:{...pet},
+    plots:Object.fromEntries(entries.map(([id,plot])=>[id,{...plot}]))};
+}
 
 function roomWelcome(pet,memoryJournal){
   if(pet?.interactions>0&&Object.hasOwn(CARE_WELCOME,pet.lastAction))return CARE_WELCOME[pet.lastAction];
@@ -287,7 +315,19 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, healthPe
     const status=document.createElement('p');status.setAttribute('role','status');status.textContent=message||'记录真实发生的瞬间，随时都可以回来看看。';journal.append(status);
     try{if(!memoryJournal)throw Error('本机手记暂不可用。');const saved=memoryJournal.load(),available=availableMemories(current);for(const id of saved.observed)available[id]=true;
       for(const [id,item] of Object.entries(MEMORIES)){const card=document.createElement('article');card.dataset.memory=id;const title=document.createElement('strong');title.textContent=item.title;const text=document.createElement('p');const done=saved.saved.includes(id);text.textContent=done?item.story:item.hint;card.append(title,text);
-        if(!done){const button=document.createElement('button');button.type='button';button.textContent=available[id]?'保存这个瞬间':'尚未发生';button.disabled=!available[id]||journalBusy;button.setAttribute('aria-label',`保存这个瞬间：${item.title}`);button.onclick=async()=>{if(journalBusy||closed)return;journalBusy=true;renderJournal(current,'正在保存…');let message;try{await memoryJournal.save(id,saved.revision);message='已收进本机手记。'}catch(error){message=error.message||'手记未保存。'}finally{journalBusy=false;if(!closed)renderJournal(current,message)}};card.append(button)}
+        if(!done){const button=document.createElement('button');button.type='button';button.textContent=available[id]?'保存这个瞬间':'尚未发生';button.disabled=!available[id]||journalBusy;button.setAttribute('aria-label',`保存这个瞬间：${item.title}`);button.onclick=async()=>{
+          if(journalBusy||closed)return;
+          journalBusy=true;
+          if(journal.contains(document.activeElement))journal.focus({preventScroll:true});
+          renderJournal(currentState,'正在保存…');
+          let message;
+          try{await memoryJournal.save(id,saved.revision);message='已收进本机手记。'}
+          catch(error){message=error.message||'手记未保存。'}
+          finally{
+            journalBusy=false;
+            if(!closed&&!flushRefresh(message))renderJournal(currentState,message);
+          }
+        };card.append(button)}
         if(!done&&!available[id]&&id==='first_hello'&&typeof onAction==='function'){
           const greet=document.createElement('button');greet.type='button';greet.className='pet-room-memory-guide';
           greet.textContent='摸摸团团';greet.disabled=journalBusy;
@@ -322,6 +362,62 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, healthPe
   if(accountGrowth)growth.after(accountGrowth.element);
   shade.append(dialog); document.body.append(shade);
   let closed = false, busy = false;
+  let pendingRefresh = null;
+  const currentRevision = () => Number.isSafeInteger(currentState.revision)?currentState.revision:-1;
+
+  function renderRoomState(snapshot,journalMessage){
+    const active=document.activeElement;
+    const activityFocused=activities.contains(active);
+    const memory=journal.contains(active)?active.closest('article')?.dataset.memory:null;
+    const label=(activityFocused||memory)?active.getAttribute('aria-label')||active.textContent:null;
+    currentState=snapshot;
+    renderBond(snapshot);
+    renderActivities(snapshot);
+    renderGiftChoices(snapshot);
+    renderJournal(snapshot,journalMessage);
+
+    if(active===gift&&gift.disabled&&!giftSelect.disabled){
+      giftSelect.focus({preventScroll:true});
+    }else if(activityFocused||memory){
+      const scope=activityFocused?activities:journal.querySelector(`[data-memory="${memory}"]`);
+      const buttons=[...(scope?.querySelectorAll('button:not(:disabled)')||[])];
+      const matching=buttons.find(button=>(button.getAttribute('aria-label')||button.textContent)===label);
+      const target=active.isConnected&&!active.disabled?active:matching||buttons[0]||(activityFocused?close:journal);
+      if(document.activeElement!==target)target.focus({preventScroll:true});
+    }
+  }
+  function applyRefresh(snapshot,journalMessage){
+    try{
+      renderRoomState(snapshot,journalMessage);
+      return true;
+    }catch{
+      return false;
+    }
+  }
+  function takePendingRefresh(result){
+    if(journalBusy||!pendingRefresh)return result;
+    const pending=pendingRefresh;
+    pendingRefresh=null;
+    const resultRevision=Number.isSafeInteger(result?.revision)?result.revision:-1;
+    return pending.revision>Math.max(currentRevision(),resultRevision)?pending:result;
+  }
+  function flushRefresh(journalMessage){
+    if(closed||busy||journalBusy)return false;
+    const snapshot=takePendingRefresh();
+    return snapshot?applyRefresh(snapshot,journalMessage):false;
+  }
+
+  // Reopen the room after replacing the farm with an earlier revision.
+  function refresh(value){
+    if(closed)return false;
+    let snapshot;
+    try{snapshot=copyRoomSnapshot(value)}catch{return false;}
+    if(!snapshot||snapshot.revision<=Math.max(currentRevision(),pendingRefresh?.revision??-1))return false;
+    if(!busy&&!journalBusy)return applyRefresh(snapshot);
+    pendingRefresh=snapshot;
+    return true;
+  }
+
   function reactCat(reaction) {
     if (!catSprite) return;
     delete catSprite.dataset.reaction;
@@ -352,6 +448,7 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, healthPe
   reducePlayMotion.addEventListener?.('change',stopBallRoll);
   function dismiss() {
     if (closed) return;
+    pendingRefresh=null;
     playBall.onclick = null;
     playBall.removeEventListener('animationend',finishBallRoll);
     reducePlayMotion.removeEventListener?.('change',stopBallRoll);
@@ -382,6 +479,7 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, healthPe
     const giftItem=kind==='gift'?selectedGift():undefined;
     if(kind==='gift'&&!giftItem){feedback.textContent='先去菜地收获，再选择一份礼物。';return}
     const picnic=giftItem?.kind==='picnic';
+    const actionControl = document.activeElement;
     busy=true; portrait.disabled=true;pat.disabled=true; feed.disabled=true; play.disabled=true; gift.disabled=true;giftSelect.disabled=true;
     let refreshFailed=false;
     try {
@@ -393,7 +491,10 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, healthPe
             playBall.hidden = true;
             stopBallRoll();
           }
-          if(nextState){currentState=nextState;renderBond(nextState);renderActivities(nextState);renderGiftChoices(nextState);renderJournal(nextState)}
+          const snapshot=takePendingRefresh(nextState);
+          if(snapshot&&(!Number.isSafeInteger(snapshot.revision)||snapshot.revision>=currentRevision())){
+            renderRoomState(snapshot);
+          }
           if(giftItem){
             const art=GIFT_ART[giftItem.id];
             placedGift.style.backgroundImage=art?`url(${JSON.stringify(art)})`:'';
@@ -410,7 +511,20 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, healthPe
       }
     } catch (error) {
       if (!closed) feedback.textContent = error.message || '这次照护没有保存成功，请稍后再试。';
-    } finally {busy=false; if(!closed){portrait.disabled=refreshFailed;pat.disabled=refreshFailed;feed.disabled=refreshFailed;play.disabled=refreshFailed;giftSelect.disabled=refreshFailed;if(refreshFailed)gift.disabled=true;else updateGiftHint();}}
+    } finally {
+      busy=false;
+      if(!closed){
+        portrait.disabled=refreshFailed;pat.disabled=refreshFailed;feed.disabled=refreshFailed;play.disabled=refreshFailed;giftSelect.disabled=refreshFailed;
+        if(refreshFailed)gift.disabled=true;
+        else updateGiftHint();
+        flushRefresh();
+        if(!dialog.contains(document.activeElement)&&[portrait,pat,feed,play,gift].includes(actionControl)){
+          let target = actionControl;
+          if(target.disabled)target=target===gift&&!giftSelect.disabled?giftSelect:close;
+          target.focus({preventScroll:true});
+        }
+      }
+    }
   }
   close.addEventListener('click',dismiss);
   shade.addEventListener('click',event=>{if(event.target===shade)dismiss();});
@@ -422,5 +536,5 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, healthPe
   play.addEventListener('click',()=>act('play'));
   gift.addEventListener('click',()=>act('gift'));
   document.addEventListener('keydown',onKeydown); close.focus();
-  return Object.freeze({close:dismiss});
+  return Object.freeze({close:dismiss,refresh});
 }
