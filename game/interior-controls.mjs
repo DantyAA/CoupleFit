@@ -1,3 +1,6 @@
+import {INTERIOR_ITEM_NAMES} from './interior-item-names.mjs';
+import {createProjectFurnitureItemProvider} from './project-furniture-item-provider.mjs';
+import {createProjectItemRegistry} from './project-item-registry.mjs';
 /** Compact controls for the real Phaser cottage scene. Scene traversal remains
  * active outside these controls; the main adapter owns every lock and write.
  * Inventory and materials are replaced only by validated callback snapshots.
@@ -15,7 +18,8 @@ import {validateGarden} from './garden-rules.mjs';
 import atlasUrl from '../assets/2d/interiors/cottage-furniture-atlas-v1.webp';
 import './interior-controls.css';
 
-const names={fish_tank:'家庭展示缸',bench:'木长椅',chair:'木椅',table:'餐桌',bed:'双人床',planter:'花箱',lantern:'小台灯',rug:'编织地毯',...Object.fromEntries(Object.entries(KITCHEN_STATIONS).map(([kind,spec])=>[kind,spec.name]))};
+const furnitureRegistry=createProjectItemRegistry({typeDefinitions:[createProjectFurnitureItemProvider({names:INTERIOR_ITEM_NAMES,materialRecipes:INTERIOR_RECIPES})]});
+const names=Object.fromEntries(Object.keys(INTERIOR_ITEM_NAMES).map(kind=>[kind,furnitureRegistry.getData('(F)'+kind).displayName]));
 const decorationNames=Object.fromEntries(Object.entries(INTERIOR_DECORATIONS).map(([kind,item])=>[kind,item.name]));
 const surfacePositions=['左上角','右上角','左下角','右下角'];
 const walls={cream:'奶油白',sage:'鼠尾草绿',blush:'蔷薇粉'},floors={oak:'暖橡木',maple:'浅枫木',stone:'石砖'};

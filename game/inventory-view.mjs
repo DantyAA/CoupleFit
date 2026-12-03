@@ -23,7 +23,7 @@ const crops = [
  * Call again with fresh snapshots when inventory changes. The caller owns the
  * container, dialog, persistence, and the selected seed's game action.
  */
-export function createInventoryView({inventory, itemInstances, materials, fish, dishes, exploration, coins=0, currentCrop, onSelectSeed, onInstanceSell, onSaveSeeds, onExchangeSeeds, onStarterSeeds, onTrade, canGetStarterSeeds = false, message = ''}) {
+export function createInventoryView({inventory, itemInstances, ownedTools, onSelectOwnedTool, materials, fish, dishes, exploration, coins=0, currentCrop, onSelectSeed, onInstanceSell, onSaveSeeds, onExchangeSeeds, onStarterSeeds, onTrade, canGetStarterSeeds = false, message = ''}) {
   const root = document.createElement('div');
   root.className = 'inventory-view';
 
@@ -104,6 +104,16 @@ export function createInventoryView({inventory, itemInstances, materials, fish, 
     grid.append(item);
   }
 
+  if(ownedTools?.length){
+    const grid=section('随身工具','靠近目标后使用；开垦与浇水也可先选工具。');grid.classList.add('inventory-owned-tools');
+    const icons={hoe:new URL('./icons/hoe.svg',import.meta.url).href,wateringCan:new URL('./icons/water.svg',import.meta.url).href};
+    for(const tool of ownedTools){
+      if(!tool)continue;
+      readonlyItem(grid,tool.displayName,icons[tool.itemId],1,'件');const tile=grid.lastElementChild;tile.dataset.ownedTool=tool.itemId;tile.querySelector('.inventory-item__count').remove();
+      const detail=document.createElement('span');detail.className='inventory-item__detail';detail.textContent=`等级 ${tool.upgradeLevel}`+(tool.itemId==='wateringCan'&&tool.waterLeft!==undefined?tool.waterLeft<=0?' · 待补水':` · 水量 ${tool.waterLeft}`:'');tile.append(detail);
+      if(onSelectOwnedTool&&icons[tool.itemId]){const use=document.createElement('button');use.type='button';use.className='inventory-instance-select';use.textContent='拿在手上';use.setAttribute('aria-label',`拿起${tool.displayName}`);use.addEventListener('click',()=>onSelectOwnedTool(tool.itemId));tile.append(use);}
+    }
+  }
   if(itemInstances?.slots.some(Boolean)){
     const grid=section('物品收藏',`已用 ${itemInstances.slots.filter(Boolean).length}/${itemInstances.capacity} 格 · 品质与风味分别保存。`);
     const images={carrot:carrotImage,strawberry:strawberryImage,pumpkin:pumpkinImage,strawberry_preserve:jamImage,pond_roe:new URL('../assets/2d/fishing/pond-roe.webp',import.meta.url).href,aged_roe:new URL('../assets/2d/fishing/pond-roe.webp',import.meta.url).href};

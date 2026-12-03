@@ -1,3 +1,6 @@
+import {INTERIOR_ITEM_NAMES} from './interior-item-names.mjs';
+import {createProjectFurnitureItemProvider} from './project-furniture-item-provider.mjs';
+import {createProjectItemRegistry} from './project-item-registry.mjs';
 import {applySourceAxeToTree,applySourcePickaxeToResourceClump} from './source-tool-host.mjs';
 import {validateTools} from './tool-rules.mjs';
 import {INTERIOR_FISH_TANK_RECIPES,upgradeInteriorFishTanks} from './interior-fish-tanks.mjs';
@@ -61,6 +64,8 @@ export const INTERIOR_RECIPES=Object.freeze({
   planter:BUILDINGS.planter.cost,lantern:BUILDINGS.lantern.cost,
   rug:Object.freeze({wood:2,stone:0}),...KITCHEN_STATION_RECIPES,...INTERIOR_FISH_TANK_RECIPES
 });
+const roomFurnitureProvider=createProjectFurnitureItemProvider({names:INTERIOR_ITEM_NAMES,materialRecipes:INTERIOR_RECIPES});
+const roomFurnitureRegistry=createProjectItemRegistry({typeDefinitions:[roomFurnitureProvider]});
 // Fixed nodes persist their next available game day alongside material balances.
 // Positions are world coordinates; rendering and movement are handled by the scene.
 export const RESOURCE_NODES = Object.freeze({
@@ -292,6 +297,7 @@ export function createBuildingStore({storage,supportsCottageLayout=false,support
         if(craft){
           const recipes=decoration?INTERIOR_DECORATION_RECIPES:INTERIOR_RECIPES;
           if(typeof command.kind!=='string'||!Object.hasOwn(recipes,command.kind)||!integer(command.quantity)||command.quantity<1||command.quantity>99||decoration&&command.quantity!==1)fail('INVALID_COMMAND','家具配方或制作数量无效。');
+          if(!decoration&&!roomFurnitureRegistry.exists('(F)'+command.kind))fail('FURNITURE_TYPE_UNAVAILABLE','家具类型尚未接入。');
           const workstation=!decoration&&isKitchenStationKind(command.kind),fishTank=!decoration&&command.kind==='fish_tank';
           if(fishTank&&(!supportsFishFacilities||!supportsKitchenStations||!supportsInteriorDecorations))fail('FISH_FACILITIES_NOT_READY','请使用支持完整室内水产设施的版本。');
           if(workstation&&supportsKitchenStations!==true)fail('KITCHEN_STATIONS_NOT_READY','此版本暂不支持厨房工作台，原内容已保留。');
@@ -327,6 +333,7 @@ export function createBuildingStore({storage,supportsCottageLayout=false,support
             if(!guard.ok)fail(guard.code??'FISH_TANK_OCCUPIED','请先取回缸内鱼，再收回展示缸。');
             checkedTankIds=[];
           }
+          if(command.command?.type==='place'&&!roomFurnitureRegistry.exists('(F)'+command.command.kind))fail('FURNITURE_TYPE_UNAVAILABLE','家具类型尚未接入。');
           const result=applyInteriorLayout(room,command.command,{homeId:MAIN_COTTAGE_HOME_ID,expectedRevision:expectedInteriorRevision,actors:interiorActors,kitchenOccupiedFurnitureIds,occupiedFishTankFurnitureIds:checkedTankIds});
           if(!result.ok)fail(result.code,'室内操作无效：'+result.code);room=result.next;
         }

@@ -41,3 +41,11 @@
   text-decoration: underline;
   cursor: pointer;
 }
+.inventory-owned-tools {grid-template-columns:1fr;gap:5px}
+.inventory-view .inventory-owned-tools .inventory-item {min-height:44px;flex-direction:row;justify-content:flex-start;gap:9px;padding:6px 10px;text-align:left}
+.inventory-owned-tools .inventory-item__art {width:28px;height:28px;flex:none}
+.inventory-owned-tools .inventory-item__art:empty {display:none}
+.inventory-owned-tools .inventory-item__art img {width:28px;height:28px;filter:none}
+.inventory-owned-tools .inventory-item__name {flex:1;text-align:left}
+.inventory-owned-tools .inventory-item__detail {text-align:right}
+.inventory-owned-tools .inventory-instance-select {min-height:32px;padding:0 3px}

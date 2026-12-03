@@ -4189,12 +4189,14 @@
       "destination": [
         "game/ported/data/wild-trees/quantity-modifier.mjs",
         "game/tree-growth-host.mjs",
-        "game/fruit-tree-host.mjs"
+        "game/fruit-tree-host.mjs",
+        "game/ported/items/furniture-sort.mjs"
       ],
       "verification": [
         "Source SHA verified; full data source or explicitly scoped engine methods read as documented",
         "Shared executable spawn evaluator now called by formal tree and fruit-tree hosts",
-        "Single synthetic quantity/random/quality/drop conservation chains passed; no persistent writes in checks"
+        "Single synthetic quantity/random/quality/drop conservation chains passed; no persistent writes in checks",
+        "SortAllFurnitures4248-4281 method read/adapted; actual F query uses explicit project ID fallback while original furniture types are absent"
       ],
       "bytes": 246831,
       "sha256": "45cf2f8c96db1c23df79001e106bb8db3952f55a1603f4067fd43bc412f9b579",
@@ -4208,7 +4210,8 @@
         "Tree resource counter does not persist quality-separated stacks; fruit tree bank does"
       ],
       "additionalMethodMaps": [
-        "docs/integration/ANIMAL_BREEDING_BATCH_01.md"
+        "docs/integration/ANIMAL_BREEDING_BATCH_01.md",
+        "docs/integration/ITEM_TYPES_FORMAL_BATCH_01.md"
       ]
     },
     {
@@ -7032,11 +7035,26 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/items/boots-data-definition.mjs"
+      ],
+      "verification": [
+        "Entire source read and per-member map documented",
+        "Full source read and pure provider mapped; actual boots catalog/equipment not connected"
+      ],
       "bytes": 2546,
-      "sha256": "a6e321dde8508ddd9445d512a58c31aa328fd70bf2d126f0143be2793bb95d93"
+      "sha256": "a6e321dde8508ddd9445d512a58c31aa328fd70bf2d126f0143be2793bb95d93",
+      "methodMap": {
+        "path": "docs/integration/WEAPON_BOOTS_DEFINITION_BATCH_01.md",
+        "reviewedMembers": 8
+      },
+      "additionalMethodMaps": [
+        "docs/integration/ITEM_TYPES_FORMAL_BATCH_01.md"
+      ],
+      "remaining": [
+        "Complete engine/content/assets/equipment providers and multiplayer authority not integrated; unsupported branches explicitly recorded"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.ItemTypeDefinitions/FlooringDataDefinition.cs",
@@ -7066,11 +7084,28 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/items/furniture-data-definition.mjs",
+        "game/project-furniture-item-provider.mjs",
+        "game/building-store.mjs",
+        "game/interior-controls.mjs"
+      ],
+      "verification": [
+        "Entire source read and per-member map documented",
+        "Actual13 room kinds used by decoration names, crafting and placement type checks; original same-building inventory conserved"
+      ],
       "bytes": 2688,
-      "sha256": "2a8e644fe07444ba7908a507a44946742d9886a687b3d748935df9e9cbbc6d37"
+      "sha256": "2a8e644fe07444ba7908a507a44946742d9886a687b3d748935df9e9cbbc6d37",
+      "methodMap": {
+        "path": "docs/integration/FURNITURE_DATA_DEFINITION_BATCH_01.md"
+      },
+      "additionalMethodMaps": [
+        "docs/integration/ITEM_TYPES_FORMAL_BATCH_01.md"
+      ],
+      "remaining": [
+        "Complete engine/content/assets/equipment providers and multiplayer authority not integrated; unsupported branches explicitly recorded"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.ItemTypeDefinitions/HatDataDefinition.cs",
@@ -7301,11 +7336,29 @@
         "System.Collections.Generic",
         "System.Reflection"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/items/tool-data-definition.mjs",
+        "game/project-tool-item-provider.mjs",
+        "game/main.js",
+        "game/inventory-view.mjs"
+      ],
+      "verification": [
+        "Entire source read and per-member map documented",
+        "Actual bag consumes fresh owned4 tools/levels/water; projection cannot duplicate physical ownership"
+      ],
       "bytes": 4957,
-      "sha256": "40803637f9af9ac6a22347aa2bbdf94965863b6bb6de387755ca61cae6cf5f77"
+      "sha256": "40803637f9af9ac6a22347aa2bbdf94965863b6bb6de387755ca61cae6cf5f77",
+      "methodMap": {
+        "path": "docs/integration/TOOL_DATA_DEFINITION_BATCH_01.md",
+        "reviewedMembers": 9
+      },
+      "additionalMethodMaps": [
+        "docs/integration/ITEM_TYPES_FORMAL_BATCH_01.md"
+      ],
+      "remaining": [
+        "Complete engine/content/assets/equipment providers and multiplayer authority not integrated; unsupported branches explicitly recorded"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.ItemTypeDefinitions/TrinketDataDefinition.cs",
@@ -7353,11 +7406,27 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/items/weapon-data-definition.mjs",
+        "game/weapon-data-host.mjs"
+      ],
+      "verification": [
+        "Entire source read and per-member map documented",
+        "Actual paid grass scythe consumes W47 definition/registry; unowned stays null; no combat or other weapons claimed"
+      ],
       "bytes": 2612,
-      "sha256": "3e6e0e794e4819390af58a26210f25c454425926c35db5f0358c62fd62448c52"
+      "sha256": "3e6e0e794e4819390af58a26210f25c454425926c35db5f0358c62fd62448c52",
+      "methodMap": {
+        "path": "docs/integration/WEAPON_BOOTS_DEFINITION_BATCH_01.md",
+        "reviewedMembers": 7
+      },
+      "additionalMethodMaps": [
+        "docs/integration/ITEM_TYPES_FORMAL_BATCH_01.md"
+      ],
+      "remaining": [
+        "Complete engine/content/assets/equipment providers and multiplayer authority not integrated; unsupported branches explicitly recorded"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Locations/AbandonedJojaMart.cs",
