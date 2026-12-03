@@ -373,7 +373,9 @@ function drawStageReport(){
  const coverage='同日联合样本：前7天 '+c.priorN+' 日 / 后7天 '+c.recentN+' 日 · 特殊状态 '+c.excluded+' 日 · 重复 '+c.duplicates+' 日。';
  const status={insufficient:'体测不足，暂不判断减脂结果；无需额外称重。',excluded:'有特殊状态或重复日期，保留观察值但暂不作阶段判定。','muscle-review':'骨骼肌读数下降，建议复核测量条件、营养和恢复；不能据此诊断肌肉流失。',observe:'仅供观察，骨骼肌读数未下降也不证明肌肉保护。'};
  const paired=t.paired.ready?' 估算脂肪量 '+t.paired.metrics.fatMass.prior.toFixed(2)+' → '+t.paired.metrics.fatMass.recent.toFixed(2)+' kg · 骨骼肌读数 '+t.paired.metrics.muscle.prior.toFixed(2)+' → '+t.paired.metrics.muscle.recent.toFixed(2)+' kg。':'';
- const saved=report.saved?(report.saved.composition?' 已保存复核的证据状态：'+(status[report.saved.composition.status]||'未知'):' 旧复核记录未包含联合样本证据，原记录保留。'):'';
+ const savedEvidence=report.saved?.composition;
+ const savedCounts=savedEvidence&&['priorN','recentN','excluded','duplicates'].every(k=>Number.isInteger(savedEvidence[k])&&savedEvidence[k]>=0&&savedEvidence[k]<=14);
+ const saved=report.saved?(savedEvidence?' 已保存复核的证据状态：'+(status[savedEvidence.status]||'未知')+(savedCounts?' 当时联合样本：前7天 '+savedEvidence.priorN+' 日 / 后7天 '+savedEvidence.recentN+' 日 · 特殊状态 '+savedEvidence.excluded+' 日 · 重复 '+savedEvidence.duplicates+' 日。':' 当时样本计数不可用。')+' 当前观察与已保存证据独立；仅主动保存复核才会更新。':' 旧复核记录未包含联合样本证据，原记录保留。'):'';
  $('stageTrend').textContent=coverage+status[c.status]+paired+' 体测变化不影响星徽；可选择恢复、调整或咨询。'+saved;
  $('stageAction').value=report.saved?.action||'continue';
 }
