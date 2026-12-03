@@ -32,7 +32,8 @@ $('form').onsubmit=async e=>{
 let cloudRecords=null;
 window.cfData={
  getRecords:()=>cloudRecords===null?records:cloudRecords.filter(r=>r.own!==false),
- setCloudRecords:rows=>{cloudRecords=rows;window.cfSetTrend(rows);window.dispatchEvent(new Event('cf-data'))}
+ setCloudRecords:rows=>{cloudRecords=rows;window.cfSetTrend(rows);window.dispatchEvent(new Event('cf-data'))},
+ clearCloudRecords:()=>{cloudRecords=null;window.cfSetTrend(records);render();window.dispatchEvent(new Event('cf-data'))}
 };
 function renderLocalRecords(){const list=$('local-records-list');list.replaceChildren();if(!records.length){list.textContent='本机暂无记录。';return}const ul=document.createElement('ul');for(const r of [...records].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))){const li=document.createElement('li');li.textContent=(r.date||'日期未知')+' · '+(r.who||'未标注')+' · '+(r.weight??'未填写')+'斤';ul.append(li)}list.append(ul)}
 function render(){renderLocalRecords();if(cloudRecords!==null)return;window.dispatchEvent(new Event('cf-render'));records.sort((a,b)=>b.date.localeCompare(a.date));$('latest').textContent=['男方','女方'].map(w=>{const r=records.find(x=>x.who===w);return w+'：'+(r?r.weight+'斤':'尚未打卡')}).join(' · ');$('history').replaceChildren();records.forEach(r=>{const p=document.createElement('p');p.textContent=r.date+' '+r.who+' · '+r.weight+'斤 · 体脂 '+(r.fat||'未填')+'%'+(r.unwell?' · 待健康复核':'');$('history').append(p);(r.photos||[]).forEach(f=>{const img=document.createElement('img');img.src=URL.createObjectURL(imageBlob(f));img.onload=()=>URL.revokeObjectURL(img.src);$('history').append(img)})})}

@@ -11,7 +11,7 @@ catch { document.getElementById('authStatus').textContent='云端组件暂不可
 if(createClient){
 const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable_Uwj6ZDUgUtkJ9w-UCinUCQ_wAglezjG');const $=id=>document.getElementById(id);let member=null,user=null,cloudRows=[];const msg=s=>$('authStatus').textContent=s;
 // Account-bound cloud preview and explicit free adoption; local saves remain separate.
-let gameReadVersion=0,gameAccountVersion=0,gameSnapshot=null,gameBusy=false;
+let gameReadVersion=0,gameAccountVersion=0,gameSnapshot=null,gameBusy=false,loggingOut=false,accountChecking=true;
 const gameNames={'1f430':'兔兔','1f431':'猫咪','1f436':'小狗','1f43b':'小熊','1f43c':'熊猫','1f98a':'狐狸','1f427':'企鹅','1f439':'仓鼠','1f9a6':'水獭'};
 function clearGamePreview(message,canRefresh=false){gameSnapshot=null;$('cloudAdoptForm').hidden=true;$('cloudPetData').hidden=true;$('cloudPetWallet').textContent='';$('cloudPetList').replaceChildren();$('cloudCreditForm').hidden=true;$('cloudCareProgress').textContent='';$('cloudClaimCare').disabled=true;$('cloudClaimCare').dataset.locked='true';$('cloudPetStatus').textContent=message;$('cloudPetRefresh').disabled=!canRefresh}
 async function refreshGamePreview(){
@@ -158,14 +158,15 @@ $('cloudHomeRead').onclick=async()=>{
  }catch{if(current())$('cloudHomeStatus').textContent='无法读取云端家园，请检查家庭绑定或服务部署；本机农场未改变。'}
  finally{if(current())$('cloudHomeRead').disabled=false}
 };
-async function loginState(){const account=++gameAccountVersion;++gameReadVersion;resetHomePreview('正在检查云端账号…');resetCouple('正在检查云端账号…');member=null;setGameBusy(false);$('cloudPetActionStatus').textContent='';clearGamePreview('正在检查云端账号…');const {data,error}=await sb.auth.getUser();if(account!==gameAccountVersion)return;user=data?.user;if(!user){resetHomePreview('登录并绑定账号后可查看。');resetCouple('登录并绑定账号后可查看。');member=null;$('authForm').hidden=false;$('logout').hidden=true;$('who').disabled=false;$('mode').textContent='本机模式 · 记录仅保存在本机，未同步';msg(error&&error.name!=='AuthSessionMissingError'?'暂时无法确认云端登录，当前记录仅保存在本机。':'当前未登录，记录仅保存在本机。');clearGamePreview('登录并绑定账号后可查看云端档案。');return} $('authForm').hidden=true;$('logout').hidden=false;const owner=user.id;const r=await sb.from('cf_members').select('role').eq('user_id',owner).maybeSingle();if(account!==gameAccountVersion||user?.id!==owner)return;member=r.data;if(!member){resetHomePreview('账号尚未绑定，无法读取云端家园。');resetCouple('账号尚未绑定，无法设置双人家园。');msg('账号已登录，等待管理员绑定比赛身份。');$('mode').textContent='尚未绑定，不可上传云端';clearGamePreview('账号尚未绑定，不能读取云端成长档案。');return} $('who').value=member.role;$('who').disabled=true;$('mode').textContent='云端同步 · '+member.role;msg('已登录：'+member.role);resetHomePreview('可查看已绑定家庭的云端家具。',true);resetCouple('可查看双人家园绑定状态。',true);await Promise.all([refresh(),refreshGamePreview()])}
+function invalidateCloudAccount(){accountChecking=true;++gameAccountVersion;++gameReadVersion;user=null;member=null;cloudRows=[];$('history').replaceChildren();$('latest').textContent='';window.cfData.setCloudRecords([]);resetHomePreview('正在检查云端账号…');resetCouple('正在检查云端账号…');setGameBusy(false);$('cloudPetActionStatus').textContent='';clearGamePreview('正在检查云端账号…');$('mode').textContent='正在确认云端账号';$('cloud-export-status').textContent='';}
+async function loginState(){invalidateCloudAccount();const account=gameAccountVersion;const {data,error}=await sb.auth.getUser();if(account!==gameAccountVersion)return;accountChecking=false;user=data?.user;if(!user){window.cfData.clearCloudRecords();resetHomePreview('登录并绑定账号后可查看。');resetCouple('登录并绑定账号后可查看。');member=null;$('authForm').hidden=false;$('logout').hidden=true;$('who').disabled=false;$('mode').textContent='本机模式 · 记录仅保存在本机，未同步';msg(error&&error.name!=='AuthSessionMissingError'?'暂时无法确认云端登录，当前记录仅保存在本机。':'当前未登录，记录仅保存在本机。');clearGamePreview('登录并绑定账号后可查看云端档案。');return} $('authForm').hidden=true;$('logout').hidden=false;const owner=user.id;const r=await sb.from('cf_members').select('role').eq('user_id',owner).maybeSingle();if(account!==gameAccountVersion||user?.id!==owner)return;member=r.data;if(!member){resetHomePreview('账号尚未绑定，无法读取云端家园。');resetCouple('账号尚未绑定，无法设置双人家园。');msg('账号已登录，等待管理员绑定比赛身份。');$('mode').textContent='尚未绑定，不可上传云端';clearGamePreview('账号尚未绑定，不能读取云端成长档案。');return} $('who').value=member.role;$('who').disabled=true;$('mode').textContent='云端同步 · '+member.role;msg('已登录：'+member.role);resetHomePreview('可查看已绑定家庭的云端家具。',true);resetCouple('可查看双人家园绑定状态。',true);await Promise.all([refresh(),refreshGamePreview()])}
 $('authForm').onsubmit=async e=>{e.preventDefault();const {error}=await sb.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error)msg(error.message);else{$('password').value='';await loginState()}};
 $('signup').onclick=async()=>{if(!$('authForm').reportValidity())return;const {error}=await sb.auth.signUp({email:$('email').value,password:$('password').value,options:{emailRedirectTo:location.origin+location.pathname}});$('password').value='';msg(error?error.message:'注册请求已提交，请检查邮箱并验证，再登录。')};
-$('logout').onclick=async()=>{++gameAccountVersion;++gameReadVersion;member=null;user=null;resetHomePreview('已退出云端账号。');resetCouple('已退出云端账号。');cloudRows=[];$('history').replaceChildren();$('latest').textContent='';window.cfData.setCloudRecords([]);setGameBusy(false);$('cloudPetActionStatus').textContent='';clearGamePreview('已退出云端档案预览。');await sb.auth.signOut();location.reload()};
+$('logout').onclick=async()=>{loggingOut=true;accountChecking=true;++gameAccountVersion;++gameReadVersion;member=null;user=null;resetHomePreview('已退出云端账号。');resetCouple('已退出云端账号。');cloudRows=[];$('history').replaceChildren();$('latest').textContent='';window.cfData.setCloudRecords([]);setGameBusy(false);$('cloudPetActionStatus').textContent='';clearGamePreview('已退出云端档案预览。');await sb.auth.signOut();location.reload()};
 async function refresh(){const account=gameAccountVersion,owner=user?.id,role=member?.role;if(!owner||!role)return false;const current=()=>account===gameAccountVersion&&user?.id===owner&&member?.role===role;const {data,error}=await sb.from('cf_records').select('*').order('day',{ascending:false});if(!current())return false;if(error){msg(error.message);return false}cloudRows=data;const el=$('history');el.replaceChildren();for(const r of data){const p=document.createElement('p');p.textContent=r.day+' · '+(r.user_id===user.id?member.role:member.role==='男方'?'女方':'男方')+' · '+r.weight+'斤 · 体脂 '+(r.fat??'未填');el.append(p);for(const path of (r.photos||[])){const b=document.createElement('button');b.textContent='查看截图';b.onclick=async()=>{const {data,error}=await sb.storage.from('cf-images').download(path);if(!current())return;if(error){alert(error.message);return}const img=document.createElement('img');img.src=URL.createObjectURL(data);img.onload=()=>URL.revokeObjectURL(img.src);b.replaceWith(img)};el.append(b)}}$('latest').textContent='云端打卡 '+data.length+' 条';window.cfData.setCloudRecords(data.map(r=>({who:r.user_id===user.id?member.role:member.role==='男方'?'女方':'男方',own:r.user_id===user.id,date:r.day,weight:r.weight,fat:r.fat,muscle:r.muscle,water:r.water,sleep:r.sleep,period:r.period,unwell:r.unwell})));return true;}
 
 $('form').addEventListener('submit',async e=>{
- if(!user)return;e.preventDefault();e.stopImmediatePropagation();if(!member){$('status').textContent='请等待账号绑定';return}
+ if(accountChecking){e.preventDefault();e.stopImmediatePropagation();$('status').textContent='正在确认云端账号，请稍候。';return}if(!user)return;e.preventDefault();e.stopImmediatePropagation();if(!member){$('status').textContent='请等待账号绑定';return}
  const owner=user.id,account=gameAccountVersion,current=()=>account===gameAccountVersion&&user?.id===owner&&!!member;
  const button=$('form').querySelector('button');button.disabled=true;const uploaded=[];let writeAttempted=false,cleanupAllowed=true;
  try{
@@ -187,14 +188,16 @@ $('form').addEventListener('submit',async e=>{
  finally{if(current())button.disabled=false}
 },true);
 $('export').addEventListener('click',async e=>{
- if(!user)return;e.stopImmediatePropagation();
+ if(accountChecking){e.preventDefault();e.stopImmediatePropagation();$('cloud-export-status').textContent='正在确认云端账号，请稍候。';return}if(!user)return;e.stopImmediatePropagation();
  const button=$('export'),status=$('cloud-export-status');
  if(!member){status.textContent='账号尚未绑定，无法导出云端档案。';return}
+ const account=gameAccountVersion,owner=user.id,current=()=>account===gameAccountVersion&&user?.id===owner&&!!member;
  button.disabled=true;status.textContent='正在准备云端记录和截图…';
  try{
   const rows=[];let offset=0;
   for(;;){
    const result=await sb.from('cf_records').select('*').order('day',{ascending:false}).order('user_id',{ascending:true}).range(offset,offset+999);
+   if(!current())throw Error('账号已变化');
    if(result.error||!Array.isArray(result.data))throw new Error('无法读取云端记录');
    if(!result.data.length)break;
    rows.push(...result.data);offset+=result.data.length;
@@ -206,16 +209,28 @@ $('export').addEventListener('click',async e=>{
    for(const path of (row.photos||[])){
     if(typeof path!=='string')throw new Error('截图路径格式异常');
     const {data,error}=await sb.storage.from('cf-images').download(path);
+    if(!current())throw Error('账号已变化');
     if(error||!(data instanceof Blob))throw new Error('截图下载失败');
     const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);reader.readAsDataURL(data)});
+    if(!current())throw Error('账号已变化');
     photoFiles.push({path,dataUrl});
    }
    records.push({...row,photoFiles});
   }
+  const identity=await sb.auth.getUser();
+  if(!current()||identity.error||identity.data?.user?.id!==owner)throw Error('账号已变化');
   const backup={schemaVersion:1,exportedAt:new Date().toISOString(),records};
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(backup)],{type:'application/json'}));a.download='couplefit-cloud-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   status.textContent='云端记录和截图备份已生成。';
- }catch{status.textContent='云端备份未生成，请检查网络及截图访问权限后重试。'}finally{button.disabled=false}
+ }catch{if(current())status.textContent='云端备份未生成，请检查网络及截图访问权限后重试。'}finally{button.disabled=false}
 },true);
+// Do not await SDK calls inside this callback: Supabase invokes it under its auth lock.
+sb.auth.onAuthStateChange?.((event,session)=>{
+ if(loggingOut||event==='INITIAL_SESSION')return;
+ const nextId=session?.user?.id??null;
+ if(nextId&&nextId===user?.id)return;
+ invalidateCloudAccount();const ticket=gameAccountVersion;
+ setTimeout(()=>{if(!loggingOut&&ticket===gameAccountVersion)void loginState().catch(()=>{if(ticket+1===gameAccountVersion)msg('暂时无法确认云端登录。')})},0);
+});
 await loginState();
 }

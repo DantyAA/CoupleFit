@@ -248,3 +248,21 @@ test('a write completing after logout cannot report success on the old page',asy
  await page.evaluate(()=>window.testResolveWrite());await expect.poll(()=>page.evaluate(()=>window.testWriteFinished)).toBe(true);await expect(page.locator('#status')).not.toHaveText('云端保存成功');await expect(page.locator('#weight')).toHaveValue('160');
  await page.evaluate(()=>window.testResolveSignOut());
 });
+
+test('switching accounts during cloud backup never downloads a mixed export',async({page})=>{
+ await page.route('**/*',async route=>{
+  const url=new URL(route.request().url());if(url.hostname==='127.0.0.1')return route.continue();
+  if(url.pathname.includes('/npm/@supabase/supabase-js@'))return route.fulfill({contentType:'application/javascript',body:`
+   let owner='test-self',callback;window.switchCloudUser=()=>{owner='test-other';callback('SIGNED_IN',{user:{id:owner}})};
+   window.photoWait=new Promise(resolve=>window.releasePhoto=resolve);
+   export function createClient(){return {auth:{getUser:async()=>({data:{user:{id:owner}}}),onAuthStateChange:cb=>{callback=cb;return {data:{subscription:{unsubscribe(){}}}}}},
+    from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'男方'}})}),order:()=>{const rows=[{user_id:owner,day:'2020-01-01',weight:160,photos:['test-self/test.png']}];const q={then:resolve=>resolve({data:rows}),order:()=>q,range:async start=>({data:start?[]:rows})};return q}})}),
+    storage:{from:()=>({download:async()=>{window.photoRequested=true;await window.photoWait;return {data:new Blob(['synthetic'],{type:'image/png'}),error:null}}})}
+   }}
+  `});return route.abort();
+ });
+ await page.goto('/');await expect(page.locator('#mode')).toHaveText('云端同步 · 男方');await page.locator('[data-tab=history]').click();
+ let downloads=0;page.on('download',()=>downloads++);await page.locator('#export').click();await expect.poll(()=>page.evaluate(()=>Boolean(window.photoRequested))).toBe(true);
+ await page.evaluate(()=>{window.switchCloudUser();window.releasePhoto()});await expect(page.locator('#export')).toBeEnabled();
+ expect(downloads).toBe(0);await expect(page.locator('#cloud-export-status')).not.toContainText('备份已生成');
+});

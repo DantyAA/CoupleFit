@@ -9,7 +9,8 @@ export function createClient(){
  window.cfMockRpcCalls=[];
  window.cfMockRpcArgs=[];
  window.cfSdkFixtureLoaded=true;
- return {auth:{getUser:async()=>({data:{user:${signedIn?'user':'null'}}}),signOut:async()=>{if(window.cfMockSignOutWait)await window.cfMockSignOutWait;return {error:null}}},
+ window.cfMockIdentity=${signedIn?'user':'null'};
+ return {auth:{onAuthStateChange:callback=>{window.cfMockAuthChange=(event,next)=>{window.cfMockIdentity=next;callback(event,next?{user:next}:null)};return {data:{subscription:{unsubscribe(){}}}}},getUser:async()=>{if(window.cfMockAuthWait)await window.cfMockAuthWait;return {data:{user:window.cfMockIdentity}}},signOut:async()=>{if(window.cfMockSignOutWait)await window.cfMockSignOutWait;return {error:null}}},
  from(name){if(name==='cf_members')return {select:()=>({eq:()=>({maybeSingle:async()=>{if(window.cfMockMemberWait)await window.cfMockMemberWait;return {data:{role:'男方'}}}})})};
  if(name==='cf_records')return {select:()=>({order:async()=>{if(window.cfMockRecordsWait)await window.cfMockRecordsWait;return {data:window.cfMockRecords||[],error:null}}})};
  throw Error('unexpected fixture table '+name)},
@@ -555,4 +556,25 @@ test('cloud purchase refresh failure clears old wallet and purchase controls',as
  await expect(page.locator('#cloudPetData')).toBeHidden();
  await expect(page.locator('#cloudPetWallet')).toHaveText('');
  expect(await page.evaluate(()=>window.cfMockSpends.length)).toBe(1);
+});
+
+test('auth changes immediately clear old cloud data and revalidate the new account',async({page})=>{
+ await mockSdk(page,true);
+ await page.addInitScript(()=>{window.cfMockRecords=[{day:'2026-01-01',user_id:'00000000-0000-4000-8000-000000000001',weight:150,photos:[]}];window.cfMockSnapshot={data:{actor_id:'00000000-0000-4000-8000-000000000001',snapshot:{schema_version:1,server_day:'2026-12-02',coins:7,food:0,care:{tokens:0,care_days:0,earned:0,spent:0,keepsakes:[]},pets:[]}}}});
+ await page.goto('/');await expect(page.locator('#history')).toContainText('150斤');await expect(page.locator('#cloudPetWallet')).toContainText('星星 7');
+ const same=await page.evaluate(()=>{window.cfMockAuthChange('TOKEN_REFRESHED',window.cfMockIdentity);return document.querySelector('#history').textContent});expect(same).toContain('150斤');
+ const cleared=await page.evaluate(()=>{const id='00000000-0000-4000-8000-000000000002';window.cfMockRecords=[{day:'2026-01-02',user_id:id,weight:120,photos:[]}];window.cfMockSnapshot.data.actor_id=id;window.cfMockSnapshot.data.snapshot.coins=2;window.cfMockAuthChange('SIGNED_IN',{id});return {history:document.querySelector('#history').textContent,wallet:document.querySelector('#cloudPetWallet').textContent,mode:document.querySelector('#mode').textContent}});
+ expect(cleared).toEqual({history:'',wallet:'',mode:'正在确认云端账号'});
+ await expect(page.locator('#history')).toContainText('120斤');await expect(page.locator('#history')).not.toContainText('150斤');await expect(page.locator('#cloudPetWallet')).toContainText('星星 2');
+ await page.evaluate(()=>window.cfMockAuthChange('SIGNED_OUT',null));await expect(page.locator('#mode')).toContainText('本机模式');await expect(page.locator('#history')).toBeEmpty();await expect(page.locator('#cloudPetWallet')).toBeEmpty();
+});
+
+test('account revalidation does not silently save a cloud submission locally',async({page})=>{
+ await mockSdk(page,true);await page.goto('/');await expect(page.locator('#mode')).toContainText('云端同步');
+ await page.locator('[data-tab=check]').click();await page.locator('#weight').fill('160');
+ await page.evaluate(()=>{window.cfMockAuthWait=new Promise(resolve=>window.cfReleaseAuth=resolve);window.cfMockAuthChange('SIGNED_IN',{id:'00000000-0000-4000-8000-000000000002'})});
+ await page.locator('#form button').click();await expect(page.locator('#status')).toContainText('正在确认云端账号');
+ expect(await page.evaluate(()=>window.cfLocal.getRecords().length)).toBe(0);
+ await page.evaluate(()=>{window.cfMockAuthWait=null;window.cfReleaseAuth()});
+ await expect(page.locator('#mode')).toContainText('云端同步');
 });
