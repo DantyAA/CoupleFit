@@ -80,8 +80,10 @@ export function createFishingStore({storage,random=Math.random}={}) {
       } else if(command.type==='cast') {
         const odds=fishingOdds(weather,season);
         if(state.pending!==null) fail('ALREADY_CAST','鱼竿已经抛出。');
-        const choice=roll()*100;let cumulative=0,fish;
-        for(const [id,weight] of Object.entries(odds)){cumulative+=weight;if(choice<cumulative){fish=id;break}}
+        // Compare in RNG units: multiplying .57 by 100 can round below 57
+        // and incorrectly select the previous fish at an advertised boundary.
+        const choice=roll();let cumulative=0,fish;
+        for(const [id,weight] of Object.entries(odds)){cumulative+=weight;if(choice<cumulative/100){fish=id;break}}
         if(!fish)fail('INVALID_RANDOM','无法选择鱼种。');
         const delay=2500+Math.floor(roll()*2001);
         if(now>Number.MAX_SAFE_INTEGER-delay) fail('INVALID_TIME','钓鱼时间无效。');

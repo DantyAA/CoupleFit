@@ -6,7 +6,10 @@ async function fixture(){
  const [{createFarmCalendarStore,FARM_CALENDAR_SAVE_KEY,LEGACY_FARM_CALENDAR_SAVE_KEY}]=await modules;
  const storage=memory(), store=createFarmCalendarStore({storage});
  let state=store.load();state.inventory.strawberry=4;state.inventory.carrot=4;
- const {dishes,legacy,...old}=state; old.schemaVersion=2;
+ // Construct the actual historical v2 format. Spreading today's v3 snapshot
+ // also copies newer coins/workshop/animal fields and is not a valid old save.
+ const old={schemaVersion:2,revision:state.revision,inventory:state.inventory,
+  plots:state.plots,pet:state.pet,calendar:state.calendar};
  const raw=JSON.stringify(old);storage.setItem(LEGACY_FARM_CALENDAR_SAVE_KEY,raw);
  return {createFarmCalendarStore,FARM_CALENDAR_SAVE_KEY,LEGACY_FARM_CALENDAR_SAVE_KEY,storage,store,raw};
 }
@@ -28,8 +31,8 @@ test('insufficient ingredients, malformed commands, stale revisions and overflow
  assert.throws(()=>store.commit({type:'cook',recipe:'carrot_soup'}),{code:'INVENTORY_LIMIT'});assert.equal(storage.getItem(FARM_CALENDAR_SAVE_KEY),raw);
 });
 test('invalid or future v2 and v3 data cannot be replaced during migration',async()=>{
- const {store,storage,FARM_CALENDAR_SAVE_KEY,LEGACY_FARM_CALENDAR_SAVE_KEY}=await fixture();
- for(const raw of ['{bad','{"schemaVersion":99}']) {storage.setItem(LEGACY_FARM_CALENDAR_SAVE_KEY,raw);assert.throws(()=>store.commit({type:'advanceDay'}));assert.equal(storage.getItem(LEGACY_FARM_CALENDAR_SAVE_KEY),raw);assert.equal(storage.getItem(FARM_CALENDAR_SAVE_KEY),null);}
+ const {store,storage,FARM_CALENDAR_SAVE_KEY,LEGACY_FARM_CALENDAR_SAVE_KEY,raw:validLegacy}=await fixture();
+ for(const raw of ['{bad','{"schemaVersion":99}',JSON.stringify({...JSON.parse(validLegacy),coins:5})]) {storage.setItem(LEGACY_FARM_CALENDAR_SAVE_KEY,raw);assert.throws(()=>store.commit({type:'advanceDay'}));assert.equal(storage.getItem(LEGACY_FARM_CALENDAR_SAVE_KEY),raw);assert.equal(storage.getItem(FARM_CALENDAR_SAVE_KEY),null);}
  storage.setItem(FARM_CALENDAR_SAVE_KEY,'{"schemaVersion":99}');assert.throws(()=>store.load(),{code:'UNSUPPORTED_SCHEMA'});assert.equal(storage.getItem(FARM_CALENDAR_SAVE_KEY),'{"schemaVersion":99}');
 });
 test('changed legacy snapshot prevents migration write',async()=>{
