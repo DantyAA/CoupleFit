@@ -16237,11 +16237,26 @@
         "StardewValley.TokenizableStrings",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/world-map/map-area.mjs",
+        "game/farm-map-runtime.mjs",
+        "game/farm-map-view.mjs",
+        "game/main.js"
+      ],
+      "verification": [
+        "Entire source read with SHA checked; one focused pure state/cache/coordinate proof passed.",
+        "Formal current-farm overview consumes this runtime; mobile real snapshot/landmark/local marker/map close and unchanged camera/farm/health sentinel passed."
+      ],
       "bytes": 5976,
-      "sha256": "50e0ae9f1dd150138956943830ec5cb49a5119dfc87bd5fb98d0fd45555e1072"
+      "sha256": "50e0ae9f1dd150138956943830ec5cb49a5119dfc87bd5fb98d0fd45555e1072",
+      "methodMap": {
+        "path": "docs/integration/MAP_REGION_AREA_BATCH_01.md",
+        "reviewedMembers": 7
+      },
+      "remaining": [
+        "Only current actual farm region/own screenshot assets/local player are connected. Other world regions, arbitrary condition catalogs/location variants/custom farms, true multiplayer identities and original content are absent; not complete world-map gameplay."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.WorldMaps/MapAreaPosition.cs",
@@ -16254,11 +16269,26 @@
         "System.Collections.Generic",
         "xTile.Dimensions"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/world-map/map-area-position.mjs",
+        "game/farm-map-runtime.mjs",
+        "game/farm-map-view.mjs",
+        "game/main.js"
+      ],
+      "verification": [
+        "Entire source read with SHA checked; one focused pure state/cache/coordinate proof passed.",
+        "Formal current-farm overview consumes this runtime; mobile real snapshot/landmark/local marker/map close and unchanged camera/farm/health sentinel passed."
+      ],
       "bytes": 6498,
-      "sha256": "36adf8ce2b547c20d2d56e36d50360e94f1066c040e4a1841184b49cd38b7687"
+      "sha256": "36adf8ce2b547c20d2d56e36d50360e94f1066c040e4a1841184b49cd38b7687",
+      "methodMap": {
+        "path": "docs/integration/MAP_POSITION_TEXTURE_BATCH_01.md",
+        "reviewedMembers": 7
+      },
+      "remaining": [
+        "Only current actual farm region/own screenshot assets/local player are connected. Other world regions, arbitrary condition catalogs/location variants/custom farms, true multiplayer identities and original content are absent; not complete world-map gameplay."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.WorldMaps/MapAreaTexture.cs",
@@ -16267,11 +16297,26 @@
         "Microsoft.Xna.Framework",
         "Microsoft.Xna.Framework.Graphics"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/world-map/map-area-texture.mjs",
+        "game/farm-map-runtime.mjs",
+        "game/farm-map-view.mjs",
+        "game/main.js"
+      ],
+      "verification": [
+        "Entire source read with SHA checked; one focused pure state/cache/coordinate proof passed.",
+        "Formal current-farm overview consumes this runtime; mobile real snapshot/landmark/local marker/map close and unchanged camera/farm/health sentinel passed."
+      ],
       "bytes": 1627,
-      "sha256": "c9aca9e30d152e9799832b8d4a93d32f63b2431af936134035979f45419c29f4"
+      "sha256": "c9aca9e30d152e9799832b8d4a93d32f63b2431af936134035979f45419c29f4",
+      "methodMap": {
+        "path": "docs/integration/MAP_POSITION_TEXTURE_BATCH_01.md",
+        "reviewedMembers": 2
+      },
+      "remaining": [
+        "Only current actual farm region/own screenshot assets/local player are connected. Other world regions, arbitrary condition catalogs/location variants/custom farms, true multiplayer identities and original content are absent; not complete world-map gameplay."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.WorldMaps/MapAreaTooltip.cs",
@@ -16280,11 +16325,26 @@
         "Microsoft.Xna.Framework",
         "StardewValley.GameData.WorldMaps"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/world-map/map-area-tooltip.mjs",
+        "game/farm-map-runtime.mjs",
+        "game/farm-map-view.mjs",
+        "game/main.js"
+      ],
+      "verification": [
+        "Entire source read with SHA checked; one focused pure state/cache/coordinate proof passed.",
+        "Formal current-farm overview consumes this runtime; mobile real snapshot/landmark/local marker/map close and unchanged camera/farm/health sentinel passed."
+      ],
       "bytes": 1738,
-      "sha256": "aaeb7dd495fdf87418d12bb2c65e46dbf16adceee926322f0a2c57e5f5614254"
+      "sha256": "aaeb7dd495fdf87418d12bb2c65e46dbf16adceee926322f0a2c57e5f5614254",
+      "methodMap": {
+        "path": "docs/integration/MAP_POSITION_TEXTURE_BATCH_01.md",
+        "reviewedMembers": 2
+      },
+      "remaining": [
+        "Only current actual farm region/own screenshot assets/local player are connected. Other world regions, arbitrary condition catalogs/location variants/custom farms, true multiplayer identities and original content are absent; not complete world-map gameplay."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.WorldMaps/MapRegion.cs",
@@ -16297,11 +16357,26 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/world-map/map-region.mjs",
+        "game/farm-map-runtime.mjs",
+        "game/farm-map-view.mjs",
+        "game/main.js"
+      ],
+      "verification": [
+        "Entire source read with SHA checked; one focused pure state/cache/coordinate proof passed.",
+        "Formal current-farm overview consumes this runtime; mobile real snapshot/landmark/local marker/map close and unchanged camera/farm/health sentinel passed."
+      ],
       "bytes": 5847,
-      "sha256": "8367bc24f0eed066c44780e56bdfefdead540eae5fe248a909026234bf548481"
+      "sha256": "8367bc24f0eed066c44780e56bdfefdead540eae5fe248a909026234bf548481",
+      "methodMap": {
+        "path": "docs/integration/MAP_REGION_AREA_BATCH_01.md",
+        "reviewedMembers": 7
+      },
+      "remaining": [
+        "Only current actual farm region/own screenshot assets/local player are connected. Other world regions, arbitrary condition catalogs/location variants/custom farms, true multiplayer identities and original content are absent; not complete world-map gameplay."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.WorldMaps/WorldMapManager.cs",
@@ -16312,11 +16387,26 @@
         "StardewValley.GameData.WorldMaps",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/world-map/world-map-manager.mjs",
+        "game/farm-map-runtime.mjs",
+        "game/farm-map-view.mjs",
+        "game/main.js"
+      ],
+      "verification": [
+        "Entire source read with SHA checked; one focused pure state/cache/coordinate proof passed.",
+        "Formal current-farm overview consumes this runtime; mobile real snapshot/landmark/local marker/map close and unchanged camera/farm/health sentinel passed."
+      ],
       "bytes": 3065,
-      "sha256": "f4952794bb4c3cb9e26f7934f792723e2b82504f64b0007e0221a5c4deeb5c23"
+      "sha256": "f4952794bb4c3cb9e26f7934f792723e2b82504f64b0007e0221a5c4deeb5c23",
+      "methodMap": {
+        "path": "docs/integration/WORLD_MAP_MANAGER_BATCH_01.md",
+        "reviewedMembers": 6
+      },
+      "remaining": [
+        "Only current actual farm region/own screenshot assets/local player are connected. Other world regions, arbitrary condition catalogs/location variants/custom farms, true multiplayer identities and original content are absent; not complete world-map gameplay."
+      ]
     },
     {
       "path": "StardewValley.GameData/Properties/AssemblyInfo.cs",

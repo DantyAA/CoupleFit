@@ -1,22 +1,13 @@
 import {createMapPage,dispatchMapPage,getMapPageView} from './ported/world-map/map-page.mjs';
-import {normalizeWorldMapRegionData,normalizeWorldMapAreaData,normalizeWorldMapTextureData,normalizeWorldMapTooltipData,normalizeWorldMapAreaPositionData,normalizeWorldMapAreaPositionScrollTextZoneData} from './ported/data/world-maps/index.mjs';
+import {createFarmMapRuntime} from './farm-map-runtime.mjs';
 /** Read-only image from actual placed world objects. One small render target;
  * the live camera, actor positions, inventory and storage are never modified. */
 export function snapshotFarmMap(scene,bounds){
  const width=900,height=Math.round(width*bounds.height/bounds.width),scale=width/bounds.width;
  return new Promise((resolve,reject)=>{let target;try{scene.children.depthSort();target=scene.make.renderTexture({width,height,add:false});target.camera.setOrigin(0,0).setScroll(0,0).setZoom(scale);target.draw(scene.children.list.filter(object=>object.visible&&object.scrollFactorX!==0&&object.depth<99990&&object.type!=='Zone'));target.snapshot(image=>{target.destroy();if(image?.src)resolve({src:image.src,width,height});else reject(Error('地图画面暂未准备好，请稍后重试。'));});}catch(error){target?.destroy();reject(error);}});
 }
-export function createFarmMapView({image,bounds,player,landmarks,avatarUrl,onClose}){
- const scale=image.width/bounds.width,rect=r=>({x:Math.round(r.x*scale),y:Math.round(r.y*scale),width:Math.max(1,Math.round(r.width*scale)),height:Math.max(1,Math.round(r.height*scale))});
- const positionData=normalizeWorldMapAreaPositionData({Id:'farm',LocationName:'couplefit.farm',TileArea:{x:0,y:0,width:Math.ceil(bounds.width/64),height:Math.ceil(bounds.height/64)},MapPixelArea:{x:0,y:0,width:image.width,height:image.height},ScrollText:'晴屿 · 共同农场',ScrollTextZones:[normalizeWorldMapAreaPositionScrollTextZoneData({Id:'farm',TileArea:{x:0,y:0,width:Math.ceil(bounds.width/64),height:Math.ceil(bounds.height/64)},ScrollText:'晴屿 · 共同农场'})]});
- const texture=normalizeWorldMapTextureData({Id:'current-farm',Texture:'couplefit.live-farm-snapshot',SourceRect:{x:0,y:0,width:image.width,height:image.height},MapPixelArea:{x:0,y:0,width:image.width,height:image.height}});
- const tooltips=landmarks.map((l,i)=>normalizeWorldMapTooltipData({Id:i===0?'Default':l.id,PixelArea:rect(l.bounds),Text:l.label}));
- const areaData=normalizeWorldMapAreaData({Id:'Farm',PixelArea:{x:0,y:0,width:image.width,height:image.height},ScrollText:'晴屿 · 共同农场',Tooltips:tooltips,WorldPositions:[positionData]});
- const data=normalizeWorldMapRegionData({BaseTexture:[texture],MapAreas:[areaData]});
- const local={id:'local-farm-avatar',isLocalPlayer:true,location:{name:'couplefit.farm'},tilePoint:{x:Math.floor(player.x/64),y:Math.floor(player.y/64)}};
- const position={regionId:'couplefit.farm',data:positionData};
- const region={id:position.regionId,data,mapBounds:{x:0,y:0,width:image.width,height:image.height},baseTexture:{pixelArea:texture.MapPixelArea,sourceRect:texture.SourceRect,texture:image.src,artAvailable:true},areas:[{data:areaData,textures:[],worldPositions:[{pixelArea:positionData.MapPixelArea}],tooltips:tooltips.map(t=>({namespacedId:'Farm/'+t.Id,text:t.Text,pixelArea:t.PixelArea,data:t}))}]};
- const providers={reloadData(){},getPositionData:location=>location?.name==='couplefit.farm'?position:null,getFarmLocation:()=>local.location,getRegion:()=>region,getScrollText:()=>positionData.ScrollTextZones[0].ScrollText,getOnlineFarmers:()=>[local],getMapPixelPosition:()=>({x:player.x*scale,y:player.y*scale}),viewport:{height:image.height+160},drawBorders:false,isMapKey:key=>key.toLowerCase()==='m'||key==='Escape',readyToClose:()=>true};
+export function createFarmMapView({image,bounds,player,landmarks,avatarUrl,onClose,season,getTicks}){
+ const {local,providers}=createFarmMapRuntime({image,bounds,player,landmarks,season,getTicks});
  let state=createMapPage({x:0,y:0,width:image.width,height:image.height,player:local},providers).state;
  const root=document.createElement('section');root.className='farm-map-view';const frame=document.createElement('div');frame.className='farm-map-frame';frame.style.aspectRatio=`${image.width}/${image.height}`;
  const view=getMapPageView(state,providers).view,art=document.createElement('img');art.className='farm-map-image';art.src=view.map.layers[0].textureDependency;art.alt='当前农场、道路、植物与玩家已摆放建筑的全景';frame.append(art);

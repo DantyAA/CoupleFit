@@ -1,0 +1,15 @@
+import {createMapRegion,getMapRegionPositionData} from './map-region.mjs';
+import {normalizeWorldMapRegionData} from '../data/world-maps/index.mjs';
+const copy=v=>structuredClone(v),fail=code=>{const e=new Error(code);e.code=code;throw e;};
+const fn=(p,k)=>typeof p[k]==='function'?p[k]:(()=>fail('WORLD_MAP_MANAGER_PROVIDER_REQUIRED:'+k));
+const int=n=>{if(!Number.isInteger(n)||n<-2147483648||n>2147483647)fail('WORLD_MAP_MANAGER_INT32_REQUIRED');return n;};
+export const WORLD_MAP_MAX_CACHE_TICKS=3600;
+function entries(data){if(data instanceof Map)return [...data];if(Array.isArray(data)&&data.every(row=>Array.isArray(row)&&row.length===2))return data;if(data&&typeof data==='object')return Object.entries(data);fail('WORLD_MAP_MANAGER_DATA_REQUIRED');}
+/** Source static constructor expressed as an explicit isolated manager instance. */
+export function createWorldMapManager(p={}){return reloadWorldMapData({maxCacheTicks:WORLD_MAP_MAX_CACHE_TICKS,nextClearCacheTick:0,regions:[]},p);}
+export function reloadWorldMapData(state,p={}){const s=copy(state),raw=fn(p,'getWorldMapData')();s.regions=entries(raw).map(([id,data])=>createMapRegion(id,normalizeWorldMapRegionData(data,p),p));const ticks=int(fn(p,'getTicks')());s.nextClearCacheTick=(ticks+int(s.maxCacheTicks))|0;return s;}
+export function reloadWorldMapDataIfStale(state,p={}){const ticks=int(fn(p,'getTicks')());return ticks>=state.nextClearCacheTick?reloadWorldMapData(state,p):copy(state);}
+export function getWorldMapRegions(state,p={}){const s=reloadWorldMapDataIfStale(state,p);return{state:s,value:copy(s.regions),intents:[]};}
+export function getWorldMapPositionDataWithoutFallback(state,location,tile,p={}){if(location===null||location===undefined)return{state:copy(state),value:null,intents:[]};const loaded=getWorldMapRegions(state,p),s=loaded.state,intents=[...loaded.intents];for(let i=0;i<s.regions.length;i++){const r=getMapRegionPositionData(s.regions[i],location,tile,p);if(!r?.state||!Object.hasOwn(r,'value'))fail('WORLD_MAP_MANAGER_REGION_RESULT_REQUIRED');s.regions[i]=r.state;intents.push(...(r.intents??[]));if(r.value!==null&&r.value!==undefined)return{state:s,value:r.value,intents};}return{state:s,value:null,intents};}
+/** Faithful fallback uses the SAME location and the containing building's center tile, not its parent exterior. */
+export function getWorldMapPositionData(state,location,tile,p={}){if(location===null||location===undefined)return{state:copy(state),value:null,intents:[]};const first=getWorldMapPositionDataWithoutFallback(state,location,tile,p);if(first.value!==null)return first;const building=fn(p,'getContainingBuilding')(location);if(building===null)return first;const center={x:int(building.tileX)+Math.trunc(int(building.tilesWide)/2),y:int(building.tileY)+Math.trunc(int(building.tilesHigh)/2)};center.x=int(center.x);center.y=int(center.y);const second=getWorldMapPositionDataWithoutFallback(first.state,location,center,p);return{...second,intents:[...first.intents,...second.intents]};}
