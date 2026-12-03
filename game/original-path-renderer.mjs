@@ -6,6 +6,7 @@
  * Callers own validation, persistence, collision and game objects.
  */
 import {FARM_CELL, tileFromId} from './farm-geometry.mjs';
+import {createPathEdgeRenderer} from './path-edge-renderer.mjs';
 import {ORIGINAL_PATH_SEGMENTS, originalPathIntersectsRect} from './original-paths.mjs';
 
 export function createOriginalPathRenderer(scene, {width, height, depth = -2, tileScale = .32, groundTexture = 'grass', groundScale = .35} = {}) {
@@ -24,6 +25,11 @@ export function createOriginalPathRenderer(scene, {width, height, depth = -2, ti
   const removedShape = scene.make.graphics({x:0,y:0,add:false});
   const removedMask = removedShape.createGeometryMask();
   const ground = scene.add.tileSprite(0,0,width,height,groundTexture).setOrigin(0).setTileScale(groundScale).setDepth(depth + .01).setMask(removedMask).setVisible(false);
+  const verge=createPathEdgeRenderer(scene,{depth:depth+.005,groundTexture,groundScale});
+  const bounds=ORIGINAL_PATH_SEGMENTS.map(({a,b,radius:r})=>({x:Math.min(a[0],b[0])-r,y:Math.min(a[1],b[1])-r,width:Math.abs(a[0]-b[0])+r*2,height:Math.abs(a[1]-b[1])+r*2}));
+  const draw=ctx=>{for(const {a,b,radius} of ORIGINAL_PATH_SEGMENTS){ctx.lineWidth=radius*2;ctx.lineCap='round';ctx.strokeStyle='#fff';ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke()}};
+  const updateVerge=()=>verge.update({key:'original-capsules',bounds,draw,ground:groundTexture});
+  updateVerge();
   let layoutKey = null, destroyed = false;
   return Object.freeze({
     update(removedIds) {
@@ -47,10 +53,12 @@ export function createOriginalPathRenderer(scene, {width, height, depth = -2, ti
       if (destroyed) throw new Error('Original path renderer has been destroyed');
       if (typeof key !== 'string' || !key) throw new TypeError('Invalid ground texture');
       ground.setTexture(key).setTileScale(groundScale);
+      groundTexture=key;updateVerge();
     },
     destroy() {
       if (destroyed) return;
       destroyed = true;
+      verge.destroy();
       road.clearMask(); road.destroy(); pathMask.destroy(); pathShape.destroy();
       ground.clearMask(); ground.destroy(); removedMask.destroy(); removedShape.destroy();
     }

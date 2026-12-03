@@ -1,0 +1,26 @@
+/* This is a HUD over the actual world, never a room overlay or modal. */
+body[data-game-scene="interior"] #app>.top,
+body[data-game-scene="interior"] #app>.bottom,
+body[data-game-scene="interior"] #direction-pad,
+body[data-game-scene="interior"] #notice{display:none}
+.cottage-ui{position:fixed;inset:0;z-index:40;pointer-events:none;color:#654b36;font:13px ui-rounded,"PingFang SC",sans-serif}
+.cottage-ui-title,.cottage-ui-toolbar,.cottage-ui-drawer,.cottage-ui-selection{pointer-events:auto}
+.cottage-ui-title{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;padding:9px 14px;border:1px solid #d2b896;border-radius:18px;background:#fff5e5ed;box-shadow:0 3px 12px #54351e24}
+.cottage-ui-title strong,.cottage-ui-title small{display:block}.cottage-ui-title strong{font:600 17px Georgia,"Songti SC",serif}.cottage-ui-title small{margin-top:4px;color:#8a735c;font-size:10px}
+.cottage-ui-toolbar{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;display:flex;gap:6px}
+.cottage-ui .cottage-ui-follow{position:absolute;right:12px;top:calc(62px + env(safe-area-inset-top));min-height:32px;padding:5px 10px;font-size:11px;pointer-events:auto}
+.cottage-ui button{font:inherit;min-height:40px;padding:8px 12px;border:1px solid #c3a27b;border-radius:13px;background:#fbecd2;color:#664a32;box-shadow:inset 0 1px 0 #fff9ec,0 2px 5px #513c2421;cursor:pointer}
+.cottage-ui button:disabled{opacity:.48;cursor:default}.cottage-ui button:focus-visible,.cottage-ui summary:focus-visible{outline:3px solid #927650;outline-offset:2px}.cottage-ui button[aria-pressed="true"]{background:#e5ebd7;border-color:#879b75}
+.cottage-ui [hidden]{display:none!important}
+.cottage-ui-drawer{position:absolute;left:50%;bottom:calc(8px + env(safe-area-inset-bottom));transform:translateX(-50%);box-sizing:border-box;width:480px;max-width:calc(100vw - 16px);border:1px solid #c6aa86;border-radius:18px;background:#fff6e8f5;box-shadow:0 5px 18px #46331d32;overflow:hidden}
+.cottage-ui-panel{box-sizing:border-box;max-height:min(27dvh,220px);overflow:auto;overscroll-behavior:contain;padding:10px 12px;scrollbar-width:thin}
+.cottage-ui-tabs{display:flex;gap:5px;padding:6px 8px;border-top:1px solid #e4d4bb}.cottage-ui-tabs button{flex:1;min-height:38px;padding:5px 9px;font-size:12px}.cottage-ui-tabs .cottage-ui-collapse{flex:0 0 auto;font-size:11px}
+.cottage-ui-materials{margin:0 0 8px;font-size:11px;color:#846b50}.cottage-ui-inventory{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.cottage-ui .cottage-ui-item{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:4px 2px;border-radius:11px;background:#f4ead9;font-size:10px}.cottage-ui-item small{position:absolute;right:4px;top:3px;padding:1px 3px;border-radius:5px;background:#fff8e5e8;font-size:10px}.cottage-ui-icon{display:block;flex:none;width:40px;height:40px;background-size:400% 200%;background-repeat:no-repeat;pointer-events:none}
+.cottage-ui-recipe{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #eee2cf}.cottage-ui-recipe>span:not(.cottage-ui-icon){flex:1}.cottage-ui-recipe strong,.cottage-ui-recipe small{display:block;font-size:11px}.cottage-ui-recipe small{margin-top:3px;color:#8a765f;font-size:10px}.cottage-ui-recipe .cottage-ui-icon{width:32px;height:32px}.cottage-ui-recipe button{min-height:36px;padding:5px 9px;font-size:11px}
+.cottage-ui-swatches{display:flex;flex-wrap:wrap;gap:5px}.cottage-ui-swatches button{flex:1;min-height:35px;padding:5px 7px;font-size:11px}.cottage-ui-details h4{margin:7px 0 5px;font-size:11px;font-weight:500;color:#8e785c}.cottage-ui .cottage-ui-reload{min-height:32px;margin-top:7px;padding:3px 0;border:0;box-shadow:none;background:none;font-size:10px;text-decoration:underline;color:#8b765f}
+.cottage-ui-selection{position:absolute;left:50%;bottom:calc(68px + env(safe-area-inset-bottom));transform:translateX(-50%);box-sizing:border-box;max-width:calc(100vw - 24px);width:max-content;padding:9px 12px;border:1px solid #c6aa86;border-radius:18px;background:#fff5e7f5;box-shadow:0 4px 15px #47341e2b}
+.cottage-ui-preview{margin:0 0 7px;font-size:11px;max-width:320px;line-height:1.45}.cottage-ui-actions{display:flex;flex-wrap:wrap;gap:5px}.cottage-ui-actions button{flex:1;white-space:nowrap;min-height:38px;padding:6px 10px;font-size:12px}
+.cottage-ui-feedback{position:absolute;left:50%;top:calc(77px + env(safe-area-inset-top));transform:translateX(-50%);box-sizing:border-box;max-width:calc(100vw - 24px);margin:0;padding:6px 10px;border:1px solid #dcc5a4;border-radius:13px;background:#fff8e9ee;color:#81674d;font-size:11px;text-align:center;pointer-events:none}
+@media(max-width:480px){.cottage-ui-title{left:8px;padding:8px 11px;max-width:140px}.cottage-ui-title strong{font-size:15px}.cottage-ui-toolbar{right:8px}.cottage-ui-toolbar button{padding:7px 10px;font-size:12px}.cottage-ui-title small{display:none}.cottage-ui .cottage-ui-item{font-size:9px}.cottage-ui-icon{width:35px;height:35px}.cottage-ui-preview{max-width:280px}.cottage-ui-panel{padding:8px 10px}}
+@media(max-height:500px){.cottage-ui-title small{display:none}.cottage-ui-panel{max-height:30dvh}.cottage-ui-feedback{top:65px}}

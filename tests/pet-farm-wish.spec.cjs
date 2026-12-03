@@ -8,6 +8,31 @@ async function openCare(page) {
   return page.getByRole('dialog',{name:'和团团待一会儿'});
 }
 
+test('a queued farm wish is cancelled by blur while the page stays visible',async({page})=>{
+  await page.goto(url);
+  const room=await openCare(page),key='couplefit-farm-pet-wish-v1',lockName='couplefit.local-farm.write.v1';
+  await room.getByText('团团的农场心愿',{exact:true}).click();
+  const wish=room.locator('.pet-room-wishes article').filter({hasText:'种下一点期待'});
+  const before=await page.evaluate(key=>({wish:localStorage.getItem(key),farm:window.CoupleFit2D.getState().save}),key);
+  await page.evaluate(name=>{
+    window.wishLockReady=false;
+    navigator.locks.request(name,async()=>{window.wishLockReady=true;await new Promise(resolve=>window.releaseWishLock=resolve);});
+  },lockName);
+  try {
+    await expect.poll(()=>page.evaluate(()=>window.wishLockReady)).toBe(true);
+    await wish.getByRole('button',{name:'选这个心愿'}).click();
+    await expect.poll(()=>page.evaluate(async name=>(await navigator.locks.query()).pending.some(lock=>lock.name===name),lockName)).toBe(true);
+    await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
+    expect(await page.evaluate(()=>document.hidden)).toBe(false);
+    await page.evaluate(name=>{window.releaseWishLock();return navigator.locks.request(name,()=>{});},lockName);
+    await expect(room.locator('.pet-room-wishes > [role="status"]')).toHaveText('心愿操作已取消。');
+    expect(await page.evaluate(key=>({wish:localStorage.getItem(key),farm:window.CoupleFit2D.getState().save}),key)).toEqual(before);
+    await expect(wish.getByRole('button',{name:'选这个心愿'})).toBeEnabled();
+  } finally {
+    await page.evaluate(()=>window.releaseWishLock?.()).catch(()=>{});
+  }
+});
+
 test('a farm wish is completed by keeping real journal moments and persists as a story',async({page})=>{
   await page.addInitScript(()=>{
     const key='couplefit-island-memories-v1';

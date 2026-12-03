@@ -91,10 +91,15 @@ test('signed-out reads avoid network and other species yield an empty view', asy
 
 test('bound reads discard stale responses after a same-ID relogin or actor switch', async () => {
   const {createAccountPetSource} = await import('../game/account-pet-source.mjs');
+  const deferred = () => {
+    let resolve;
+    const promise = new Promise(done => { resolve = done; });
+    return {promise, resolve};
+  };
   for (const next of [{userId: USER, generation: 3}, {userId: OTHER_USER, generation: 3}]) {
     const account = accountProvider({userId: USER, generation: 1});
-    const dispatched = Promise.withResolvers();
-    const reply = Promise.withResolvers();
+    const dispatched = deferred();
+    const reply = deferred();
     const source = createAccountPetSource({
       account,
       client: clientUsing(() => {
