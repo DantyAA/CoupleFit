@@ -64,10 +64,11 @@
 
 /* Reuse the existing silver-cat blink sheet. These are short 2D responses. */
 .pet-room-cat-sprite[data-reaction] {transform-origin:50% 86%}
+.pet-room-portrait {--pet-play-duration:1.65s}
 @media (prefers-reduced-motion:no-preference) {
   .pet-room-cat-sprite[data-reaction="pet"] {animation:cat-care-pet 1.12s steps(1,end)}
   .pet-room-cat-sprite[data-reaction="feed"] {animation:cat-care-feed 1.15s ease-in-out}
-  .pet-room-cat-sprite[data-reaction="play"] {animation:cat-care-play .95s ease-in-out}
+  .pet-room-cat-sprite[data-reaction="play"] {animation:cat-care-play var(--pet-play-duration) ease-in-out}
   .pet-room-cat-sprite[data-reaction="gift"],
   .pet-room-cat-sprite[data-reaction="picnic"] {animation:cat-care-gift 1.05s ease-in-out}
 }
@@ -82,9 +83,9 @@
   40%,80% {transform:translateY(1%) scaleY(.985)}
 }
 @keyframes cat-care-play {
-  20% {transform:translateX(-3%) rotate(-3deg)}
-  50% {transform:translateY(-5%) rotate(2deg)}
-  76% {transform:translateY(1%) scaleY(.975)}
+  0%,25%,100% {transform:none}
+  41%,53% {transform:translateX(-2%) rotate(-3deg)}
+  72% {transform:rotate(-1deg)}
 }
 @keyframes cat-care-gift {
   32% {transform:translateY(2%) rotate(-2deg)}
@@ -119,9 +120,9 @@
 
 .pet-room-photo-button + .pet-room-photo-button { margin-inline-start:8px; }
 
-/* A cloth ball stays on the floor and clear of the gift on the opposite side. */
+/* The ball rolls toward the original sprite's rear paws, then back across the floor. */
 .pet-room-portrait:has(.pet-room-cat-sprite[data-reaction="play"])::after {
-  content:""; position:absolute; z-index:2; left:22%; bottom:9%;
+  content:""; position:absolute; z-index:2; left:23%; bottom:9%;
   width:clamp(15px,6%,23px); aspect-ratio:1; border-radius:50%; pointer-events:none;
   background:radial-gradient(circle at 31% 29%,#eaba76 0 12%,transparent 31%),
     repeating-linear-gradient(38deg,#b96645 0 3px,#c98052 3px 5px);
@@ -130,18 +131,19 @@
 }
 @media (prefers-reduced-motion:no-preference) {
   .pet-room-portrait:has(.pet-room-cat-sprite[data-reaction="play"])::after {
-    animation:pet-room-ball-roll .95s ease-out;
+    animation:pet-room-ball-roll var(--pet-play-duration) ease-out;
   }
 }
 @media (prefers-reduced-motion:reduce) {
   .pet-room-portrait:has(.pet-room-cat-sprite[data-reaction="play"])::after {
-    animation:pet-room-ball-still .95s steps(1,end);
+    animation:pet-room-ball-still var(--pet-play-duration) steps(1,end);
   }
 }
 @keyframes pet-room-ball-roll {
-  0% {opacity:1;transform:translateX(0) rotate(0)}
-  79% {opacity:1;transform:translateX(28px) rotate(135deg)}
-  100% {opacity:0;transform:translateX(30px) rotate(145deg)}
+  0% {opacity:1;left:23%;transform:rotate(0)}
+  42%,48% {opacity:1;left:42%;transform:rotate(270deg)}
+  85% {opacity:1;left:25%;transform:rotate(28deg)}
+  100% {opacity:0;left:23%;transform:rotate(0)}
 }
 @keyframes pet-room-ball-still {
   from {opacity:1}
