@@ -156,7 +156,7 @@ const validCount=n=>Number.isSafeInteger(n)&&n>=0;
 
 async function refreshGamePreview(){
  const version=++gameReadVersion,owner=user?.id;
- if(!owner||!member){clearGamePreview('登录并绑定账号后可查看云端档案。');return}
+ if(!owner||!member){clearGamePreview('登录并绑定账号后可查看云端档案。');resetManagementAccount('登录后可读取本人评价。');return}
  clearGamePreview('正在读取本人云端档案…');
  try{
   const data=await createPetGrowthClient({client:sb}).read({expectedUserId:owner});
@@ -301,11 +301,272 @@ $('cloudHomeRead').onclick=async()=>{
  }catch{if(current())$('cloudHomeStatus').textContent='无法读取云端家园，请检查家庭绑定或服务部署；本机农场未改变。'}
  finally{if(current())$('cloudHomeRead').disabled=false}
 };
-function invalidateCloudAccount(){accountChecking=true;++gameAccountVersion;++gameReadVersion;user=null;member=null;cloudRows=[];$('history').replaceChildren();$('latest').textContent='';window.cfData.setCloudRecords([]);resetHomePreview('正在检查云端账号…');resetCouple('正在检查云端账号…');setGameBusy(false);$('cloudPetActionStatus').textContent='';clearGamePreview('正在检查云端账号…');$('mode').textContent='正在确认云端账号';$('cloud-export-status').textContent='';}
-async function loginState(){invalidateCloudAccount();const account=gameAccountVersion;const {data,error}=await sb.auth.getUser();if(account!==gameAccountVersion)return;accountChecking=false;user=data?.user;if(!user){window.cfData.clearCloudRecords();resetHomePreview('登录并绑定账号后可查看。');resetCouple('登录并绑定账号后可查看。');member=null;$('authForm').hidden=false;$('logout').hidden=true;$('who').disabled=false;$('mode').textContent='本机模式 · 记录仅保存在本机，未同步';msg(error&&error.name!=='AuthSessionMissingError'?'暂时无法确认云端登录，当前记录仅保存在本机。':'当前未登录，记录仅保存在本机。');clearGamePreview('登录并绑定账号后可查看云端档案。');return} $('authForm').hidden=true;$('logout').hidden=false;const owner=user.id;const r=await sb.from('cf_members').select('role').eq('user_id',owner).maybeSingle();if(account!==gameAccountVersion||user?.id!==owner)return;member=r.data;if(!member){resetHomePreview('账号尚未绑定，无法读取云端家园。');resetCouple('账号尚未绑定，无法设置双人家园。');msg('账号已登录，等待管理员绑定比赛身份。');$('mode').textContent='尚未绑定，不可上传云端';clearGamePreview('账号尚未绑定，不能读取云端成长档案。');return} $('who').value=member.role;$('who').disabled=true;$('mode').textContent='云端同步 · '+member.role;msg('已登录：'+member.role);resetHomePreview('可查看已绑定家庭的云端家具。',true);resetCouple('可查看双人家园绑定状态。',true);await Promise.all([refresh(),refreshGamePreview()])}
+ // Private, explicit management evidence reads/writes, independent of the game snapshot.
+ let managementRequest=0, managementPreview=null, managementBusy=false;
+ const managementPanelControls=$('cloudManagementControls'), managementDay=$('cloudManagementDay'),
+   managementForm=$('cloudManagementForm'), managementStatus=$('cloudManagementStatus');
+ const managementUtcDay=()=>new Date().toISOString().slice(0,10);
+ const validManagementDay=day=>typeof day==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(day)&&
+   day>='2026-12-02'&&day<=managementUtcDay()&&Number.isFinite(Date.parse(day))&&new Date(day).toISOString().slice(0,10)===day;
+ function validManagementPreview(p,day){
+   if(!p||p.day!==day||!validCount(p.revision)||!p.answers||typeof p.answers!=='object'||Array.isArray(p.answers))return false;
+   if(Object.entries(p.answers).some(([k,v])=>!managementRubric.some(([id])=>id===k)||typeof v!=='string'||!Object.hasOwn(managementStates,v)))return false;
+   if(p.revision===0&&Object.keys(p.answers).length)return false;
+   const expected=managementScore(p.answers),report=p.report;
+   if(!report||report.rule!==1||report.coverage!==expected.coverage||report.score!==expected.score||
+     report.needs_review!==expected.needsReview||!report.parts||Object.keys(report.parts).length!==expected.parts.length)return false;
+   return expected.parts.every(x=>{
+     const actual=report.parts[x.key];
+     return !!actual&&actual.weight===x.weight&&actual.state===(x.state||null)&&actual.points===x.points;
+   });
+ }
+ // Score sharing is explicit and never stores partner data locally.
+ let sharePreview=null;
+ const shareRead=$('cloudShareRead'),shareGrant=$('cloudShareGrant'),shareRevoke=$('cloudShareRevoke');
+ const validShareDay=day=>validManagementDay(day)&&day<='2026-12-29';
+ const shareUuid=id=>typeof id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+ function validSharePreview(p,day,owner){
+   if(!p||p.day!==day||!validCount(p.consent_version)||typeof p.partner_available!=='boolean'||
+      (p.partner_available?(!shareUuid(p.partner_id)||p.partner_id===owner):p.partner_id!==null)||
+      !(p.own_shared_revision===null||(p.partner_available&&p.consent_version>0&&Number.isSafeInteger(p.own_shared_revision)&&p.own_shared_revision>0)))return false;
+   const q=p.partner_score;
+   return q===null||(p.partner_available&&q?.rule===1&&Number.isSafeInteger(q.revision)&&q.revision>0&&
+     Number.isFinite(q.score)&&q.score>=0&&q.score<=100&&Number.isInteger(q.score*2));
+ }
+ function savedScoreReady(day){
+   const p=managementPreview;
+   return validManagementPreview(p,day)&&p.revision>0&&p.report.score!==null&&managementRubric.every(([id])=>
+     managementForm.querySelector('[data-cloud-management-field="'+id+'"]')?.value===(p.answers[id]||''));
+ }
+ function updateShareButtons(){
+   const day=managementDay.value,p=sharePreview,available=!!user&&!!member&&validShareDay(day),ready=available&&validSharePreview(p,day,user?.id);
+   shareRead.disabled=managementBusy||!available;
+   shareGrant.disabled=managementBusy||!ready||!p.partner_available||!savedScoreReady(day)||p.own_shared_revision===managementPreview?.revision;
+   shareRevoke.disabled=managementBusy||!ready;
+ }
+
+ // Explicit review of the exact server-issued pair; never store partner evidence locally.
+ let confirmationPreview=null;
+ const confirmationRead=$('cloudConfirmationRead'),confirmationAccept=$('cloudConfirmationAccept'),confirmationRevoke=$('cloudConfirmationRevoke');
+ function validConfirmationPreview(p,day,owner){
+   if(!p||p.day!==day||!validCount(p.version)||!['own_confirmed','partner_confirmed','both_confirmed'].every(k=>typeof p[k]==='boolean')||
+      p.both_confirmed!==(p.own_confirmed&&p.partner_confirmed)||p.own_confirmed&&p.version===0)return false;
+   if(p.pair_key===null)return p.scores===null&&!p.own_confirmed&&!p.partner_confirmed;
+   const k=p.pair_key,m=k?.members,q=p.scores;
+   if(k?.day!==day||k.rule!==1||!m||typeof m!=='object'||Array.isArray(m)||!q||typeof q!=='object'||Array.isArray(q))return false;
+   const ids=Object.keys(m);
+   return ids.length===2&&ids.includes(owner)&&Object.keys(q).length===2&&ids.every(id=>
+     shareUuid(id)&&Number.isSafeInteger(m[id]?.revision)&&m[id].revision>0&&
+     Number.isSafeInteger(m[id]?.consent_version)&&m[id].consent_version>0&&
+     Object.hasOwn(q,id)&&Number.isFinite(q[id])&&q[id]>=0&&q[id]<=100&&Number.isInteger(q[id]*2));
+ }
+ function sameConfirmationPair(a,b){
+   if(!a||!b||a.day!==b.day||a.rule!==b.rule)return false;
+   const ids=Object.keys(a.members);
+   return ids.length===Object.keys(b.members).length&&ids.every(id=>a.members[id].revision===b.members[id]?.revision&&a.members[id].consent_version===b.members[id]?.consent_version);
+ }
+ function updateConfirmationButtons(){
+   if(!confirmationRead)return;
+   const day=managementDay.value,p=confirmationPreview,available=!!user&&!!member&&validShareDay(day);
+   const ready=available&&validConfirmationPreview(p,day,user?.id)&&p.pair_key!==null;
+   confirmationRead.disabled=managementBusy||!available;
+   confirmationAccept.disabled=managementBusy||!ready||p.own_confirmed;
+   confirmationRevoke.disabled=managementBusy||!ready||!p.own_confirmed;
+ }
+ function clearConfirmation(message='尚未读取确认报告。'){
+   confirmationPreview=null;
+   if(!confirmationRead)return;
+   $('cloudConfirmationDetails').hidden=true;
+   for(const id of ['cloudConfirmationOwn','cloudConfirmationPartner','cloudConfirmationResult'])$(id).textContent='';
+   $('cloudConfirmationStatus').textContent=message;updateConfirmationButtons();
+ }
+ function renderConfirmation(p,message=''){
+   confirmationPreview=p;
+   if(p.pair_key===null){clearConfirmation((message?message+' ':'')+'双方尚未共享同一日期的完整评分，暂无可确认报告。');return;}
+   const owner=user.id,partner=Object.keys(p.pair_key.members).find(id=>id!==owner);
+   const describe=id=>p.scores[id]+'/100 · 评价版本 '+p.pair_key.members[id].revision+' · 授权版本 '+p.pair_key.members[id].consent_version;
+   $('cloudConfirmationOwn').textContent='本人：'+describe(owner)+' · '+(p.own_confirmed?'已确认':'未确认');
+   $('cloudConfirmationPartner').textContent='伴侣（账号尾号 '+partner.slice(-8)+'）：'+describe(partner)+' · '+(p.partner_confirmed?'已确认':'未确认');
+   $('cloudConfirmationResult').textContent=p.both_confirmed?'双方已确认同一版本健康证据。':'尚未完成双方确认。';
+   $('cloudConfirmationDetails').hidden=false;
+   $('cloudConfirmationStatus').textContent=message||'请核对所选日期和双方已保存评分后，自主决定是否确认。';
+   updateConfirmationButtons();
+ }
+ async function readConfirmation(day,current,message=''){
+   clearConfirmation('正在读取双方确认报告…');
+   try{
+     const {data,error}=await sb.rpc('cf_management_confirmation_preview',{p_day:day});
+     if(!current())return;if(error)throw error;
+     if(!validConfirmationPreview(data,day,user.id))throw Error('unexpected confirmation preview');
+     renderConfirmation(data,message);
+   }catch(error){
+     if(current())clearConfirmation((message?message+' ':'')+(['PGRST202','42883'].includes(error?.code)?'云端确认服务尚未部署。':'确认报告暂不可用，请重新读取。'));
+   }
+ }
+ async function changeConfirmation(accept){
+   const day=managementDay.value,p=confirmationPreview;
+   if(managementBusy||!user||!member||!validShareDay(day)||!validConfirmationPreview(p,day,user.id)||
+      !p.pair_key||p.own_confirmed===accept)return;
+   const current=managementContext(day);setManagementBusy(true);clearConfirmation('正在核对本人确认…');
+   try{
+     const {data,error}=await sb.rpc('cf_set_management_confirmation',{p_day:day,p_version:p.version,p_pair_key:accept?p.pair_key:null});
+     if(!current())return;if(error)throw error;
+     if(!validConfirmationPreview(data,day,user.id)||data.version<Math.max(1,p.version)||data.own_confirmed!==accept||
+        (accept&&(!sameConfirmationPair(p.pair_key,data.pair_key)||Object.keys(p.scores).some(id=>p.scores[id]!==data.scores[id]))))throw Error('unexpected confirmation response');
+     renderConfirmation(data,accept?'本人已确认此版本健康证据。':'本人确认已撤回。');
+   }catch(error){
+     if(current())await readConfirmation(day,current,error?.code==='40001'?'报告或确认版本已变化，请核对后自行操作。':'未能确认操作结果，已请求读取；不会自动重试。');
+   }finally{if(current())setManagementBusy(false)}
+ }
+ if(confirmationRead){
+   confirmationRead.onclick=async()=>{
+     const day=managementDay.value;
+     if(managementBusy||!user||!member||!validShareDay(day))return;
+     const current=managementContext(day);setManagementBusy(true);
+     try{await readConfirmation(day,current)}finally{if(current())setManagementBusy(false)}
+   };
+   confirmationAccept.onclick=()=>changeConfirmation(true);
+   confirmationRevoke.onclick=()=>changeConfirmation(false);
+ }
+ function clearShare(message='尚未读取授权状态。'){
+   clearConfirmation();
+   sharePreview=null;$('cloudShareDetails').hidden=true;$('cloudShareOwn').textContent='';$('cloudSharePartner').textContent='';
+   $('cloudShareStatus').textContent=message;updateShareButtons();
+ }
+ function renderShare(p,message){
+   sharePreview=p;
+   const role=member.role==='男方'?'女方':'男方';
+   $('cloudShareOwn').textContent=p.own_shared_revision===null?'本人：当前无有效共享':'本人：已共享评价版本 '+p.own_shared_revision;
+   $('cloudSharePartner').textContent=!p.partner_available?'尚无已绑定伴侣。':
+     role+'（账号尾号 '+p.partner_id.slice(-8)+'）：'+(p.partner_score===null?'暂无对方授权的完整评分':p.partner_score.score+'/100 · 版本 '+p.partner_score.revision);
+   $('cloudShareDetails').hidden=false;$('cloudShareStatus').textContent=message||'已读取授权状态。仅共享完整的已保存评分。';updateShareButtons();
+ }
+ async function readShare(day,current,message=''){
+   clearShare('正在读取授权状态…');
+   try{
+     const {data,error}=await sb.rpc('cf_management_share_preview',{p_day:day});
+     if(!current())return;if(error)throw error;
+     if(!validSharePreview(data,day,user.id))throw Error('unexpected share preview');
+     renderShare(data,message);
+   }catch(error){
+     if(current())clearShare((message?message+' ':'')+(['PGRST202','42883'].includes(error?.code)?'云端授权服务尚未部署。':'授权状态暂不可用，请重新读取。'));
+   }
+ }
+ shareRead.onclick=async()=>{
+   const day=managementDay.value;
+   if(managementBusy||!user||!member||!validShareDay(day))return;
+   const current=managementContext(day);setManagementBusy(true);
+   try{await readShare(day,current)}finally{if(current())setManagementBusy(false)}
+ };
+ async function changeShare(grant){
+   const day=managementDay.value,p=sharePreview,m=managementPreview;
+   if(managementBusy||!user||!member||!validShareDay(day)||!validSharePreview(p,day,user.id)||
+      (grant&&(!p.partner_available||!savedScoreReady(day)||p.own_shared_revision===m.revision)))return;
+   const current=managementContext(day);setManagementBusy(true);clearShare('正在确认本人授权…');
+   try{
+     const {data,error}=await sb.rpc('cf_set_management_share',{p_day:day,p_consent_version:p.consent_version,
+       p_evidence_revision:grant?m.revision:null,p_recipient:grant?p.partner_id:null});
+     if(!current())return;if(error)throw error;
+     if(!validSharePreview(data,day,user.id)||data.consent_version<Math.max(1,p.consent_version)||
+       (grant?(data.partner_id!==p.partner_id||data.own_shared_revision!==m.revision):data.own_shared_revision!==null))throw Error('unexpected consent response');
+     renderShare(data,grant?'本人已授权共享该日评分。':'本人该日共享已撤回。');
+   }catch(error){
+     if(current())await readShare(day,current,error?.code==='40001'?'授权、评价或绑定账号已变化，请核对后自行操作。':'未能确认授权结果，已请求读取；不会自动重试。');
+   }finally{if(current())setManagementBusy(false)}
+ }
+ shareGrant.onclick=()=>changeShare(true);
+ shareRevoke.onclick=()=>changeShare(false);
+ managementForm.addEventListener('change',()=>{updateShareButtons();clearConfirmation('评价表单已变化，请核对已保存报告。');});
+ function clearManagementPreview(message){
+   clearShare();
+   managementPreview=null;managementForm.hidden=true;$('cloudManagementFields').replaceChildren();
+   $('cloudManagementScore').textContent='';managementStatus.textContent=message;
+ }
+ function setManagementBusy(busy){
+   managementBusy=busy;
+   for(const el of managementPanelControls.querySelectorAll('button,input,select'))el.disabled=busy;
+   updateShareButtons();updateConfirmationButtons();
+ }
+ function resetManagementAccount(message,enabled=false){
+   ++managementRequest;clearManagementPreview(message);managementPanelControls.hidden=!enabled;
+   managementDay.max=managementUtcDay();managementDay.value=managementUtcDay();setManagementBusy(false);
+ }
+ function renderManagementPreview(p){
+   managementPreview=p;
+   const report=p.report;
+   $('cloudManagementScore').textContent=report.score===null?'云端评分待评 · 有效覆盖 '+report.coverage+'/100':'云端健康管理评分 '+report.score+'/100';
+   const fields=$('cloudManagementFields');fields.replaceChildren();
+   for(const [id,label,weight,hint] of managementRubric){
+     const part=report.parts[id],field=document.createElement('label');
+     field.textContent=label+'（'+weight+'分） · '+(part.points===null?'待评':part.points+'分');
+     const help=document.createElement('small');help.textContent=hint;field.append(help);
+     const select=document.createElement('select');select.dataset.cloudManagementField=id;
+     for(const [value,name] of [['','尚未记录'],...Object.entries(managementStates).map(([k,v])=>[k,v[0]])]){
+       const option=document.createElement('option');option.value=value;option.textContent=name;select.append(option);
+     }
+     select.value=p.answers[id]||'';select.disabled=managementBusy;field.append(select);fields.append(field);
+   }
+   managementForm.hidden=false;updateShareButtons();
+ }
+ function managementContext(day){
+   const request=++managementRequest,account=gameAccountVersion,owner=user?.id;
+   return ()=>request===managementRequest&&account===gameAccountVersion&&!!owner&&user?.id===owner&&!!member&&managementDay.value===day;
+ }
+ function invalidateManagementDate(){
+   ++managementRequest;clearManagementPreview('日期已变化，请读取所选日期。');setManagementBusy(false);
+ }
+ managementDay.addEventListener('input',invalidateManagementDate);
+ managementDay.addEventListener('change',invalidateManagementDate);
+ async function readCloudManagement(day,current,message=''){
+   clearManagementPreview('正在读取本人云端评价…');
+   try{
+     const {data,error}=await sb.rpc('cf_management_preview',{p_day:day});
+     if(!current())return;
+     if(error)throw error;
+     if(!validManagementPreview(data,day))throw Error('unexpected management preview');
+     renderManagementPreview(data);
+     managementStatus.textContent=message||((data.revision?'已读取本人记录 · 版本 '+data.revision:'本人该日暂无云端评价')+(data.report.needs_review?' · 有待复核项目，暂不计算总分。':'。'));
+   }catch(error){
+     if(current())clearManagementPreview((message?message+' ':'')+(['PGRST202','42883'].includes(error?.code)?'云端评价服务尚未部署。':'云端评价暂不可用，未将错误当作零分；请重新读取。'));
+   }
+ }
+ $('cloudManagementRead').onclick=async()=>{
+   const day=managementDay.value;
+   if(managementBusy||!user||!member||!validManagementDay(day))return;
+   const current=managementContext(day);setManagementBusy(true);
+   try{await readCloudManagement(day,current)}finally{if(current())setManagementBusy(false)}
+ };
+ managementForm.onsubmit=async e=>{
+   e.preventDefault();
+   const p=managementPreview,day=managementDay.value;
+   if(managementBusy||!user||!member||!validManagementDay(day)||!validManagementPreview(p,day))return;
+   const answers={};
+   for(const [id] of managementRubric){
+     const value=managementForm.querySelector('[data-cloud-management-field="'+id+'"]')?.value;
+     if(value==='')continue;
+     if(typeof value!=='string'||!Object.hasOwn(managementStates,value))return;
+     answers[id]=value;
+   }
+   const current=managementContext(day);setManagementBusy(true);clearShare('评价保存后请重新读取授权状态。');managementStatus.textContent='正在保存本人云端评价…';
+   try{
+     const {data,error}=await sb.rpc('cf_save_management_evidence',{p_day:day,p_revision:p.revision,p_answers:answers});
+     if(!current())return;
+     if(error)throw error;
+     if(!validManagementPreview(data,day)||data.revision<Math.max(1,p.revision)||
+       Object.keys(data.answers).length!==Object.keys(answers).length||
+       Object.entries(answers).some(([k,v])=>data.answers[k]!==v))throw Error('unexpected management save');
+     renderManagementPreview(data);managementStatus.textContent='本人云端评价已确认 · 版本 '+data.revision+'。未改变资源或比赛奖金。'+(data.report.needs_review?' 存在待复核项目。':'');
+   }catch(error){
+     if(current())await readCloudManagement(day,current,error?.code==='40001'?'另一设备已更新；已请求读取当前记录，请核对后自行修改。':'未能确认保存结果；已请求读取当前记录，不会自动重试。');
+   }finally{if(current())setManagementBusy(false)}
+ };
+
+
+function invalidateCloudAccount(){resetManagementAccount('正在检查云端账号…');accountChecking=true;++gameAccountVersion;++gameReadVersion;user=null;member=null;cloudRows=[];$('history').replaceChildren();$('latest').textContent='';window.cfData.setCloudRecords([]);resetHomePreview('正在检查云端账号…');resetCouple('正在检查云端账号…');setGameBusy(false);$('cloudPetActionStatus').textContent='';clearGamePreview('正在检查云端账号…');$('mode').textContent='正在确认云端账号';$('cloud-export-status').textContent='';}
+async function loginState(){invalidateCloudAccount();const account=gameAccountVersion;const {data,error}=await sb.auth.getUser();if(account!==gameAccountVersion)return;accountChecking=false;user=data?.user;if(!user){window.cfData.clearCloudRecords();resetHomePreview('登录并绑定账号后可查看。');resetCouple('登录并绑定账号后可查看。');member=null;$('authForm').hidden=false;$('logout').hidden=true;$('who').disabled=false;$('mode').textContent='本机模式 · 记录仅保存在本机，未同步';msg(error&&error.name!=='AuthSessionMissingError'?'暂时无法确认云端登录，当前记录仅保存在本机。':'当前未登录，记录仅保存在本机。');clearGamePreview('登录并绑定账号后可查看云端档案。');return} $('authForm').hidden=true;$('logout').hidden=false;const owner=user.id;const r=await sb.from('cf_members').select('role').eq('user_id',owner).maybeSingle();if(account!==gameAccountVersion||user?.id!==owner)return;member=r.data;if(!member){resetHomePreview('账号尚未绑定，无法读取云端家园。');resetCouple('账号尚未绑定，无法设置双人家园。');msg('账号已登录，等待管理员绑定比赛身份。');$('mode').textContent='尚未绑定，不可上传云端';clearGamePreview('账号尚未绑定，不能读取云端成长档案。');resetManagementAccount('账号尚未绑定，无法读取云端评价。');return} $('who').value=member.role;$('who').disabled=true;$('mode').textContent='云端同步 · '+member.role;msg('已登录：'+member.role);resetHomePreview('可查看已绑定家庭的云端家具。',true);resetCouple('可查看双人家园绑定状态。',true);resetManagementAccount('请选择日期并读取本人云端评价。',true);await Promise.all([refresh(),refreshGamePreview()])}
 $('authForm').onsubmit=async e=>{e.preventDefault();const {error}=await sb.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error)msg(error.message);else{$('password').value='';await loginState()}};
 $('signup').onclick=async()=>{if(!$('authForm').reportValidity())return;const {error}=await sb.auth.signUp({email:$('email').value,password:$('password').value,options:{emailRedirectTo:location.origin+location.pathname}});$('password').value='';msg(error?error.message:'注册请求已提交，请检查邮箱并验证，再登录。')};
-$('logout').onclick=async()=>{loggingOut=true;accountChecking=true;++gameAccountVersion;++gameReadVersion;member=null;user=null;resetHomePreview('已退出云端账号。');resetCouple('已退出云端账号。');cloudRows=[];$('history').replaceChildren();$('latest').textContent='';window.cfData.setCloudRecords([]);setGameBusy(false);$('cloudPetActionStatus').textContent='';clearGamePreview('已退出云端档案预览。');await sb.auth.signOut();location.reload()};
+$('logout').onclick=async()=>{loggingOut=true;resetManagementAccount('已退出云端评价。');accountChecking=true;++gameAccountVersion;++gameReadVersion;member=null;user=null;resetHomePreview('已退出云端账号。');resetCouple('已退出云端账号。');cloudRows=[];$('history').replaceChildren();$('latest').textContent='';window.cfData.setCloudRecords([]);setGameBusy(false);$('cloudPetActionStatus').textContent='';clearGamePreview('已退出云端档案预览。');await sb.auth.signOut();location.reload()};
 async function refresh(){const account=gameAccountVersion,owner=user?.id,role=member?.role;if(!owner||!role)return false;const current=()=>account===gameAccountVersion&&user?.id===owner&&member?.role===role;const {data,error}=await sb.from('cf_records').select('*').order('day',{ascending:false});if(!current())return false;if(error){msg(error.message);return false}cloudRows=data;const el=$('history');el.replaceChildren();for(const r of data){const p=document.createElement('p');p.textContent=r.day+' · '+(r.user_id===user.id?member.role:member.role==='男方'?'女方':'男方')+' · '+r.weight+'斤 · 体脂 '+(r.fat??'未填');el.append(p);for(const path of (r.photos||[])){const b=document.createElement('button');b.textContent='查看截图';b.onclick=async()=>{const {data,error}=await sb.storage.from('cf-images').download(path);if(!current())return;if(error){alert(error.message);return}const img=document.createElement('img');img.src=URL.createObjectURL(data);img.onload=()=>URL.revokeObjectURL(img.src);b.replaceWith(img)};el.append(b)}}$('latest').textContent='云端打卡 '+data.length+' 条';window.cfData.setCloudRecords(data.map(r=>({who:r.user_id===user.id?member.role:member.role==='男方'?'女方':'男方',own:r.user_id===user.id,date:r.day,weight:r.weight,fat:r.fat,muscle:r.muscle,water:r.water,sleep:r.sleep,period:r.period,unwell:r.unwell})));return true;}
 
 $('form').addEventListener('submit',async e=>{

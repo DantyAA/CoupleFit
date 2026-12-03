@@ -43,6 +43,45 @@ export function createClient(){
  if(!p.revision||p.action!==args.p_action){p.revision++;p.action=args.p_action;}
  if(window.cfMockReviewLost)return {error:{code:'network'}};
  return {data:{new_tokens,review:{user_id:user.id,stage_start:args.p_start,action:p.action,revision:p.revision}}};
+ }if(name==='cf_management_confirmation_preview'||name==='cf_set_management_confirmation'){
+ const p=window.cfMockConfirmations?.[args.p_day]||{day:args.p_day,version:0,pair_key:null,scores:null,own_confirmed:false,partner_confirmed:false,both_confirmed:false};
+ if(window.cfMockConfirmationUnavailable)return {error:{code:'PGRST202'}};
+ if(name==='cf_set_management_confirmation'){
+ (window.cfMockConfirmationArgs||=[]).push(structuredClone(args));
+ if(args.p_version!==p.version||args.p_pair_key!==null&&JSON.stringify(args.p_pair_key)!==JSON.stringify(p.pair_key))return {error:{code:'40001'}};
+ p.version++;p.own_confirmed=args.p_pair_key!==null;p.both_confirmed=p.own_confirmed&&p.partner_confirmed;
+ if(window.cfMockConfirmationLost)return {error:{code:'network'}};
+ }
+ return {data:structuredClone(p)};
+ }if(name==='cf_management_share_preview'||name==='cf_set_management_share'){
+ const day=args.p_day,rows=(window.cfMockShares||={}),row=window.cfMockManagement?.[day],partner=window.cfMockPartnerId===undefined?'00000000-0000-4000-8000-000000000002':window.cfMockPartnerId;
+ if(window.cfMockShareUnavailable)return {error:{code:'PGRST202'}};
+ let consent=rows[day]||{version:0,recipient:null,revision:null};
+ if(name==='cf_set_management_share'){
+ (window.cfMockShareArgs||=[]).push(structuredClone(args));
+ if(args.p_consent_version!==consent.version||args.p_evidence_revision!==null&&(args.p_recipient!==partner||row?.revision!==args.p_evidence_revision))return {error:{code:'40001'}};
+ consent=rows[day]={version:consent.version+1,recipient:args.p_recipient,revision:args.p_evidence_revision};
+ if(window.cfMockShareLost)return {error:{code:'network'}};
+ }
+ return {data:{day,consent_version:consent.version,partner_available:!!partner,partner_id:partner,
+ own_shared_revision:partner&&consent.recipient===partner&&consent.revision===row?.revision?consent.revision:null,
+ partner_score:partner?(window.cfMockPartnerScore||null):null}};
+ }if(name==='cf_management_preview'||name==='cf_save_management_evidence'){
+ const day=args.p_day,rows=(window.cfMockManagement||={});
+ if(window.cfMockManagementUnavailable)return {error:{code:'PGRST202'}};
+ let row=rows[day]||{revision:0,answers:{}};
+ if(name==='cf_save_management_evidence'){
+ const same=Object.keys(row.answers).length===Object.keys(args.p_answers).length&&Object.entries(args.p_answers).every(([k,v])=>row.answers[k]===v);
+ if(!same||!row.revision){if(row.revision!==args.p_revision)return {error:{code:'40001'}};row=rows[day]={revision:row.revision+1,answers:structuredClone(args.p_answers)};}
+ if(window.cfMockManagementLost)return {error:{code:'network'}};
+ }
+ const parts={};let coverage=0,total=0,needs_review=false;
+ for(const [k,weight] of Object.entries({nutrition:30,activity:30,sleep:25,adaptation:15})){
+ const state=row.answers[k]||null,points=state==='met'?weight:state==='partial'?weight/2:state==='notMet'?0:null;
+ if(points!==null){coverage+=weight;total+=points;}if(state==='review')needs_review=true;
+ parts[k]={weight,state,points};
+ }
+ return {data:{day,revision:row.revision,answers:structuredClone(row.answers),report:{rule:1,coverage,score:window.cfMockManagementMalformed?999:coverage===100?total:null,needs_review,parts}}};
  }if(name==='cf_claim_pet_credit_bound'){
  const s=window.cfMockSnapshot.data.snapshot;
  if(args.p_day!==s.server_day||window.cfMockCreditReject)return {error:{code:'22023'}};
@@ -811,4 +850,294 @@ test('independent management rubric uses explicit answers, keeps uncertainty pen
  expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(before);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  await page.screenshot({path:test.info().outputPath('independent-management-rubric.png'),fullPage:true});
+});
+
+test('paired body composition requires same-day complete samples and never decides prizes',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-12-15T12:00:00Z'));
+ await page.goto('/');
+ const result=await page.evaluate(()=>{
+  const today='2026-12-15',who='男方';
+  const dates=['02','03','04','09','10','11'].map(d=>'2026-12-'+d);
+  const rows=dates.map((date,i)=>({who,date,weight:i<3?160:158,fat:i<3?25:24,muscle:i<3?32:31.5}));
+  const original=JSON.stringify(rows),good=assessHealthTrend(rows,who,today);
+  const missing=rows.map((r,i)=>i===0?{...r,muscle:null}:r);
+  const mismatched=assessHealthTrend(missing,who,today);
+  const duplicate=assessHealthTrend([...rows,rows[0]],who,today);
+  const flagged=assessHealthTrend(rows.map((r,i)=>i===0?{...r,unwell:true}:r),who,today);
+  const other=assessHealthTrend(rows,'女方',today);
+  const female=dailyCareEvidence(JSON.parse(localStorage.getItem('cf-love-pet-v2')),rows.map(r=>({...r,who:'女方'})),'女方',today,today);
+  return {good:good.paired,missing:mismatched.paired,duplicate:duplicate.paired,flagged:flagged.paired,other:other.paired,female:female.trend.paired,unchanged:JSON.stringify(rows)===original};
+ });
+ expect(result.good.ready).toBe(true);
+ expect(result.good.metrics.fatMass.prior).toBe(20);
+ expect(result.good.metrics.fatMass.recent).toBeCloseTo(18.96);
+ expect(result.good.metrics.muscle.delta).toBe(-0.5);
+ for(const key of ['missing','duplicate','flagged','other','female'])expect(result[key].ready).toBe(false);
+ expect(result.unchanged).toBe(true);
+ await page.locator('[data-tab=race]').click();
+ await expect(page.locator('[data-daily-member="男方"] [data-paired-composition]')).toContainText('联合样本不足');
+ await expect(page.locator('#dailyJudgeVerdict')).toContainText('综合胜负待评');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.screenshot({path:test.info().outputPath('paired-composition-review.png'),fullPage:true});
+});
+
+
+test('competition evidence respects fixed windows, missing records and protected days without ranking',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-12-30T12:00:00Z'));
+ await page.goto('/');
+ const result=await page.evaluate(()=>{
+  const complete={rule:1,answers:{nutrition:'met',activity:'met',sleep:'met',adaptation:'met'}};
+  const set=(who,day,value)=>localStorage.setItem('cf-management-v1|'+who+'|'+day,JSON.stringify(value));
+  set('男方','2026-12-02',complete);
+  set('男方','2026-12-03',{rule:1,answers:{sleep:'partial'}});
+  localStorage.setItem('cf-management-v1|男方|2026-12-04','invalid');
+  set('女方','2026-12-05',{rule:1,answers:{adaptation:'review'}});
+  set('女方','2026-12-09',complete);
+  set('女方','2026-12-29',complete);
+  set('女方','2026-12-30',complete);
+  const snapshot=localStorage.getItem('cf-love-pet-v2');
+  const early=raceEvidence('2026-12-06'),late=raceEvidence('2026-12-30');
+  return {early,late,unchanged:localStorage.getItem('cf-love-pet-v2')===snapshot,before:raceEvidence('2026-12-01')};
+ });
+ expect(result.before).toEqual([]);
+ expect(result.early.map(x=>[x.elapsed,x.ended])).toEqual([[5,false],[5,false]]);
+ expect(result.early[0].members[0].counts).toEqual({complete:1,partial:1,missing:2,review:0,unavailable:1});
+ expect(result.early[0].members[1].counts.review).toBe(1);
+ expect(result.early[0].members[1].days.find(x=>x.day==='2026-12-05')).toMatchObject({state:'review',score:null,protectedDay:true});
+ expect(result.late.map(x=>[x.end,x.elapsed,x.ended])).toEqual([['2026-12-08',7,true],['2026-12-29',28,true]]);
+ expect(result.late[0].members[1].counts.complete).toBe(0);
+ expect(result.late[1].members[1].counts.complete).toBe(2);
+ expect(result.unchanged).toBe(true);
+ await page.locator('[data-tab=race]').click();
+ const small=page.locator('[data-race-evidence="7"]'),large=page.locator('[data-race-evidence="28"]');
+ await page.locator('#dailyJudgeDate').fill('2026-12-06');
+ await expect(small).toContainText('5/7 日');
+ await expect(large).toContainText('5/28 日');
+ const female=small.locator('[data-race-evidence-member="女方"]');
+ await female.locator('summary').click();
+ await expect(female.locator('[data-race-evidence-day="2026-12-05"]')).toContainText('待复核 · 约定公平观察');
+ await expect(female.locator('[data-race-evidence-day="2026-12-09"]')).toHaveCount(0);
+ await expect(small.locator('[data-race-evidence-member="男方"]')).toContainText('不可读取 1');
+ await page.locator('#dailyJudgeDate').fill('2026-12-30');
+ await expect(small).toContainText('7/7 日');
+ await expect(large).toContainText('28/28 日');
+ await expect(page.locator('#dailyJudgeVerdict')).toContainText('综合胜负待评');
+ await expect(large).toContainText('不排名');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.screenshot({path:test.info().outputPath('competition-evidence-windows.png'),fullPage:true});
+});
+
+test('private cloud management evidence is explicit, versioned and isolated from local scores and wallets',async({page})=>{
+ await mockSdk(page,true);
+ await page.clock.setFixedTime(new Date('2026-12-06T12:00:00Z'));
+ await page.goto('/');await page.locator('[data-tab=race]').click();
+ await expect(page.locator('#cloudManagementControls')).toBeVisible();
+ await expect(page.locator('#cloudManagementForm')).toBeHidden();
+ const localBefore=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ const calls=()=>page.evaluate(()=>window.cfMockRpcCalls.filter(n=>n.includes('management')));
+ expect(await calls()).toEqual([]);
+ const field=k=>page.locator('[data-cloud-management-field='+k+']');
+ const read=page.locator('#cloudManagementRead'),save=page.locator('#cloudManagementForm button[type=submit]');
+ const status=page.locator('#cloudManagementStatus'),score=page.locator('#cloudManagementScore');
+ await read.click();await expect(score).toContainText('0/100');
+ for(const k of ['nutrition','activity','adaptation'])await field(k).selectOption('met');
+ await field('sleep').selectOption('review');await save.click();
+ await expect(score).toContainText('75/100');await expect(status).toContainText('版本 1');
+ await field('sleep').selectOption('partial');await save.click();
+ await expect(score).toHaveText('云端健康管理评分 87.5/100');await expect(status).toContainText('版本 2');
+ await save.click();await expect(status).toContainText('版本 2');
+ await page.evaluate(()=>{const row=window.cfMockManagement['2026-12-06'];row.revision++;row.answers.sleep='met';});
+ await field('sleep').selectOption('notMet');await save.click();
+ await expect(status).toContainText('另一设备已更新');await expect(score).toContainText('100/100');await expect(field('sleep')).toHaveValue('met');
+ await page.evaluate(()=>{window.cfMockManagementLost=true;});
+ await field('sleep').selectOption('partial');await save.click();
+ await expect(status).toContainText('不会自动重试');await expect(score).toContainText('87.5/100');
+ expect(await page.evaluate(()=>window.cfMockManagement['2026-12-06'].revision)).toBe(4);
+ await page.locator('#cloudManagementDay').fill('2026-12-05');
+ await expect(page.locator('#cloudManagementForm')).toBeHidden();
+ await read.click();await expect(score).toContainText('0/100');
+ await page.evaluate(()=>{window.cfMockManagementMalformed=true;});
+ await read.click();await expect(status).toContainText('暂不可用');await expect(page.locator('#cloudManagementForm')).toBeHidden();
+ await page.evaluate(()=>{window.cfMockManagementMalformed=false;window.cfMockManagementUnavailable=true;});
+ await read.click();await expect(status).toContainText('尚未部署');
+ expect(await calls()).toEqual(['cf_management_preview','cf_save_management_evidence','cf_save_management_evidence','cf_save_management_evidence','cf_save_management_evidence','cf_management_preview','cf_save_management_evidence','cf_management_preview','cf_management_preview','cf_management_preview','cf_management_preview']);
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(localBefore);
+ expect(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('cf-management-v1|')))).toEqual([]);
+ await expect(page.locator('#dailyJudgeVerdict')).toContainText('综合胜负待评');
+ await page.evaluate(()=>{window.cfMockManagementUnavailable=false;});
+ await page.locator('#cloudManagementDay').fill('2026-12-06');await read.click();
+ await expect(score).toContainText('87.5/100');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.screenshot({path:test.info().outputPath('cloud-management-evidence.png'),fullPage:true});
+});
+
+
+test('daily score consent requires an explicit read, saved revision and recipient; revocation and conflicts do not reward or retry',async({page})=>{
+ await mockSdk(page,true);
+ await page.clock.setFixedTime(new Date('2026-12-06T12:00:00Z'));
+ await page.goto('/');await page.locator('[data-tab=race]').click();
+ const read=page.locator('#cloudShareRead'),grant=page.locator('#cloudShareGrant'),revoke=page.locator('#cloudShareRevoke');
+ const status=page.locator('#cloudShareStatus'),details=page.locator('#cloudShareDetails'),partner=page.locator('#cloudSharePartner');
+ const field=k=>page.locator('[data-cloud-management-field='+k+']');
+ const before=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ const calls=()=>page.evaluate(()=>window.cfMockRpcCalls.filter(n=>n.includes('share')));
+ await expect(read).toBeEnabled();expect(await calls()).toEqual([]);
+ await read.click();await expect(details).toBeVisible();await expect(grant).toBeDisabled();await expect(partner).toContainText('暂无对方授权');
+ await page.locator('#cloudManagementRead').click();
+ for(const k of ['nutrition','activity','sleep','adaptation'])await field(k).selectOption('met');
+ await page.locator('#cloudManagementForm button[type=submit]').click();
+ await expect(page.locator('#cloudManagementStatus')).toContainText('版本 1');
+ await expect(details).toBeHidden();await read.click();await expect(grant).toBeEnabled();
+ await field('sleep').selectOption('partial');await expect(grant).toBeDisabled();
+ await field('sleep').selectOption('met');await expect(grant).toBeEnabled();
+ await grant.click();await expect(status).toContainText('已授权共享');await expect(grant).toBeDisabled();
+ expect(await page.evaluate(()=>window.cfMockShareArgs[0])).toEqual({p_day:'2026-12-06',p_consent_version:0,p_evidence_revision:1,p_recipient:'00000000-0000-4000-8000-000000000002'});
+ await page.evaluate(()=>{window.cfMockPartnerScore={rule:1,revision:2,score:87.5};});
+ await read.click();await expect(partner).toContainText('87.5/100');
+ await revoke.click();await expect(status).toContainText('已撤回');await expect(page.locator('#cloudShareOwn')).toContainText('无有效共享');
+ await page.evaluate(()=>{window.cfMockPartnerId='00000000-0000-4000-8000-000000000003';});
+ await grant.click();await expect(status).toContainText('绑定账号已变化');await expect(partner).toContainText('00000003');
+ await page.evaluate(()=>{window.cfMockShareLost=true;});
+ await grant.click();await expect(status).toContainText('不会自动重试');await expect(page.locator('#cloudShareOwn')).toContainText('已共享评价版本 1');
+ expect(await page.evaluate(()=>window.cfMockShareArgs.length)).toBe(4);
+ await page.locator('#cloudManagementDay').fill('2026-12-05');await expect(details).toBeHidden();
+ await page.evaluate(()=>{window.cfMockPartnerScore={rule:1,revision:2,score:999};});
+ await read.click();await expect(status).toContainText('暂不可用');await expect(details).toBeHidden();
+ await page.evaluate(()=>{window.cfMockPartnerScore=null;window.cfMockShareUnavailable=true;});
+ await read.click();await expect(status).toContainText('尚未部署');
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(before);
+ expect(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('cf-management-v1|')))).toEqual([]);
+ await expect(page.locator('#dailyJudgeVerdict')).toContainText('综合胜负待评');
+ await page.evaluate(()=>{window.cfMockShareUnavailable=false;window.cfMockPartnerScore={rule:1,revision:2,score:87.5};});
+ await read.click();await expect(partner).toContainText('87.5/100');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.screenshot({path:test.info().outputPath('daily-score-consent.png'),fullPage:true});
+});
+
+
+test('mutual evidence confirmation displays exact revisions, is explicit and recovers from conflicts without retry',async({page})=>{
+ await mockSdk(page,true);
+ await page.clock.setFixedTime(new Date('2026-12-06T12:00:00Z'));
+ await page.goto('/');await page.locator('[data-tab=race]').click();
+ const day='2026-12-06',own='00000000-0000-4000-8000-000000000001',partner='00000000-0000-4000-8000-000000000002';
+ const read=page.locator('#cloudConfirmationRead'),accept=page.locator('#cloudConfirmationAccept'),revoke=page.locator('#cloudConfirmationRevoke');
+ const details=page.locator('#cloudConfirmationDetails'),status=page.locator('#cloudConfirmationStatus'),result=page.locator('#cloudConfirmationResult');
+ const before=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ const key={day,rule:1,members:{[own]:{revision:1,consent_version:2},[partner]:{revision:3,consent_version:4}}};
+ await expect(read).toBeEnabled();expect(await page.evaluate(()=>window.cfMockRpcCalls.filter(n=>n.includes('confirmation')))).toEqual([]);
+ await read.click();await expect(status).toContainText('暂无可确认报告');await expect(details).toBeHidden();
+ await page.evaluate(({day,key,own,partner})=>{window.cfMockConfirmations={[day]:{day,version:0,pair_key:key,scores:{[own]:100,[partner]:87.5},own_confirmed:false,partner_confirmed:true,both_confirmed:false}}},{day,key,own,partner});
+ await read.click();await expect(accept).toBeEnabled();await expect(revoke).toBeDisabled();
+ await expect(page.locator('#cloudConfirmationPartner')).toContainText('87.5/100 · 评价版本 3 · 授权版本 4 · 已确认');
+ await accept.click();await expect(result).toContainText('双方已确认同一版本');await expect(accept).toBeDisabled();await expect(revoke).toBeEnabled();
+ expect(await page.evaluate(()=>window.cfMockConfirmationArgs[0])).toEqual({p_day:day,p_version:0,p_pair_key:key});
+ await revoke.click();await expect(status).toContainText('已撤回');await expect(result).toContainText('尚未完成');
+ await page.evaluate(({day,partner})=>{const p=window.cfMockConfirmations[day];p.pair_key.members[partner].revision++;p.partner_confirmed=false;},{day,partner});
+ await accept.click();await expect(status).toContainText('版本已变化');await expect(page.locator('#cloudConfirmationPartner')).toContainText('评价版本 4');
+ await page.evaluate(()=>{window.cfMockConfirmationLost=true;});
+ await accept.click();await expect(status).toContainText('不会自动重试');await expect(revoke).toBeEnabled();
+ expect(await page.evaluate(()=>window.cfMockConfirmationArgs.length)).toBe(4);
+ await page.locator('#cloudShareRead').click();await expect(details).toBeHidden();
+ await page.locator('#cloudManagementDay').fill('2026-12-05');await expect(details).toBeHidden();
+ await read.click();await expect(status).toContainText('暂无可确认报告');
+ await page.locator('#cloudManagementDay').fill(day);
+ await page.evaluate(({day,partner})=>{window.cfMockConfirmations[day].scores[partner]=999;},{day,partner});
+ await read.click();await expect(status).toContainText('暂不可用');await expect(details).toBeHidden();
+ await page.evaluate(()=>{window.cfMockConfirmationUnavailable=true;});
+ await read.click();await expect(status).toContainText('尚未部署');
+ await page.evaluate(({day,partner})=>{window.cfMockConfirmationUnavailable=false;window.cfMockConfirmations[day].scores[partner]=87.5;},{day,partner});
+ await read.click();await expect(details).toBeVisible();
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(before);
+ await expect(page.locator('#dailyJudgeVerdict')).toContainText('综合胜负待评');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.screenshot({path:test.info().outputPath('mutual-evidence-confirmation.png'),fullPage:true});
+});
+
+test('stage review uses paired composition, retains evidence and never rewards body change',async({page})=>{
+ await page.context().route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.clock.setFixedTime(new Date('2026-12-16T12:00:00Z'));
+ await page.goto('/');await page.locator('[data-tab=check]').click();await page.locator('#who').selectOption('男方');
+ const result=await page.evaluate(()=>{
+  const who='男方',start='2026-12-02',today='2026-12-16';
+  const days=['02','03','04','09','10','11'].map(d=>'2026-12-'+d);
+  const rows=days.map((date,i)=>({who,date,weight:i<3?160:158,fat:i<3?25:24,muscle:i<3?32:31.5}));
+  const clone=x=>JSON.parse(JSON.stringify(x));
+  const storedBefore=localStorage.getItem('cf-love-pet-v2');
+  // A fresh installation has an in-memory migrated snapshot before its first write.
+  const base=clone(readLove('pet-v2',null)||pet);
+  const initial=clone(base);
+  const restApplied=applyHealthHabit(base,healthHabitEvent(who,start,'rest',start));
+  const disjoint=['02','03','04','05','06','07','09','10','11','12','13','14'].map((d,i)=>({who,date:'2026-12-'+d,weight:160,fat:i%6<3?25:null,muscle:i%6>=3?32:null}));
+  const variants=[rows,disjoint,[...rows,{...rows[0],date:'2026-12-05',unwell:true}],rows.map(r=>({...r,muscle:32})),rows.map(r=>({...r,who:'女方'}))];
+  const outcomes=variants.map(v=>{
+   const state=clone(base),original=JSON.stringify(v),report=assessStage(state,v,who,start,today);
+   const before=state.careTokens||0;
+   saveStageReview(state,v,who,start,'recover',today);
+   const saved=clone(state.stageReviews[report.key]);
+   const repeat=saveStageReview(state,v,who,start,'recover',today);
+   return {status:report.composition.status,oldReady:report.trend.review,saved:saved.composition,delta:state.careTokens-before,repeat,unchanged:JSON.stringify(v)===original};
+  });
+  const state=clone(base);saveStageReview(state,rows,who,start,'recover',today);
+  const prior=clone(state.stageReviews['stage-review|'+who+'|'+start]);
+  const after=assessStage(state,disjoint,who,start,today);
+  // Re-reading a changed data set cannot retroactively alter a saved review or grant.
+  const retained=JSON.stringify(prior)===JSON.stringify(after.saved);
+  // Populate the visible stage view without mutating the real test storage or invoking rewards.
+  healthRewardRows=rows;drawStage();
+  return {outcomes,retained,latest:after.composition.status,restApplied,initialOwned:!!initial.owned[initial.active],storageUnchanged:localStorage.getItem('cf-love-pet-v2')===storedBefore,liveUnchanged:JSON.stringify(readLove('pet-v2',null)||pet)===JSON.stringify(initial)};
+ });
+ expect(result.restApplied).toBe(true);expect(result.initialOwned).toBe(true);
+ expect(result.storageUnchanged).toBe(true);expect(result.liveUnchanged).toBe(true);
+ expect(result.outcomes.map(x=>x.status)).toEqual(['muscle-review','insufficient','excluded','observe','insufficient']);
+ expect(result.outcomes[1].oldReady).toBe(true);
+ for(const x of result.outcomes){expect(x.delta).toBe(1);expect(x.repeat).toBe(false);expect(x.unchanged).toBe(true);expect(x.saved.status).toBe(x.status)}
+ expect(result.retained).toBe(true);expect(result.latest).toBe('insufficient');
+ await expect(page.locator('#stageTrend')).toContainText('骨骼肌读数下降');
+ await expect(page.locator('#stageTrend')).toContainText('体测变化不影响星徽');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.screenshot({path:test.info().outputPath('stage-composition-review.png'),fullPage:true});
+ // Persist a review via the actual UI, without qualifying health days or recovery.
+ await page.locator('#stageAction').selectOption('continue');
+ await page.locator('#saveStageReview').click();
+ await expect(page.locator('#stageTrend')).toContainText('当时联合样本：前7天 3 日 / 后7天 3 日');
+ const savedRaw=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ const savedSnapshot=JSON.parse(savedRaw);
+ expect(savedSnapshot.careTokens||0).toBe(0);
+ expect(savedSnapshot.stageReviews['stage-review|男方|2026-12-02'].composition.status).toBe('muscle-review');
+ // A later observation with no measurements must not rewrite the saved evidence.
+ await page.evaluate(()=>{healthRewardRows=[];drawStage();});
+ await expect(page.locator('#stageTrend')).toContainText('同日联合样本：前7天 0 日 / 后7天 0 日');
+ await expect(page.locator('#stageTrend')).toContainText('当时联合样本：前7天 3 日 / 后7天 3 日');
+ await expect(page.locator('#stageTrend')).toContainText('已保存复核的证据状态：骨骼肌读数下降');
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(savedRaw);
+ await page.screenshot({path:test.info().outputPath('stage-current-vs-saved.png'),fullPage:true});
+});
+
+test('free star card choice and random share one persisted health slot',async({page})=>{
+ await page.context().route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.clock.setFixedTime(new Date('2026-12-03T12:00:00Z'));
+ await page.goto('/');await page.locator('[data-destination=stars]').click();
+ await expect(page.locator('#gachaChoose')).toBeDisabled();
+ await page.locator('[data-tab=check]').click();await page.locator('[data-habit=rest]').click();
+ const wallet=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await page.locator('[data-tab=home]').click();await page.locator('[data-destination=stars]').click();
+ await page.locator('#gachaChoice').selectOption('1f98a');
+ await page.evaluate(()=>{const old=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='cf-love-cards')throw Error('synthetic write failure');return old.call(this,k,v)};window.restoreCardStorage=()=>{Storage.prototype.setItem=old}});
+ await page.locator('#gachaChoose').click();await expect(page.locator('#gachaStatus')).toContainText('保存失败');
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-cards'))).toBeNull();
+ await page.evaluate(()=>window.restoreCardStorage());
+ await page.locator('#gachaChoose').click();await expect(page.locator('#gachaName')).toHaveText('狐狸纪念卡');
+ await expect(page.locator('#gachaDraw')).toBeDisabled();await expect(page.locator('#gachaChoose')).toBeDisabled();
+ const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('cf-love-cards')));
+ expect(stored.counts).toEqual({'1f98a':1});expect(Object.values(stored.claims)).toEqual([{code:'1f98a',mode:'choose'}]);
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(wallet);
+ await page.reload();await page.locator('[data-destination=stars]').click();await expect(page.locator('#gachaChoose')).toBeDisabled();await expect(page.locator('#gachaName')).toHaveText('狐狸纪念卡');
+ await page.screenshot({path:test.info().outputPath('star-card-choice.png'),fullPage:true});
+ const checks=await page.evaluate(()=>{
+  const day='2026-12-03',legacy={day:'2026-12-02',counts:{'1f430':2},last:'1f430'};
+  const first=nextCardClaim(legacy,day,true,'random','',()=>0);
+  return [first.counts['1f430']===3,legacy.counts['1f430']===2,nextCardClaim(first,day,true,'choose','1f98a')===null,nextCardClaim(legacy,day,false,'choose','1f98a')===null,nextCardClaim(legacy,day,true,'choose','bad')===null,nextCardClaim(legacy,day,true,'random','',()=>1)===null,...[true,[], '0x10','',Infinity,-1,601].map(weight=>!measurementRewardEligible({who:'男方',date:day,weight},day)),measurementRewardEligible({who:'男方',date:day,weight:'160.5',unwell:true},day)];
+ });
+ expect(checks.every(Boolean)).toBe(true);
 });
