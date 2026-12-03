@@ -39,7 +39,7 @@ export function readFarmFishery(farm,storage=globalThis.localStorage){
  return validateFarmFishery(ledger,farm.calendar);
 }
 export function canAddProduce(id,n,inventory){return Object.hasOwn(FISH_PRODUCE_CATALOG,id)&&count(n)&&count((inventory[id]??0)+n);}
-export function readFishFacility(farm,storage,target){const ledger=readFarmFishery(farm,storage),snapshot=fisherySnapshot(ledger);return{ledger,[target.kind]:aquacultureSaveRules.read(snapshot,target),...(target.kind==='pond'?{production:productionFor(ledger,target.pondId)}:{})};}
+export function readFishFacility(farm,storage,target){const ledger=migrateSourceFishery(readFarmFishery(farm,storage),farm.calendar),snapshot=fisherySnapshot(ledger),record=aquacultureSaveRules.read(snapshot,target);return{ledger,[target.kind]:target.kind==='pond'?{...record,schemaVersion:2}:record,...(target.kind==='pond'?{production:productionFor(ledger,target.pondId)}:{})};}
 export function checkFarmFishFacilityRemoval({farm,storage,target,facilityRevision}){try{const {ledger,...records}=readFishFacility(farm,storage,target),record=records[target.kind];return checkFirstFacilityRemoval({target,facility:{...target,revision:facilityRevision},fishingSnapshot:fisherySnapshot(ledger),calendar:farm.calendar,expectedFacilityRevision:facilityRevision,expectedRevision:record.revision,expectedProductionRevision:records.production?.revision,pondProduction:{enabled:true,state:records.production},tankAccessories:{enabled:false,contents:[]}});}catch{return{ok:false,code:'OCCUPANCY_UNKNOWN'}}}
 export function requireFishFacility(buildings,target,context){
  if(!context||context.buildingRevision!==buildings.revision)fail('FACILITY_REVISION_CONFLICT','设施已经变化，请重新打开。');

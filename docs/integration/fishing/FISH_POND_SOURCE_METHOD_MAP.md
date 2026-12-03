@@ -17,7 +17,7 @@
 | 228 | GetFishProduce(random) | pure sourcePondProduce按原顺序、独立概率/数量、共用ItemQuery、显式风味Roe适配；正式日循环已消费sourcePondDay→sourcePondProduce；真实项目鱼卵条目通过注入的实际目录解析，不伪造812风味实例 |
 | 250 | CreateFishInstance() | 现6鱼种计数库存；pure catch/clear注入createFish实例，不硬造实例目录 |
 | 255 | doAction(tile,who) | 正式面板分发投鱼/收鱼/领物与逐件贡献；原Category/右键/背包满/特殊语音分支未全映射 |
-| 388 | AnimateHappyFish() | pure完成贡献发happy-fish意图；现世界跳鱼队列待接 |
+| 388 | AnimateHappyFish() | 实际保存后容量增加触发全鱼1秒后轮跳，0.15–0.25秒间隔；见FISH_POND_MOTION_BATCH_01 |
 | 394 | GetItemBucketTile() | pure sourcePondGeometry.bucket；实际塘为缩放自有图，仍由标注world水域定位 |
 | 399 | GetRequestTile() | pure geometry.request；正式请求在面板显示，场景气泡待接 |
 | 404 | GetCenterTile() | pure geometry.center；现实际world几何已有独立标注 |
@@ -29,7 +29,7 @@
 | 586 | dayUpdate(day) | pure sourcePondDay已覆盖外层人口概率、覆盖旧output、Roe追加、cracker×2、SpawnTime、请求、直接繁殖、特殊信件；schema4正式已替换peer日循环，见下批说明；cracker可获得道具/特殊源鱼ID仍未正式开放 |
 | 650 | doFishSpecificWaterColoring() | pure sourcePondWaterColor保留4个真实源ID分支；自有6鱼种不擅自冒用 |
 | 672 | GetWaterColor(tile) | pure颜色或null；真实世界层调用尚未接 |
-| 681 | JumpFish() | 现scene游动；原silhouette→jumpingfish→归队未接 |
+| 681 | JumpFish() | 实际source silhouette→1秒jumpingfish→落水新silhouette回队已接；原图和声音未用 |
 | 693 | SpawnFish() | pure spawnSourcePondFish源一条即可直接增成鱼；schema4正式单成鱼3日直接增成鱼，已移除两条繁育和待领幼鱼限制 |
 | 707 | performActiveObjectDropInAction(who,probe) | pure dropIntoSourcePond保留sign替换/probe/金饼干条件；正式可获得道具和落水确认未接 |
 | 742 | performToolAction(tool,x,y) | pure toolSourcePondSign返sign/清sign/委托base意图；正式工具入口待接 |
@@ -40,7 +40,7 @@
 | 816 | ClearPond() | 正式clearPond消费pure计划，同farm全部成鱼回真实鱼篓、清需求/门槛/cracker/阶段；未领产物原样保留。源四向散落改为直接入篓，避免掉落销毁丢鱼 |
 | 856 | CatchFish() | pure catchSourcePondFish，正式withdraw已同key守恒；schema2正式withdraw最后一条仍保留species，同种可续养，清塘后才可换种 |
 | 866 | GetFishObject() | 真实注册目录/注入createFish替代；源对象缓存由宿主负责 |
-| 875 | Update(time) | 现Phaser delta驱动鱼层；原needsMutex/happy events/延迟投放/跳鱼队列未整体移入 |
+| 875 | Update(time) | 现Phaser delta真实驱动游动、happy排队、跳鱼/归队；needsMutex广播/完整投物延迟尚未接 |
 | 934 | isTileFishable(tile) | pure geometry.isFishable边界/施工条件；正式自有塘还未开放投竿捕捞 |
 | 947 | CanRefillWateringCan() | pure geometry.canRefill；现浇水系统无水量，不伪报功能完成 |
 | 952 | getSourceRectForMenu() | 源80×80纹理坐标不复用，自有图采用现缩略图 |
@@ -72,7 +72,7 @@
 
 ### 仍未完成
 
-现自有profile明确SpawnTime3；价格推断纯函数已有，但六种自有鱼基础价格不存在，未假造。源风味鱼卵、金饼干取得与动画落地激活、sign、钓鱼捕塘、跨设备needsMutex、源特殊鱼色/邮件、跳鱼队列、原版鱼对象实例和产物品质尚待正式串联。本批没有将整个FishPond标为完成。
+现自有profile明确SpawnTime3；价格推断纯函数已有，但六种自有鱼基础价格不存在，未假造。源风味鱼卵、金饼干取得与动画落地激活、sign、钓鱼捕塘、跨设备needsMutex、源特殊鱼色/邮件、原版鱼对象实例和产物品质尚待正式串联。本批没有将整个FishPond标为完成。
 
 ### 必要证明
 

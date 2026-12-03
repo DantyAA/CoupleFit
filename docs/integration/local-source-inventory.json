@@ -5055,12 +5055,13 @@
         "Formal capacity4/6/8 with real carrot/pumpkin debit, roe -> actual machine -> aged roe ->40 game coins; legacy/health unchanged",
         "Entire1159-line source read;43 callable members mapped; actual per-item requests consume one at a time, expand only on completion, reset growth start and award game fishing experience70 in chain",
         "Formal source day now: one fish directly breeds every3 configured days, sequential probability/ItemQuery/roe rolls, old output replacement, capacity10, one-time old juvenile conservation migration",
-        "Formal clear returns all actual fish, keeps nonempty pending produce, resets gate/capacity; catching last fish preserves species until clear; repeat clear rejects without write"
+        "Formal clear returns all actual fish, keeps nonempty pending produce, resets gate/capacity; catching last fish preserves species until clear; repeat clear rejects without write",
+        "Formal scene consumes source swim/jump scheduling; strict first-fish readback prediction fixed at reader without weakening transaction confirmation"
       ],
       "bytes": 41346,
       "sha256": "317fbc181deabe5aa1ea39a7fa9e194a84dad4f48022faee8c9ed078699be6d9",
       "remaining": [
-        "Source flavored812 instance, obtainable cracker/sign/clear/catch-last-species differences, special fish colors/mail, network Mutex and animation events remain"
+        "Flavored roe instances, obtainable cracker/sign, special species colors/mail, full throw/sound effects and network Mutex/event broadcasts remain"
       ],
       "methodMap": {
         "path": "docs/integration/fishing/FISH_POND_SOURCE_METHOD_MAP.md",
@@ -5068,7 +5069,8 @@
       },
       "additionalMethodMaps": [
         "docs/integration/fishing/FORMAL_MANAGEMENT_BATCH_03.md",
-        "docs/integration/fishing/methods/fish-pond.md"
+        "docs/integration/fishing/methods/fish-pond.md",
+        "docs/integration/fishing/FISH_POND_MOTION_BATCH_01.md"
       ]
     },
     {
@@ -5109,11 +5111,24 @@
         "StardewValley.ItemTypeDefinitions",
         "System"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/fishing/pond-fish-motion.mjs",
+        "game/ported/fishing/fish-pond-scene-layer.mjs"
+      ],
+      "verification": [
+        "Entire source read and callable members mapped; actual Phaser pond consumes swim, avoidance, jump, shadow, ripple and return-to-swim states",
+        "One actual mobile browser chain passed: first fish published, jump returns to swim, capacity upgrade triggers staggered jumps; health sentinel unchanged and no page errors"
+      ],
       "bytes": 2629,
-      "sha256": "d696101fa62e38c80e8a8294f67a68340e704d4571760489d49d3f5f58ff2c75"
+      "sha256": "d696101fa62e38c80e8a8294f67a68340e704d4571760489d49d3f5f58ff2c75",
+      "methodMap": {
+        "path": "docs/integration/fishing/FISH_POND_MOTION_BATCH_01.md",
+        "reviewedMembers": 4
+      },
+      "remaining": [
+        "Original texture/audio, special coral cases and network animation broadcasts are not integrated; project visuals and fish catalog are used"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Buildings/JunimoHut.cs",
@@ -5184,11 +5199,24 @@
         "StardewValley.ItemTypeDefinitions",
         "System"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/fishing/pond-fish-motion.mjs",
+        "game/ported/fishing/fish-pond-scene-layer.mjs"
+      ],
+      "verification": [
+        "Entire source read and callable members mapped; actual Phaser pond consumes swim, avoidance, jump, shadow, ripple and return-to-swim states",
+        "One actual mobile browser chain passed: first fish published, jump returns to swim, capacity upgrade triggers staggered jumps; health sentinel unchanged and no page errors"
+      ],
       "bytes": 5360,
-      "sha256": "778b9e93962a2fe72fe2176088274b3c86561812dbbf408a5f3b88e01915ea00"
+      "sha256": "778b9e93962a2fe72fe2176088274b3c86561812dbbf408a5f3b88e01915ea00",
+      "methodMap": {
+        "path": "docs/integration/fishing/FISH_POND_MOTION_BATCH_01.md",
+        "reviewedMembers": 5
+      },
+      "remaining": [
+        "Original texture/audio, special coral cases and network animation broadcasts are not integrated; project visuals and fish catalog are used"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Buildings/ShippingBin.cs",

@@ -1,3 +1,4 @@
+import {createPondSilhouette,updatePondSilhouette,pondSilhouettePose,createJumpingPondFish,updateJumpingPondFish,jumpingPondFishPose} from './pond-fish-motion.mjs';
 import {FISH} from '../../fishing-store.mjs';
 import {preloadFishTankSceneAssets} from './fish-tank-scene-layer.mjs';
 import {POND_ROE_ITEM_ID} from './pond-production-data.mjs';
@@ -47,6 +48,8 @@ export function createFishPondSceneLayer(scene) {
   let destroyed = false;
 
   function removePond(node) {
+    for(const effect of node.ripples??[])effect.sprite.destroy();
+    for(const fish of node.fish.values())fish.shadow?.destroy();
     for (const fish of node.fish.values()) fish.sprite.destroy();
     node.produce?.sprite.destroy();
   }
@@ -54,6 +57,8 @@ export function createFishPondSceneLayer(scene) {
   function positionFish(node, time) {
     const {left,top,right,bottom} = node.area;
     for (const fish of node.fish.values()) {
+      if(node.source&&time){drawSourceFish(node,fish);continue;}
+      fish.sprite.rotation=0;fish.sprite.alpha=1;fish.shadow?.setVisible?.(false);
       const moveX = time ? Math.sin(time / 1300 + fish.phase * 1.8) * node.swayX : 0;
       const moveY = time ? Math.sin(time / 1750 + fish.phase * 2.2) * node.swayY : 0;
       const {baseX,baseY,halfWidth,halfHeight} = fish;
@@ -62,6 +67,22 @@ export function createFishPondSceneLayer(scene) {
     }
   }
 
+  // Canonical source pond interior (5 tiles with 1.3-tile borders), mapped to
+  // the actual self-owned illustration's marked water, not its whole image.
+  const SOURCE_MIN=83.2,SOURCE_SPAN=153.6;
+  function worldPoint(node,fish,p){const {area}=node;return{x:area.left+fish.halfWidth+(p.x-SOURCE_MIN)/SOURCE_SPAN*Math.max(0,area.width-fish.halfWidth*2),y:area.top+fish.halfHeight+(p.y-SOURCE_MIN)/SOURCE_SPAN*Math.max(0,area.height-fish.halfHeight*2)};}
+  function splash(node,point){if(!scene.add.ellipse)return;const sprite=scene.add.ellipse(point.x,point.y,5,2,0,0).setStrokeStyle(1,0xd4fff2,.7).setDepth(node.depth+.03);node.ripples.push({sprite,x:point.x,y:point.y,age:0});}
+  function drawSourceFish(node,fish){const {sprite}=fish,pose=fish.jump?jumpingPondFishPose(fish.jump):pondSilhouettePose(fish.motion,node.adults),p=worldPoint(node,fish,pose);if(!fish.jump){p.x=clamp(p.x,node.area.left+fish.halfWidth,node.area.right-fish.halfWidth);p.y=clamp(p.y,node.area.top+fish.halfHeight,node.area.bottom-fish.halfHeight);}sprite.setPosition(p.x,p.y).setDepth(node.depth+(fish.jump ? .04 : 0));const drawScale=fish.jump?1.25:pose.scale/.75;sprite.setDisplaySize(fish.halfWidth*2*drawScale,fish.halfHeight*2*drawScale);sprite.rotation=pose.angle;sprite.flipX=pose.flipped;
+    // Original silhouettes are black 15–25%; retain our colored fish readability.
+    sprite.alpha=fish.jump?1:.5+pondSilhouettePose(fish.motion,node.adults).alpha;
+    if(fish.shadow){const shadow=worldPoint(node,fish,{x:pose.x,y:pose.waterY??pose.y});fish.shadow.setPosition(shadow.x,shadow.y).setVisible(Boolean(fish.jump));}
+  }
+  function jumpFish(id){const node=ponds.get(id);if(!node?.source||reducedMotion?.matches)return false;const candidates=[...node.fish.values()].filter(f=>f.motion&&!f.jump);if(!candidates.length)return false;const fish=candidates[Math.floor(Math.random()*candidates.length)];fish.jump=createJumpingPondFish(fish.motion.position,{x:160,y:160});if(scene.add.ellipse)fish.shadow=scene.add.ellipse(0,0,fish.halfWidth*1.4,Math.max(1,fish.halfHeight*.5),0x174e43,.3).setDepth(node.depth-.01);splash(node,worldPoint(node,fish,fish.motion.position));return true;}
+  function animateHappyFish(id){const node=ponds.get(id);if(!node?.source||reducedMotion?.matches)return false;node.jumpRemaining=node.adults;node.hopDelay=1;return true;}
+  function updateSourceFish(node,seconds){if(node.jumpRemaining>0){node.hopDelay-=seconds;if(node.hopDelay<=0&&jumpFish(node.id)){node.jumpRemaining--;node.hopDelay=.15+Math.random()*.1;}}
+    const swimming=[...node.fish.values()].filter(f=>!f.jump).map(f=>f.motion);for(const fish of node.fish.values()){if(!fish.motion)continue;if(fish.jump){if(updateJumpingPondFish(fish.jump,seconds)){splash(node,worldPoint(node,fish,fish.jump.position));fish.motion=createPondSilhouette({position:fish.jump.position});fish.jump=null;fish.shadow?.destroy();fish.shadow=null;}}else updatePondSilhouette(fish.motion,seconds,{fish:swimming});}
+    for(let i=node.ripples.length-1;i>=0;i--){const ripple=node.ripples[i];ripple.age+=seconds;if(ripple.age>=.5){ripple.sprite.destroy();node.ripples.splice(i,1);}else{ripple.sprite.setScale(1+ripple.age*5,1+ripple.age*4);ripple.sprite.alpha=1-ripple.age/.5;}}
+  }
   function positionProduce(node,time) {
     if (!node.produce) return;
     const {sprite,x,y} = node.produce;
@@ -83,7 +104,8 @@ export function createFishPondSceneLayer(scene) {
   }
 
   function layout(node,{pond,production,center,depth},area) {
-    node.area = area;
+    node.area = area;node.depth=depth;node.source=Boolean(pond.sourceLifecycle);
+    const previousAdults=node.adults,previousCapacity=node.capacity;node.adults=pond.adults;node.capacity=pond.capacity;
     const x = Number.isFinite(center?.x) ? center.x : area.left + area.width / 2;
     const y = Number.isFinite(center?.y) ? center.y : area.top + area.height / 2;
     const count = pond.adults + Number(Boolean(pond.readyFish));
@@ -94,7 +116,7 @@ export function createFishPondSceneLayer(scene) {
     node.swayY = Math.min(area.height * .035,grid ? grid.cellHeight * .13 : Infinity);
     for (const [key,fish] of node.fish) {
       if (key === 'fry' ? pond.readyFish : key < pond.adults) continue;
-      fish.sprite.destroy();
+      fish.sprite.destroy();fish.shadow?.destroy();
       node.fish.delete(key);
     }
     for (let index = 0; index < count; index++) {
@@ -105,7 +127,7 @@ export function createFishPondSceneLayer(scene) {
       const canDraw = Object.hasOwn(FISH,species) && scene.textures.exists(texture);
       let fish = node.fish.get(key);
       if (fish && (fish.species !== species || !canDraw)) {
-        fish.sprite.destroy();
+        fish.sprite.destroy();fish.shadow?.destroy();
         node.fish.delete(key);
         fish = null;
       }
@@ -131,7 +153,9 @@ export function createFishPondSceneLayer(scene) {
         fish.baseY = y + area.height * offsetY;
       }
       sprite.setDisplaySize(fish.halfWidth*2,fish.halfHeight*2).setDepth(depth);
+      if(node.source&&!fish.motion){fish.motion=createPondSilhouette({position:{x:SOURCE_MIN+(fish.baseX-area.left)/area.width*SOURCE_SPAN,y:SOURCE_MIN+(fish.baseY-area.top)/area.height*SOURCE_SPAN}});}
     }
+    if(node.source&&previousCapacity!==undefined){if(pond.capacity>previousCapacity)animateHappyFish(pond.id);else if(previousAdults!==undefined&&pond.adults>previousAdults){node.jumpRemaining=Math.max(node.jumpRemaining,1);node.hopDelay=2+Math.random()*3;}}
     const time = reducedMotion?.matches ? 0 : elapsed;
     positionFish(node,time);
     layoutProduce(node,pond,production,depth,area);
@@ -151,7 +175,7 @@ export function createFishPondSceneLayer(scene) {
       visible.add(pond.id);
       let node = ponds.get(pond.id);
       if (!node) {
-        node = {fish:new Map()};
+        node = {id:pond.id,fish:new Map(),ripples:[],jumpRemaining:0,hopDelay:0};
         ponds.set(pond.id,node);
       }
       layout(node,entry,area);
@@ -168,6 +192,8 @@ export function createFishPondSceneLayer(scene) {
     if (reducedMotion?.matches) elapsed = 0;
     else if (Number.isFinite(deltaMs) && deltaMs > 0) elapsed += Math.min(deltaMs,100);
     for (const node of ponds.values()) {
+      if(node.source&&reducedMotion?.matches){node.jumpRemaining=0;for(const fish of node.fish.values()){fish.jump=null;fish.shadow?.destroy();fish.shadow=null;}for(const ripple of node.ripples)ripple.sprite.destroy();node.ripples=[];}
+      if(node.source&&!reducedMotion?.matches&&Number.isFinite(deltaMs)&&deltaMs>0)updateSourceFish(node,Math.min(deltaMs,100)/1000);
       positionFish(node,elapsed);
       positionProduce(node,elapsed);
     }
@@ -184,5 +210,5 @@ export function createFishPondSceneLayer(scene) {
 
   scene.events.once('shutdown',destroy);
   scene.events.once('destroy',destroy);
-  return Object.freeze({render,update,destroy});
+  return Object.freeze({render,update,destroy,jumpFish,animateHappyFish});
 }
