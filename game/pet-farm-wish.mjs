@@ -70,6 +70,9 @@ export function createFarmWishView({journal,openJournal}) {
   element.append(summary,body,status);
   let book;
   let busy=false;
+  let closed=false,operationGeneration=0;
+  const invalidate=()=>{operationGeneration++;};
+  const onVisibility=()=>{if(document.hidden)invalidate();};
 
   function readMemories() {
     return journal.load().saved;
@@ -85,25 +88,27 @@ export function createFarmWishView({journal,openJournal}) {
   }
 
   async function act(type,id,revision) {
-    if (busy) return;
+    if (busy || closed) return;
+    const generation=++operationGeneration;
     busy=true;
     refresh('');
     try {
       const next = await withFarmWriteLock(()=>{
-        if (!element.isConnected || document.hidden) throw Error('心愿操作已取消。');
+        if (closed || generation!==operationGeneration || !element.isConnected || document.hidden) throw Error('心愿操作已取消。');
         return book.apply({type,id,expectedRevision:revision,readMemories});
       });
-      if (element.isConnected) status.textContent=next.finished.includes(id)
+      if (!closed && generation===operationGeneration && element.isConnected) status.textContent=next.finished.includes(id)
         ? '已留在本机心愿册。' : type==='pause' ? '想起来时可以继续。' : '心愿已选好。';
     } catch (error) {
-      if (element.isConnected) status.textContent=error.message || '心愿暂时无法保存。';
+      if (!closed && element.isConnected) status.textContent=error.message || '心愿暂时无法保存。';
     } finally {
       busy=false;
-      if (element.isConnected) refresh();
+      if (!closed && element.isConnected) refresh();
     }
   }
 
   function refresh(message) {
+    if (closed) return;
     if (message!==undefined) status.textContent=message;
     if (body.contains(document.activeElement)) summary.focus({preventScroll:true});
     body.replaceChildren();
@@ -151,5 +156,7 @@ export function createFarmWishView({journal,openJournal}) {
   }
 
   window.addEventListener('storage',onStorage);
-  return Object.freeze({element,refresh,close(){window.removeEventListener('storage',onStorage)}});
+  window.addEventListener('blur',invalidate);
+  document.addEventListener('visibilitychange',onVisibility);
+  return Object.freeze({element,refresh,close(){closed=true;invalidate();window.removeEventListener('storage',onStorage);window.removeEventListener('blur',invalidate);document.removeEventListener('visibilitychange',onVisibility)}});
 }
