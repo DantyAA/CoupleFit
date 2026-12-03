@@ -2200,11 +2200,22 @@
         "System.Xml.Serialization",
         "xTile.Dimensions"
       ],
-      "status": "pending-analysis",
+      "status": "analysed-not-integrated",
       "destination": null,
-      "verification": [],
+      "verification": [
+        "Full source read and member signature mapping by dedicated parallel agent; source SHA verified"
+      ],
       "bytes": 68482,
-      "sha256": "6517466e05d9d2bbf7377f98f1adc1d8d51d54a53e09df49ce537ebc01517054"
+      "sha256": "6517466e05d9d2bbf7377f98f1adc1d8d51d54a53e09df49ce537ebc01517054",
+      "methodMap": {
+        "path": "docs/integration/FARM_ANIMAL_SOURCE_METHOD_MAP.md",
+        "reviewedMembers": 73,
+        "explicitMethods": 68,
+        "behaviorProperties": 5
+      },
+      "remaining": [
+        "Formal runtime implementation and integration, full assets and verification pending"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley/Farmer.cs",
@@ -2350,11 +2361,25 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/terrain/fence.mjs"
+      ],
+      "verification": [
+        "Full source read and source signature mapping completed by dedicated parallel agent; SHA verified",
+        "Rolling batch: 29 synthetic Node core tests passed; docs/integration/FENCE_BATCH_01.md records host contract and remaining gaps"
+      ],
       "bytes": 25911,
-      "sha256": "6c592aeb08b57b43a1fd2770a49f3f622902dcda96c1f3fb8566976e3d040fe8"
+      "sha256": "6c592aeb08b57b43a1fd2770a49f3f622902dcda96c1f3fb8566976e3d040fe8",
+      "methodMap": {
+        "path": "docs/integration/FENCE_SOURCE_METHOD_MAP.md",
+        "reviewedMembers": 34,
+        "explicitMethods": 34,
+        "behaviorProperties": 0
+      },
+      "remaining": [
+        "Pure rule core implemented; formal scene, atomic host persistence, matching art and live browser verification still pending; not full-file completion"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley/Friendship.cs",
@@ -4879,7 +4904,8 @@
       "verification": [
         "Remote source 1e70534866c67115eead2eea64e5afb3b50b0c6e merged preserving ancestry",
         "Integration checkout: fishing attempt/session/store/pond related 22 unit tests passed",
-        "Second computer reports preview-only browser verification; main scene and real inventory not yet connected"
+        "Second computer reports preview-only browser verification; main scene and real inventory not yet connected",
+        "Peer method map merged from 045eaadf7df2338f94b7490029fc02353d5d1f93; integration checkout fishing and three new terrain/farming cores: 85 Node tests passed"
       ],
       "bytes": 41346,
       "sha256": "317fbc181deabe5aa1ea39a7fa9e194a84dad4f48022faee8c9ed078699be6d9",
@@ -4887,7 +4913,15 @@
         "Facility construction/placement/ownership not integrated",
         "Pond and real fish basket must share one atomic snapshot before stocking is enabled",
         "Original pond production variety, capacity upgrades, population gates and associated art remain pending"
-      ]
+      ],
+      "methodMap": {
+        "path": "docs/integration/fishing/methods/fish-pond.md",
+        "reviewedMembers": 44,
+        "explicitMethods": 43,
+        "behaviorProperties": 1,
+        "anonymousCallbacks": 0,
+        "dataFields": 0
+      }
     },
     {
       "path": "Stardew Valley/StardewValley.Buildings/GreenhouseBuilding.cs",
@@ -8149,14 +8183,23 @@
       ],
       "verification": [
         "Own tension/held-reeling interaction integrated with original CoupleFit fish inventory",
-        "26 mobile cases passed; assisted mode still follows actual progress"
+        "26 mobile cases passed; assisted mode still follows actual progress",
+        "Peer method map merged from 045eaadf7df2338f94b7490029fc02353d5d1f93; integration checkout fishing and three new terrain/farming cores: 85 Node tests passed"
       ],
       "bytes": 23926,
       "sha256": "28686b3a5bcb639bc3bfc6ca77c9e152d434a025b1f5e569c41f46825043add0",
       "remaining": [
         "This uses CoupleFit tension gameplay; not every original bobber-bar behavior is reproduced",
         "Source minigame special fish behavior, tackle modifiers and original reward branches remain pending"
-      ]
+      ],
+      "methodMap": {
+        "path": "docs/integration/fishing/methods/bobber-bar.md",
+        "reviewedMembers": 11,
+        "explicitMethods": 11,
+        "behaviorProperties": 0,
+        "anonymousCallbacks": 0,
+        "dataFields": 0
+      }
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/BuffsDisplay.cs",
@@ -12115,15 +12158,24 @@
         "game/ported/fishing/tank-view.mjs"
       ],
       "verification": [
-        "Second computer commit 3f6fcba merged; related Node tests passed in main integration checkout"
+        "Second computer commit 3f6fcba merged; related Node tests passed in main integration checkout",
+        "Peer method map merged from 045eaadf7df2338f94b7490029fc02353d5d1f93; integration checkout fishing and three new terrain/farming cores: 85 Node tests passed"
       ],
       "bytes": 17964,
       "sha256": "dd1af59d57bafedd68bed558d37dedae48b3a418a921b84e105c949344433194",
       "remaining": [
         "Current three-slot implementation is not the full source behavior",
-        "Category-specific capacities, deposit filtering, decoration placement, dynamic fish simulation and complete source method mapping pending",
+        "Category-specific capacities, deposit filtering, decoration placement, dynamic fish simulation pending",
         "Formal interior furniture, permissions and atomic fish inventory transaction not connected"
-      ]
+      ],
+      "methodMap": {
+        "path": "docs/integration/fishing/methods/fish-tank-furniture.md",
+        "reviewedMembers": 33,
+        "explicitMethods": 31,
+        "behaviorProperties": 0,
+        "anonymousCallbacks": 2,
+        "dataFields": 0
+      }
     },
     {
       "path": "Stardew Valley/StardewValley.Objects/Furniture.cs",
@@ -12212,11 +12264,22 @@
         "System",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
+      "status": "analysed-not-integrated",
       "destination": null,
-      "verification": [],
+      "verification": [
+        "Full source read and member mapping completed by dedicated parallel agent; source SHA verified"
+      ],
       "bytes": 7910,
-      "sha256": "d1a65da88405bba556b3059077747f854ed7e93c2a2cdb463f0a18cc8db38282"
+      "sha256": "d1a65da88405bba556b3059077747f854ed7e93c2a2cdb463f0a18cc8db38282",
+      "methodMap": {
+        "path": "docs/integration/INDOOR_POT_SOURCE_METHOD_MAP.md",
+        "reviewedMembers": 15,
+        "explicitMethods": 12,
+        "behaviorProperties": 3
+      },
+      "remaining": [
+        "Method-by-method runtime implementation, formal scene integration, corresponding art and runtime verification pending; existing similar systems do not count as source conversion"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Objects/ItemPedestal.cs",
@@ -13772,11 +13835,22 @@
         "System",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
+      "status": "analysed-not-integrated",
       "destination": null,
-      "verification": [],
+      "verification": [
+        "Full source read and member signature mapping by dedicated parallel agent; source SHA verified"
+      ],
       "bytes": 20129,
-      "sha256": "9ba27a39333f9eadbdbe1bfc58c74ac794603efb3c9916b880145e15d0b70483"
+      "sha256": "9ba27a39333f9eadbdbe1bfc58c74ac794603efb3c9916b880145e15d0b70483",
+      "methodMap": {
+        "path": "docs/integration/BUSH_SOURCE_METHOD_MAP.md",
+        "reviewedMembers": 26,
+        "explicitMethods": 26,
+        "behaviorProperties": 0
+      },
+      "remaining": [
+        "Formal runtime implementation and integration, full assets and verification pending"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.TerrainFeatures/CosmeticPlant.cs",
@@ -13835,11 +13909,22 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
+      "status": "analysed-not-integrated",
       "destination": null,
-      "verification": [],
+      "verification": [
+        "Full source read and member mapping completed by dedicated parallel agent; source SHA verified"
+      ],
       "bytes": 34661,
-      "sha256": "2ca8e07026d41f1804948eaed1473636f77742d8b15a464ab330403d604f4dcd"
+      "sha256": "2ca8e07026d41f1804948eaed1473636f77742d8b15a464ab330403d604f4dcd",
+      "methodMap": {
+        "path": "docs/integration/FRUIT_TREE_SOURCE_METHOD_MAP.md",
+        "reviewedMembers": 32,
+        "explicitMethods": 30,
+        "behaviorProperties": 2
+      },
+      "remaining": [
+        "Method-by-method runtime implementation, formal scene integration, corresponding art and runtime verification pending; existing similar systems do not count as source conversion"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.TerrainFeatures/GiantCrop.cs",
@@ -13858,11 +13943,25 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/farming/giant-crop.mjs"
+      ],
+      "verification": [
+        "Full source read and member signature mapping by dedicated parallel agent; source SHA verified",
+        "Rolling batch: 12 synthetic Node core tests passed; docs/integration/GIANT_CROP_BATCH_01.md records host contract and remaining gaps"
+      ],
       "bytes": 12524,
-      "sha256": "0c4bb234f7f4577e98a365b6a1b44954187a41603a9cca5a355d9caf41598a50"
+      "sha256": "0c4bb234f7f4577e98a365b6a1b44954187a41603a9cca5a355d9caf41598a50",
+      "methodMap": {
+        "path": "docs/integration/GIANT_CROP_SOURCE_METHOD_MAP.md",
+        "reviewedMembers": 13,
+        "explicitMethods": 12,
+        "behaviorProperties": 1
+      },
+      "remaining": [
+        "Pure rule core implemented; formal scene, atomic host persistence, matching art and live browser verification still pending; not full-file completion"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.TerrainFeatures/Grass.cs",
@@ -13877,11 +13976,22 @@
         "System",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
+      "status": "analysed-not-integrated",
       "destination": null,
-      "verification": [],
+      "verification": [
+        "Full source read and source signature mapping completed by dedicated parallel agent; SHA verified"
+      ],
       "bytes": 16322,
-      "sha256": "ab2f295e25f82429271662722218f24f5fa4185849b18a15c634938366461d43"
+      "sha256": "ab2f295e25f82429271662722218f24f5fa4185849b18a15c634938366461d43",
+      "methodMap": {
+        "path": "docs/integration/GRASS_SOURCE_METHOD_MAP.md",
+        "reviewedMembers": 23,
+        "explicitMethods": 23,
+        "behaviorProperties": 0
+      },
+      "remaining": [
+        "Formal runtime integration, corresponding art and gameplay verification pending; existing similar systems are not full source conversion"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.TerrainFeatures/HoeDirt.cs",
@@ -13905,19 +14015,23 @@
       "status": "partially-integrated",
       "destination": [
         "game/ported/farming/crop-growth.mjs",
-        "game/farm-calendar-store.mjs"
+        "game/farm-calendar-store.mjs",
+        "game/unified-soil.mjs",
+        "game/ported/farming/soil-water.mjs"
       ],
       "verification": [
         "node --test tests/ported-farming-data.test.cjs tests/calendar.test.cjs tests/crop-presentation.test.cjs tests/farm-calendar-store.test.cjs tests/overworld-systems.test.cjs: 33 passed",
         "tests/world.spec.cjs: 6/6 mobile cases passed on iPhone WebKit and Android Chromium; existing live catalog only",
         "npm run build: passed; no original texture/content catalog integrated",
-        "Complete source method audit: 42 methods, 5 constructors and 3 behavioral properties; runtime gaps retained"
+        "Complete source method audit: 42 methods, 5 constructors and 3 behavioral properties; runtime gaps retained",
+        "schema5 live soil membership/moisture and empty-soil watering integrated; 38 related Node cases passed; browser coverage recorded in SOIL_BATCH_01.md"
       ],
       "bytes": 33871,
       "sha256": "8129291fc535ae207dff209880823b3406252211ec31f24739263ccdf2e9da1b",
       "remaining": [
         "Only current crop daily growth and rain seam integrated",
-        "Fertilizer, water retention, paddy, source season death and engine effects not integrated"
+        "Fertilizer, water retention, paddy, source season death and engine effects not integrated",
+        "Fertilizer inventory, paddy environment detection and modifiers, invisible soil state, winter removal and full rendering remain pending"
       ],
       "methodMap": {
         "path": "docs/integration/HOEDIRT_SOURCE_METHOD_MAP.md",
@@ -13975,11 +14089,25 @@
         "System",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/terrain/resource-clump.mjs"
+      ],
+      "verification": [
+        "Full source read and source signature mapping completed by dedicated parallel agent; SHA verified",
+        "Rolling batch: 14 synthetic Node core tests passed; docs/integration/RESOURCE_CLUMP_BATCH_01.md records host contract and remaining gaps"
+      ],
       "bytes": 16961,
-      "sha256": "920e5220c3b25dec1227530f1190de88fc63ede9f3566ea289bdfaec0d4e8ba5"
+      "sha256": "920e5220c3b25dec1227530f1190de88fc63ede9f3566ea289bdfaec0d4e8ba5",
+      "methodMap": {
+        "path": "docs/integration/RESOURCE_CLUMP_SOURCE_METHOD_MAP.md",
+        "reviewedMembers": 14,
+        "explicitMethods": 13,
+        "behaviorProperties": 1
+      },
+      "remaining": [
+        "Pure rule core implemented; formal scene, atomic host persistence, matching art and live browser verification still pending; not full-file completion"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.TerrainFeatures/Tent.cs",
@@ -14032,11 +14160,22 @@
         "System.Xml.Serialization",
         "xTile.Dimensions"
       ],
-      "status": "pending-analysis",
+      "status": "analysed-not-integrated",
       "destination": null,
-      "verification": [],
+      "verification": [
+        "Full source read and member mapping completed by dedicated parallel agent; source SHA verified"
+      ],
       "bytes": 59033,
-      "sha256": "8edb56c7d8c16d5bf3a72aa02286e4e856c86598aa1cdf31bedd430cbfa4c5f8"
+      "sha256": "8edb56c7d8c16d5bf3a72aa02286e4e856c86598aa1cdf31bedd430cbfa4c5f8",
+      "methodMap": {
+        "path": "docs/integration/TREE_SOURCE_METHOD_MAP.md",
+        "reviewedMembers": 46,
+        "explicitMethods": 46,
+        "behaviorProperties": 0
+      },
+      "remaining": [
+        "Method-by-method runtime implementation, formal scene integration, corresponding art and runtime verification pending; existing similar systems do not count as source conversion"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.TokenizableStrings/TokenParser.cs",
@@ -14143,14 +14282,23 @@
       "verification": [
         "Second computer source commit c37213ec0db6b72c0c7bcc96b7715f0f5f8714a6 merged preserving ancestry",
         "17 related unit tests passed",
-        "26 actual mobile browser fishing/lock cases passed; live cast, hook, reel, inventory, release, reload and cancellation"
+        "26 actual mobile browser fishing/lock cases passed; live cast, hook, reel, inventory, release, reload and cancellation",
+        "Peer method map merged from 045eaadf7df2338f94b7490029fc02353d5d1f93; integration checkout fishing and three new terrain/farming cores: 85 Node tests passed"
       ],
       "bytes": 91000,
       "sha256": "497b255f3ae19de01800ea5c48786f2554273e22234c768cff4ff526d0398c98",
       "remaining": [
         "Tackle, bait, skill modifiers, full original item catalog and complete rod animation still pending",
         "Local client binding is not server-authoritative multiplayer"
-      ]
+      ],
+      "methodMap": {
+        "path": "docs/integration/fishing/methods/fishing-rod.md",
+        "reviewedMembers": 61,
+        "explicitMethods": 53,
+        "behaviorProperties": 2,
+        "anonymousCallbacks": 6,
+        "dataFields": 0
+      }
     },
     {
       "path": "Stardew Valley/StardewValley.Tools/GenericTool.cs",
@@ -15464,7 +15612,8 @@
       "verification": [
         "Remote source 1e70534866c67115eead2eea64e5afb3b50b0c6e merged preserving ancestry",
         "Integration checkout: fishing attempt/session/store/pond related 22 unit tests passed",
-        "Second computer reports preview-only browser verification; main scene and real inventory not yet connected"
+        "Second computer reports preview-only browser verification; main scene and real inventory not yet connected",
+        "Peer method map merged from 045eaadf7df2338f94b7490029fc02353d5d1f93; integration checkout fishing and three new terrain/farming cores: 85 Node tests passed"
       ],
       "bytes": 1771,
       "sha256": "625496deead08e4907407848ae59da0ea6be5fc2d3948ae4c1e821e83405fd67",
@@ -15472,7 +15621,15 @@
         "Facility construction/placement/ownership not integrated",
         "Pond and real fish basket must share one atomic snapshot before stocking is enabled",
         "Original pond production variety, capacity upgrades, population gates and associated art remain pending"
-      ]
+      ],
+      "methodMap": {
+        "path": "docs/integration/fishing/methods/fish-pond-data.md",
+        "reviewedMembers": 7,
+        "explicitMethods": 0,
+        "behaviorProperties": 0,
+        "anonymousCallbacks": 0,
+        "dataFields": 7
+      }
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.FishPonds/FishPondReward.cs",
@@ -15489,7 +15646,8 @@
       "verification": [
         "Remote source 1e70534866c67115eead2eea64e5afb3b50b0c6e merged preserving ancestry",
         "Integration checkout: fishing attempt/session/store/pond related 22 unit tests passed",
-        "Second computer reports preview-only browser verification; main scene and real inventory not yet connected"
+        "Second computer reports preview-only browser verification; main scene and real inventory not yet connected",
+        "Peer method map merged from 045eaadf7df2338f94b7490029fc02353d5d1f93; integration checkout fishing and three new terrain/farming cores: 85 Node tests passed"
       ],
       "bytes": 1153,
       "sha256": "e048f45789c1d8888d960345877dfd84ac62536e402f5148cc049cf457376775",
@@ -15497,7 +15655,15 @@
         "Facility construction/placement/ownership not integrated",
         "Pond and real fish basket must share one atomic snapshot before stocking is enabled",
         "Original pond production variety, capacity upgrades, population gates and associated art remain pending"
-      ]
+      ],
+      "methodMap": {
+        "path": "docs/integration/fishing/methods/fish-pond-reward.md",
+        "reviewedMembers": 5,
+        "explicitMethods": 0,
+        "behaviorProperties": 0,
+        "anonymousCallbacks": 0,
+        "dataFields": 5
+      }
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.FloorsAndPaths/FloorPathConnectType.cs",

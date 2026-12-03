@@ -71,3 +71,5 @@
 2026-12-03 园艺与交互接续：花卉直接种合法草地或已有花箱，独立于蔬菜耕地；schema9保存真实花种、花株、鲜花与花束。鲜花可扎花束，花束与石材用于现有插花花瓶并进入真实桌面布置，详见 `docs/GARDEN_SYSTEM.md`。旧存档读取不发物、不改写，旧花瓶保留，旧客户端不得覆盖新版本。不得恢复常驻锄地/浇水工具行；点击目标后按状态和实际持有物生成浮动操作。用户已明确否定当前弹窗美术，功能通过不代表视觉验收。用户选择保留网页版、复用合适开源组件并独立实现完整玩法；目前没有整套原游戏代码或完整玩法移植，不能以单个闭环代替成品。
 
 2026-12-03 逐文件适配：总台账及实时页见 `docs/integration/local-source-inventory.json` 与 `/integration-progress.html`。两台电脑按 `docs/integration/TWO_COMPUTER_HANDOFF.md` 逐方法对应源文件，独立演示不算完整接入。农场主场景已启用 `supportsCropLifecycle:true`，成功农事写入时升schema4，每株保存phase/dayOfPhase/fullyGrown/dead；读取旧档不写入，未启用支持的客户端拒绝schema4。保留旧watered投影并校验一致性，详情及未实现分支见 CROP_BATCH_03.md 和 CROP_SOURCE_METHOD_MAP.md。不得删除生命周期字段来降级存档。
+
+用户最新明确：旧游戏开发存档可重置或删除，兼容不再是推进前提；健康记录、截图和减脂评分数据仍必须保留，禁止全局清空。交互以用户提供 StardewValleyDecompiled 的对应工具/目标/状态流程为依据，当前按钮可调整，再适配触屏。统一土壤已在主场景启用 supportsUnifiedSoil:true，schema5将土地、水态、作物和库存同存农场快照，土地接口通过统一适配器写入；勿恢复双键分写。稻田和肥料仍未正式接入。
