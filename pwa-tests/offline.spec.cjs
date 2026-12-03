@@ -25,8 +25,13 @@ async function staticServer(){
  return server;
 }
 
+async function waitForFarm(page){
+  // Phaser preloads its textures after the HTML document has loaded.
+  await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player)),{timeout:30000}).toBe(true);
+}
+
 test('built health shell and game load after the server disconnects without caching private requests',async({page})=>{
- test.setTimeout(60000);
+ test.setTimeout(90000);
  const server=await staticServer();const origin=`http://127.0.0.1:${server.address().port}`;let stopped=false;
  try{
   await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
@@ -52,18 +57,22 @@ test('built health shell and game load after the server disconnects without cach
   await page.locator('#form').evaluate(form=>form.requestSubmit());
   await expect(page.locator('#status')).toHaveText('已保存到本机，尚未同步云端');
   await page.goto(origin+'/game/?offline=1');
-  await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player)),{timeout:20000}).toBe(true);
+  await waitForFarm(page);
   await expect(page.locator('canvas')).toBeVisible();
   await page.locator('#game-date').click();await page.locator('#next-day').click();
   await expect(page.locator('#game-date')).toContainText('2日');
-  await page.reload();await expect(page.locator('#game-date')).toContainText('2日');
-  await page.locator('#photo').click();const photo=page.getByRole('img',{name:'刚刚拍摄的小岛地图画面'});await expect(photo).toBeVisible();await expect.poll(()=>photo.evaluate(el=>el.naturalWidth)).toBeGreaterThan(100);await page.getByRole('button',{name:'收入本机相册'}).click();await expect(page.getByRole('status').filter({hasText:'已收入本机相册'})).toBeVisible();await page.getByRole('button',{name:'查看相册'}).click();await expect(page.getByRole('img',{name:'保存的小岛照片'})).toHaveCount(1);await page.locator('#close').click();
+  await page.reload();
+  await waitForFarm(page);
+  expect(await page.evaluate(()=>window.CoupleFit2D.getState().save.calendar.day)).toBe(2);
+  await expect(page.locator('#game-date')).toContainText('2日');
+  await page.getByLabel('打开更多功能').click();
+  await page.getByRole('button',{name:'拍摄当前地图'}).click();const photo=page.getByRole('img',{name:'刚刚拍摄的小岛地图画面'});await expect(photo).toBeVisible();await expect.poll(()=>photo.evaluate(el=>el.naturalWidth)).toBeGreaterThan(100);await page.getByRole('button',{name:'收入本机相册'}).click();await expect(page.getByRole('status').filter({hasText:'已收入本机相册'})).toBeVisible();await page.getByRole('button',{name:'查看相册'}).click();await expect(page.getByRole('img',{name:'保存的小岛照片'})).toHaveCount(1);await page.locator('#close').click();
   expect(await page.evaluate(()=>fetch('/uncached-private?marker=synthetic',{cache:'no-store'}).then(()=>true,()=>false))).toBe(false);
  }finally{if(!stopped)await new Promise(resolve=>{server.close(resolve);server.closeAllConnections?.()})}
 });
 
 test('a failed update keeps the previously installed offline shell',async({page})=>{
- test.setTimeout(60000);
+ test.setTimeout(90000);
  const server=await staticServer();const origin=`http://127.0.0.1:${server.address().port}`;let stopped=false;
  try{
   await page.goto(origin+'/');await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();
@@ -85,21 +94,22 @@ test('a failed update keeps the previously installed offline shell',async({page}
   expect(await page.evaluate(()=>navigator.serviceWorker.controller.scriptURL)).toBe(before);
   await new Promise(resolve=>{server.close(resolve);server.closeAllConnections?.()});stopped=true;
   await page.goto(origin+'/game/');
-  await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player)),{timeout:20000}).toBe(true);
+  await waitForFarm(page);
  }finally{if(!stopped)await new Promise(resolve=>{server.close(resolve);server.closeAllConnections?.()})}
 });
 
 test('a direct online game visit installs the offline shell',async({page})=>{
- test.setTimeout(60000);
+ test.setTimeout(90000);
  const server=await staticServer();const origin=`http://127.0.0.1:${server.address().port}`;let stopped=false;
  try{
   await page.goto(origin+'/game/');
-  await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player)),{timeout:20000}).toBe(true);
+  await waitForFarm(page);
   await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();
   await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker.controller))).toBe(true);
+  await waitForFarm(page);
   await new Promise(resolve=>{server.close(resolve);server.closeAllConnections?.()});stopped=true;
   await page.reload();
-  await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player)),{timeout:20000}).toBe(true);
+  await waitForFarm(page);
  }finally{if(!stopped)await new Promise(resolve=>{server.close(resolve);server.closeAllConnections?.()})}
 });
 
