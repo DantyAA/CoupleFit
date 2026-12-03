@@ -4033,11 +4033,27 @@
         "System.Text",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/tools/tool.mjs",
+        "game/ported/tools/charged-soil-tool.mjs",
+        "game/source-tool-host.mjs"
+      ],
+      "verification": [
+        "1496 source lines read;2 constructors,58 methods,14 behavior properties mapped; source hash verified",
+        "Actual visible farm tool lifecycle and tile geometry delegates to shared base; tree and clump host consumes base use plans",
+        "One deterministic charge/release/three-cell/attachments conservation/copy chain passed; imports and syntax passed"
+      ],
       "bytes": 38817,
-      "sha256": "edbd5744301a62f3c1fb46ba7e146f6269fb2908e465ab277e86f47196558158"
+      "sha256": "edbd5744301a62f3c1fb46ba7e146f6269fb2908e465ab277e86f47196558158",
+      "methodMap": {
+        "path": "docs/integration/TOOL_BASE_BATCH_01.md",
+        "reviewedMembers": 74
+      },
+      "remaining": [
+        "Attachments, forge, enchantments, purchase and upgrade plans require real equipment/UI/wallet and engine providers",
+        "XNA rendering, Network fields/serialization and complete use/stamina animation effects not implemented"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley/Torch.cs",
@@ -15213,11 +15229,25 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/audio/audio-cue-data.mjs",
+        "game/audio-cue-data-host.mjs",
+        "game/pet-sound.mjs"
+      ],
+      "verification": [
+        "Complete source and all7 fields/defaults/null preserved; source hash verified",
+        "Real existing CC0 purr audio uses session cue data; actual Chromium click decoded and played audio without media error, loopfalse, volume1, preload auto"
+      ],
       "bytes": 3229,
-      "sha256": "80b42b367ed8acf909ce3084ce6b3bd3b2db4f0edef90f17903647fc5654005e"
+      "sha256": "80b42b367ed8acf909ce3084ce6b3bd3b2db4f0edef90f17903647fc5654005e",
+      "methodMap": {
+        "path": "docs/integration/AUDIO_CUE_DATA_BATCH_01.md",
+        "reviewedMembers": 7
+      },
+      "remaining": [
+        "Music-context priority, category controls, reverb and full sound bank/world audio assets not formally connected"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData/GenericSpawnItemData.cs",
@@ -16785,11 +16815,24 @@
         "StardewValley.GameData.Locations",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/location-contexts/location-context-data.mjs",
+        "game/location-context-data-host.mjs",
+        "game/weather.mjs"
+      ],
+      "verification": [
+        "All4 source context files plus shared music dependency read in full; hashes verified",
+        "Actual weather/forecast delegates to first matching context weather rule and retains current rain days; missing external providers reject"
+      ],
       "bytes": 6308,
-      "sha256": "87bad167288f946d258daa2b2728a98eb18274ec909bcee179fe2d9e6b16b01f"
+      "sha256": "87bad167288f946d258daa2b2728a98eb18274ec909bcee179fe2d9e6b16b01f",
+      "methodMap": {
+        "path": "docs/integration/LOCATION_CONTEXT_DATA_BATCH_01.md"
+      },
+      "remaining": [
+        "World context/weather copy chains, totems, music and ambience, pass-out/revive locations/cost/mail are not formally implemented"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.LocationContexts/PassOutMailData.cs",
@@ -16797,11 +16840,24 @@
       "imports": [
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-adapted",
+      "destination": [
+        "game/ported/data/location-contexts/pass-out-mail-data.mjs",
+        "game/location-context-data-host.mjs",
+        "game/weather.mjs"
+      ],
+      "verification": [
+        "All4 source context files plus shared music dependency read in full; hashes verified",
+        "Actual weather/forecast delegates to first matching context weather rule and retains current rain days; missing external providers reject"
+      ],
       "bytes": 1891,
-      "sha256": "7314e66e5ff5d528fba75cf9c2630f9a1aebff6939539c326ca9c1511bc1307f"
+      "sha256": "7314e66e5ff5d528fba75cf9c2630f9a1aebff6939539c326ca9c1511bc1307f",
+      "methodMap": {
+        "path": "docs/integration/LOCATION_CONTEXT_DATA_BATCH_01.md"
+      },
+      "remaining": [
+        "World context/weather copy chains, totems, music and ambience, pass-out/revive locations/cost/mail are not formally implemented"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.LocationContexts/ReviveLocation.cs",
@@ -16810,11 +16866,24 @@
         "Microsoft.Xna.Framework",
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-adapted",
+      "destination": [
+        "game/ported/data/location-contexts/revive-location.mjs",
+        "game/location-context-data-host.mjs",
+        "game/weather.mjs"
+      ],
+      "verification": [
+        "All4 source context files plus shared music dependency read in full; hashes verified",
+        "Actual weather/forecast delegates to first matching context weather rule and retains current rain days; missing external providers reject"
+      ],
       "bytes": 809,
-      "sha256": "45c2255ebe4d8365b5e9828869930c4c4e653a9242ef24092f48358632cc9c7e"
+      "sha256": "45c2255ebe4d8365b5e9828869930c4c4e653a9242ef24092f48358632cc9c7e",
+      "methodMap": {
+        "path": "docs/integration/LOCATION_CONTEXT_DATA_BATCH_01.md"
+      },
+      "remaining": [
+        "World context/weather copy chains, totems, music and ambience, pass-out/revive locations/cost/mail are not formally implemented"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.LocationContexts/WeatherCondition.cs",
@@ -16822,11 +16891,24 @@
       "imports": [
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/location-contexts/weather-condition.mjs",
+        "game/location-context-data-host.mjs",
+        "game/weather.mjs"
+      ],
+      "verification": [
+        "All4 source context files plus shared music dependency read in full; hashes verified",
+        "Actual weather/forecast delegates to first matching context weather rule and retains current rain days; missing external providers reject"
+      ],
       "bytes": 661,
-      "sha256": "cd3a2c39ae4a678ddb7b0c05bdc5203876fd5bf69518b3f6efbff9579b511b04"
+      "sha256": "cd3a2c39ae4a678ddb7b0c05bdc5203876fd5bf69518b3f6efbff9579b511b04",
+      "methodMap": {
+        "path": "docs/integration/LOCATION_CONTEXT_DATA_BATCH_01.md"
+      },
+      "remaining": [
+        "World context/weather copy chains, totems, music and ambience, pass-out/revive locations/cost/mail are not formally implemented"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Locations/ArtifactSpotDropData.cs",
@@ -16886,11 +16968,24 @@
       "imports": [
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-adapted",
+      "destination": [
+        "game/ported/data/locations/location-music-data.mjs",
+        "game/location-context-data-host.mjs",
+        "game/weather.mjs"
+      ],
+      "verification": [
+        "All4 source context files plus shared music dependency read in full; hashes verified",
+        "Actual weather/forecast delegates to first matching context weather rule and retains current rain days; missing external providers reject"
+      ],
       "bytes": 1275,
-      "sha256": "52e1834bbfefe5ac0929768732595a435d5d2718ca0a4038c74ca11831edbb4c"
+      "sha256": "52e1834bbfefe5ac0929768732595a435d5d2718ca0a4038c74ca11831edbb4c",
+      "methodMap": {
+        "path": "docs/integration/LOCATION_CONTEXT_DATA_BATCH_01.md"
+      },
+      "remaining": [
+        "World context/weather copy chains, totems, music and ambience, pass-out/revive locations/cost/mail are not formally implemented"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Locations/SpawnFishData.cs",

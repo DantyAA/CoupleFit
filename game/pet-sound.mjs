@@ -1,4 +1,7 @@
 import purrUrl from '../assets/third-party/kerzoven-cat-audio/purr.wav';
+import {createAudioCueBank} from './audio-cue-data-host.mjs';
+const audioCues=createAudioCueBank();
+audioCues.register({Id:'CoupleFit.Purr',FilePaths:[purrUrl],Category:'Sound'});
 
 export function createPetSound() {
   const button = document.createElement('button');
@@ -39,9 +42,10 @@ export function createPetSound() {
     button.textContent = '停止呼噜声';
     try {
       if (!audio) {
-        audio = new Audio(purrUrl);
+        audio = new Audio();
         audio.addEventListener('ended', onEnded);
       }
+      audioCues.prepare(audio,'CoupleFit.Purr');
       // Invoke play before awaiting anything so the tap supplies user activation.
       await audio.play();
       if (current !== attempt && !active) audio.pause();
