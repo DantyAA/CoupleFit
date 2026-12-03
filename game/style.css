@@ -139,3 +139,5 @@ dialog h2{color:#68442e;line-height:1.35;font-size:21px;margin:4px 30px 14px 0}d
 
 /* Scene feedback never intercepts movement or doorway taps. */
 #notice{pointer-events:none}
+:root .farm-camera-return{position:fixed;z-index:15;right:14px;top:76px;min-height:38px;padding:0 14px;border:1px solid #c2a47b;border-radius:20px;background:#fff3dc;color:#654a32;box-shadow:0 2px 6px #49371e20;font:600 13px system-ui;touch-action:manipulation}
+:root .farm-camera-return[hidden],body[data-game-scene="interior"] .farm-camera-return{display:none}
