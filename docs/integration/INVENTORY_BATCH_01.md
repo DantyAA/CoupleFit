@@ -1,5 +1,6 @@
 # Inventory / IInventory 与同快照实例bank，第 1 批
 
+更新：机器收取、同农场快照持久化及背包实例展示已在 ITEM_INSTANCE_FORMAL_BATCH_01.md 接入；本文中的未接描述为核心交付时快照，其他缺口仍按正式批次文档记录。
 2026-12-04。完整读取本地 `Stardew Valley/StardewValley.Inventories/Inventory.cs`（426行）及 IInventory.cs（69行），总495行。来源不是开源授权。本批新增可执行 managed list 与同farm快照实例bank，不创建钱包、存储key或复制现计数库存。Item copy/stack/max/split由并行Item.cs模块统一提供，不另写同物判断。
 
 ## 逐成员覆盖

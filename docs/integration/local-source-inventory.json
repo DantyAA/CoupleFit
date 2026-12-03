@@ -2946,13 +2946,18 @@
         "game/tree-growth-host.mjs",
         "game/fruit-tree-host.mjs",
         "game/ported/items/item.mjs",
-        "game/item-instance-bank.mjs"
+        "game/item-instance-bank.mjs",
+        "game/machine-runtime.mjs",
+        "game/life-workshop.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/inventory-view.mjs"
       ],
       "verification": [
         "Source SHA verified; full data source or explicitly scoped engine methods read as documented",
         "Shared executable spawn evaluator now called by formal tree and fruit-tree hosts",
         "Single synthetic quantity/random/quality/drop conservation chains passed; no persistent writes in checks",
-        "Entire source read and per-member mapping documented; shared Item and instance-bank metadata preservation, stacking, split and full-bank atomic rejection chain passed"
+        "Entire source read and per-member mapping documented; shared Item and instance-bank metadata preservation, stacking, split and full-bank atomic rejection chain passed",
+        "Formal collect saves metadata-preserving instance bank and machine output in same farm snapshot; full-bank failure, duplicate collection and unsupported writer rejection verified; mobile bag renders actual instance slots"
       ],
       "bytes": 26821,
       "sha256": "e89c8c5d0fb4501ef912470d37d8cc90234a1c8883c68999857c7d4419882e69",
@@ -2964,11 +2969,12 @@
         "ItemQueryResolver whole built-in query library and general Item/Utility engine methods are not complete",
         "Recipes, tools, names and ModData require instance inventory integration; current hosts reject unsupported variants",
         "Tree resource counter does not persist quality-separated stacks; fruit tree bank does",
-        "Same-farm persistence, actual machine collection and instance bag UI not yet connected",
-        "Original XML, Netcode, subclass-specific rendering and network synchronization not integrated"
+        "Original XML, Netcode, subclass-specific rendering and network synchronization not integrated",
+        "Instance input consumption, trading, equipment/use, BC placement and cross-device authority are not integrated; current recipes remain ordinary outputs"
       ],
       "additionalMethodMaps": [
-        "docs/integration/GENERIC_SPAWN_BATCH_01.md"
+        "docs/integration/GENERIC_SPAWN_BATCH_01.md",
+        "docs/integration/ITEM_INSTANCE_FORMAL_BATCH_01.md"
       ]
     },
     {
@@ -6790,13 +6796,18 @@
         "System.Collections",
         "System.Collections.Generic"
       ],
-      "status": "adapter-not-integrated",
+      "status": "partial-runtime-connected",
       "destination": [
         "game/ported/inventory/inventory.mjs",
-        "game/item-instance-bank.mjs"
+        "game/item-instance-bank.mjs",
+        "game/machine-runtime.mjs",
+        "game/life-workshop.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/inventory-view.mjs"
       ],
       "verification": [
-        "Entire source read and per-member mapping documented; shared Item and instance-bank metadata preservation, stacking, split and full-bank atomic rejection chain passed"
+        "Entire source read and per-member mapping documented; shared Item and instance-bank metadata preservation, stacking, split and full-bank atomic rejection chain passed",
+        "Formal collect saves metadata-preserving instance bank and machine output in same farm snapshot; full-bank failure, duplicate collection and unsupported writer rejection verified; mobile bag renders actual instance slots"
       ],
       "bytes": 3699,
       "sha256": "45fd3a252e179b52b0779881d7ecdef650a0679078a821dabd2c371817d86524",
@@ -6804,8 +6815,11 @@
         "path": "docs/integration/INVENTORY_BATCH_01.md"
       },
       "remaining": [
-        "Same-farm persistence, actual machine collection and instance bag UI not yet connected",
-        "Original XML, Netcode, subclass-specific rendering and network synchronization not integrated"
+        "Original XML, Netcode, subclass-specific rendering and network synchronization not integrated",
+        "Instance input consumption, trading, equipment/use, BC placement and cross-device authority are not integrated; current recipes remain ordinary outputs"
+      ],
+      "additionalMethodMaps": [
+        "docs/integration/ITEM_INSTANCE_FORMAL_BATCH_01.md"
       ]
     },
     {
@@ -6820,13 +6834,18 @@
         "System.Xml.Schema",
         "System.Xml.Serialization"
       ],
-      "status": "adapter-not-integrated",
+      "status": "partial-runtime-connected",
       "destination": [
         "game/ported/inventory/inventory.mjs",
-        "game/item-instance-bank.mjs"
+        "game/item-instance-bank.mjs",
+        "game/machine-runtime.mjs",
+        "game/life-workshop.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/inventory-view.mjs"
       ],
       "verification": [
-        "Entire source read and per-member mapping documented; shared Item and instance-bank metadata preservation, stacking, split and full-bank atomic rejection chain passed"
+        "Entire source read and per-member mapping documented; shared Item and instance-bank metadata preservation, stacking, split and full-bank atomic rejection chain passed",
+        "Formal collect saves metadata-preserving instance bank and machine output in same farm snapshot; full-bank failure, duplicate collection and unsupported writer rejection verified; mobile bag renders actual instance slots"
       ],
       "bytes": 9094,
       "sha256": "5b777667551074e6360febed77fc96d251877b3b95376d6b923579863b8d9748",
@@ -6834,8 +6853,11 @@
         "path": "docs/integration/INVENTORY_BATCH_01.md"
       },
       "remaining": [
-        "Same-farm persistence, actual machine collection and instance bag UI not yet connected",
-        "Original XML, Netcode, subclass-specific rendering and network synchronization not integrated"
+        "Original XML, Netcode, subclass-specific rendering and network synchronization not integrated",
+        "Instance input consumption, trading, equipment/use, BC placement and cross-device authority are not integrated; current recipes remain ordinary outputs"
+      ],
+      "additionalMethodMaps": [
+        "docs/integration/ITEM_INSTANCE_FORMAL_BATCH_01.md"
       ]
     },
     {
@@ -7053,11 +7075,21 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/items/flavored-roe.mjs"
+      ],
+      "verification": [
+        "Whole421-line file read; Roe/AgedRoe factory branches adapted with explicit template/price/color providers; one synthetic price and metadata preservation chain passed"
+      ],
       "bytes": 14293,
-      "sha256": "1438ee2015abb6e7410adc114eb405314eac02018fe746d162f496ff2b74d9ef"
+      "sha256": "1438ee2015abb6e7410adc114eb405314eac02018fe746d162f496ff2b74d9ef",
+      "additionalMethodMaps": [
+        "docs/integration/fishing/FLAVORED_ROE_FACTORY_BATCH_01.md"
+      ],
+      "remaining": [
+        "Roe factory not formally consumed by pond producer; real fish prices unavailable; other preserve factories remain incomplete"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.ItemTypeDefinitions/PantsDataDefinition.cs",

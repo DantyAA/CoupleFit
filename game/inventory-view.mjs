@@ -10,6 +10,7 @@ import soupImage from '../assets/2d/inventory-carrot-soup.webp';
 import jamImage from '../assets/2d/inventory-strawberry-jam.webp';
 import fishImage from '../assets/2d/inventory-fish.webp';
 import seedPacketImage from '../assets/2d/inventory-seed-packet.webp';
+import {WORKSHOP_PRODUCTS} from './workshop-catalog.mjs';
 import {MARKET_CATALOG} from './economy-rules.mjs';
 
 const crops = [
@@ -22,7 +23,7 @@ const crops = [
  * Call again with fresh snapshots when inventory changes. The caller owns the
  * container, dialog, persistence, and the selected seed's game action.
  */
-export function createInventoryView({inventory, materials, fish, dishes, exploration, coins=0, currentCrop, onSelectSeed, onSaveSeeds, onExchangeSeeds, onStarterSeeds, onTrade, canGetStarterSeeds = false, message = ''}) {
+export function createInventoryView({inventory, itemInstances, materials, fish, dishes, exploration, coins=0, currentCrop, onSelectSeed, onSaveSeeds, onExchangeSeeds, onStarterSeeds, onTrade, canGetStarterSeeds = false, message = ''}) {
   const root = document.createElement('div');
   root.className = 'inventory-view';
 
@@ -92,7 +93,7 @@ export function createInventoryView({inventory, materials, fish, dishes, explora
     item.setAttribute('aria-label', `${name}，${count} ${unit}`);
     const visual = document.createElement('span');
     visual.className = 'inventory-item__art';
-    visual.append(art(image));
+    if(image)visual.append(art(image));
     const label = document.createElement('span');
     label.className = 'inventory-item__name';
     label.textContent = name;
@@ -103,6 +104,19 @@ export function createInventoryView({inventory, materials, fish, dishes, explora
     grid.append(item);
   }
 
+  if(itemInstances?.slots.some(Boolean)){
+    const grid=section('物品收藏',`已用 ${itemInstances.slots.filter(Boolean).length}/${itemInstances.capacity} 格 · 品质与风味分别保存。`);
+    const images={carrot:carrotImage,strawberry:strawberryImage,pumpkin:pumpkinImage,strawberry_preserve:jamImage,pond_roe:new URL('../assets/2d/fishing/pond-roe.webp',import.meta.url).href,aged_roe:new URL('../assets/2d/fishing/pond-roe.webp',import.meta.url).href};
+    for(const [slot,item] of itemInstances.slots.entries()){
+      if(!item)continue;
+      const id=item.itemId.replace(/^\(O\)/,''),name=item.displayName??item.internalName??item.name??WORKSHOP_PRODUCTS[id]?.name??id;
+      const quality={0:'普通',1:'银品质',2:'金品质',4:'铱品质'}[item.quality]??`品质 ${item.quality}`;
+      readonlyItem(grid,name,images[id],item.count);
+      const tile=grid.lastElementChild,detail=document.createElement('span'),parent=item.preserveId??item.preservedParentSheetIndex,flavor=crops.find(c=>c.id===parent)?.name??FISH[parent]?.name??parent;
+      detail.className='inventory-item__detail';detail.textContent=quality+(flavor?` · ${flavor}风味`:'');tile.insertBefore(detail,tile.lastElementChild);
+      tile.setAttribute('aria-label',`${name}，${detail.textContent}，${item.count} 个`);tile.dataset.instanceSlot=String(slot);
+    }
+  }
   const produceGrid = section('收获', '种植成熟后收获；现有作物也可作为宠物礼物。');
   for (const crop of crops) readonlyItem(produceGrid, crop.name, crop.image, inventory[crop.id]);
   if(Object.hasOwn(inventory,'teaSapling')){const tea=section('盆栽茶树','茶树20日龄成熟，每月22–28日产叶；当前沿用绿叶临时图示。');readonlyItem(tea,'茶苗',foliageImage,inventory.teaSapling);readonlyItem(tea,'鲜茶叶',foliageImage,inventory.teaLeaf);}

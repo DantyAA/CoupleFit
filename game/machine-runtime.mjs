@@ -1,3 +1,5 @@
+import {applyInstanceBankCommand,createItemInstanceBank} from './item-instance-bank.mjs';
+import * as itemInstanceRules from './ported/items/item.mjs';
 /** Pure machine transaction plans. The host saves state + existing input
  * inventory + existing workshop.products together; no new wallet/storage. */
 import {normalizeMachineData,MachineOutputTrigger,MachineTimeBlockers} from './ported/data/machines/index.mjs';
@@ -53,9 +55,17 @@ export function applyMachineCommand(state,inventory,workshopProducts,command,{da
   case'trigger':if(![4,8].includes(command.trigger))fail('INVALID_MACHINE_TRIGGER');if(s.job)break;out.handled=begin(command.trigger,null,false);break;
   case'advance':{if(!integer(command.minutes)||!integer(command.days)||typeof command.overnight!=='boolean')fail('INVALID_MACHINE_TIME');if(command.overnight&&d.ClearContentsOvernightCondition!==null&&condition(d.ClearContentsOvernightCondition,c,s.lastInput,s.job?.item)){s.job=null;out.handled=true;break;}if(!s.job)break;if(!machineTimeBlocked(d,c)){s.job.remainingDays=Math.max(0,s.job.remainingDays-command.days);s.job.remainingMinutes=Math.max(0,s.job.remainingMinutes-command.minutes);s.job.ready=s.job.remainingDays===0&&s.job.remainingMinutes===0&&(!d.OnlyCompleteOvernight||command.overnight);if(!s.job.ready&&d.WorkingEffects?.length&&roll(c)<d.WorkingEffectChance)out.effects.push(...effects(d.WorkingEffects,c,s.lastInput,s.job.item));}out.handled=true;break;}
   case'collect':{if(!s.job?.ready)fail('MACHINE_NOT_READY');let item=s.job.item;const rule=d.OutputRules?.find(r=>r.Id===s.job.ruleId);if(!rule)fail('MACHINE_RULE_NOT_FOUND');if(rule.RecalculateOnCollect){const replacement=outputItem(selectOutput(rule,s.lastInput,c),s.lastInput,c);if(replacement)item=replacement.item;}
-   if(item.bigCraftable||item.typeId==='(BC)'||item.itemId.startsWith('(BC)'))fail('MACHINE_BIG_CRAFTABLE_INVENTORY_REQUIRED');
-   if(item.quality!==0||item.isRecipe||item.modData&&Object.keys(item.modData).length||['color','preserveType','preserveId','internalName','displayNameFormat'].some(k=>Object.hasOwn(item,k))||Object.hasOwn(item,'price')&&item.price!==c.createItem?.(item.itemId)?.price)fail('MACHINE_INSTANCE_INVENTORY_REQUIRED');
-   if(!Object.hasOwn(products,item.itemId))fail('MACHINE_PRODUCT_NOT_REGISTERED');if(products[item.itemId]>Number.MAX_SAFE_INTEGER-item.count)fail('MACHINE_INVENTORY_LIMIT');products[item.itemId]+=item.count;out.produced.push({itemId:item.itemId,count:item.count});out.effects.push(...stats(d.StatsToIncrementWhenHarvested,c,item));if(d.ExperienceGainOnHarvest!==null)out.effects.push({type:'machine-experience',specification:d.ExperienceGainOnHarvest});s.job=null;out.handled=true;begin(2,{...clone(item),count:1},false);break;}
+   const bigCraftable=item.bigCraftable||item.typeId==='(BC)'||item.itemId.startsWith('(BC)');
+   const base=c.createItem?.(item.itemId),simpleKeys=new Set(['itemId','count','quality','objectType','maxStack','qualifiedItemId','name','displayName','price','typeId']);
+   const needsInstance=bigCraftable||item.quality!==0||Object.keys(item).some(k=>!simpleKeys.has(k))||['name','displayName','price','typeId','qualifiedItemId','maxStack','objectType'].some(k=>Object.hasOwn(item,k)&&item[k]!==base?.[k]);
+   if(needsInstance){
+    if(c.supportsItemInstances!==true)fail(bigCraftable?'MACHINE_BIG_CRAFTABLE_INVENTORY_REQUIRED':'MACHINE_INSTANCE_INVENTORY_REQUIRED');
+    const stored=itemInstanceRules.serializeItemInstance(item);
+    const result=applyInstanceBankCommand(c.itemInstances??createItemInstanceBank(24),{type:'add',item:stored},{itemRules:itemInstanceRules,clockTicks:c.clockTicks});
+    out.itemInstances=result.bank;out.produced.push({itemId:item.itemId,count:item.count,destination:'itemInstances'});
+   }else{
+    if(!Object.hasOwn(products,item.itemId))fail('MACHINE_PRODUCT_NOT_REGISTERED');if(products[item.itemId]>Number.MAX_SAFE_INTEGER-item.count)fail('MACHINE_INVENTORY_LIMIT');products[item.itemId]+=item.count;out.produced.push({itemId:item.itemId,count:item.count});
+   }out.effects.push(...stats(d.StatsToIncrementWhenHarvested,c,item));if(d.ExperienceGainOnHarvest!==null)out.effects.push({type:'machine-experience',specification:d.ExperienceGainOnHarvest});s.job=null;out.handled=true;begin(2,{...clone(item),count:1},false);break;}
   case'fairyDust':if(!d.AllowFairyDust)fail('MACHINE_FAIRY_DUST_DISABLED');fail('MACHINE_FAIRY_DUST_REAL_ITEM_REQUIRED');
   case'interact':if(d.InteractMethod!==null)fail('MACHINE_INTERACT_METHOD_REQUIRED');break;
   default:fail('INVALID_MACHINE_COMMAND');
