@@ -1,0 +1,3 @@
+Built-in imagegen; generated 2026-12-04. Transparent RGBA original output copied unchanged.
+
+Production-ready 2D game sprite atlas for an elegant cozy hand-painted farming/life game. Exactly TWO equal-sized side-by-side cells on a genuine transparent canvas. The same small wooden chest, fixed elevated near-orthographic 3/4 front view about 50 degrees, upper-left sunlight, identical body. Left cell closed; right cell fully open and empty. Honey-oak rounded planks, delicate carved leaf motif, bronze latch, refined painterly shading readable at 64px. Bottoms aligned around 80%, generous transparent separation. No other props, ground, grass, coins, glow, text, UI or checkerboard. Original design, not copied from another game. Genuine RGBA transparency.

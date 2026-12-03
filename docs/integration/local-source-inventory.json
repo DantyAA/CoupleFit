@@ -9270,11 +9270,22 @@
         "Microsoft.Xna.Framework.Graphics",
         "System"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/inventory/color-picker.mjs"
+      ],
+      "verification": [
+        "Entire local source read with exact SHA; focused executable model proof and syntax passed."
+      ],
       "bytes": 7765,
-      "sha256": "8ba89d591edc2f30b85bef7fcae02598d890c0b6b0d093a0feebc1208cf85f69"
+      "sha256": "8ba89d591edc2f30b85bef7fcae02598d890c0b6b0d093a0feebc1208cf85f69",
+      "methodMap": {
+        "path": "docs/integration/COLOR_PICKER_BATCH_01.md",
+        "reviewedMembers": 16
+      },
+      "remaining": [
+        "Executable model only; actual color UI and chest color persistence unconnected."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/ConfirmationDialog.cs",
@@ -9394,11 +9405,22 @@
         "Microsoft.Xna.Framework.Graphics",
         "StardewValley.Objects"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/inventory/color-picker.mjs"
+      ],
+      "verification": [
+        "Entire local source read with exact SHA; focused executable model proof and syntax passed."
+      ],
       "bytes": 4008,
-      "sha256": "2be1ec3d94a6a7bbe0bacf74150e14cdb53d76b98b27d301c7c8e78c1d30d220"
+      "sha256": "2be1ec3d94a6a7bbe0bacf74150e14cdb53d76b98b27d301c7c8e78c1d30d220",
+      "methodMap": {
+        "path": "docs/integration/COLOR_PICKER_BATCH_01.md",
+        "reviewedMembers": 7
+      },
+      "remaining": [
+        "Executable model only; actual color UI and chest color persistence unconnected."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/DyeMenu.cs",
@@ -9708,11 +9730,22 @@
       "path": "Stardew Valley/StardewValley.Menus/ItemExitBehavior.cs",
       "namespace": "StardewValley.Menus",
       "imports": [],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/inventory/menu-with-inventory.mjs"
+      ],
+      "verification": [
+        "Entire source read with exact SHA checked; one focused executable model proof and syntax passed."
+      ],
       "bytes": 600,
-      "sha256": "e7de305f49882d67ef439b4ebcabe5f55b431060cf504eb1332dc1cbb03193ad"
+      "sha256": "e7de305f49882d67ef439b4ebcabe5f55b431060cf504eb1332dc1cbb03193ad",
+      "methodMap": {
+        "path": "docs/integration/MENU_WITH_INVENTORY_BATCH_01.md",
+        "reviewedMembers": 1
+      },
+      "remaining": [
+        "Four enum values defined; full exit lifecycle not connected to formal held-item session."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/ItemGrabMenu.cs",
@@ -9727,11 +9760,27 @@
         "System.Collections.Generic",
         "System.Linq"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/inventory/item-grab-menu.mjs",
+        "game/storage-chest-host.mjs",
+        "game/storage-chest-view.mjs",
+        "game/main.js"
+      ],
+      "verification": [
+        "Entire local source read with exact SHA; focused executable model proof and syntax passed.",
+        "Real farm/mobile chest organize, deposit/withdraw, metadata, failed-write refusal, reload and health sentinel passed in one bounded proof.",
+        "Formal chest view creates the source dual-inventory model with real snapshot capacities and MenuWithInventory base layout."
+      ],
       "bytes": 51096,
-      "sha256": "2aa6ba20808e97ec0af328d6c54cd7e3729929b8cb29dadf6878878744255ac3"
+      "sha256": "2aa6ba20808e97ec0af328d6c54cd7e3729929b8cb29dadf6878878744255ac3",
+      "methodMap": {
+        "path": "docs/integration/ITEM_GRAB_MENU_BATCH_01.md",
+        "reviewedMembers": 32
+      },
+      "remaining": [
+        "Constructor and source organize consumed by formal chest view/transaction; full held-item session/exits, shipping, color, world providers and multiplayer remain incomplete."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/ItemListMenu.cs",
@@ -9952,11 +10001,24 @@
         "StardewValley.Locations",
         "System"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/inventory/menu-with-inventory.mjs",
+        "game/ported/inventory/item-grab-menu.mjs",
+        "game/storage-chest-view.mjs"
+      ],
+      "verification": [
+        "Entire source read with exact SHA checked; one focused executable model proof and syntax passed."
+      ],
       "bytes": 11420,
-      "sha256": "d7c1d7fca1ef4361e9907eefc7d05095020aa74a6c223a2f4cf9329ef9b7ba12"
+      "sha256": "d7c1d7fca1ef4361e9907eefc7d05095020aa74a6c223a2f4cf9329ef9b7ba12",
+      "methodMap": {
+        "path": "docs/integration/MENU_WITH_INVENTORY_BATCH_01.md",
+        "reviewedMembers": 16
+      },
+      "remaining": [
+        "Source layout constructor is consumed by chest ItemGrab view. Full base interactions, held-item exits, world/player providers and source draw remain unconnected."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/MineElevatorMenu.cs",
@@ -10519,11 +10581,22 @@
         "Microsoft.Xna.Framework.Graphics",
         "System"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/inventory/color-picker.mjs"
+      ],
+      "verification": [
+        "Entire local source read with exact SHA; focused executable model proof and syntax passed."
+      ],
       "bytes": 1095,
-      "sha256": "fe2be88ef43ade9aae5d09c3c4cbb890dbc82a051834e2d7eba2a1658f3d3cb5"
+      "sha256": "fe2be88ef43ade9aae5d09c3c4cbb890dbc82a051834e2d7eba2a1658f3d3cb5",
+      "methodMap": {
+        "path": "docs/integration/COLOR_PICKER_BATCH_01.md",
+        "reviewedMembers": 4
+      },
+      "remaining": [
+        "Executable model only; actual color UI and chest color persistence unconnected."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/SocialPage.cs",
@@ -12867,12 +12940,19 @@
         "System.Xml.Serialization",
         "xTile.Dimensions"
       ],
-      "status": "adapter-not-integrated",
+      "status": "partial-runtime-connected",
       "destination": [
-        "game/ported/objects/chest.mjs"
+        "game/ported/objects/chest.mjs",
+        "game/storage-chest-host.mjs",
+        "game/storage-chest-world.mjs",
+        "game/storage-chest-scene.mjs",
+        "game/storage-chest-view.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/main.js"
       ],
       "verification": [
-        "Entire source read with exact SHA checked; agent focused pure state/schema proof and syntax passed."
+        "Entire source read with exact SHA checked; agent focused pure state/schema proof and syntax passed.",
+        "Real 4-driftwood placement, same-farm 36-slot instance storage UI, transfer/organize and reload passed; failed write leaves ownership unchanged and health sentinel untouched."
       ],
       "bytes": 45983,
       "sha256": "662c24b4a594a4856de4bc0b2e4b197cc0a3cc27ac626ffd27caaf2ef1f1093c",
@@ -12881,7 +12961,7 @@
         "reviewedMembers": 38
       },
       "remaining": [
-        "Actual placed chest art, same-farm transfer UI, authenticated team/global/separate-wallet authority, network mutex and world actions remain unconnected."
+        "Ordinary local instance chest only: count inventories, original lid animation, color persistence, shipping, authenticated team/global/separate-wallet authority and network mutex unconnected."
       ]
     },
     {
@@ -13371,11 +13451,22 @@
         "System",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/objects/sign.mjs"
+      ],
+      "verification": [
+        "Entire source read with exact SHA checked; one focused executable model proof and syntax passed."
+      ],
       "bytes": 4885,
-      "sha256": "e9a484b4887a26d665b18065d2af0e63d1dd74f74959cdf84856420427854dd4"
+      "sha256": "e9a484b4887a26d665b18065d2af0e63d1dd74f74959cdf84856420427854dd4",
+      "methodMap": {
+        "path": "docs/integration/SIGN_BATCH_01.md",
+        "reviewedMembers": 6
+      },
+      "remaining": [
+        "Actual display sign placement/art/persistence not connected."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Objects/SpecialItem.cs",

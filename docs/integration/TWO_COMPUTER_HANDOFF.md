@@ -195,3 +195,7 @@ main最新56b83adf42e1927031e069b9283dad5770db9df7的云端陪伴3提交已获�
 ### 地图运行态6源即时消费
 
 基于26d31661d43255d4739fa774e686ee12ed6e319a，新增WorldMaps运行态完整目录6源并立即进入farm-map-runtime，累计223/1078有记录，均partial-runtime-connected。管理器tick取Phaser frame；区域/纹理/地标/位置按源缓存与×4坐标消费实际单农场截图和local player，未知条件/地图/资产拒绝。Tooltip默认源factory需GetPixelArea映射后交MapPage。主端拥有全部ported/world-map和farm-map-runtime/view/main入口；另一端勿重复。其他场景/联网/原目录仍未接，见FARM_MAP_RUNTIME_BATCH_01.md；无新存档键或健康写。
+
+## Priority update 2026-12-04 (both computers)
+
+Highest priority: adapt and formally connect all 1078 files. Deliver each executable module immediately. Reduce redundant tests and expanding matrices; retain relevant build, ownership conservation and data/account safeguards. Report parsed/adapted/partial/full separately. Current chest uses same-farm instance bank; do not create another ledger. Main owns main/farm store/shared inventory; other computer delivers through explicit contracts.

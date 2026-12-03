@@ -197,3 +197,7 @@ Khronos validator 结果：两款 **0 errors，各 6 warnings**，报告已保�
 
 `assets/2d/fishing/family-aquarium.webp` and `fish-*.webp` originate from the second computer's ImageGen artwork, commit `3f6fcba252968395357456482b8e1b9cd0cb6aad`. Prompt descriptions, crop coordinates and per-file SHA-256 are recorded in `docs/integration/fishing/tank-contract.md`. These are generated illustrations, not Stardew Valley extracted textures and not Lux3D/Blender output. The aquarium remains a standalone preview; adding artwork to the repository does not certify formal scene integration or visual acceptance.
 
+
+## Oak chest atlas (2026-12-04)
+
+`2d/storage/oak-chest-atlas-v1.png`: built-in imagegen output, original 1774x887 RGBA copied unchanged. Two cells closed/open empty; runtime reads alpha bounds and creates Phaser frames. Prompt: `docs/art-direction/storage-chest-atlas-v1-prompt.txt`. SHA-256 `5636478c3f03f5ea4bdb9867984f007340b3bae111a8e9b3797592371b5b5a83`. New generated 2D art, not original game art, a Lux3D model or Blender render. Actual map consumes it. 130ms crossfade is only two-frame presentation, not original five-frame lid animation.
