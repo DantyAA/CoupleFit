@@ -39,7 +39,7 @@ revoke all on function public.cf_game_snapshot() from public,anon,authenticated;
 grant execute on function public.cf_game_snapshot() to authenticated;
 -- Serialize with the existing goal and health-event writes; never silently overwrite a newer plan.
 create function public.cf_save_current_stage_goal(p_stage date,p_version integer,p_mode text,p_target integer) returns jsonb
-language plpgsql security definer set search_path='' as $
+language plpgsql security definer set search_path='' as $$
 declare u uuid:=public.cf_game_lock_member(); d date:=(statement_timestamp() at time zone 'UTC')::date; s date; g public.cf_stage_goals%rowtype;
 begin
   if d<date '2026-12-02' or p_version is null or p_version<0 or p_mode is null or p_mode not in ('observe','maintain','recover') or p_target is null or p_target not between 1 and 14 then
@@ -53,7 +53,7 @@ begin
     raise exception 'goal version changed' using errcode='40001';
   end if;
   return public.cf_stage_save_goal_at(p_mode,p_target,d);
-end $;
+end $$;
 revoke all on function public.cf_save_current_stage_goal(date,integer,text,integer) from public,anon,authenticated;
 grant execute on function public.cf_save_current_stage_goal(date,integer,text,integer) to authenticated;
 commit;
