@@ -105,3 +105,26 @@ test('a cancelled attempt and a player who never reels produce no result', () =>
   assert.equal(session.state().result,undefined);
   assert.throws(() => session.dispatch({type:'tick',now:now - 1}),TypeError);
 });
+
+test('the same hold and release have the same pull at different frame intervals', () => {
+  function sample(frameLengths) {
+    const session = createFishingSession({random:() => 0});
+    let now = hook(session);
+    session.dispatch({type:'reel-start',now});
+    for (const elapsed of frameLengths) session.dispatch({type:'tick',now:now += elapsed});
+    const held = session.dispatch({type:'reel-stop',now});
+    for (const elapsed of frameLengths) session.dispatch({type:'tick',now:now += elapsed});
+    return [held,session.state()];
+  }
+
+  const coarse = sample([100]);
+  const fine = sample([16,17,27,40]);
+  assert.ok(coarse[0].tension > 0.24 && coarse[0].progress > 0);
+  assert.ok(coarse[1].tension < coarse[0].tension && coarse[1].progress < coarse[0].progress);
+  for (const [index, frame] of coarse.entries()) {
+    assert.equal(frame.phase,'reeling');
+    assert.equal(fine[index].phase,'reeling');
+    assert.ok(Math.abs(frame.tension - fine[index].tension) < 1e-12);
+    assert.ok(Math.abs(frame.progress - fine[index].progress) < 1e-12);
+  }
+});

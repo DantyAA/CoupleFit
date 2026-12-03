@@ -2,6 +2,7 @@ const biteWindow = 1150;
 const fightLimit = 24000;
 const interruptionLimit = 600;
 const maxStep = 100;
+const pullFrequency = 2 * Math.PI / 2.2;
 const ready = Object.freeze({phase:'ready', tension:0, progress:0, reeling:false});
 const terminal = new Set(['caught', 'escaped', 'cancelled']);
 const commands = new Set(['cast', 'tick', 'hook', 'reel-start', 'reel-stop', 'cancel', 'reset']);
@@ -39,9 +40,12 @@ export function createFishingSession({random = Math.random, biteDelayMs = null} 
     if (elapsed > interruptionLimit) { finish('escaped', 'interrupted'); return; }
     if (now - hookedAt >= fightLimit) { finish('escaped', 'fight-timeout'); return; }
 
-    const dt = Math.min(elapsed, maxStep) / 1000;
-    const pull = 0.15 + 0.12 * Math.sin((now - hookedAt) * Math.PI / 1100);
-    const nextTension = unit(tension + dt * (pull + (reeling ? 0.38 : -0.54)));
+    const step = Math.min(elapsed, maxStep);
+    const dt = step / 1000;
+    const end = (now - hookedAt) / 1000;
+    // Integrate the fish's pull over this frame so extra samples cannot change a pull.
+    const surge = 0.12 * (Math.cos((end - dt) * pullFrequency) - Math.cos(end * pullFrequency)) / pullFrequency;
+    const nextTension = unit(tension + surge + dt * (0.15 + (reeling ? 0.38 : -0.54)));
     if (nextTension >= 1) {
       set({tension:1});
       finish('escaped', 'line-snapped');
