@@ -13,7 +13,7 @@
 
 ### 整合约定
 
-正式农场入口暂待整合端接线。`farm-fishing-adapter.mjs` 已用同一笔现有抛竿记录决定鱼种与咬钩时间，并在写锁内核对修订后提交鱼获。 [接线与跨版本边界](farm-fishing-contract.md)
+正式农场已通过 `game/fishing-attempt.mjs` 绑定真实鱼篓。独立试玩继续使用自己的临时会话。两端共用 `reel-session.mjs`。 [正式场景接线](../FISHING_INTEGRATION_01.md) · [兼容接口和跨版本边界](farm-fishing-contract.md)
 
 ## 来源文件处理台账
 
