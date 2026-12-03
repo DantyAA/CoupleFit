@@ -41,6 +41,19 @@ export function createClient(){
  if(!p.revision||p.action!==args.p_action){p.revision++;p.action=args.p_action;}
  if(window.cfMockReviewLost)return {error:{code:'network'}};
  return {data:{new_tokens,review:{user_id:user.id,stage_start:args.p_start,action:p.action,revision:p.revision}}};
+ }if(name==='cf_management_share_preview'||name==='cf_set_management_share'){
+ const day=args.p_day,rows=(window.cfMockShares||={}),row=window.cfMockManagement?.[day],partner=window.cfMockPartnerId===undefined?'00000000-0000-4000-8000-000000000002':window.cfMockPartnerId;
+ if(window.cfMockShareUnavailable)return {error:{code:'PGRST202'}};
+ let consent=rows[day]||{version:0,recipient:null,revision:null};
+ if(name==='cf_set_management_share'){
+ (window.cfMockShareArgs||=[]).push(structuredClone(args));
+ if(args.p_consent_version!==consent.version||args.p_evidence_revision!==null&&(args.p_recipient!==partner||row?.revision!==args.p_evidence_revision))return {error:{code:'40001'}};
+ consent=rows[day]={version:consent.version+1,recipient:args.p_recipient,revision:args.p_evidence_revision};
+ if(window.cfMockShareLost)return {error:{code:'network'}};
+ }
+ return {data:{day,consent_version:consent.version,partner_available:!!partner,partner_id:partner,
+ own_shared_revision:partner&&consent.recipient===partner&&consent.revision===row?.revision?consent.revision:null,
+ partner_score:partner?(window.cfMockPartnerScore||null):null}};
  }if(name==='cf_management_preview'||name==='cf_save_management_evidence'){
  const day=args.p_day,rows=(window.cfMockManagement||={});
  if(window.cfMockManagementUnavailable)return {error:{code:'PGRST202'}};
@@ -865,4 +878,47 @@ test('private cloud management evidence is explicit, versioned and isolated from
  await expect(score).toContainText('87.5/100');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  await page.screenshot({path:test.info().outputPath('cloud-management-evidence.png'),fullPage:true});
+});
+
+
+test('daily score consent requires an explicit read, saved revision and recipient; revocation and conflicts do not reward or retry',async({page})=>{
+ await mockSdk(page,true);
+ await page.clock.setFixedTime(new Date('2026-12-06T12:00:00Z'));
+ await page.goto('/');await page.locator('[data-tab=race]').click();
+ const read=page.locator('#cloudShareRead'),grant=page.locator('#cloudShareGrant'),revoke=page.locator('#cloudShareRevoke');
+ const status=page.locator('#cloudShareStatus'),details=page.locator('#cloudShareDetails'),partner=page.locator('#cloudSharePartner');
+ const field=k=>page.locator('[data-cloud-management-field='+k+']');
+ const before=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ const calls=()=>page.evaluate(()=>window.cfMockRpcCalls.filter(n=>n.includes('share')));
+ await expect(read).toBeEnabled();expect(await calls()).toEqual([]);
+ await read.click();await expect(details).toBeVisible();await expect(grant).toBeDisabled();await expect(partner).toContainText('暂无对方授权');
+ await page.locator('#cloudManagementRead').click();
+ for(const k of ['nutrition','activity','sleep','adaptation'])await field(k).selectOption('met');
+ await page.locator('#cloudManagementForm button[type=submit]').click();
+ await expect(page.locator('#cloudManagementStatus')).toContainText('版本 1');
+ await expect(details).toBeHidden();await read.click();await expect(grant).toBeEnabled();
+ await field('sleep').selectOption('partial');await expect(grant).toBeDisabled();
+ await field('sleep').selectOption('met');await expect(grant).toBeEnabled();
+ await grant.click();await expect(status).toContainText('已授权共享');await expect(grant).toBeDisabled();
+ expect(await page.evaluate(()=>window.cfMockShareArgs[0])).toEqual({p_day:'2026-12-06',p_consent_version:0,p_evidence_revision:1,p_recipient:'00000000-0000-4000-8000-000000000002'});
+ await page.evaluate(()=>{window.cfMockPartnerScore={rule:1,revision:2,score:87.5};});
+ await read.click();await expect(partner).toContainText('87.5/100');
+ await revoke.click();await expect(status).toContainText('已撤回');await expect(page.locator('#cloudShareOwn')).toContainText('无有效共享');
+ await page.evaluate(()=>{window.cfMockPartnerId='00000000-0000-4000-8000-000000000003';});
+ await grant.click();await expect(status).toContainText('绑定账号已变化');await expect(partner).toContainText('00000003');
+ await page.evaluate(()=>{window.cfMockShareLost=true;});
+ await grant.click();await expect(status).toContainText('不会自动重试');await expect(page.locator('#cloudShareOwn')).toContainText('已共享评价版本 1');
+ expect(await page.evaluate(()=>window.cfMockShareArgs.length)).toBe(4);
+ await page.locator('#cloudManagementDay').fill('2026-12-05');await expect(details).toBeHidden();
+ await page.evaluate(()=>{window.cfMockPartnerScore={rule:1,revision:2,score:999};});
+ await read.click();await expect(status).toContainText('暂不可用');await expect(details).toBeHidden();
+ await page.evaluate(()=>{window.cfMockPartnerScore=null;window.cfMockShareUnavailable=true;});
+ await read.click();await expect(status).toContainText('尚未部署');
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(before);
+ expect(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('cf-management-v1|')))).toEqual([]);
+ await expect(page.locator('#dailyJudgeVerdict')).toContainText('综合胜负待评');
+ await page.evaluate(()=>{window.cfMockShareUnavailable=false;window.cfMockPartnerScore={rule:1,revision:2,score:87.5};});
+ await read.click();await expect(partner).toContainText('87.5/100');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.screenshot({path:test.info().outputPath('daily-score-consent.png'),fullPage:true});
 });
