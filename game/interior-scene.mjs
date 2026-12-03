@@ -12,17 +12,23 @@ import {getInteriorSurfaceSlots} from './interior-decorations.mjs';
 import {createWorldCameraGestures} from './world-camera-gestures.mjs';
 import {mountKitchenControls} from './cooperative-kitchen-controls.mjs';
 import {mountInteriorControls} from './interior-controls.mjs';
+import {mountIndoorPotControls} from './indoor-pot-controls.mjs';
+import {INDOOR_POT_SEED_CATALOG,validateIndoorPotLedger} from './indoor-pot-host.mjs';
+import {currentCropData} from './ported/farming/current-crop-adapter.mjs';
+import {cropLifecycleProgress} from './ported/farming/crop-lifecycle.mjs';
+import {cropPresentation} from './crop-presentation.mjs';
 
 export const INTERIOR_SCENE_KEY='cottage-interior';
 const CELL={width:64,height:48},ORIGIN={x:96,y:210},ATLAS='cottage-interior-furniture';
 const FRAMES={bench:[0,0],chair:[1,0],table:[2,0],bed:[3,0],planter:[0,1],lantern:[1,1],rug:[2,1]};
 const activeWorlds=new WeakMap();
 const isKitchenFurniture=item=>Boolean(item&&(item.kind==='table'||item.kind.startsWith('kitchen_')));
+const isInteractiveFurniture=item=>isKitchenFurniture(item)||item?.kind==='planter';
 const footprint=item=>{const spec=INTERIOR_CATALOG[item.kind],turned=item.rotation%180!==0;return {x:ORIGIN.x+item.x*CELL.width,y:ORIGIN.y+item.y*CELL.height,width:(turned?spec.height:spec.width)*CELL.width,height:(turned?spec.width:spec.height)*CELL.height};};
 
 export class CottageInteriorScene extends Phaser.Scene{
  constructor(){super(INTERIOR_SCENE_KEY);}
- init(data){this.bridge=data.bridge;this.callbacks=data;this.currentView=null;this.currentCell=null;this.editing=false;this.route=[];this.pendingTap=null;this.exiting=false;this.exitArmed=false;this.collisions=[];this.furnitureSprites=[];this.previewCommand=null;this.manualVelocity={x:0,y:0};this.player=null;this.navigator=null;this.previewSprite=null;this.previewDecorSprites=[];this.gesturePointers=new Map();this.gesture=null;this.cameraEditing=null;this.freeCamera=false;this.pendingFurnitureInteraction=null;this.activeFurnitureInteraction=null;this.currentKitchenView=null;this.kitchenSprites=[];this.kitchenFeedbackSprite=null;}
+ init(data){this.bridge=data.bridge;this.callbacks=data;this.currentView=null;this.currentCell=null;this.editing=false;this.route=[];this.pendingTap=null;this.exiting=false;this.exitArmed=false;this.collisions=[];this.furnitureSprites=[];this.previewCommand=null;this.manualVelocity={x:0,y:0};this.player=null;this.navigator=null;this.previewSprite=null;this.previewDecorSprites=[];this.gesturePointers=new Map();this.gesture=null;this.cameraEditing=null;this.freeCamera=false;this.pendingFurnitureInteraction=null;this.activeFurnitureInteraction=null;this.currentKitchenView=null;this.kitchenSprites=[];this.kitchenFeedbackSprite=null;this.currentIndoorPotView=null;this.indoorPotSprites=[];this.indoorPotControls=null;}
  preload(){if(!this.textures.exists(ATLAS))this.load.image(ATLAS,furnitureAtlas);if(!this.textures.exists('cottage-interior-decorations'))this.load.image(TABLETOP_ATLAS_KEY,TABLETOP_ATLAS_URL);if(!this.textures.exists(KITCHEN_ATLAS_KEY))this.load.image(KITCHEN_ATLAS_KEY,KITCHEN_ATLAS_URL);if(!this.textures.exists('kitchen-raw'))this.load.image('kitchen-raw',KITCHEN_RAW_URL);}
  create(){
   if(this.bridge.isClosed()){this.scene.stop();return;}
@@ -37,13 +43,14 @@ export class CottageInteriorScene extends Phaser.Scene{
   this.input.on('pointerup',p=>this.endGesture(p));
   this.input.on('pointerupoutside',p=>this.endGesture(p));
   this.cameraGestures=createWorldCameraGestures(this,{enabled:()=>!this.exiting&&Boolean(this.currentView)&&(!this.gesture?.item||!this.gesture.dragged||this.gesturePointers.size>1),threshold:12,minZoom:.65,maxZoom:1.8,onPanBegin:()=>{this.dismissFurnitureInteraction();this.route=[];this.player?.body?.setVelocity(0,0);this.cameras.main.removeBounds();this.freeCamera=true;this.events.emit('interior-camera-free',true);if(this.gesture)this.gesture.dragged=true;}});
-  this.onKitchenFeedback=event=>this.playKitchenFeedback(event?.furnitureId);this.events.on('interior-kitchen-feedback',this.onKitchenFeedback);
+  this.onKitchenFeedback=event=>this.playKitchenFeedback(event?.furnitureId);this.events.on('interior-kitchen-feedback',this.onKitchenFeedback);this.onPotFeedback=event=>this.playKitchenFeedback(event?.furnitureId);this.events.on('interior-pot-feedback',this.onPotFeedback);
   this.onRecenter=()=>{if(!this.player)return;this.freeCamera=false;const camera=this.cameras.main;camera.centerOn(this.player.x,this.player.y);if(!this.editing)camera.setBounds(0,0,this.worldWidth,this.worldHeight).startFollow(this.player,true,.12,.12);this.events.emit('interior-camera-free',false);};this.events.on('interior-recenter',this.onRecenter);
   this.onBlur=()=>{this.dismissFurnitureInteraction();this.stopMovement();};window.addEventListener('blur',this.onBlur);this.onVisibility=()=>{if(document.hidden){this.dismissFurnitureInteraction();this.stopMovement();}};document.addEventListener('visibilitychange',this.onVisibility);
   this.onResize=()=>this.fitCamera();this.scale.on('resize',this.onResize);
-  this.events.once('shutdown',()=>{this.controls?.close();this.controls=null;this.kitchenControls?.close();this.kitchenControls=null;this.cameraGestures?.destroy();this.events.off('interior-recenter',this.onRecenter);this.events.off('interior-kitchen-feedback',this.onKitchenFeedback);window.removeEventListener('blur',this.onBlur);document.removeEventListener('visibilitychange',this.onVisibility);this.scale.off('resize',this.onResize);this.bridge.fromScene();});
+  this.events.once('shutdown',()=>{this.controls?.close();this.controls=null;this.kitchenControls?.close();this.kitchenControls=null;this.indoorPotControls?.close();this.indoorPotControls=null;for(const sprite of this.indoorPotSprites??[])sprite.destroy();this.indoorPotSprites=[];this.currentIndoorPotView=null;this.cameraGestures?.destroy();this.events.off('interior-recenter',this.onRecenter);this.events.off('interior-kitchen-feedback',this.onKitchenFeedback);this.events.off('interior-pot-feedback',this.onPotFeedback);window.removeEventListener('blur',this.onBlur);document.removeEventListener('visibilitychange',this.onVisibility);this.scale.off('resize',this.onResize);this.bridge.fromScene();});
   this.controls=mountInteriorControls({scene:this,load:this.callbacks.load,onCommand:this.callbacks.onCommand,onCraft:this.callbacks.onCraft,onCraftDecoration:this.callbacks.onCraftDecoration,onExit:()=>this.requestExit()});
   if(typeof this.callbacks.loadKitchen==='function'&&typeof this.callbacks.onKitchenAction==='function')this.kitchenControls=mountKitchenControls({scene:this,load:this.callbacks.loadKitchen,onAction:this.callbacks.onKitchenAction});
+  if(typeof this.callbacks.loadIndoorPots==='function'&&typeof this.callbacks.onIndoorPotAction==='function')this.indoorPotControls=mountIndoorPotControls({scene:this,load:this.callbacks.loadIndoorPots,onAction:this.callbacks.onIndoorPotAction});
   this.reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;this.cameras.main.fadeIn(this.reducedMotion?0:180,44,36,28);
  }
  registerTabletopFrames(){
@@ -63,7 +70,7 @@ export class CottageInteriorScene extends Phaser.Scene{
   for(const item of room.furniture)this.drawFurniture(item);
   this.drawSurfaceItems();
   if(!this.player){const spawn=this.pointForCell(room.doorway.x,room.doorway.y);this.player=this.physics.add.sprite(spawn.x,spawn.y,'male').setOrigin(.5,.85).setDisplaySize(102,136);this.player.setCollideWorldBounds(true);this.configureBody();this.motion.reset(spawn);this.cameras.main.startFollow(this.player,true,.12,.12);}
-  this.rebuildCollision();this.drawKitchen();this.drawGrid();this.showPreview(null);this.fitCamera();this.events.emit('interior-render',view);
+  this.rebuildCollision();this.drawKitchen();this.drawIndoorPots();this.drawGrid();this.showPreview(null);this.fitCamera();this.events.emit('interior-render',view);
  }
  configureBody(){const body=this.player.body,scaleX=Math.abs(this.player.scaleX),scaleY=Math.abs(this.player.scaleY);body.updateBounds();body.setSize(18/scaleX,12/scaleY,false);body.setOffset(this.player.width*this.player.originX-9/scaleX,this.player.height*this.player.originY-6/scaleY);// Preserve this frame's integrated Arcade displacement until postUpdate.
  }
@@ -122,6 +129,25 @@ export class CottageInteriorScene extends Phaser.Scene{
    const job=kitchen.jobs.find(job=>job.itemId===item.id);if(job&&furniture){const spec=KITCHEN_STATIONS[furniture.kind],duration=spec?.durationMs;if(duration){const f=footprint(furniture),bar=this.add.graphics().setDepth(f.y+f.height+.4),progress=Phaser.Math.Clamp(1-job.remainingMs/duration,0,1),bx=x-22,by=y-34;bar.fillStyle(0x5f4b35,.8).fillRoundedRect(bx,by,44,6,3).fillStyle(0xc5d49b).fillRoundedRect(bx+1,by+1,42*progress,4,2);bar.setData('kitchenJobId',job.itemId).setData('remainingMs',job.remainingMs);this.kitchenSprites.push(bar);}}
   }
  }
+ renderIndoorPots(view){
+  if(!view||!validateInteriorLayout(view.room).ok||!Object.hasOwn(view,'ledger'))throw Error('室内花盆档案无法读取，原记录已保留。');
+  if(view.ledger!==null){validateIndoorPotLedger(view.ledger);if(view.ledger.homeId!==view.room.homeId)throw Error('花盆不属于当前住所。');}
+  this.currentIndoorPotView=view;this.drawIndoorPots();
+ }
+ drawIndoorPots(){
+  for(const sprite of this.indoorPotSprites??[])sprite.destroy();this.indoorPotSprites=[];
+  if(!this.currentView||!this.currentIndoorPotView?.ledger)return;
+  const view=this.currentIndoorPotView;if(view.room.homeId!==this.currentView.room.homeId)return;
+  for(const [id,pot]of Object.entries(view.ledger.pots)){
+   const item=this.currentView.room.furniture.find(item=>item.id===id&&item.kind==='planter'),crop=pot.soil?.crop;if(!item||!crop)continue;
+   const spec=INDOOR_POT_SEED_CATALOG[crop.seedId];if(!spec)continue;
+   const data=currentCropData(spec.cropId),appearance=cropPresentation({crop:spec.cropId,watered:cropLifecycleProgress(crop.lifecycle,data),wateredToday:pot.soil.state===1,lifecycle:crop.lifecycle});
+   if(!this.textures.exists(appearance.texture))continue;
+   const f=footprint(item),baseWidth=Math.max(CELL.width*.8,Math.min(f.width,128)),scale=Math.min(1,baseWidth/96);
+   const image=this.add.image(f.x+f.width/2,f.y+f.height-baseWidth*.58,appearance.texture).setOrigin(.5,1).setDisplaySize(appearance.width*scale,appearance.height*scale).setDepth(f.y+f.height+.25).setData('indoorPotId',id).setData('indoorPotCropId',spec.cropId).setData('indoorPotSeedId',crop.seedId);
+   this.indoorPotSprites.push(image);
+  }
+ }
  rebuildCollision(){
   for(const {collider,zone} of this.collisions){collider.destroy();zone.destroy();}this.collisions=[];
   const room=this.currentView.room,w=room.width*CELL.width,h=room.height*CELL.height;this.physics.world.setBounds(ORIGIN.x,ORIGIN.y,w,h);
@@ -154,27 +180,27 @@ export class CottageInteriorScene extends Phaser.Scene{
   g.lastX=p.x;g.lastY=p.y;
  }
  endGesture(p){const g=this.gesture;this.gesturePointers.delete(p.id);if(this.gesturePointers.size)return;this.gesture=null;if(!g||g.pinch||g.dragged||this.cameraGestures?.wasGesture(p.id)||g.id!==p.id||['pointercancel','touchcancel'].includes(p.event?.type))return;const world=this.cameras.main.getWorldPoint(p.x,p.y);this.handleCellTap(world.x,world.y);}
- handleCellTap(x,y){if(!this.currentView||this.exiting)return;const cell=this.cellAt(x,y);if(!cell)return;this.currentCell=cell;const item=[...this.currentView.room.furniture].reverse().find(item=>{const f=footprint(item);return x>=f.x&&x<f.x+f.width&&y>=f.y&&y<f.y+f.height;});if(this.editing){if(item)this.events.emit('interior-select',item.id);else this.events.emit('interior-cell',cell);return;}if(isKitchenFurniture(item)){this.requestFurnitureInteraction(item.id);return;}this.dismissFurnitureInteraction();if(item&&INTERIOR_CATALOG[item.kind].layer==='solid'){this.events.emit('interior-message','这里摆着家具，点旁边的空地走过去。');return;}this.navigateToCell(cell.x,cell.y);}
+ handleCellTap(x,y){if(!this.currentView||this.exiting)return;const cell=this.cellAt(x,y);if(!cell)return;this.currentCell=cell;const item=[...this.currentView.room.furniture].reverse().find(item=>{const f=footprint(item);return x>=f.x&&x<f.x+f.width&&y>=f.y&&y<f.y+f.height;});if(this.editing){if(item)this.events.emit('interior-select',item.id);else this.events.emit('interior-cell',cell);return;}if(isInteractiveFurniture(item)){this.requestFurnitureInteraction(item.id);return;}this.dismissFurnitureInteraction();if(item&&INTERIOR_CATALOG[item.kind].layer==='solid'){this.events.emit('interior-message','这里摆着家具，点旁边的空地走过去。');return;}this.navigateToCell(cell.x,cell.y);}
  navigateToCell(x,y){
   if(!this.player||this.editing||this.exiting)return false;this.dismissFurnitureInteraction();const goal=this.pointForCell(x,y),start={x:this.player.x,y:this.player.y};let path=this.navigator.findPath(start,goal);if(!path){const exit=this.navigator.findClearanceExit(start);if(exit){const rest=this.navigator.findPath(exit,goal);if(rest)path=[exit,...rest];}}
   if(!path){this.events.emit('interior-message','这边暂时走不过去，换一处空地试试。');return false;}this.route=path;return true;
  }
- dismissFurnitureInteraction(){this.pendingFurnitureInteraction=null;if(this.activeFurnitureInteraction){this.activeFurnitureInteraction=null;this.events.emit('interior-furniture-dismiss');this.events.emit('interior-kitchen-dismiss');}}
- emitFurnitureInteraction(item){if(!item)return;if(item.kind==='table')this.events.emit('interior-furniture-interact',{item:{...item}});if(isKitchenFurniture(item))this.events.emit('interior-kitchen-interact',{item:{...item}});}
+ dismissFurnitureInteraction(){this.pendingFurnitureInteraction=null;if(this.activeFurnitureInteraction){this.activeFurnitureInteraction=null;this.events.emit('interior-furniture-dismiss');this.events.emit('interior-kitchen-dismiss');}this.events.emit('interior-pot-dismiss');}
+ emitFurnitureInteraction(item){if(!item)return;if(item.kind==='table')this.events.emit('interior-furniture-interact',{item:{...item}});if(isKitchenFurniture(item))this.events.emit('interior-kitchen-interact',{item:{...item}});if(item.kind==='planter')this.events.emit('interior-pot-interact',{item:{...item}});}
  canInteractWithFurniture(id){
-  if(!this.player||!this.currentView||this.editing||this.exiting)return false;const item=this.currentView.room.furniture.find(item=>item.id===id&&isKitchenFurniture(item));if(!item)return false;
+  if(!this.player||!this.currentView||this.editing||this.exiting)return false;const item=this.currentView.room.furniture.find(item=>item.id===id&&isInteractiveFurniture(item));if(!item)return false;
   const f=footprint(item),cell=this.cellAt(this.player.x,this.player.y),x=item.x,y=item.y,w=f.width/CELL.width,h=f.height/CELL.height;if(!cell)return false;
   const adjacent=((cell.x===x-1||cell.x===x+w)&&cell.y>=y&&cell.y<y+h)||((cell.y===y-1||cell.y===y+h)&&cell.x>=x&&cell.x<x+w);
   const dx=Math.max(f.x-this.player.x,0,this.player.x-(f.x+f.width)),dy=Math.max(f.y-this.player.y,0,this.player.y-(f.y+f.height));return adjacent&&Math.hypot(dx,dy)<=40;
  }
  requestFurnitureInteraction(id){
-  if(!this.player||!this.navigator||this.editing||this.exiting)return false;this.dismissFurnitureInteraction();const item=this.currentView.room.furniture.find(item=>item.id===id&&isKitchenFurniture(item));if(!item)return false;
+  if(!this.player||!this.navigator||this.editing||this.exiting)return false;this.dismissFurnitureInteraction();const item=this.currentView.room.furniture.find(item=>item.id===id&&isInteractiveFurniture(item));if(!item)return false;
   if(this.canInteractWithFurniture(id)){this.route=[];this.player.body.setVelocity(0,0);this.activeFurnitureInteraction=id;this.emitFurnitureInteraction(item);return true;}
   const f=footprint(item),w=f.width/CELL.width,h=f.height/CELL.height,candidates=[];for(let x=item.x;x<item.x+w;x++)candidates.push({x,y:item.y-1},{x,y:item.y+h});for(let y=item.y;y<item.y+h;y++)candidates.push({x:item.x-1,y},{x:item.x+w,y});
   const start={x:this.player.x,y:this.player.y};let best=null;for(const cell of candidates){if(cell.x<0||cell.y<0||cell.x>=this.currentView.room.width||cell.y>=this.currentView.room.height)continue;const goal=this.pointForCell(cell.x,cell.y);let path=this.navigator.findPath(start,goal);if(!path){const exit=this.navigator.findClearanceExit(start);if(exit){const rest=this.navigator.findPath(exit,goal);if(rest)path=[exit,...rest];}}if(!path)continue;let cost=0,previous=start;for(const point of path){cost+=Math.hypot(point.x-previous.x,point.y-previous.y);previous=point;}if(!best||cost<best.cost)best={path,cost,goal};}
   if(!best){this.events.emit('interior-message','这里没有可以走到的位置，先在旁边留出一条通路。');return false;}this.route=best.path;this.pendingFurnitureInteraction={id,goal:best.goal};return true;
  }
- requestExit(){if(this.exiting)return;this.dismissFurnitureInteraction();this.exiting=true;this.stopMovement();this.controls?.close();this.controls=null;this.cameras.main.once('camerafadeoutcomplete',()=>this.bridge.close());this.cameras.main.fadeOut(this.reducedMotion?1:180,44,36,28);}
+ requestExit(){if(this.exiting)return;this.dismissFurnitureInteraction();this.exiting=true;this.stopMovement();this.controls?.close();this.controls=null;this.indoorPotControls?.close();this.indoorPotControls=null;this.cameras.main.once('camerafadeoutcomplete',()=>this.bridge.close());this.cameras.main.fadeOut(this.reducedMotion?1:180,44,36,28);}
  update(time,delta){
   if(!this.player||!this.navigator||this.exiting)return;if(!this.editing&&!document.hidden&&document.hasFocus()&&this.sys.isActive()&&typeof this.callbacks.onKitchenTick==='function'){try{this.callbacks.onKitchenTick(delta)?.catch?.(()=>{});}catch{/* Adapter retains persistence and reports transaction errors. */}}let velocity={x:0,y:0};const editingField=Boolean(document.activeElement?.closest?.('input,textarea,select,[contenteditable=true]'));
   if(!this.editing&&!editingField){const x=(this.keys.D.isDown||this.keys.RIGHT.isDown?1:0)-(this.keys.A.isDown||this.keys.LEFT.isDown?1:0),y=(this.keys.S.isDown||this.keys.DOWN.isDown?1:0)-(this.keys.W.isDown||this.keys.UP.isDown?1:0);if(x||y){this.dismissFurnitureInteraction();this.route=[];velocity=steerManualVelocity(this.manualVelocity,{x,y},delta,155);this.manualVelocity=velocity;}else{this.manualVelocity={x:0,y:0};while(this.route.length&&Math.hypot(this.route[0].x-this.player.x,this.route[0].y-this.player.y)<2)this.route.shift();if(this.route.length){const p=this.route[0],dx=p.x-this.player.x,dy=p.y-this.player.y,d=Math.hypot(dx,dy),speed=navigationApproachSpeed(d,155);velocity={x:dx/d*speed,y:dy/d*speed};}}}
@@ -192,11 +218,11 @@ export class CottageInteriorScene extends Phaser.Scene{
 
 /** Opens a real scene on the existing game canvas. The adapter retains storage
  * locks, optimistic revision checks and member authorization. */
-export function openInteriorWorld({game,farmScene,load,onCommand,onCraft,onCraftDecoration,loadKitchen,onKitchenAction,onKitchenTick,onClose}={}){
+export function openInteriorWorld({game,farmScene,load,onCommand,onCraft,onCraftDecoration,loadKitchen,onKitchenAction,onKitchenTick,loadIndoorPots,onIndoorPotAction,onClose}={}){
  if(!game?.scene||!farmScene?.scene||typeof load!=='function')throw new TypeError('Interior world requires a game, farm and loader');if(activeWorlds.has(game))throw Error('住所已经打开。');
  let closed=false,interior=null;const previousScene=document.body.dataset.gameScene;
  function finish(fromScene=false){if(closed)return;closed=true;activeWorlds.delete(game);try{if(!fromScene)game.scene.stop(INTERIOR_SCENE_KEY);}finally{if(previousScene===undefined)delete document.body.dataset.gameScene;else document.body.dataset.gameScene=previousScene;farmScene.scene.wake();onClose?.();}}
  const bridge={close:()=>finish(),fromScene:()=>finish(true),isClosed:()=>closed};
- const liveScene=()=>game.scene.getScene(INTERIOR_SCENE_KEY)??interior;const controller=Object.freeze({close:bridge.close,getActors:()=>liveScene()?.getActors()??[],renderKitchen:view=>liveScene()?.renderKitchen(view),canInteractWithFurniture:id=>liveScene()?.canInteractWithFurniture(id)??false,isClosing:()=>closed||Boolean(liveScene()?.exiting)});activeWorlds.set(game,controller);
- try{try{interior=game.scene.getScene(INTERIOR_SCENE_KEY);}catch{/* First entry registers the scene. */}if(!interior)interior=game.scene.add(INTERIOR_SCENE_KEY,CottageInteriorScene,false);farmScene.scene.sleep();document.body.dataset.gameScene='interior';game.scene.run(INTERIOR_SCENE_KEY,{bridge,load,onCommand,onCraft,onCraftDecoration,loadKitchen,onKitchenAction,onKitchenTick});game.scene.bringToTop(INTERIOR_SCENE_KEY);return controller;}catch(error){finish();throw error;}
+ const liveScene=()=>game.scene.getScene(INTERIOR_SCENE_KEY)??interior;const controller=Object.freeze({close:bridge.close,getActors:()=>liveScene()?.getActors()??[],renderKitchen:view=>liveScene()?.renderKitchen(view),renderIndoorPots:view=>liveScene()?.renderIndoorPots(view),canInteractWithFurniture:id=>liveScene()?.canInteractWithFurniture(id)??false,isClosing:()=>closed||Boolean(liveScene()?.exiting)});activeWorlds.set(game,controller);
+ try{try{interior=game.scene.getScene(INTERIOR_SCENE_KEY);}catch{/* First entry registers the scene. */}if(!interior)interior=game.scene.add(INTERIOR_SCENE_KEY,CottageInteriorScene,false);farmScene.scene.sleep();document.body.dataset.gameScene='interior';game.scene.run(INTERIOR_SCENE_KEY,{bridge,load,onCommand,onCraft,onCraftDecoration,loadKitchen,onKitchenAction,onKitchenTick,loadIndoorPots,onIndoorPotAction});game.scene.bringToTop(INTERIOR_SCENE_KEY);return controller;}catch(error){finish();throw error;}
 }

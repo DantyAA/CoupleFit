@@ -472,11 +472,24 @@
       "imports": [
         "System"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partially-integrated",
+      "destination": [
+        "game/ported/terrain/tree.mjs",
+        "game/tree-growth-host.mjs",
+        "game/building-store.mjs",
+        "game/main.js"
+      ],
+      "verification": [
+        "Source-driven growth, seeds, chopping, crown fall and stump transactions connected to schema12; necessary synthetic conservation chain and 37 existing host checks passed; scene art remains temporary",
+        "One real Chromium action smoke passed: context axe triggered character action, schema3 became12, health10->9, wood stayed12 before crown fall, health sentinel unchanged, no page errors"
+      ],
       "bytes": 8482,
-      "sha256": "3d1c7e73f983c2b750fced45fc56f0467f1ef08ee541d844b918d1e503fc67d6"
+      "sha256": "3d1c7e73f983c2b750fced45fc56f0467f1ef08ee541d844b918d1e503fc67d6",
+      "remaining": [
+        "Original fixed decoration trees and timed pickup nodes not yet replaced",
+        "Full item queries, special rewards, tappers, all tree types and multiplayer remain pending",
+        "Visible fall completion is a separate revision-checked write; farm day and building update are not cross-key atomic"
+      ]
     },
     {
       "path": "Stardew Valley/Ionic.Zlib/ZlibBaseStream.cs",
@@ -12273,10 +12286,18 @@
         "System",
         "System.Xml.Serialization"
       ],
-      "status": "analysed-not-integrated",
-      "destination": null,
+      "status": "partially-integrated",
+      "destination": [
+        "game/ported/objects/indoor-pot.mjs",
+        "game/indoor-pot-host.mjs",
+        "game/indoor-pot-controls.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/interior-scene.mjs",
+        "game/main.js"
+      ],
       "verification": [
-        "Full source read and member mapping completed by dedicated parallel agent; source SHA verified"
+        "Full source read and member mapping completed by dedicated parallel agent; source SHA verified",
+        "Formal room approach, register/plant/water UI passed one necessary Chromium flow; schema6 seed debit and wet crop overlay persisted, synthetic health sentinel unchanged and no page errors"
       ],
       "bytes": 7910,
       "sha256": "d1a65da88405bba556b3059077747f854ed7e93c2a2cdb463f0a18cc8db38282",
@@ -12287,7 +12308,9 @@
         "behaviorProperties": 3
       },
       "remaining": [
-        "Method-by-method runtime implementation, formal scene integration, corresponding art and runtime verification pending; existing similar systems do not count as source conversion"
+        "Tea bush, advanced fertilizer and quality-aware inventory dependencies remain pending",
+        "Current room overlay can be obscured by the interaction actor; final art not complete",
+        "Local room revision checks do not constitute server-authoritative multiplayer"
       ]
     },
     {
@@ -13918,10 +13941,14 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "analysed-not-integrated",
-      "destination": null,
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/terrain/fruit-tree.mjs",
+        "game/fruit-tree-host.mjs"
+      ],
       "verification": [
-        "Full source read and member mapping completed by dedicated parallel agent; source SHA verified"
+        "Full source read and member mapping completed by dedicated parallel agent; source SHA verified",
+        "Executable full-flow core and transaction host delivered; one synthetic seed/growth/fruit/chop/crown/stump conservation chain passed; no new test matrix"
       ],
       "bytes": 34661,
       "sha256": "2ca8e07026d41f1804948eaed1473636f77742d8b15a464ab330403d604f4dcd",
@@ -13932,7 +13959,8 @@
         "behaviorProperties": 2
       },
       "remaining": [
-        "Method-by-method runtime implementation, formal scene integration, corresponding art and runtime verification pending; existing similar systems do not count as source conversion"
+        "Formal building ledger, real map fruit actions and matching art not connected",
+        "Full catalogs, query dependencies and multiplayer remain pending"
       ]
     },
     {
@@ -14178,10 +14206,17 @@
         "System.Xml.Serialization",
         "xTile.Dimensions"
       ],
-      "status": "analysed-not-integrated",
-      "destination": null,
+      "status": "partially-integrated",
+      "destination": [
+        "game/ported/terrain/tree.mjs",
+        "game/tree-growth-host.mjs",
+        "game/building-store.mjs",
+        "game/main.js"
+      ],
       "verification": [
-        "Full source read and member mapping completed by dedicated parallel agent; source SHA verified"
+        "Full source read and member mapping completed by dedicated parallel agent; source SHA verified",
+        "Source-driven growth, seeds, chopping, crown fall and stump transactions connected to schema12; necessary synthetic conservation chain and 37 existing host checks passed; scene art remains temporary",
+        "One real Chromium action smoke passed: context axe triggered character action, schema3 became12, health10->9, wood stayed12 before crown fall, health sentinel unchanged, no page errors"
       ],
       "bytes": 59033,
       "sha256": "8edb56c7d8c16d5bf3a72aa02286e4e856c86598aa1cdf31bedd430cbfa4c5f8",
@@ -14192,7 +14227,9 @@
         "behaviorProperties": 0
       },
       "remaining": [
-        "Method-by-method runtime implementation, formal scene integration, corresponding art and runtime verification pending; existing similar systems do not count as source conversion"
+        "Original fixed decoration trees and timed pickup nodes not yet replaced",
+        "Full item queries, special rewards, tappers, all tree types and multiplayer remain pending",
+        "Visible fall completion is a separate revision-checked write; farm day and building update are not cross-key atomic"
       ]
     },
     {
