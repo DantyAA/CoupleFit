@@ -1,5 +1,21 @@
 const {test,expect}=require('@playwright/test');
 test.use({baseURL:'http://127.0.0.1:5173'});
+test('a player in a furniture clearance margin can click a safe route out',async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem('couplefit-building-v1',JSON.stringify({schemaVersion:1,revision:1,nextId:2,materials:{wood:8,stone:8},objects:[{id:'object-1',kind:'bench',tileId:'tile-10-15'}]})));
+ await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+ const setup=await page.evaluate(()=>{
+  const s=window.CoupleFit2D.game.scene.getScene('farm');
+  s.player.body.reset(455,744);
+  const center=s.player.body.center,dx=455-center.x,dy=744-center.y;
+  s.player.body.reset(s.player.x+dx,s.player.y+dy);
+  const before={x:s.player.body.center.x,y:s.player.body.center.y};
+  return {before,walkable:s.navigator.isWalkable(before),accepted:window.CoupleFit2D.moveTo(s.player.x-100,s.player.y)};
+ });
+ expect(setup.walkable).toBe(false);expect(setup.accepted).toBe(true);
+ await expect.poll(()=>page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');return s.navigator.isWalkable(s.player.body.center)}),{timeout:10000}).toBe(true);
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().destination),{timeout:10000}).toBeNull();
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().buildings.objects)).toHaveLength(1);
+});
 test('the player routes around a placed bench and cannot walk through its footprint',async({page})=>{
  await page.addInitScript(()=>localStorage.setItem('couplefit-building-v1',JSON.stringify({schemaVersion:1,revision:1,nextId:2,materials:{wood:8,stone:8},objects:[{id:'object-1',kind:'bench',tileId:'tile-10-15'}]})));
  await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();
