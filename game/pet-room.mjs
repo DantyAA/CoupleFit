@@ -1,6 +1,4 @@
 import {getPetGardenActivities, getPetFarmGifts} from './pet-adventures.mjs';
-import {CROPS} from './overworld-systems.mjs';
-import {COOKING_RECIPES} from './farm-calendar-store.mjs';
 import {MEMORIES,availableMemories} from './island-memories.mjs';
 import pondArt from '../assets/2d/farm-pond.webp';
 import cottageArt from '../assets/2d/cottage.webp';
@@ -8,9 +6,14 @@ import seedlingArt from '../assets/2d/seedling.webp';
 import waterArt from '../assets/2d/carrot-young.webp';
 import ripeArt from '../assets/2d/strawberry.webp';
 import carrotArt from '../assets/2d/inventory-carrot.webp';
+import strawberryArt from '../assets/2d/inventory-strawberry.webp';
+import pumpkinArt from '../assets/2d/inventory-pumpkin.webp';
+import soupArt from '../assets/2d/inventory-carrot-soup.webp';
+import jamArt from '../assets/2d/inventory-strawberry-jam.webp';
 import catArt from '../assets/2d/silver-cat.png';
 
 const ACTIVITY_ART={'pond-walk':pondArt,'kitchen-walk':cottageArt,'garden-walk':seedlingArt,'water-time':waterArt,'harvest-time':ripeArt,'farm-gift':carrotArt,'shared-moment':catArt};
+const GIFT_ART={carrot:carrotArt,strawberry:strawberryArt,pumpkin:pumpkinArt,carrot_soup:soupArt,strawberry_jam:jamArt};
 
 /** A local care view; the caller owns persistence and action results. */
 export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJournal, onAction, onVisitPlot, onClose}={}) {
@@ -42,6 +45,11 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJo
     const image = document.createElement('img'); image.src = catUrl; image.alt = '团团的近景'; image.decoding = 'async';
     portrait.append(image);
   }
+  const placedGift = document.createElement('span');
+  placedGift.className = 'pet-room-placed-gift';
+  placedGift.setAttribute('aria-hidden','true');
+  placedGift.hidden = true;
+  portrait.append(placedGift);
   const description = document.createElement('p'); description.className = 'pet-room-description';
   description.textContent = '点点团团，陪它安静地玩一会儿。';
   const bond=document.createElement('section');bond.className='pet-room-bond';bond.setAttribute('aria-label','团团的陪伴记录');
@@ -59,19 +67,33 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJo
   const gift = document.createElement('button'); gift.type='button'; gift.className='pet-room-action pet-room-action-secondary'; gift.textContent='送收获礼物';
   buttons.append(pat,feed,play,gift);
   const giftLabel=document.createElement('label');giftLabel.className='pet-room-gift-label';giftLabel.textContent='选择农场礼物';
-  const giftSelect=document.createElement('select');giftSelect.setAttribute('aria-label','选择农场礼物');giftLabel.append(giftSelect);
-  const giftHint=document.createElement('p');giftHint.className='pet-room-gift-hint';giftHint.textContent='先选择礼物；料理用于准备野餐，基础照护始终免费。';
-  let currentState=state;
+  const giftSelect=document.createElement('select');giftSelect.setAttribute('aria-label','选择农场礼物');giftSelect.setAttribute('aria-describedby','pet-room-gift-details');giftLabel.append(giftSelect);
+  const giftPreview=document.createElement('p');giftPreview.className='pet-room-gift-preview';
+  const giftArt=document.createElement('img');giftArt.alt='';giftArt.hidden=true;
+  const giftHint=document.createElement('span');giftHint.id='pet-room-gift-details';
+  giftPreview.append(giftArt,giftHint);
+  let availableGifts=[];
+  const selectedGift=()=>availableGifts.find(item=>item.id===giftSelect.value);
   function updateGiftHint(){
-    const item=getPetFarmGifts(currentState).find(entry=>entry.id===giftSelect.value);
-    giftHint.textContent=item?`${item.kind==='picnic'?'准备野餐':'送出礼物'}将消耗 1 份${item.name}，目前有 ${item.count} 份。`:'先选择礼物；料理用于准备野餐，基础照护始终免费。';
+    const item=selectedGift();
+    const art=item&&GIFT_ART[item.id];
+    if(art)giftArt.src=art;
+    giftArt.hidden=!art;
+    giftHint.textContent=item
+      ? `${item.name} · 背包有 ${item.count} 份。本次${item.kind==='picnic'?'准备野餐':'布置礼物'}会使用 1 份。`
+      : '选一份农场收获布置小屋，或带一份料理去野餐。';
     gift.disabled=!item;
   }
   function renderGiftChoices(current){
+    availableGifts=getPetFarmGifts(current);
     const previous=giftSelect.value;giftSelect.replaceChildren();
     const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='请选择一份农场礼物';giftSelect.append(placeholder);
-    for(const [id,crop] of Object.entries(CROPS)){const count=current.inventory[crop.produce];if(count>0){const option=document.createElement('option');option.value=crop.produce;option.textContent=`${crop.name} · ${count} 个`;giftSelect.append(option)}}
-    for(const [id,recipe] of Object.entries(COOKING_RECIPES)){const count=current.dishes?.[id]??0;if(count>0){const option=document.createElement('option');option.value=id;option.textContent=`${recipe.name} · 野餐 ${count} 份`;giftSelect.append(option)}}
+    for(const item of availableGifts){
+      const option=document.createElement('option');
+      option.value=item.id;
+      option.textContent=item.kind==='picnic'?`${item.name} · 野餐 ${item.count} 份`:`${item.name} · ${item.count} 个`;
+      giftSelect.append(option);
+    }
     if(giftSelect.options.length===1)placeholder.textContent='暂时没有可送的收获';
     giftSelect.value=Array.from(giftSelect.options).some(option=>option.value===previous)?previous:'';
     updateGiftHint();
@@ -144,7 +166,7 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJo
     }catch(error){status.textContent=error.message||'手记暂时无法读取。'}
   }
   renderJournal(state);
-  dialog.append(header,portrait,description,bond,feedback,buttons,giftLabel,giftHint,activities,journal,growth,note); shade.append(dialog); document.body.append(shade);
+  dialog.append(header,portrait,description,bond,feedback,buttons,giftLabel,giftPreview,activities,journal,growth,note); shade.append(dialog); document.body.append(shade);
   let closed = false, busy = false;
   function dismiss() {
     if (closed) return;
@@ -161,26 +183,30 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJo
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   }
-  async function act(kind, selectedGift) {
+  async function act(kind) {
     if (busy || closed) return;
     if (typeof onAction !== 'function') { feedback.textContent='照护功能暂不可用。'; return; }
-    const giftItem=selectedGift || giftSelect.value;
+    const giftItem=kind==='gift'?selectedGift():undefined;
     if(kind==='gift'&&!giftItem){feedback.textContent='先去菜地收获，再选择一份礼物。';return}
-    const picnic=kind==='gift'&&Object.hasOwn(COOKING_RECIPES,giftItem);
-    const giftName=kind==='gift'?(picnic?COOKING_RECIPES[giftItem].name:Object.values(CROPS).find(c=>c.produce===giftItem)?.name):null;
+    const picnic=giftItem?.kind==='picnic';
     busy=true; portrait.disabled=true;pat.disabled=true; feed.disabled=true; play.disabled=true; gift.disabled=true;giftSelect.disabled=true;
     let refreshFailed=false;
     try {
-      const nextState=await onAction(kind,kind==='gift'?giftItem:undefined);
+      const nextState=await onAction(kind,giftItem?.id);
       if (!closed) {
         try {
-          if(nextState){currentState=nextState;renderBond(nextState);renderActivities(nextState);renderGiftChoices(nextState);renderJournal(nextState)}
+          if(nextState){renderBond(nextState);renderActivities(nextState);renderGiftChoices(nextState);renderJournal(nextState)}
+          if(giftItem){
+            const art=GIFT_ART[giftItem.id];
+            placedGift.style.backgroundImage=art?`url(${JSON.stringify(art)})`:'';
+            placedGift.hidden=!art;
+          }
           if (catSprite) {
             delete catSprite.dataset.reaction;
             void catSprite.offsetWidth;
             catSprite.dataset.reaction = picnic ? 'picnic' : kind;
           }
-          feedback.textContent = kind === 'pet' ? '团团收到了你的温柔抚摸。' : kind === 'gift' ? picnic?`准备了${giftName}，记录了一次陪伴。`:`${giftName||'农场收获'}变成了一份陪伴礼物。` : kind === 'play' ? '你陪团团玩了一会儿。' : '团团低头吃了几口。';
+          feedback.textContent = kind === 'pet' ? '团团收到了你的温柔抚摸。' : giftItem ? picnic?`准备了${giftItem.name}，记录了一次陪伴。`:`${giftItem.name}变成了一份陪伴礼物。` : kind === 'play' ? '你陪团团玩了一会儿。' : '团团低头吃了几口。';
         } catch(error) {
           refreshFailed=true;
           feedback.textContent='照护已保存，画面暂未更新。请关闭后重新打开查看。';
