@@ -13,7 +13,7 @@
 
 ### 整合约定
 
-正式农场入口暂待整合端接线。沿用现有 `createFishingStore` 的 `pending`、天气和季节概率、背包以及农场写锁。开竿后需要将现有存档返回的咬钩时间接成状态机的同一个咬钩时钟，再由整合端用当次鱼竿标识和期望修订号提交鱼获。现有 `reel` 命令本身不校验试玩动作，接线必须由整合端确认当次状态机达到 `caught` 才调用。取消、断线和未提竿要走现有取消事务。双标签页须竞争同一个 pending 版本。遇到旧版本回读，不能重发鱼获。纯规则和试玩不保存鱼、经验或健康积分。
+正式农场入口暂待整合端接线。`farm-fishing-adapter.mjs` 已用同一笔现有抛竿记录决定鱼种与咬钩时间，并在写锁内核对修订后提交鱼获。 [接线与跨版本边界](farm-fishing-contract.md)
 
 ## 来源文件处理台账
 
@@ -24,7 +24,7 @@
 | `Stardew Valley/StardewValley.Tools/FishingRod.cs` | `497b255f3ae19de01800ea5c48786f2554273e22234c768cff4ff526d0398c98` | 抛、等、提、收、取消由 `reel-session.mjs` 提供，已接到 `preview.mjs`。生产鱼获事务待整合。 |
 | `Stardew Valley/StardewValley.Menus/BobberBar.cs` | `28686b3a5bcb639bc3bfc6ca77c9e152d434a025b1f5e569c41f46825043add0` | CoupleFit 采用自己的张力和收线进度交互，预览使用原生量表。 |
 | `Stardew Valley/StardewValley.Buildings/FishPond.cs` | `317fbc181deabe5aa1ea39a7fa9e194a84dad4f48022faee8c9ed078699be6d9` | `pond-rules.mjs` 和 `pond-view.mjs` 已接通投放、容量、成长、取回和领取的独立试玩。正式设施建造和库存归整合端。 |
-| `Stardew Valley/StardewValley.Objects/FishTankFurniture.cs` | `dd1af59d57bafedd68bed558d37dedae48b3a418a921b84e105c949344433194` | 展示缸待做，依赖住宅布置与实际鱼篓。 |
+| `Stardew Valley/StardewValley.Objects/FishTankFurniture.cs` | `dd1af59d57bafedd68bed558d37dedae48b3a418a921b84e105c949344433194` | `fish-tank-rules.mjs` 和 `tank-view.mjs` 已接通三格混养、精确取回与独立试玩。正式住宅目录和鱼篓接线待做。 |
 | `StardewValley.GameData/StardewValley.GameData.FishPonds/FishPondData.cs` | `625496deead08e4907407848ae59da0ea6be5fc2d3948ae4c1e821e83405fd67` | `pond-rules.mjs` 使用项目六种鱼和游戏季节，见 [鱼塘规则](pond-contract.md)。 |
 | `StardewValley.GameData/StardewValley.GameData.FishPonds/FishPondReward.cs` | `e048f45789c1d8888d960345877dfd84ac62536e402f5148cc049cf457376775` | 试玩支持一次成熟得到一条同种幼鱼，进入试玩鱼篓。正式鱼篓与其他产物待接线。 |
 

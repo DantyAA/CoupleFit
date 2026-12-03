@@ -12,6 +12,7 @@ const unit = value => Math.min(1, Math.max(0, value));
  */
 export function createFishingSession({random = Math.random, biteDelayMs = null} = {}) {
   if (typeof random !== 'function' || biteDelayMs !== null && (!Number.isFinite(biteDelayMs) || biteDelayMs < 0)) throw new TypeError('Invalid fishing random source or bite delay');
+  const defaultBiteDelayMs = biteDelayMs;
   let snapshot = ready;
   let lastNow = 0;
   let biteAt = 0;
@@ -51,9 +52,11 @@ export function createFishingSession({random = Math.random, biteDelayMs = null} 
     if (nextProgress >= 1) finish('caught');
   }
 
-  function dispatch({type, now} = {}) {
+  function dispatch({type, now, biteDelayMs} = {}) {
     if (!commands.has(type) || !Number.isFinite(now) || now < lastNow)
       throw new TypeError('Invalid fishing command or time');
+    if (biteDelayMs !== undefined && (type !== 'cast' || !Number.isFinite(biteDelayMs) || biteDelayMs < 0 || biteDelayMs > 60000))
+      throw new TypeError('Invalid fishing bite delay');
     const elapsed = now - lastNow;
     lastNow = now;
 
@@ -71,9 +74,10 @@ export function createFishingSession({random = Math.random, biteDelayMs = null} 
     switch (type) {
       case 'cast':
         if (snapshot.phase === 'ready') {
-          const roll = biteDelayMs === null ? random() : 0;
+          const delay = biteDelayMs ?? defaultBiteDelayMs;
+          const roll = delay === null ? random() : 0;
           if (!Number.isFinite(roll) || roll < 0 || roll >= 1) throw new TypeError('Fishing random source must return [0, 1)');
-          biteAt = now + (biteDelayMs ?? (1400 + roll * 2200));
+          biteAt = now + (delay ?? (1400 + roll * 2200));
           set({phase:'waiting'});
         }
         break;
