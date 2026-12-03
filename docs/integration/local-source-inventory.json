@@ -1768,11 +1768,22 @@
         "Microsoft.Xna.Framework.Graphics",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/world/weather-debris.mjs"
+      ],
+      "verification": [
+        "Entire source read with exact SHA; focused pure proof passed."
+      ],
       "bytes": 2748,
-      "sha256": "ccf364cac9527d0e67d566e5f0b28003d2252c5b04d01f6f5d0f448b83492fe2"
+      "sha256": "ccf364cac9527d0e67d566e5f0b28003d2252c5b04d01f6f5d0f448b83492fe2",
+      "methodMap": {
+        "path": "docs/integration/WEATHER_DEBRIS_BATCH_01.md",
+        "reviewedMembers": 3
+      },
+      "remaining": [
+        "Executable bounce/sound/light intents only; actual world debris, sound and light-tail lifecycle not connected."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley/CraftingRecipe.cs",
@@ -3176,11 +3187,26 @@
         "Netcode",
         "Netcode.Validation"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/world/light-source.mjs",
+        "game/source-weather-scene.mjs",
+        "game/weather.mjs",
+        "game/main.js"
+      ],
+      "verification": [
+        "Entire source read with exact SHA; focused pure proof passed.",
+        "Formal bridge build passed; isolated mobile Phaser boot/particle motion/light sprite and unchanged synthetic health sentinel passed."
+      ],
       "bytes": 5810,
-      "sha256": "0ff3b4bb565960817cfcfd8c1483aa79a6a8db29d285bd95a36cac51a4f68ef7"
+      "sha256": "0ff3b4bb565960817cfcfd8c1483aa79a6a8db29d285bd95a36cac51a4f68ef7",
+      "methodMap": {
+        "path": "docs/integration/LIGHT_SOURCE_BATCH_01.md",
+        "reviewedMembers": 7
+      },
+      "remaining": [
+        "Placed own lanterns use draw plans with generated radial texture and existing Phaser camera/additive renderer; other texture types, remote-player ownership, source lighting buffer and WindowLight remain unconnected."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley/LocalMultiplayer.cs",
@@ -4313,11 +4339,26 @@
         "Microsoft.Xna.Framework",
         "Microsoft.Xna.Framework.Graphics"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/world/weather-debris.mjs",
+        "game/source-weather-scene.mjs",
+        "game/weather.mjs",
+        "game/main.js"
+      ],
+      "verification": [
+        "Entire source read with exact SHA; focused pure proof passed.",
+        "Formal bridge build passed; isolated mobile Phaser boot/particle motion/light sprite and unchanged synthetic health sentinel passed."
+      ],
       "bytes": 3621,
-      "sha256": "84762f7a05ae6a384228c37f437b2a6ee65621c30fa3cdf8079bf473ccb7827e"
+      "sha256": "84762f7a05ae6a384228c37f437b2a6ee65621c30fa3cdf8079bf473ccb7827e",
+      "methodMap": {
+        "path": "docs/integration/WEATHER_DEBRIS_BATCH_01.md",
+        "reviewedMembers": 4
+      },
+      "remaining": [
+        "Own seasonal screen shapes consume source fixed-step motion and animation; original cursor atlas deliberately not used; rain remains existing renderer."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley/WorldDate.cs",
@@ -12012,11 +12053,26 @@
         "StardewValley.GameData.LocationContexts",
         "System"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/world/location-weather.mjs",
+        "game/source-weather-scene.mjs",
+        "game/weather.mjs",
+        "game/main.js"
+      ],
+      "verification": [
+        "Entire source read with exact SHA; focused pure proof passed.",
+        "Formal bridge build passed; isolated mobile Phaser boot/particle motion/light sprite and unchanged synthetic health sentinel passed."
+      ],
       "bytes": 3973,
-      "sha256": "5456370be8031d0a6df6544bb63f1854ac080a18f1e131dbfc4471538d2b37a0"
+      "sha256": "5456370be8031d0a6df6544bb63f1854ac080a18f1e131dbfc4471538d2b37a0",
+      "methodMap": {
+        "path": "docs/integration/LOCATION_WEATHER_BATCH_01.md",
+        "reviewedMembers": 12
+      },
+      "remaining": [
+        "Existing own rain/clear rules and forecast use source daily weather projection; festivals, extra weather catalog and networking remain absent."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Network/NetAudio.cs",

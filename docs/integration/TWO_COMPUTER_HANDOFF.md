@@ -169,3 +169,7 @@ CI补充：d1b56de 的Actions失败两项已定位并在负责层修复：本机
 基于9faae97e98cc5657d7a9eeee8c13da7acbb4954c。主端拥有food-buff-host、ported/buffs、inventory-view料理消费、farm/main/index/style中的效果接线。可选foodBuffs schema1需supportsFoodBuffs:true，当前日期校验且与料理consumeDish/advanceDay同农场事务；旧客户端拒读，禁止丢字段降级。
 
 实际享用1份现有料理→food同ID替换→本游戏日屋外Speed1映射行走1.08→睡觉换日Clear，不叠加、不发健康积分或经营币。ENDLESS整日模式避免逐帧farm revision打断正在进行动作；限时计时宿主、装备/真实体力/战斗/专属吃饭动画/多人仍待接。local-farm-avatar不代表认证账号。1条实际farm守恒测试、一次手机175→189实际速度/刷新证明通过。新增4源，202/1078有处理记录；BuffsDisplay/Attribute仅VM未正式接入。详见FOOD_BUFF_FORMAL_BATCH_01.md。另一端先fetch/merge后读写，不重复本批文件。
+
+### 天气与场景光源批
+
+基于cbca6bd2f01b6add11a5d1ffa8d383ed0bafbfa9，主端持有ported/world/{location-weather,weather-debris,light-source}与source-weather-scene/main/weather。新增4源，206/1078有处理记录；LocationWeather、WeatherDebris、LightSource部分正式接入，CosmeticDebris仅模型。无新存档键/健康/钱包写入，当前晴雨规则不变；季节飘落物采用固定步源运动，已摆放灯笼采用源Draw计划和自有径向纹理。另一端勿重复覆盖，先merge本批；优先继续逐文件与即时接线，仅必要检查，见WEATHER_SCENE_FORMAL_BATCH_01.md。
