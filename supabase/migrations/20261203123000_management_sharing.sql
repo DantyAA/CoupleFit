@@ -69,7 +69,7 @@ begin
     end if;
     desired_recipient:=partner;
   end if;
-  if s.recipient_id is not distinct from desired_recipient and s.evidence_revision is not distinct from p_evidence_revision then
+  if s.consent_version is not null and s.recipient_id is not distinct from desired_recipient and s.evidence_revision is not distinct from p_evidence_revision then
     return public.cf_management_share_preview(p_day);
   end if;
   if coalesce(s.consent_version,0)<>p_consent_version then
