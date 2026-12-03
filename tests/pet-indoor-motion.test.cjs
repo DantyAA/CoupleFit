@@ -133,3 +133,38 @@ test('the indoor cat looks from the edge only when a table has a vase or fruit b
     assert.equal(frame().interestId,undefined);
   }
 });
+
+test('the cat takes a short walk in an empty room and stops to look at the owner', async () => {
+  const {createIndoorPetMotion} = await import('../game/pet-indoor-motion.mjs');
+  const {createNavigator} = await import('../game/pathfinding.mjs');
+  const {createInteriorLayout} = await import('../game/interior-layout.mjs');
+  const cellSize = {width:64,height:48};
+  const doorway = {x:3,y:5};
+  const room = createInteriorLayout({homeId:'test-cottage',width:8,height:6,doorway});
+  const pointForCell = (x,y) => ({x:(x+.5)*cellSize.width,y:(y+.5)*cellSize.height});
+  const navigator = createNavigator({
+    width:room.width*cellSize.width,height:room.height*cellSize.height,radius:10,cellSize:16,
+  });
+  const motion = createIndoorPetMotion({rng:()=>0});
+  motion.setGeometry({room,navigator,pointForCell,footprintForItem:()=>null,cellSize,navigationRadius:10});
+  const owner = pointForCell(doorway.x,doorway.y);
+  const spawn = motion.step({owner,time:0,delta:0}).position;
+  let previous = spawn, walked = false, attention;
+  for (let time=100;time<=6000;time+=100) {
+    const frame = motion.step({owner,time,delta:100});
+    assert.ok(navigator.segmentClear(previous,frame.position));
+    assert.ok(Math.hypot(frame.position.x-owner.x,frame.position.y-owner.y) <= 83);
+    if (walked && frame.lookAt) {
+      attention = frame;
+      break;
+    }
+    walked ||= frame.moving;
+    previous = frame.position;
+  }
+  assert.deepEqual(attention?.lookAt,owner);
+  assert.equal(attention.pose,'idle');
+  assert.equal(attention.moving,false);
+  assert.deepEqual(attention.position,previous);
+  const wandered = Math.hypot(attention.position.x-spawn.x,attention.position.y-spawn.y);
+  assert.ok(wandered > 0 && wandered <= 30);
+});

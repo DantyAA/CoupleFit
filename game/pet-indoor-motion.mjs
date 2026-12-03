@@ -91,7 +91,7 @@ export function createIndoorPetMotion({speed = 155, stopDistance, resumeDistance
     if (!position) return null;
     const starting = !follow;
     follow ??= createCompanionFollow({
-      speed, targetMovement, rng, farmCuriosity: true,
+      speed, targetMovement, rng, autonomous: true, farmCuriosity: true,
       stopDistance: stopDistance ?? 38 * geometry.reachScale,
       resumeDistance: resumeDistance ?? 62 * geometry.reachScale,
     });
