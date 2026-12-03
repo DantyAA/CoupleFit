@@ -21,7 +21,11 @@ function snapshot(value){
     return {species:p.species,name:p.display_name,revision:p.profile_revision,xp:p.xp,level:p.level,stage,skills,scarf:p.scarf,keepsake:p.keepsake,tripDay:p.trip_day,adoptedAt:p.adopted_at};
   });
   if(care.keepsakes.some(id=>!seen.has(id)))fail('INVALID_RESPONSE','宠物成长数据不一致。');
-  return {serverDay:value.server_day,coins:value.coins,food:value.food,care:{days:care.care_days,tokens:care.tokens,earned:care.earned,spent:care.spent},pets};
+  const kinds={meal:['meal'],activity:['movement','rest'],sleep:['sleep'],measurement:['measurement']};
+  const rows=value.daily_credits;
+  const dailyCredits=Array.isArray(rows)&&rows.length<=4&&new Set(rows.map(r=>r?.slot)).size===rows.length&&rows.every(r=>r&&Object.hasOwn(kinds,r.slot)&&kinds[r.slot].includes(r.kind)&&(r.species===null||seen.has(r.species)))?rows.map(r=>({slot:r.slot,kind:r.kind,species:r.species})):null;
+  const careAvailable=count(value.care_available)&&value.care_available<=Math.floor(care.care_days/7)?value.care_available:null;
+  return {serverDay:value.server_day,coins:value.coins,food:value.food,care:{days:care.care_days,tokens:care.tokens,earned:care.earned,spent:care.spent,available:careAvailable},dailyCredits,pets};
 }
 export function createPetGrowthClient({client}={}){
   if(!client?.auth||typeof client.auth.getUser!=='function'||typeof client.rpc!=='function')throw new TypeError('Supabase client required');

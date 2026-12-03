@@ -6,7 +6,7 @@ do $$
 declare r jsonb; d date:=(now() at time zone 'UTC')::date;
 begin
   r:=public.cf_game_snapshot();
-  if r->>'schema_version'<>'1' or r->'pets'<>'[]'::jsonb or r->>'coins'<>'0' then raise exception 'empty snapshot %',r; end if;
+  if r->>'schema_version'<>'1' or r->'pets'<>'[]'::jsonb or r->>'coins'<>'0' or r->'daily_credits' is distinct from '[]'::jsonb or r->>'care_available' is distinct from '0' then raise exception 'empty snapshot %',r; end if;
   perform public.cf_adopt_game_pet('1f430');
   perform public.cf_adopt_game_pet('1f431');
   r:=public.cf_rename_game_pet('1f430','  小兔  ',0);
@@ -24,6 +24,10 @@ begin
   if r->>'coins'<>'1' or r#>>'{pets,0,xp}'<>'2' or r#>>'{pets,0,level}'<>'1'
     or r#>>'{pets,0,life_stage}'<>'young' or r#>>'{pets,1,xp}'<>'0'
     or r#>>'{pets,1,profile_revision}'<>'0' then raise exception 'independent snapshot %',r; end if;
+  if r->'daily_credits' is distinct from '[{"slot":"activity","kind":"rest","species":"1f430"}]'::jsonb then raise exception 'daily status %',r; end if;
+  perform public.cf_claim_daily_credit('meal');
+  r:=public.cf_game_snapshot();
+  if r->'daily_credits' is distinct from '[{"slot":"activity","kind":"rest","species":"1f430"},{"slot":"meal","kind":"meal","species":null}]'::jsonb then raise exception 'unassigned status %',r; end if;
   begin update public.cf_game_pets set display_name='forged'; raise exception 'direct write';
   exception when insufficient_privilege then null; end;
 end $$;
@@ -44,11 +48,11 @@ begin
     or r#>>'{pets,1,life_stage}'<>'young' then raise exception 'growth isolation %',r; end if;
   -- Repeated reads and profile edits cannot mint resources or XP.
   perform public.cf_rename_game_pet('1f430','新名字',1);
-  if public.cf_game_snapshot()->>'coins'<>'19' or public.cf_game_snapshot()#>>'{pets,0,xp}'<>'92' then raise exception 'profile minted reward'; end if;
+  if public.cf_game_snapshot()->>'coins'<>'20' or public.cf_game_snapshot()#>>'{pets,0,xp}'<>'92' then raise exception 'profile minted reward'; end if;
 end $$;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',true);
 do $$ begin
-  if public.cf_game_snapshot()->'pets'<>'[]'::jsonb or public.cf_game_snapshot()->>'coins'<>'0' then raise exception 'cross member leak'; end if;
+  if public.cf_game_snapshot()->'pets'<>'[]'::jsonb or public.cf_game_snapshot()->>'coins'<>'0' or public.cf_game_snapshot()->'daily_credits' is distinct from '[]'::jsonb then raise exception 'cross member leak'; end if;
   begin perform public.cf_rename_game_pet('1f430',' чужой ',0); raise exception 'cross member rename';
   exception when insufficient_privilege then null; end;
 end $$;

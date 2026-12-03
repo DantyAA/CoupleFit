@@ -578,3 +578,26 @@ test('account revalidation does not silently save a cloud submission locally',as
  await page.evaluate(()=>{window.cfMockAuthWait=null;window.cfReleaseAuth()});
  await expect(page.locator('#mode')).toContainText('云端同步');
 });
+
+test('cloud daily status distinguishes recovery, unassigned and unknown data without changing resources',async({page})=>{
+ await mockSdk(page,true);
+ await page.addInitScript(()=>{window.cfMockSnapshot={data:{actor_id:'00000000-0000-4000-8000-000000000001',snapshot:{schema_version:1,server_day:'2026-12-02',coins:3,food:1,care:{tokens:2,care_days:7,earned:2,spent:0,keepsakes:[]},care_available:0,daily_credits:[{slot:'activity',kind:'rest',species:'1f430'},{slot:'meal',kind:'meal',species:null}],pets:[{species:'1f430',display_name:'合成兔',profile_revision:0,xp:2,level:1,life_stage:'young',skills:['basic_care'],adopted_at:'2026-12-01T00:00:00Z',trip_day:null,scarf:false,keepsake:false}]}}}});
+ await page.goto('/');await page.locator('[data-destination=garden]').click();
+ const rows=page.locator('#cloudDailyCredits li');
+ await expect(rows).toHaveCount(4);
+ await expect(rows.nth(1)).toContainText('主动休息 / 恢复 已记录 · 成长归属：合成兔');
+ await expect(rows.first()).toContainText('经验尚未分配');
+ await expect(rows.nth(2)).toContainText('无需补做');
+ await expect(page.locator('#cloudCareProgress')).toContainText('当前可领取 0 枚');
+ await expect(page.locator('#cloudClaimCare')).toBeDisabled();
+ const localBefore=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await page.evaluate(()=>{window.cfMockSnapshot.data.snapshot.care_available=1;window.cfMockSnapshot.data.snapshot.daily_credits.push({slot:'activity',kind:'movement',species:'1f430'})});
+ await page.locator('#cloudPetRefresh').click();
+ await expect(rows).toHaveCount(1);
+ await expect(rows.first()).toContainText('明细暂不可用');
+ await expect(page.locator('#cloudClaimCare')).toBeEnabled();
+ await expect(page.locator('#cloudPetWallet')).toHaveText('星星 3 · 零食 1 · 星徽 2');
+ expect(await page.evaluate(()=>window.cfMockRpcCalls)).toEqual(['cf_game_snapshot_bound','cf_game_snapshot_bound']);
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(localBefore);
+ await page.screenshot({path:test.info().outputPath('cloud-daily-status.png'),fullPage:true});
+});

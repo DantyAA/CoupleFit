@@ -16,16 +16,25 @@ test('refuses changed or unverifiable accounts and malformed snapshots',async()=
  const wrongActor=api();wrongActor.rpc=async()=>({data:{actor_id:other,snapshot:good}});await assert.rejects(createPetGrowthClient({client:wrongActor}).read({expectedUserId:user}),{code:'INVALID_RESPONSE'});
  const unavailable=api();unavailable.rpc=async()=>({error:{code:'PGRST202'}});await assert.rejects(createPetGrowthClient({client:unavailable}).read({expectedUserId:user}),{code:'UNAVAILABLE'});
 });
+test('daily status is optional and rejects inconsistent or duplicate entries without inventing results',async()=>{
+ const {createPetGrowthClient}=await import('../game/pet-growth-client.mjs');
+ const read=async value=>createPetGrowthClient({client:api(value)}).read({expectedUserId:user});
+ const old=await read(good);assert.equal(old.dailyCredits,null);assert.equal(old.care.available,null);
+ const data=structuredClone(good);data.daily_credits=[{slot:'activity',kind:'rest',species:'1f431'},{slot:'meal',kind:'meal',species:null}];data.care_available=0;
+ const current=await read(data);assert.deepEqual(current.dailyCredits,data.daily_credits);assert.equal(current.care.available,0);
+ data.daily_credits.push({slot:'activity',kind:'movement',species:'1f431'});data.care_available=1;
+ const invalid=await read(data);assert.equal(invalid.dailyCredits,null);assert.equal(invalid.care.available,null);
+});
 test('reads real isolated SQL snapshot with member isolation',async()=>{
  const {PGlite}=await import('@electric-sql/pglite');const {createPetGrowthClient}=await import('../game/pet-growth-client.mjs');const db=new PGlite();
  try{
-  for(const path of ['tests/sql/fixture.sql','supabase/migrations/20261202123300_daily_credits.sql','supabase/migrations/20261202130000_pet_economy.sql','supabase/migrations/20261202141000_care_milestones.sql','supabase/migrations/20261202150000_stage_reviews.sql','supabase/migrations/20261202162000_pet_profiles.sql','supabase/migrations/20261202170000_pet_snapshot_bound.sql'])await db.exec(readFileSync(path,'utf8'));
+  for(const path of ['tests/sql/fixture.sql','supabase/migrations/20261202123300_daily_credits.sql','supabase/migrations/20261202130000_pet_economy.sql','supabase/migrations/20261202141000_care_milestones.sql','supabase/migrations/20261202150000_stage_reviews.sql','supabase/migrations/20261202162000_pet_profiles.sql','supabase/migrations/20261202170000_pet_snapshot_bound.sql','supabase/migrations/20261202184000_daily_goal_provenance.sql','supabase/migrations/20261202235000_daily_status.sql'])await db.exec(readFileSync(path,'utf8'));
   await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub','${user}',false); select public.cf_adopt_game_pet('1f431'); select public.cf_claim_pet_credit('rest','1f431',(now() at time zone 'UTC')::date);`);
   let actor=user;const client={auth:{getUser:async()=>({data:{user:{id:actor}}})},rpc:async(_name,args)=>({data:(await db.query('select public.cf_game_snapshot_bound($1::uuid) as snapshot',[args.p_expected_actor])).rows[0].snapshot})};
   await assert.rejects(db.query('select public.cf_game_snapshot_bound($1::uuid)',[other]),e=>e.code==='42501');
   await assert.rejects(db.query('select public.cf_game_snapshot_bound(null::uuid)'),e=>e.code==='42501');
-  const result=await createPetGrowthClient({client}).read({expectedUserId:user});assert.equal(result.coins,1);assert.equal(result.pets[0].species,'1f431');assert.equal(result.pets[0].xp,2);
+  const result=await createPetGrowthClient({client}).read({expectedUserId:user});assert.equal(result.coins,1);assert.equal(result.pets[0].species,'1f431');assert.equal(result.pets[0].xp,2);assert.deepEqual(result.dailyCredits,[{slot:'activity',kind:'rest',species:'1f431'}]);assert.equal(result.care.available,0);
   await db.exec(`select set_config('request.jwt.claim.sub','${other}',false)`);actor=other;
-  const second=await createPetGrowthClient({client}).read({expectedUserId:other});assert.equal(second.coins,0);assert.deepEqual(second.pets,[]);
+  const second=await createPetGrowthClient({client}).read({expectedUserId:other});assert.equal(second.coins,0);assert.deepEqual(second.pets,[]);assert.deepEqual(second.dailyCredits,[]);
  }finally{await db.close()}
 });

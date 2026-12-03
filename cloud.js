@@ -13,7 +13,13 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
 // Account-bound cloud preview and explicit free adoption; local saves remain separate.
 let gameReadVersion=0,gameAccountVersion=0,gameSnapshot=null,gameBusy=false,loggingOut=false,accountChecking=true;
 const gameNames={'1f430':'兔兔','1f431':'猫咪','1f436':'小狗','1f43b':'小熊','1f43c':'熊猫','1f98a':'狐狸','1f427':'企鹅','1f439':'仓鼠','1f9a6':'水獭'};
-function clearGamePreview(message,canRefresh=false){gameSnapshot=null;$('cloudAdoptForm').hidden=true;$('cloudPetData').hidden=true;$('cloudPetWallet').textContent='';$('cloudPetList').replaceChildren();$('cloudCreditForm').hidden=true;$('cloudCareProgress').textContent='';$('cloudClaimCare').disabled=true;$('cloudClaimCare').dataset.locked='true';$('cloudPetStatus').textContent=message;$('cloudPetRefresh').disabled=!canRefresh}
+function clearGamePreview(message,canRefresh=false){gameSnapshot=null;$('cloudAdoptForm').hidden=true;$('cloudPetData').hidden=true;$('cloudPetWallet').textContent='';$('cloudPetList').replaceChildren();$('cloudCreditForm').hidden=true;$('cloudCareProgress').textContent='';$('cloudDailyCredits').replaceChildren();$('cloudClaimCare').disabled=true;$('cloudClaimCare').dataset.locked='true';$('cloudPetStatus').textContent=message;$('cloudPetRefresh').disabled=!canRefresh}
+function renderDailyCredits(data){
+ const list=$('cloudDailyCredits');list.replaceChildren();
+ if(!data.dailyCredits){const li=document.createElement('li');li.textContent='今日记录明细暂不可用；可核对服务端记录。';list.append(li);return}
+ const slots={meal:'均衡饮食',activity:'活动 / 恢复',sleep:'照顾睡眠',measurement:'体测'},kinds={meal:'均衡饮食',movement:'计划内合理运动',rest:'主动休息 / 恢复',sleep:'照顾睡眠',measurement:'已保存云端体测'};
+ for(const [slot,label] of Object.entries(slots)){const row=data.dailyCredits.find(r=>r.slot===slot),pet=row&&data.pets.find(p=>p.species===row.species),li=document.createElement('li');li.textContent=label+'：'+(!row?'尚未记录（无需补做）':kinds[row.kind]+' 已记录 · '+(pet?'成长归属：'+(pet.name||gameNames[pet.species]):'经验尚未分配，可确认归属，不重复领取资源'));list.append(li)}
+}
 async function refreshGamePreview(){
  const version=++gameReadVersion,owner=user?.id;
  if(!owner||!member){clearGamePreview('登录并绑定账号后可查看云端档案。');return}
@@ -43,8 +49,10 @@ async function refreshGamePreview(){
   gameSnapshot=data;
   const cp=$('cloudCreditPet');cp.replaceChildren();for(const pet of data.pets){const option=document.createElement('option');option.value=pet.species;option.textContent=pet.name||names[pet.species];cp.append(option)}
   $('cloudCreditKind').value='';$('cloudCreditForm').hidden=!data.pets.length;
+  renderDailyCredits(data);
   $('cloudCareProgress').textContent='累计有效健康日 '+data.care.days+' 天 · 每7天可获1枚星徽；不限连续或领取期限。';
-  $('cloudClaimCare').dataset.locked=String(data.care.days<7);$('cloudClaimCare').disabled=gameBusy||data.care.days<7;
+  if(data.care.available!==null)$('cloudCareProgress').textContent+=' 当前可领取 '+data.care.available+' 枚累计星徽（不含阶段奖励）。';
+  $('cloudClaimCare').dataset.locked=String(data.care.days<7||data.care.available===0);$('cloudClaimCare').disabled=gameBusy||$('cloudClaimCare').dataset.locked==='true';
   const select=$('cloudSpecies');select.replaceChildren();
   for(const [id,label] of Object.entries(gameNames)){if(data.pets.some(p=>p.species===id))continue;const option=document.createElement('option');option.value=id;option.textContent=label;select.append(option)}
   $('cloudAdoptForm').hidden=!select.options.length;
