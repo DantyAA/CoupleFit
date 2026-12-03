@@ -168,3 +168,9 @@ Khronos validator 结果：两款 **0 errors，各 6 warnings**，报告已保�
 ## 主屋室内家具图集（2026-12-03）
 
 `2d/interiors/cottage-furniture-atlas-v1.webp` 使用内置 imagegen 为本项目生成，提示要求统一三分之四俯视、手绘乡村木质家具与透明背景，不使用参考游戏素材。由原始 PNG 仅编码转换为 WebP（cwebp，质量 90），不切图；运行时以 4×2 图集映射 7 类家具，第 8 格床头柜尚未接入。原生成文件保留在本机 imagegen 输出。此为生成的 2D 位图，不是 Lux3D 模型或 Blender 渲染；与现有游戏画风的实际一致性仍需用户验收。
+
+## 可独立取放的桌面小物（2026-12-03）
+
+`2d/interiors/cottage-tabletop-atlas-v1.webp` 使用内置 imagegen，以本项目上述室内家具图集为画风参考生成：木杯、花瓶、装饰果盘与没有杯子的净餐桌。仅以 cwebp 质量 90 编码转换为 WebP，原 PNG 保留在本机 imagegen 输出；运行时通过 `game/interior-decoration-art.mjs` 中实际 alpha 包围框采样，不修改图像像素。HUD 和场景共用同一素材，桌面物独立于家具，可以取放和随家具移动。原始生成尺寸为 2172×724，实际对象并非严格等宽四格，不能直接均分裁切。净餐桌用于替换原图中画死杯子的桌子，避免将不可取走的装饰误认作物品。
+
+完整生成提示词在 `docs/art-direction/tabletop-atlas-v1-prompt.txt`。这些是生成的 2D 位图，不是 Lux3D 模型或 Blender 渲染，也不代表完整厨房、美术或动画目标已经完成。果盘是木制装饰，不产生或消耗真实食物。
