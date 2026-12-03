@@ -260,6 +260,12 @@ function saveStageGoal(snapshot,who,mode,target,today){
  snapshot.stageGoals[who+'|'+period.start]={mode,target,version:old.version+1,updated:today};
  return true;
 }
+// Observational stage evidence only: no numerical change grants or removes rewards.
+function stageCompositionEvidence(trend){
+ const p=trend.paired;
+ const status=!p.ready?'insufficient':trend.excluded||trend.duplicates?'excluded':p.metrics.muscle.delta<0?'muscle-review':'observe';
+ return {rule:1,status,priorN:p.priorN,recentN:p.recentN,excluded:trend.excluded,duplicates:trend.duplicates};
+}
 function assessStage(snapshot,rows,who,periodStart,today){
  const period=stageWindows(today).completed.find(p=>p.start===periodStart);
  if(!period||!['男方','女方'].includes(who))return null;
@@ -275,7 +281,7 @@ function assessStage(snapshot,rows,who,periodStart,today){
  const restDays=[...days.values()].filter(d=>d.rest).length;
  const trend=assessHealthTrend(rows,who,period.end);
  const key='stage-review|'+who+'|'+period.start;
- return {period,goal,careDays,restDays,trend,key,met:careDays>=goal.target,issued:claimed.has(key),saved:snapshot.stageReviews?.[key]||null};
+ return {period,goal,careDays,restDays,trend,composition:stageCompositionEvidence(trend),key,met:careDays>=goal.target,issued:claimed.has(key),saved:snapshot.stageReviews?.[key]||null};
 }
 function saveStageReview(snapshot,rows,who,periodStart,action,today){
  if(!Object.hasOwn(stageActions,action)||!snapshot.owned?.[snapshot.active]||!Array.isArray(snapshot.claimed)||!Array.isArray(snapshot.ledger))return false;
@@ -284,7 +290,7 @@ function saveStageReview(snapshot,rows,who,periodStart,action,today){
  // A recovery day is a valid alternative. No direction or size of body change affects payout.
  const eligible=report.met||(action==='recover'&&report.restDays>0);
  const grant=eligible&&!report.issued;
- const review={action,day:today,goalMode:report.goal.mode,target:report.goal.target,careDays:report.careDays,restDays:report.restDays,trendAvailable:report.trend.review};
+ const review={action,day:today,goalMode:report.goal.mode,target:report.goal.target,careDays:report.careDays,restDays:report.restDays,trendAvailable:report.composition.status==='observe'||report.composition.status==='muscle-review',composition:report.composition};
  if(!grant&&report.saved&&JSON.stringify(report.saved)===JSON.stringify(review))return false;
  snapshot.stageReviews??={};snapshot.stageReviews[report.key]=review;
  if(grant){
@@ -363,8 +369,12 @@ function drawStageReport(){
  $('saveStageReview').disabled=!report;$('stageAction').disabled=!report;
  if(!report){$('stageSummary').textContent='首个14天阶段结束后可复核；无需等待才能进行日常照护。';$('stageTrend').textContent='';return}
  $('stageSummary').textContent=stageModes[report.goal.mode]+' · 健康日 '+report.careDays+'/'+report.goal.target+' · 恢复 '+report.restDays+'日 · '+(report.issued?'已领取星徽':report.met?'习惯目标已完成':'可继续或调整计划')+(report.saved?' · 已保存复核':'');
- const t=report.trend;
- $('stageTrend').textContent=t.review?'体脂中位数 '+t.metrics.fat.prior.toFixed(1)+'% → '+t.metrics.fat.recent.toFixed(1)+'% · 骨骼肌记录 '+t.metrics.muscle.prior.toFixed(1)+' → '+t.metrics.muscle.recent.toFixed(1)+' kg。结合水分、身体状态复核，数字变化不是安全结论。':'体测不足或含特殊/重复日期，暂不判断减脂结果；可以选择恢复、调整或咨询。';
+ const t=report.trend,c=report.composition;
+ const coverage='同日联合样本：前7天 '+c.priorN+' 日 / 后7天 '+c.recentN+' 日 · 特殊状态 '+c.excluded+' 日 · 重复 '+c.duplicates+' 日。';
+ const status={insufficient:'体测不足，暂不判断减脂结果；无需额外称重。',excluded:'有特殊状态或重复日期，保留观察值但暂不作阶段判定。','muscle-review':'骨骼肌读数下降，建议复核测量条件、营养和恢复；不能据此诊断肌肉流失。',observe:'仅供观察，骨骼肌读数未下降也不证明肌肉保护。'};
+ const paired=t.paired.ready?' 估算脂肪量 '+t.paired.metrics.fatMass.prior.toFixed(2)+' → '+t.paired.metrics.fatMass.recent.toFixed(2)+' kg · 骨骼肌读数 '+t.paired.metrics.muscle.prior.toFixed(2)+' → '+t.paired.metrics.muscle.recent.toFixed(2)+' kg。':'';
+ const saved=report.saved?(report.saved.composition?' 已保存复核的证据状态：'+(status[report.saved.composition.status]||'未知'):' 旧复核记录未包含联合样本证据，原记录保留。'):'';
+ $('stageTrend').textContent=coverage+status[c.status]+paired+' 体测变化不影响星徽；可选择恢复、调整或咨询。'+saved;
  $('stageAction').value=report.saved?.action||'continue';
 }
 $('stagePeriod').onchange=()=>{$('stageFeedback').textContent='';drawStageReport()};
