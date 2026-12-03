@@ -21,3 +21,27 @@ test('real harvest and handcraft progress share the farm write; rewards claim on
  assert.deepEqual(store.load(),s);assert.equal(data.size,2);assert.equal(data.get('private-health-fixture'),'synthetic-health-untouched');
  assert.throws(()=>createFarmCalendarStore({storage}).load(),{code:'QUEST_JOURNAL_NOT_READY'});assert.ok(writes>0);
 });
+
+test('v1 journal upgrades read-only; real gathering and successful reels require reporting before one-time rewards',async()=>{
+ const {createFarmCalendarStore,FARM_CALENDAR_SAVE_KEY}=await import('../game/farm-calendar-store.mjs');
+ const {createFarmFishingStore}=await import('../game/fish-facility-host.mjs');
+ const {createQuestJournal,validateQuestJournal}=await import('../game/quest-journal-host.mjs');
+ const data=new Map(),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
+ const flags={supportsQuestJournal:true,supportsCropLifecycle:true,supportsUnifiedSoil:true,supportsIndoorPots:true,supportsGrass:true,supportsGiantCrops:true,supportsFishery:true};
+ const store=createFarmCalendarStore({storage,...flags});let s=store.load(),j=createQuestJournal();
+ j={schemaVersion:1,revision:4,entries:Object.fromEntries(['carrot_basket','strawberry_basket','wooden_keepsake'].map(id=>[id,j.entries[id]]))};j.entries.carrot_basket={accepted:true,completed:true,claimed:true,remaining:0};s.questJournal=j;const legacy=JSON.stringify(s);data.set(FARM_CALENDAR_SAVE_KEY,legacy);
+ s=store.load();assert.equal(data.get(FARM_CALENDAR_SAVE_KEY),legacy);assert.equal(s.questJournal.schemaVersion,2);assert.equal(s.questJournal.entries.carrot_basket.claimed,true);assert.equal(s.questJournal.entries.wood_for_home.remaining,4);validateQuestJournal(s.questJournal);
+ const act=c=>s=store.commit(c,{expectedRevision:s.revision});
+ act({type:'questAction',action:'accept',id:'wood_for_home'});act({type:'explorationGather',node:'meadow_wood'});assert.equal(s.questJournal.entries.wood_for_home.remaining,2);const cooldown=data.get(FARM_CALENDAR_SAVE_KEY);assert.throws(()=>act({type:'explorationGather',node:'meadow_wood'}));assert.equal(data.get(FARM_CALENDAR_SAVE_KEY),cooldown);
+ s=store.commit({type:'advanceDay'},{expectedRevision:s.revision,indoorPotRooms:[]});act({type:'explorationGather',node:'meadow_wood'});assert.equal(s.exploration.inventory.driftwood,4);assert.equal(s.questJournal.entries.wood_for_home.remaining,0);assert.equal(s.questJournal.entries.wood_for_home.completed,false);assert.throws(()=>act({type:'questAction',action:'claim',id:'wood_for_home'}),{code:'QUEST_REWARD_UNAVAILABLE'});
+ act({type:'questAction',action:'report',id:'wood_for_home'});const before=s.coins;act({type:'questAction',action:'claim',id:'wood_for_home'});assert.equal(s.coins,before+18);assert.equal(s.exploration.inventory.driftwood,4);
+ act({type:'questAction',action:'accept',id:'waterside_memory'});const fish=createFarmFishingStore({farmStore:store,storage});let now=1000;
+ for(let i=0;i<2;i++){
+  fish.commit({type:'cast'},{expectedRevision:fish.load().revision,now,weather:'clear'});s=store.load();assert.equal(s.questJournal.entries.waterside_memory.remaining,2-i);
+  // Synthetic caught species only; keep the actual cast/reel ready-time protocol.
+  s.fishery.pending.fish='silverMinnow';data.set(FARM_CALENDAR_SAVE_KEY,JSON.stringify(s));now=s.fishery.pending.readyAt;fish.commit({type:'reel'},{expectedRevision:s.fishery.revision,now,weather:'clear'});s=store.load();now++;
+ }
+ assert.equal(s.fishery.inventory.silverMinnow,2);assert.equal(s.questJournal.entries.waterside_memory.remaining,0);assert.equal(s.questJournal.entries.waterside_memory.completed,false);
+ const caught=data.get(FARM_CALENDAR_SAVE_KEY);assert.throws(()=>fish.commit({type:'reel'},{expectedRevision:s.fishery.revision,now,weather:'clear'}),{code:'NO_CAST'});assert.equal(data.get(FARM_CALENDAR_SAVE_KEY),caught);
+ act({type:'questAction',action:'report',id:'waterside_memory'});act({type:'questAction',action:'claim',id:'waterside_memory'});assert.equal(s.coins,before+43);assert.equal(s.fishery.inventory.silverMinnow,2);assert.deepEqual(store.load(),s);assert.equal(data.size,1);
+});

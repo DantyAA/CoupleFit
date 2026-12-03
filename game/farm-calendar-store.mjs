@@ -1,4 +1,4 @@
-import {validateQuestJournal,createQuestJournal,applyQuestJournalAction,applyQuestJournalEvents} from './quest-journal-host.mjs';
+import {validateQuestJournal,upgradeQuestJournal,createQuestJournal,applyQuestJournalAction,applyQuestJournalEvents} from './quest-journal-host.mjs';
 import * as itemInstanceRules from './ported/items/item.mjs';
 import {validateItemInstanceBank,applyInstanceBankCommand} from './item-instance-bank.mjs';
 import {initialSourceSoilTools,validateSourceSoilTools,planSourceSoilTool} from './source-soil-tool-host.mjs';
@@ -89,7 +89,7 @@ function validate(state, version = [4,5,6,7,8,9,10].includes(state?.schemaVersio
   } catch (cause) { throw new FarmCalendarError('CORRUPT_SAVE','农场日历存档格式异常，原内容已保留。',cause); }
   if(version>=4){try{for(const plot of Object.values(state.plots)){const data=currentCropData(plot.crop);validateCropLifecycle(plot.lifecycle,data);if(cropLifecycleProgress(plot.lifecycle,data)!==plot.watered)throw new TypeError('Crop progress disagrees with lifecycle');}}catch(cause){throw new FarmCalendarError('CORRUPT_SAVE','作物阶段存档格式异常，原内容已保留。',cause);}}
   if(Object.hasOwn(state,'itemInstances')){try{validateItemInstanceBank(state.itemInstances);}catch(cause){throw new FarmCalendarError('CORRUPT_SAVE','实例背包存档异常。',cause);}}
-  if(Object.hasOwn(state,'questJournal')){try{validateQuestJournal(state.questJournal);}catch(cause){throw new FarmCalendarError('CORRUPT_SAVE','委托手记存档异常。',cause);}}
+  if(Object.hasOwn(state,'questJournal')){try{state.questJournal=upgradeQuestJournal(state.questJournal);}catch(cause){throw new FarmCalendarError('CORRUPT_SAVE','委托手记存档异常。',cause);}}
   if(Object.hasOwn(state,'sourceTools')){if(version<5)fail('CORRUPT_SAVE','工具水量需要统一土地存档。');try{validateSourceSoilTools(state.sourceTools);}catch(cause){throw new FarmCalendarError('CORRUPT_SAVE','工具水量存档异常。',cause);}}
   if(version>=5){try{validateUnifiedSoil(state.soil,state.plots);}catch(cause){throw new FarmCalendarError('CORRUPT_SAVE','土地与作物水态存档异常，原内容已保留。',cause);}}
   if(version>=6){try{if(!state.indoorPots||typeof state.indoorPots!=='object'||Array.isArray(state.indoorPots)||Object.keys(state.indoorPots).length>32)throw Error('Invalid pot homes');for(const [homeId,ledger]of Object.entries(state.indoorPots)){validateIndoorPotLedger(ledger);if(homeId!==ledger.homeId||!validId(homeId))throw Error('Invalid pot home');}}catch(cause){throw new FarmCalendarError('CORRUPT_SAVE','室内种植存档异常，原内容已保留。',cause);}}
@@ -246,7 +246,8 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
         case 'fisheryAction':{
           if(!exact(command,['type','command']))fail('INVALID_COMMAND','水产操作参数无效。');
           const buildings=command.command?.type==='fishing'?undefined:checkedFisheryBuildings();
-          state.fishery=applyFarmFisheryCommand(state,state.fishery,command.command,{buildings,context:fisheryContext});break;
+          const caught=command.command?.type==='fishing'&&command.command.command?.type==='reel'?state.fishery.pending?.fish:null;
+          state.fishery=applyFarmFisheryCommand(state,state.fishery,command.command,{buildings,context:fisheryContext});if(caught)questEvents.push({activity:'fishing',itemId:caught,quantity:1});break;
         }
         case 'giantCropAction':{
           if(!supportsGiantCrops||state.schemaVersion<9)fail('GIANT_CROPS_NOT_READY','农场尚无巨型作物。');
@@ -349,7 +350,7 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
         case 'explorationGather': {
           if (!exact(command,['type','node'])) fail('INVALID_COMMAND','采集参数无效。');
           const result=applyExplorationCommand(state.exploration.state,state.exploration.inventory,{type:'gather',node:command.node});
-          state.exploration={state:result.state,inventory:result.inventory};break;
+          state.exploration={state:result.state,inventory:result.inventory};questEvents.push({activity:'resource',itemId:result.result.item,quantity:result.result.quantity});break;
         }
         case 'marketTrade': {
           if (!exact(command,['type','side','item','quantity']) || !['buy','sell'].includes(command.side)) fail('INVALID_COMMAND','交易参数无效。');

@@ -13517,11 +13517,30 @@
         "System",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/quests/fishing-quest.mjs",
+        "game/quest-journal-host.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/quest-journal-view.mjs"
+      ],
+      "verification": [
+        "Entire source read and SHA checked; one agent pure state/provider proof passed.",
+        "Actual gather/reel progress uses source subclass; own shared-journal completion explicitly replaces unavailable NPC hand-in. Same-farm preservation/migration/report/claim proof passed."
+      ],
       "bytes": 10309,
-      "sha256": "79532b69cc509efaf6254720fe365a7560020277f84b6b0c83fe21aee7be6132"
+      "sha256": "79532b69cc509efaf6254720fe365a7560020277f84b6b0c83fe21aee7be6132",
+      "methodMap": {
+        "path": "docs/integration/FISHING_QUEST_BATCH_01.md",
+        "reviewedMembers": 8
+      },
+      "remaining": [
+        "Actual NPC/world/asset/dialogue providers, complete original quest content and network authority remain.",
+        "Shared-journal receiver is a project adaptation, not original NPC hand-in integration."
+      ],
+      "additionalMethodMaps": [
+        "docs/integration/GATHER_FISHING_QUEST_FORMAL_BATCH_01.md"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Quests/GoSomewhereQuest.cs",
@@ -13591,11 +13610,22 @@
         "System.Linq",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/quests/item-delivery-quest.mjs"
+      ],
+      "verification": [
+        "Entire source read and SHA checked; one agent pure state/provider proof passed."
+      ],
       "bytes": 25818,
-      "sha256": "46b8c818d40554f125595f8d6c4ba1cd158b6f3d189797b26bb0f932a33b0bdc"
+      "sha256": "46b8c818d40554f125595f8d6c4ba1cd158b6f3d189797b26bb0f932a33b0bdc",
+      "methodMap": {
+        "path": "docs/integration/DELIVERY_QUEST_BATCH_01.md",
+        "reviewedMembers": 10
+      },
+      "remaining": [
+        "Actual NPC/world/asset/dialogue providers, complete original quest content and network authority remain."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Quests/ItemHarvestQuest.cs",
@@ -13740,11 +13770,30 @@
         "System",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/quests/resource-collection-quest.mjs",
+        "game/quest-journal-host.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/quest-journal-view.mjs"
+      ],
+      "verification": [
+        "Entire source read and SHA checked; one agent pure state/provider proof passed.",
+        "Actual gather/reel progress uses source subclass; own shared-journal completion explicitly replaces unavailable NPC hand-in. Same-farm preservation/migration/report/claim proof passed."
+      ],
       "bytes": 9186,
-      "sha256": "eae0789b82d4a74a9281884b329ff78cf3190a779775430682718e7c0be837dc"
+      "sha256": "eae0789b82d4a74a9281884b329ff78cf3190a779775430682718e7c0be837dc",
+      "methodMap": {
+        "path": "docs/integration/RESOURCE_QUEST_BATCH_01.md",
+        "reviewedMembers": 6
+      },
+      "remaining": [
+        "Actual NPC/world/asset/dialogue providers, complete original quest content and network authority remain.",
+        "Shared-journal receiver is a project adaptation, not original NPC hand-in integration."
+      ],
+      "additionalMethodMaps": [
+        "docs/integration/GATHER_FISHING_QUEST_FORMAL_BATCH_01.md"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Quests/SecretLostItemQuest.cs",

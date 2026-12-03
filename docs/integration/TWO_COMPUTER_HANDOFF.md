@@ -131,3 +131,7 @@ CI补充：d1b56de 的Actions失败两项已定位并在负责层修复：本机
 ## 任务批归属与同步
 
 主端继续拥有 ported/quests/*、quest-journal-host/view、farm-calendar-store 与游戏菜单入口。当前基于 f68810a 追加自有长期委托：真实收获/手作台完成后进度同农场快照保存，经营币显式领取一次，不触减脂/健康积分；原任务与剧情并非全接。台账160/1078有处理记录。另一端先保存再merge此分支，勿并行重做上述任务模块；宠物分支仍保持独立所有权，后续交流完整提交号。
+
+### 采集/鱼获任务批
+
+基于7bb42b6，主端追加ResourceCollectionQuest、FishingQuest、ItemDeliveryQuest三源核查（共163/1078有记录）。前两真实采集/收竿进度已接同farm事务；自有共同手记回收尾流程明确替代尚无NPC的交回，不伪造NPC。ItemDelivery仅纯适配。questJournal schema1→2只读迁移保留旧状态，新两项需记录后领奖。主端持有ported/quests与journal/store/view，另一端勿重复覆盖，先merge当前handoff再接下批。
