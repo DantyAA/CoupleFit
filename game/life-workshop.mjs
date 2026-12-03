@@ -11,6 +11,9 @@ import {WORKSHOP_RECIPES,WORKSHOP_STATIONS,WORKSHOP_PRODUCTS} from './workshop-c
 export {WORKSHOP_RECIPES,WORKSHOP_STATIONS,WORKSHOP_PRODUCTS} from './workshop-catalog.mjs';
 import {createMachineState,validateMachineState,applyMachineCommand,workshopMachineContext} from './machine-runtime.mjs';
 import {grassHostRandom} from './grass-host.mjs';
+import {createBigCraftableDataRegistry} from './big-craftable-data-host.mjs';
+const workshopCraftables=createBigCraftableDataRegistry();
+const registeredStation=type=>workshopCraftables.dataForItemId(type)!==null;
 const MAX_STATIONS=100;
 const validId=value=>typeof value==='string'&&/^[a-zA-Z0-9_-]{1,40}$/.test(value)&&!['__proto__','constructor','prototype'].includes(value);
 const integer=value=>Number.isSafeInteger(value)&&value>=0;
@@ -30,7 +33,7 @@ export function upgradeWorkshop(input){
  if(!exact(input,['schemaVersion','stations','products'])||![legacy,withBerry,beforeAnimal,products.filter(id=>id!=='aged_roe'),products].some(keys=>exact(input.products,keys))||!Object.values(input.products).every(integer)||!input.stations||typeof input.stations!=='object'||Array.isArray(input.stations)||Object.keys(input.stations).length>MAX_STATIONS)fail('INVALID_WORKSHOP','旧工坊存档无效。');
  const state={schemaVersion:3,stations:{},products:{...Object.fromEntries(products.map(id=>[id,0])),...input.products}};
  for(const [id,station]of Object.entries(input.stations)){
-  if(!validId(id)||!exact(station,['type','job'])||!Object.hasOwn(WORKSHOP_STATIONS,station.type))fail('INVALID_WORKSHOP','旧工坊设施无效。');const machine=createMachineState();
+  if(!validId(id)||!exact(station,['type','job'])||!registeredStation(station.type))fail('INVALID_WORKSHOP','旧工坊设施无效。');const machine=createMachineState();
   if(station.job!==null){const job=station.job,r=WORKSHOP_RECIPES[job?.recipe];if(!exact(job,['recipe','remainingDays'])||!r||r.station!==station.type||!integer(job.remainingDays)||job.remainingDays>r.days)fail('INVALID_WORKSHOP','旧加工任务无效。');machine.job={ruleId:job.recipe,item:item(r.product,r.output),remainingDays:job.remainingDays,remainingMinutes:0,ready:job.remainingDays===0,customData:null,spriteOffset:0};machine.lastInput=item(r.ingredient,r.amount);}
   state.stations[id]={type:station.type,machine};
  }
@@ -38,7 +41,7 @@ export function upgradeWorkshop(input){
 }
 export function validateWorkshop(state){
  if(!exact(state,['schemaVersion','stations','products'])||state.schemaVersion!==3||!state.stations||typeof state.stations!=='object'||Array.isArray(state.stations)||Object.keys(state.stations).length>MAX_STATIONS||!exact(state.products,products)||!Object.values(state.products).every(integer))fail('INVALID_WORKSHOP','工坊状态无效。');
- for(const [id,station]of Object.entries(state.stations)){if(!validId(id)||!exact(station,['type','machine'])||!Object.hasOwn(WORKSHOP_STATIONS,station.type))fail('INVALID_WORKSHOP','工坊设施无效。');validateMachineState(station.machine);const job=station.machine.job;if(job){const r=WORKSHOP_RECIPES[job.ruleId];if(!r||r.station!==station.type||job.item.itemId!==r.product||job.item.count!==r.output||job.item.quality!==0||job.remainingDays>r.days||job.remainingMinutes!==0||job.ready!==(job.remainingDays===0))fail('INVALID_WORKSHOP','机器规则、持有产物与实际设施不匹配。');}}
+ for(const [id,station]of Object.entries(state.stations)){if(!validId(id)||!exact(station,['type','machine'])||!registeredStation(station.type))fail('INVALID_WORKSHOP','工坊设施无效。');validateMachineState(station.machine);const job=station.machine.job;if(job){const r=WORKSHOP_RECIPES[job.ruleId];if(!r||r.station!==station.type||job.item.itemId!==r.product||job.item.count!==r.output||job.item.quality!==0||job.remainingDays>r.days||job.remainingMinutes!==0||job.ready!==(job.remainingDays===0))fail('INVALID_WORKSHOP','机器规则、持有产物与实际设施不匹配。');}}
  return state;
 }
 /** UI-only compatibility projection: this job is never saved or advanced. */
@@ -48,7 +51,7 @@ export function applyWorkshopCommand(workshop,farmInventory,command,context={}){
  const getStation=id=>{if(!validId(id)||!Object.hasOwn(state.stations,id))fail('STATION_NOT_FOUND','找不到这个设施。');return state.stations[id];};
  function run(id,recipeId,operation){const station=getStation(id),machineContext=workshopMachineContext(recipeId,{...context,rng:grassHostRandom(`machine:${id}:${station.machine.revision}:${operation.type}`)});let result;try{result=applyMachineCommand(station.machine,inventory,state.products,operation,machineContext);}catch(e){const messages={MACHINE_BUSY:'这个设施正在使用。',MACHINE_NOT_READY:'物品还在加工，或已经收取。',MACHINE_INPUT_COUNT_REQUIRED:'加工材料不足。',MACHINE_ADDITIONAL_INPUT_REQUIRED:'额外加工材料不足。',MACHINE_INVENTORY_LIMIT:'工坊库存已满。'};if(messages[e.code])e.message=messages[e.code];throw e;}if(!result.handled)fail('MACHINE_RULE_NOT_MATCHED','当前机器没有匹配这份配方。');station.machine=result.state;inventory=result.farmInventory;state.products=result.workshopProducts;}
  switch(command.type){
- case'addStation':if(!exact(command,['type','id','stationType'])||!validId(command.id)||!Object.hasOwn(WORKSHOP_STATIONS,command.stationType))fail('INVALID_COMMAND','设施参数无效。');if(Object.hasOwn(state.stations,command.id))fail('STATION_EXISTS','这个位置已有设施。');if(Object.keys(state.stations).length>=MAX_STATIONS)fail('STATION_LIMIT','工坊设施已满。');state.stations[command.id]={type:command.stationType,machine:createMachineState()};break;
+ case'addStation':if(!exact(command,['type','id','stationType'])||!validId(command.id)||!registeredStation(command.stationType))fail('INVALID_COMMAND','设施参数无效。');if(Object.hasOwn(state.stations,command.id))fail('STATION_EXISTS','这个位置已有设施。');if(Object.keys(state.stations).length>=MAX_STATIONS)fail('STATION_LIMIT','工坊设施已满。');state.stations[command.id]={type:command.stationType,machine:createMachineState()};break;
  case'removeStation':{if(!exact(command,['type','id']))fail('INVALID_COMMAND','设施参数无效。');const station=getStation(command.id);if(station.machine.job)fail('STATION_BUSY','请先收取加工完成的物品。');delete state.stations[command.id];break;}
  case'start':{if(!exact(command,['type','id','recipe'])||!Object.hasOwn(WORKSHOP_RECIPES,command.recipe))fail('INVALID_COMMAND','加工参数无效。');const station=getStation(command.id),r=WORKSHOP_RECIPES[command.recipe];if(station.type!==r.station)fail('WRONG_STATION','此设施无法加工这份配方。');if(!integer(inventory[r.ingredient])||inventory[r.ingredient]<r.amount)fail('INSUFFICIENT_INGREDIENTS','加工材料不足。');run(command.id,command.recipe,{type:'load',itemId:r.ingredient});break;}
  case'advanceDay':if(!exact(command,['type']))fail('INVALID_COMMAND','时间参数无效。');for(const [id,s]of Object.entries(state.stations))if(s.machine.job)run(id,s.machine.job.ruleId,{type:'advance',minutes:0,days:1,overnight:true});break;

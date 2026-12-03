@@ -6802,11 +6802,25 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/data/big-craftables/big-craftable-data.mjs",
+        "game/big-craftable-data-host.mjs",
+        "game/life-workshop.mjs",
+        "game/machine-runtime.mjs"
+      ],
+      "verification": [
+        "Source read in full and hash verified; explicit null/default fields preserved",
+        "Three actual stations registered; shared O/BC ItemQuery retains type; actual2 strawberry ->2 game days ->1 preserve chain passed"
+      ],
       "bytes": 2208,
-      "sha256": "c663d8f8af4c8eca4004e9f80046901dcb70ac12be7f1e8dc25664b697bee5fa"
+      "sha256": "c663d8f8af4c8eca4004e9f80046901dcb70ac12be7f1e8dc25664b697bee5fa",
+      "methodMap": {
+        "path": "docs/integration/BIG_CRAFTABLE_DATA_BATCH_01.md"
+      },
+      "remaining": [
+        "No physical machine item inventory/placement, fragility, lamp rendering, atlas or token translation; original special pedestal engine remains unconnected"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.ItemTypeDefinitions/BootsDataDefinition.cs",
@@ -15505,11 +15519,25 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/big-craftables/big-craftable-data.mjs",
+        "game/big-craftable-data-host.mjs",
+        "game/life-workshop.mjs",
+        "game/machine-runtime.mjs"
+      ],
+      "verification": [
+        "Source read in full and hash verified; explicit null/default fields preserved",
+        "Three actual stations registered; shared O/BC ItemQuery retains type; actual2 strawberry ->2 game days ->1 preserve chain passed"
+      ],
       "bytes": 2072,
-      "sha256": "ef3b95d06712a781661774d7801c5afa166432715f675472accc22e1decc41aa"
+      "sha256": "ef3b95d06712a781661774d7801c5afa166432715f675472accc22e1decc41aa",
+      "methodMap": {
+        "path": "docs/integration/BIG_CRAFTABLE_DATA_BATCH_01.md"
+      },
+      "remaining": [
+        "No physical machine item inventory/placement, fragility, lamp rendering, atlas or token translation; original special pedestal engine remains unconnected"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Buffs/BuffAttributesData.cs",
