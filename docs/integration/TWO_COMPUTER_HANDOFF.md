@@ -121,3 +121,9 @@ CI补充：d1b56de 的Actions失败两项已定位并在负责层修复：本机
 主端已合并 main e0dddeff2e1f42698ecc81784417ebeb8a757c08（合并提交 0c6d8dd），保留 actor-bound 宠物接口和账号隔离，同时接入另一端减脂证据、同意和确认流程。没有执行生产迁移。后续优先逐文件适配和即时接线，减少重复测试，仅做变更必要检查。
 
 本批台账 147/1078 有处理记录，不是147完整玩法。墙地定义接入现六个装修选项；Furniture/ISittable 与 ErrorTool/GenericTool 核心已入库但待正式主流程接线，各自剩余依赖看对应表。另一台电脑接续前先 fetch 并 merge 当前 handoff 分支，不重复改这些归主端所有的文件。
+
+### 家具桌面与定义后续批
+
+本批继续由主端拥有：furniture-source-host、interior-layout、project-tool-item-provider 和 ported/items 帽/裤/衫/饰品定义。实际桌面事务已消费源 DropIn/PickHeldObject；ErrorTool仅诊断工厂接线，不发装备。四份真实新类型源进入台账，总151/1078有处理记录，不是151完整接入。没有ClothingDataDefinition/RingDataDefinition源文件：前者是Pants/Shirt两份，后者戒指构造在ObjectDataDefinition，不为不存在的文件凑进度。
+
+坐下/坐姿/起身所需2D动画尚未有，kinemiq CC0 GLB未retarget/render；另一端不要同时改家具scene或伪装站立帧成坐姿。宠物继续由宠物分支负责，健康记录与数据权限继续保留。

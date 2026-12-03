@@ -7142,11 +7142,22 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/items/hat-data-definition.mjs"
+      ],
+      "verification": [
+        "Full actual source read; agent synthetic provider/metadata/construction formula chain passed; root syntax checked."
+      ],
       "bytes": 2574,
-      "sha256": "7a1172738b829487ed65cef53ad467963f924d10bb043ba406e4cedbb66fe4b4"
+      "sha256": "7a1172738b829487ed65cef53ad467963f924d10bb043ba406e4cedbb66fe4b4",
+      "methodMap": {
+        "path": "docs/integration/APPAREL_DEFINITION_BATCH_01.md",
+        "reviewedMembers": 10
+      },
+      "remaining": [
+        "Actual licensed item catalog, instance/equipment host and visual assets remain; empty default is not a playable wardrobe or equipment system."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.ItemTypeDefinitions/IHaveItemTypeId.cs",
@@ -7294,11 +7305,22 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/items/clothing-data-definition.mjs"
+      ],
+      "verification": [
+        "Full actual source read; agent synthetic provider/metadata/construction formula chain passed; root syntax checked."
+      ],
       "bytes": 1762,
-      "sha256": "ec9d1a5f9267c20f2d972f141e0395371f247dcf9de3a542f4b5f3d4498b6e5c"
+      "sha256": "ec9d1a5f9267c20f2d972f141e0395371f247dcf9de3a542f4b5f3d4498b6e5c",
+      "methodMap": {
+        "path": "docs/integration/APPAREL_DEFINITION_BATCH_01.md",
+        "reviewedMembers": 7
+      },
+      "remaining": [
+        "Actual licensed item catalog, instance/equipment host and visual assets remain; empty default is not a playable wardrobe or equipment system."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.ItemTypeDefinitions/ParsedItemData.cs",
@@ -7341,11 +7363,22 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/items/clothing-data-definition.mjs"
+      ],
+      "verification": [
+        "Full actual source read; agent synthetic provider/metadata/construction formula chain passed; root syntax checked."
+      ],
       "bytes": 2074,
-      "sha256": "6bce64b84bbaf5c307aeacbfe8b26815488be86b5d3593cc44e571ad637107d5"
+      "sha256": "6bce64b84bbaf5c307aeacbfe8b26815488be86b5d3593cc44e571ad637107d5",
+      "methodMap": {
+        "path": "docs/integration/APPAREL_DEFINITION_BATCH_01.md",
+        "reviewedMembers": 7
+      },
+      "remaining": [
+        "Actual licensed item catalog, instance/equipment host and visual assets remain; empty default is not a playable wardrobe or equipment system."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.ItemTypeDefinitions/ToolDataDefinition.cs",
@@ -7396,11 +7429,22 @@
         "StardewValley.TokenizableStrings",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/items/trinket-data-definition.mjs"
+      ],
+      "verification": [
+        "Full actual source read; agent synthetic provider/metadata/construction formula chain passed; root syntax checked."
+      ],
       "bytes": 1621,
-      "sha256": "dcf8cc2c17195ca7c480cb19565ff8e116572690b9e9913a6c73b94d89a7bfeb"
+      "sha256": "dcf8cc2c17195ca7c480cb19565ff8e116572690b9e9913a6c73b94d89a7bfeb",
+      "methodMap": {
+        "path": "docs/integration/TRINKET_DEFINITION_BATCH_01.md",
+        "reviewedMembers": 8
+      },
+      "remaining": [
+        "Actual licensed item catalog, instance/equipment host and visual assets remain; empty default is not a playable wardrobe or equipment system."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.ItemTypeDefinitions/WallpaperDataDefinition.cs",
@@ -12803,12 +12847,15 @@
         "System.Linq",
         "System.Xml.Serialization"
       ],
-      "status": "adapter-not-integrated",
+      "status": "partial-runtime-connected",
       "destination": [
-        "game/ported/furniture/furniture.mjs"
+        "game/ported/furniture/furniture.mjs",
+        "game/furniture-source-host.mjs",
+        "game/interior-layout.mjs"
       ],
       "verification": [
-        "Agent read full source and verified one conservation/rotation chain."
+        "Agent read full source and verified one conservation/rotation chain.",
+        "Actual surfacePlace/surfaceTake now consume source DropIn/PickHeldObject plans per existing four slots. Existing movement/rotation/reclaim and overflow conservation checks passed."
       ],
       "bytes": 57947,
       "sha256": "a67d31219065554eabab7c296a41d43e5668b760d677868e0042902ec79cacf9",
@@ -12817,7 +12864,7 @@
         "reviewedMembers": 88
       },
       "remaining": [
-        "Root must connect core to existing four-slot tables and seat/world geometry; light/special rendering providers remain."
+        "Sit/stand dedicated 2D animation and actual scene seat host remain; lighting/special rendering/world providers remain; no claimed multiplayer authority."
       ]
     },
     {
@@ -14956,13 +15003,15 @@
       "path": "Stardew Valley/StardewValley.Tools/ErrorTool.cs",
       "namespace": "StardewValley.Tools",
       "imports": [],
-      "status": "adapter-not-integrated",
+      "status": "partial-runtime-connected",
       "destination": [
         "game/ported/tools/error-tool.mjs",
-        "game/item-instance-bank.mjs"
+        "game/item-instance-bank.mjs",
+        "game/project-tool-item-provider.mjs"
       ],
       "verification": [
-        "Pure copy/presentation proof by agent; bank now rejects diagnostic/inventoryForbidden records."
+        "Pure copy/presentation proof by agent; bank now rejects diagnostic/inventoryForbidden records.",
+        "Actual tool definition getErrorTool constructs diagnostic-only source record; presentation reads definition error metadata; physical bank rejects record."
       ],
       "bytes": 869,
       "sha256": "5d0ab7923da1bdde938ffb6c941f3a0cd83c593a2f11d51fa8a3e967a891f3dd",
@@ -14971,7 +15020,7 @@
         "reviewedMembers": 5
       },
       "remaining": [
-        "Tool definition error seam and diagnostic UI remain; no usable equipment granted."
+        "No diagnostic UI/render atlas; error records never grant usable equipment."
       ]
     },
     {

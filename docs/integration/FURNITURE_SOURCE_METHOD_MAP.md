@@ -128,3 +128,9 @@ createFurnitureState只接已解析几何/type，不虚构rawData尺寸/旋转�
 本批不修改interior-layout、interactions、building、main或registry，root接入后再记正式操作完成；只纯核心通过不等于全部2025行引擎行为已在游戏出现。
 
 实现检查发现JS对象可能让bounds/defaultBounds共享引用，与源Rectangle值类型不同；createFurnitureState已逐矩形分开克隆。仅补必要4次旋转恢复几何断言PASS，未扩矩阵，避免后续旋转永久改变默认占地。
+
+## 主端正式桌面接线（2026-12-04）
+
+`furniture-source-host.mjs` 将现桌面四个槽位分别投影为单 heldObject，`interior-layout.mjs` 的 surfacePlace/surfaceTake 正式消费 Furniture DropIn/PickHeldObject。只移动一份，满库存拒绝取回，无额外持有账本。原房间距离、厨房占用、版本、人物及统一写锁约束保留。source effects 已保留在纯计划，现UI未消费这些音效意图；未宣称有新动画。现有桌面守恒/旋转/回收、满库存拒绝、store统一存档三项相关验证通过。
+
+ISittable 核心仍未接入场景：64×48投影需统一source64方格转换；现2D角色只有站立帧，真实CC0 3D坐下/坐姿/起身尚未重定向渲染。不得将平移站姿称作坐姿动画。

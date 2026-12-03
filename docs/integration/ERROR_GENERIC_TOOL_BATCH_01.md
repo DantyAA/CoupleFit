@@ -40,3 +40,7 @@ GenericTool仅有GetOneNew，自身无业务逻辑；`sourceGenericToolClaimPlan
 联合链PASS：ErrorTool MissingTool等级2/槽1，槽内bait5；GetOneNew/GetOne均槽仍null，modData保留、原附件5未变、错误对象仍禁止使用/入库/渲染；名字/说明走假设的(T)ErrorData provider，没用真实健康数据。GenericTool更换ItemId使用现setItemId正确失效qualified cache，再getOne保留新ID/menu14，其继承claim intent+1；基础Generic menu0没有claim。
 
 首次同一链fixture直接改itemId但保留旧qualified缓存，Item校验正确拒ITEM_QUALIFIED_ID_MISMATCH；修正fixture调用真正Item setter，并补getOne返回的qualified缓存刷新后同链通过，没有放宽标准。未扩矩阵。该证明仅验证新core，不冒称错误记录已接实际provider/bank/UI；root负责下一次明确接线。
+
+## 主端诊断工厂接线
+
+实际 project-tool-item-provider 的 getErrorTool 现调用 createSourceErrorTool，默认升级/附件数与源 GetErrorTool(data.ItemId) 一致。错误呈现使用实际定义 getErrorData，bank拒绝入库。单链核对通过。不注册未知工具、不新增装备/库存或动画；GenericTool 仍待真实业务宿主。

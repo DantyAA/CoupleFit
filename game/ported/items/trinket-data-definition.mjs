@@ -1,0 +1,16 @@
+/** Actual TrinketDataDefinition.cs. No built-in trinket catalog, atlas, equip
+ * effects or ownership: providers supply real data, constructor and seed RNG. */
+import {createBaseItemDataDefinition} from './item-data-definition.mjs';
+import {createParsedItemData} from './parsed-item-data.mjs';
+import {source16PixelItemRect} from './weapon-data-definition.mjs';
+export class TrinketDefinitionError extends Error{constructor(code){super(code);this.name='TrinketDefinitionError';this.code=code;}}
+const fail=code=>{throw new TrinketDefinitionError(code);};
+const int32=n=>Number.isInteger(n)&&n>=-2147483648&&n<=2147483647;
+function idRequired(id){if(typeof id!=='string')fail('TRINKET_ID_REQUIRED');return id;}
+function token(raw,options){if(raw===null||raw===undefined)return null;if(typeof raw!=='string')fail('TRINKET_TOKEN_TEXT_INVALID');if(typeof options.parseText==='function')return options.parseText(raw);if(raw.includes('['))fail('TRINKET_TOKEN_PARSER_PROVIDER_REQUIRED');return raw;}
+function seed(options){let n;if(typeof options.randomNext==='function')n=options.randomNext(9999999);else{if(typeof options.random!=='function')fail('TRINKET_RANDOM_PROVIDER_REQUIRED');const roll=options.random();if(!Number.isFinite(roll)||roll<0||roll>=1)fail('TRINKET_RANDOM_INVALID');n=Math.floor(roll*9999999);}if(!Number.isInteger(n)||n<0||n>=9999999)fail('TRINKET_RANDOM_INVALID');return n;}
+export function createTrinketDataDefinition(options={}){let definition;
+ const getDataSheet=()=>{const entries=typeof options.getTrinketData==='function'?options.getTrinketData():options.entries??{};if(entries instanceof Map)return entries;if(!entries||typeof entries!=='object'||Array.isArray(entries))fail('TRINKET_DATA_PROVIDER_INVALID');return new Map(Object.entries(entries));};
+ const base=createBaseItemDataDefinition({identifier:'(TR)',standardDescriptor:'TR',getAllIds:()=>[...getDataSheet().keys()],exists:itemId=>getDataSheet().has(idRequired(itemId)),getData(itemId){const sheet=getDataSheet(),key=idRequired(itemId);if(!sheet.has(key))return null;const raw=sheet.get(key);if(!raw||typeof raw!=='object'||Array.isArray(raw)||!int32(raw.SheetIndex??0)||['ID','Texture','DisplayName','Description'].some(k=>raw[k]!==undefined&&raw[k]!==null&&typeof raw[k]!=='string'))fail('TRINKET_DATA_FIELDS_INVALID');return createParsedItemData({itemType:definition,itemId:key,spriteIndex:raw.SheetIndex??0,textureName:raw.Texture??'TileSheets\\weapons',internalName:raw.ID??null,displayName:token(raw.DisplayName,options),description:token(raw.Description,options),category:-101,objectType:null,rawData:null},options);},createItem(data){if(!data)fail('TRINKET_PARSED_DATA_REQUIRED');const itemId=idRequired(data.itemId??data.ItemId);if(typeof options.createTrinket!=='function')fail('TRINKET_INSTANCE_PROVIDER_REQUIRED');return options.createTrinket(itemId,seed(options),data);},getSourceRect(_data,texture,spriteIndex){return source16PixelItemRect({},texture,spriteIndex);}},options);
+ const getErrorData=id=>createParsedItemData({...base.getErrorData(id),itemType:definition},options);definition=Object.freeze({...base,getDataSheet,GetDataSheet:getDataSheet,getErrorData,GetErrorData:getErrorData});return definition;
+}

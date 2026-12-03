@@ -11,6 +11,7 @@ import {validFishTankOccupiedFurnitureIds} from './interior-fish-tanks.mjs';
 import {KITCHEN_STATIONS,isKitchenStationKind,validKitchenOccupiedFurnitureIds} from './interior-kitchen-stations.mjs';
 import {INTERACTION_CAPABILITIES} from './furniture-interactions.mjs';
 import {INTERIOR_DECORATIONS,upgradeInteriorDecorations} from './interior-decorations.mjs';
+import {planRoomSurfaceTransfer} from './furniture-source-host.mjs';
 const definition=(kind,width,height,layer='solid')=>Object.freeze({width,height,layer,...(INTERACTION_CAPABILITIES[kind]??{seats:0,slots:0})});
 export const INTERIOR_CATALOG=Object.freeze({bench:definition('bench',2,1),chair:definition('chair',1,1),table:definition('table',2,2),bed:definition('bed',2,3),planter:definition('planter',1,1),lantern:definition('lantern',1,1),rug:definition('rug',3,2,'rug'),fish_tank:definition('fish_tank',2,1),...Object.fromEntries(Object.entries(KITCHEN_STATIONS).map(([kind,spec])=>[kind,definition(kind,spec.width,spec.height)]))});
 export const INTERIOR_WALL_FINISHES=Object.freeze(['cream','sage','blush']);
@@ -95,8 +96,9 @@ export function applyInteriorLayout(snapshot,command,{homeId:scope,expectedRevis
   const index=next.surfaceItems.findIndex(item=>item.furnitureId===table.id&&item.slot===command.slot);
   if(command.type==='surfacePlace'){
    if(!Object.hasOwn(INTERIOR_DECORATIONS,command.kind))return error('INVALID_COMMAND');if(index>=0)return error('OCCUPIED');if(next.decorationInventory[command.kind]<1)return error('ITEM_UNAVAILABLE');
-   next.decorationInventory[command.kind]--;next.surfaceItems.push({furnitureId:table.id,slot:command.slot,kind:command.kind});
-  }else{if(index<0)return error('NOT_FOUND');const item=next.surfaceItems[index];if(next.decorationInventory[item.kind]>=maxInventory)return error('INVENTORY_LIMIT');next.decorationInventory[item.kind]++;next.surfaceItems.splice(index,1);}
+   const transfer=planRoomSurfaceTransfer({table,slot:command.slot,incomingKind:command.kind,ownedCount:next.decorationInventory[command.kind],maxInventory});if(!transfer.ok)return error(transfer.code);
+   next.decorationInventory[command.kind]=transfer.inventoryCount;next.surfaceItems.push({furnitureId:table.id,slot:command.slot,kind:transfer.heldKind});
+  }else{if(index<0)return error('NOT_FOUND');const item=next.surfaceItems[index],transfer=planRoomSurfaceTransfer({table,slot:command.slot,existingKind:item.kind,ownedCount:next.decorationInventory[item.kind],maxInventory});if(!transfer.ok)return error(transfer.code);next.decorationInventory[item.kind]=transfer.inventoryCount;next.surfaceItems.splice(index,1);}
  }else if(command.type==='wall'||command.type==='floor'){
   const wall=command.type==='wall';if(!(wall?INTERIOR_WALL_FINISHES:INTERIOR_FLOOR_FINISHES).includes(command.finish))return error('INVALID_FINISH');next[wall?'wallFinish':'floorFinish']=command.finish;
  }else if(command.type==='place'){
