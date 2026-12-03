@@ -1,6 +1,7 @@
 import {FISH} from '../../fishing-store.mjs';
 import pondArt from '../../../assets/2d/fishing-pond-illustration-v1.png';
 import fishArt from '../../../assets/2d/inventory-fish.webp';
+import {createPondManagementControls} from './pond-management-controls.mjs';
 import './pond-view.css';
 
 const FISH_ENTRIES = Object.entries(FISH);
@@ -10,10 +11,13 @@ const ACTIVITY = {
   collect: '已把一条幼鱼放入鱼篓。'
 };
 
-/** The host supplies {pond: fishPondView(...), inventory} and applies each command atomically.
- * onAction receives {pondId, expectedRevision, command} and returns the latest snapshot.
+/** The host applies each command atomically and supplies the saved readback.
+ * Fish-only hosts supply {pond, inventory}. If onManage is present, both callbacks
+ * also return {facilityRevision, inventoryRevision, habitat, production}; use null
+ * to represent an unavailable management feature. Close cancels an outstanding action.
  */
-export function createFishPondPanel({onAction}) {
+export function createFishPondPanel({onAction, onManage}) {
+  const hasManagement = typeof onManage === 'function';
   const element = document.createElement('section');
   element.className = 'fish-pond-panel';
   element.setAttribute('aria-label','鱼塘管理');
@@ -56,9 +60,24 @@ export function createFishPondPanel({onAction}) {
   select.append(new Option('选择鱼种',''),...options.values());
 
   let snapshot;
+  let management;
   let renderVersion = 0;
   let busy = false;
   let closed = false;
+  const lifetime = new AbortController();
+
+  function managementView(value) {
+    return {...value, pondId: value.pond.id, pondRevision: value.pond.revision};
+  }
+
+  function ensureReadback(value, pondId) {
+    if (value?.pond?.id !== pondId || !value.inventory || (hasManagement &&
+        (![value.pond.revision, value.facilityRevision, value.inventoryRevision]
+          .every(revision => Number.isSafeInteger(revision) && revision >= 0)
+          || value.habitat === undefined || value.production === undefined))) {
+      throw new Error('无法确认操作已保存，请重新打开鱼塘核对。');
+    }
+  }
 
   function setAvailable(button, available) {
     button.setAttribute('aria-disabled', String(!available || busy || typeof onAction !== 'function'));
@@ -80,6 +99,7 @@ export function createFishPondPanel({onAction}) {
 
   function render(next) {
     if (closed) return;
+    if (snapshot && next?.pond?.id !== snapshot.pond.id) return;
     snapshot = next;
     renderVersion++;
     const {pond} = snapshot;
@@ -94,26 +114,59 @@ export function createFishPondPanel({onAction}) {
     else if (pond.availableSlots === 0) guidance = '鱼塘已满。取回一条成鱼可腾出位置。';
     else if (pond.adults < 2) guidance = '至少两条同种成鱼、并留有空位，才能繁育幼鱼。';
     if (growthHint.textContent !== guidance) growthHint.textContent = guidance;
+    if (hasManagement) {
+      if (!management) {
+        const manage = async request => {
+          const saved = await onManage(request);
+          ensureReadback(saved, request.pondId);
+          return managementView(saved);
+        };
+        management = createPondManagementControls({
+          pondId: pond.id,
+          onConfirmUpgrade: manage,
+          onCollectProduce: manage,
+          onSaved: render,
+          onPendingChange(value) {
+            busy = value;
+            if (closed) return;
+            if (value) feedback.textContent = '';
+            updateControls();
+          },
+        });
+        feedback.before(management.element);
+      }
+      management.render(managementView(next));
+    }
     updateControls();
   }
 
   async function perform(button, command) {
-    if (closed || !snapshot || button.getAttribute('aria-disabled') === 'true') return;
+    if (closed || busy || !snapshot || button.getAttribute('aria-disabled') === 'true') return;
     const {id:pondId, revision:expectedRevision} = snapshot.pond;
+    const {facilityRevision, inventoryRevision, habitat} = snapshot;
     const version = renderVersion;
     busy = true;
+    management?.setBlocked(true);
     updateControls();
     feedback.textContent = '';
     try {
-      const next = await onAction({pondId,expectedRevision,command});
-      if (closed) return;
+      const next = await onAction({
+        pondId, expectedRevision, command, signal: lifetime.signal,
+        ...(management && {expectedFacilityRevision: facilityRevision,
+          expectedInventoryRevision: inventoryRevision, expectedHabitatRevision: habitat?.revision}),
+      });
       // A host refresh received during the command remains authoritative.
-      if (renderVersion === version) render(next);
+      if (closed || renderVersion !== version) return;
+      ensureReadback(next, pondId);
+      if (management && (next.pond.revision <= expectedRevision || next.inventoryRevision <= inventoryRevision
+          || next.facilityRevision < facilityRevision)) throw new Error('鱼塘保存结果已过期，请重新查看。');
+      render(next);
       feedback.textContent = ACTIVITY[command.type];
     } catch (error) {
-      if (!closed) feedback.textContent = error?.message || '这次鱼塘操作未完成，请再试。';
+      if (!closed && renderVersion === version) feedback.textContent = error?.message || '这次鱼塘操作未完成，请再试。';
     } finally {
       busy = false;
+      management?.setBlocked(false);
       if (!closed) updateControls();
     }
   }
@@ -124,6 +177,8 @@ export function createFishPondPanel({onAction}) {
   collect.addEventListener('click',() => perform(collect,{type:'collect'}));
   function close() {
     closed = true;
+    lifetime.abort();
+    management?.close();
     element.remove();
   }
   return {element,render,close};
