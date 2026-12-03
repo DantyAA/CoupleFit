@@ -168,6 +168,78 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
    }
  };
 
+
+ const companionActions={feed:'基础餐',play:'陪玩',pat:'摸头',hug:'抱抱',bath:'泡泡浴',care:'基础护理'};
+ const companionFavorites=['play','pat','hug','bath'];
+ function validCompanionDay(day){
+   if(typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(day))return false;
+   const d=new Date(day+'T00:00:00Z');
+   return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===day;
+ }
+ function validCompanionship(s,species){
+   return !!s&&s.species===species&&validCompanionDay(s.server_day)&&validCount(s.favorite_revision)
+     &&(s.favorite===null||companionFavorites.includes(s.favorite))
+     &&s.memories!==null&&typeof s.memories==='object'&&!Array.isArray(s.memories)
+     &&Object.entries(s.memories).every(([a,m])=>Object.hasOwn(companionActions,a)&&m&&validCompanionDay(m.first)&&validCompanionDay(m.last)&&m.first<=m.last&&m.last<=s.server_day);
+ }
+ function attachCompanionship(li,pet){
+   const panel=document.createElement('div');panel.className='cloud-companion';
+   const refresh=document.createElement('button');refresh.type='button';refresh.className='cloud-companion-read';refresh.textContent='读取云端陪伴记忆';refresh.disabled=gameBusy;
+   const status=document.createElement('p');status.className='cloud-companion-status';status.setAttribute('role','status');
+   const content=document.createElement('div');content.className='cloud-companion-content';
+   panel.append(refresh,status,content);li.append(panel);
+   let snapshot=null;
+   const current=()=>panel.isConnected&&!!user&&!!member&&!!gameSnapshot?.pets.includes(pet);
+   function render(s){
+     snapshot=s;content.replaceChildren();
+     const day=document.createElement('p');day.textContent='服务端日期 '+s.server_day+' · 免费陪伴，不增加经验或资源';content.append(day);
+     for(const [action,label] of Object.entries(companionActions)){
+       const line=document.createElement('p'), m=s.memories[action];
+       line.textContent=label+'：'+(m?'首次 '+m.first+' · 最近 '+m.last:'暂无云端记忆');
+       const button=document.createElement('button');button.type='button';button.className='cloud-companion-action';button.dataset.action=action;button.textContent=label+' · 免费';button.disabled=gameBusy;
+       button.onclick=()=>void run('cf_record_pet_memory',{p_action:action,p_day:s.server_day},s);
+       content.append(line,button);
+     }
+     const form=document.createElement('form');form.className='cloud-companion-favorite';
+     const label=document.createElement('label');label.textContent='宠物喜好（自主选择）';
+     const select=document.createElement('select');select.disabled=gameBusy;
+     for(const [value,name] of [['','暂不设置'],...companionFavorites.map(a=>[a,companionActions[a]])]){
+       const option=document.createElement('option');option.value=value;option.textContent=name;select.append(option);
+     }
+     select.value=s.favorite||'';label.append(select);
+     const save=document.createElement('button');save.type='submit';save.textContent='保存云端喜好';save.disabled=gameBusy;
+     form.append(label,save);form.onsubmit=e=>{e.preventDefault();void run('cf_set_pet_favorite',{p_favorite:select.value||null,p_revision:s.favorite_revision},s)};
+     content.append(form);
+   }
+   async function run(rpc,args={},expected=null){
+     if(gameBusy||!current()||(expected&&snapshot!==expected))return;
+     const account=gameAccountVersion,owner=user.id,readVersion=gameReadVersion;
+     const active=()=>current()&&account===gameAccountVersion&&owner===user?.id&&readVersion===gameReadVersion;
+     setGameBusy(true);snapshot=null;content.replaceChildren();status.textContent='正在核对云端陪伴档案…';
+     try{
+       const {data,error}=await sb.rpc(rpc,{p_species:pet.species,...args});
+       if(!active())return;
+       if(error)throw error;
+       if(!validCompanionship(data,pet.species))throw Error('invalid companion response');
+       if(rpc==='cf_record_pet_memory'&&(data.server_day!==args.p_day||data.memories[args.p_action]?.last!==args.p_day))throw Error('unconfirmed memory');
+       if(rpc==='cf_set_pet_favorite'&&(data.favorite!==args.p_favorite||data.favorite_revision<args.p_revision||(expected.favorite!==args.p_favorite&&data.favorite_revision<=args.p_revision)))throw Error('unconfirmed favorite');
+       render(data);status.textContent=rpc==='cf_pet_companionship'?'已读取本人宠物陪伴记忆。':'云端陪伴已确认；不增加经验或资源。';
+     }catch(error){
+       if(!active())return;
+       if(rpc==='cf_pet_companionship'){
+         status.textContent=['PGRST202','42883'].includes(error?.code)?'云端陪伴服务尚未部署；本机记忆保持原样。':'云端记忆读取失败，未将错误当作空记忆。';
+       }else{
+         status.textContent=error?.code==='40001'?'另一设备已修改喜好；请核对后自行决定。':'未能确认操作结果；请核对云端记忆，不会自动重试。';
+         try{
+           const {data,error}=await sb.rpc('cf_pet_companionship',{p_species:pet.species});
+           if(active()&&!error&&validCompanionship(data,pet.species))render(data);
+         }catch{/* keep explicit unknown status */}
+       }
+     }finally{if(active())setGameBusy(false)}
+   }
+   refresh.onclick=()=>void run('cf_pet_companionship');
+ }
+
  async function refreshGamePreview(){
    const version=++gameReadVersion, owner=user?.id;
    if(!owner||!member){clearGamePreview('登录并绑定账号后可查看云端档案。');return;}
@@ -206,6 +278,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
          purchases.append(purchase);
        }
        li.append(purchases);
+       attachCompanionship(li,pet);
        $('cloudPetList').append(li);
      }
      if(!data.pets.length){const li=document.createElement('li');li.textContent='云端暂无已领养宠物；本机宠物未被迁移。';$('cloudPetList').append(li);}
