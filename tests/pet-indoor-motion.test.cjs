@@ -62,3 +62,74 @@ test('rectangular room motion uses host collision, revalidates a blocked spawn, 
   motion.close();
   assert.equal(motion.step({owner:entry, time:time+=100, delta:100}),null);
 });
+
+test('the indoor cat looks from the edge only when a table has a vase or fruit bowl', async () => {
+  const {createIndoorPetMotion} = await import('../game/pet-indoor-motion.mjs');
+  const {createNavigator} = await import('../game/pathfinding.mjs');
+  const {createInteriorLayout, applyInteriorLayout, INTERIOR_CATALOG} = await import('../game/interior-layout.mjs');
+  const {upgradeInteriorDecorations} = await import('../game/interior-decorations.mjs');
+  const cellSize = {width:64,height:48};
+  const doorway = {x:0,y:3};
+  const actor = {id:'resident',x:1,y:3};
+  const pointForCell = (x,y) => ({x:(x+.5)*cellSize.width,y:(y+.5)*cellSize.height});
+  const motion = createIndoorPetMotion({rng:()=>0});
+  let room = createInteriorLayout({homeId:'test-cottage',width:8,height:6,doorway,inventory:{table:1}});
+  let time = 0;
+
+  function apply(command) {
+    const result = applyInteriorLayout(room, command, {
+      homeId:room.homeId, expectedRevision:room.revision, actors:[actor],
+    });
+    assert.equal(result.ok,true);
+    room = result.next;
+  }
+
+  apply({type:'place',kind:'table',x:2,y:2,rotation:90});
+  const [table] = room.furniture;
+  const footprintForItem = item => {
+    const spec = INTERIOR_CATALOG[item.kind], turned = item.rotation % 180 !== 0;
+    return {
+      x:item.x*cellSize.width,y:item.y*cellSize.height,
+      width:(turned ? spec.height : spec.width)*cellSize.width,
+      height:(turned ? spec.width : spec.height)*cellSize.height,
+    };
+  };
+  const footprint = footprintForItem(table);
+  const navigator = createNavigator({
+    width:room.width*cellSize.width,height:room.height*cellSize.height,cellSize:16,radius:10,
+    obstacles:[footprint],
+  });
+  const refresh = () => motion.setGeometry({room,navigator,pointForCell,footprintForItem,cellSize,navigationRadius:10});
+  const frame = () => motion.step({owner:pointForCell(actor.x,actor.y),time:time+=100,delta:100});
+  const placeSurface = (kind, slot) => apply({type:'surfacePlace',furnitureId:table.id,slot,kind});
+
+  refresh();
+  motion.step({owner:pointForCell(doorway.x,doorway.y),time,delta:0});
+  for (let i=0;i<100;i++) assert.equal(frame().interestId,undefined);
+
+  room = upgradeInteriorDecorations(room);
+  room.decorationInventory = {wooden_cup:1,flower_vase:1,fruit_bowl:1};
+  placeSurface('wooden_cup',0);
+  refresh();
+  for (let i=0;i<100;i++) assert.equal(frame().interestId,undefined);
+
+  for (const kind of ['flower_vase','fruit_bowl']) {
+    placeSurface(kind,1);
+    refresh();
+    const before = structuredClone(room);
+    let observation;
+    for (let i=0;i<140;i++) {
+      const result = frame();
+      assert.ok(navigator.isWalkable(result.position));
+      if (result.pose === 'look') { observation = result; break; }
+    }
+    assert.equal(observation?.interestId,`indoor:${room.homeId}:${table.id}`);
+    assert.equal(observation.moving,false);
+    assert.equal(navigator.isWalkable(observation.lookAt),false);
+    assert.deepEqual(room,before);
+
+    apply({type:'surfaceTake',furnitureId:table.id,slot:1});
+    refresh();
+    assert.equal(frame().interestId,undefined);
+  }
+});

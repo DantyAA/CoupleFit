@@ -3,9 +3,14 @@ import {createCompanionFollow} from './companion-follow.mjs';
 const validPoint = point => point && Number.isFinite(point.x) && Number.isFinite(point.y);
 
 function createFurnitureInterests(room, navigator, pointForCell, footprintForItem, cellSize, navigationRadius) {
+  const decoratedTables = new Set();
+  for (const surface of room.surfaceItems ?? []) {
+    if (surface.kind === 'flower_vase' || surface.kind === 'fruit_bowl') decoratedTables.add(surface.furnitureId);
+  }
   const interests = [];
   for (const item of room.furniture) {
-    if (item.kind !== 'rug' && item.kind !== 'bench' && item.kind !== 'planter') continue;
+    const kind = item.kind === 'table' && decoratedTables.has(item.id) ? 'decorated-table' : item.kind;
+    if (kind !== 'rug' && kind !== 'bench' && kind !== 'planter' && kind !== 'decorated-table') continue;
     const rect = footprintForItem(item);
     if (!rect) continue;
     const x = rect.x + rect.width / 2;
@@ -29,7 +34,7 @@ function createFurnitureInterests(room, navigator, pointForCell, footprintForIte
     const openPoints = approachPoints.filter(point => navigator.isWalkable(point));
     if (!openPoints.length) continue;
     interests.push({
-      id: `indoor:${room.homeId}:${item.id}`, kind: item.kind, x, y, approachPoints: openPoints,
+      id: `indoor:${room.homeId}:${item.id}`, kind, x, y, approachPoints: openPoints,
     });
   }
   return interests;

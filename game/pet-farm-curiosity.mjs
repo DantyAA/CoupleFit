@@ -13,9 +13,10 @@ const observations = new Map([
   ['bench', {pose: 'rest', seconds: 3.4}],
   ['planter', {pose: 'sniff', seconds: 2.5}],
   ['rug', {pose: 'rest', seconds: 3.8}],
+  ['decorated-table', {pose: 'look', seconds: 2.8}],
 ]);
 
-const isFurniture = kind => kind === 'bench' || kind === 'planter' || kind === 'rug';
+const isFurniture = kind => kind === 'bench' || kind === 'planter' || kind === 'rug' || kind === 'decorated-table';
 const validInterest = item => validPoint(item) &&
   (typeof item.id === 'string' || typeof item.id === 'number') && observations.has(item.kind);
 const rugOwnerClearance = 24;
