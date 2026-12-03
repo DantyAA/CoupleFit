@@ -38,6 +38,11 @@ function validate(s){
  for(const f of s.furniture){if(!exact(f,['id','kind','x','y','rotation'])||typeof f.id!=='string'||!/^interior-[1-9]\d{0,8}$/.test(f.id)||Number(f.id.slice(9))>=s.nextId||ids.has(f.id)||!Object.hasOwn(INTERIOR_CATALOG,f.kind)||!integer(f.x)||!integer(f.y)||!rotations.includes(f.rotation))return 'INVALID_STATE';ids.add(f.id)}
  return geometry(s);
 }
+/** Read-only structural and geometry validation for a transaction adapter.
+ * This never simulates a command or changes the supplied room. */
+export function validateInteriorLayout(snapshot){
+ const result=validate(snapshot);return typeof result==='string'?error(result):{ok:true};
+}
 /** Creates an empty room; never grants items. Counts supplied by the adapter
  * must come from its actual owned inventory. Invalid creation throws TypeError. */
 export function createInteriorLayout({homeId,width=10,height=8,doorway,inventory={}}={}){

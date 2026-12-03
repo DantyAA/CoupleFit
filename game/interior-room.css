@@ -1,0 +1,72 @@
+.interior-room-shade{position:fixed;inset:0;z-index:200000;background:rgba(48,39,30,.55);backdrop-filter:blur(10px);display:grid;place-items:center;padding:22px;overflow:auto;color:#554632;font-family:Georgia,'Songti SC','STSong',serif;touch-action:manipulation}
+.interior-room{width:min(1100px,100%);max-height:calc(100dvh - 44px);overflow:auto;border:1px solid #fff5db;border-radius:28px;background:#faf5e9;box-shadow:0 28px 100px #21180c66,0 0 0 5px #d3bc9826}
+.interior-room button{font:inherit;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s;touch-action:manipulation}
+.interior-room button:disabled{cursor:default;opacity:.45}
+.interior-room button:focus-visible,.interior-room summary:focus-visible{outline:3px solid #8a9e71;outline-offset:3px}
+.interior-room [hidden]{display:none!important}
+.interior-room-header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:24px 30px 18px;border-bottom:1px solid #e7d8bc;background:#fffaf0}
+.interior-eyebrow{color:#9a886b;font:10px/1.6 system-ui,sans-serif;letter-spacing:2.2px}
+.interior-room-header h2{font-size:27px;letter-spacing:2px;margin:5px 0 7px;color:#56432e;font-weight:500}
+.interior-room-header p{font:12px/1.6 system-ui,sans-serif;color:#92816a;margin:0}
+.interior-room .interior-close{flex:0 0 40px;border:1px solid #ddceb5;border-radius:50%;height:40px;padding:0;color:#7b674d;background:#f3ead8;font-size:28px;line-height:1}
+.interior-room-body{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;padding:24px 28px 28px}
+.interior-room-scene{min-width:0;background:transparent;margin:0;padding:0;border:0;box-shadow:none}
+.interior-scene-heading{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin:0 0 10px}
+.interior-scene-heading strong{font-size:17px;font-weight:500;color:#756046}
+.interior-scene-heading small{font:10px/1.5 system-ui,sans-serif;color:#9d8b70}
+.interior-dollhouse{padding:0 15px 16px;background:#c9ad86;border:1px solid #b79b75;border-radius:12px 12px 7px 7px;box-shadow:0 13px 25px #846d4726,inset 0 -6px 0 #a88861;overflow:hidden}
+.interior-back-wall{height:100px;position:relative;background:#efe4cd;background-image:repeating-linear-gradient(90deg,transparent 0 27px,#bca98b22 28px 29px);border-bottom:8px solid #a38b66;box-shadow:inset 0 8px 14px #7d684423}
+.interior-dollhouse[data-wall=sage] .interior-back-wall{background-color:#c2cdb6}
+.interior-dollhouse[data-wall=blush] .interior-back-wall{background-color:#e9ccc0}
+.interior-window{position:absolute;width:92px;height:74px;top:13px;left:calc(50% - 46px);display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:4px;background:#b49366;border:5px solid #e8d7b7;border-radius:28px 28px 2px 2px;box-shadow:0 3px 7px #80613e40,inset 0 0 0 1px #886b49;overflow:hidden}
+.interior-window i{background:#d3e2dc;box-shadow:inset 0 0 8px #edf5e4}
+.interior-window:after{content:'';position:absolute;inset:-4px 8px 0;border-left:12px solid #fbf1d5aa;border-right:12px solid #fbf1d5aa;pointer-events:none}
+.interior-wall-rail{position:absolute;left:0;right:0;height:5px;background:#dcc6a1;bottom:7px;border-top:1px solid #f6e6c9}
+.interior-floor{position:relative;width:100%;background-color:#c9a475;background-image:repeating-linear-gradient(0deg,transparent 0 calc(12.5% - 1px),#84633d40 calc(12.5% - 1px) 12.5%),repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),#84633d24 calc(25% - 1px) 25%);box-shadow:inset 0 9px 16px #725c3a38,inset 7px 0 12px #725c3a1a;border:1px solid #aa875c}
+.interior-floor[data-floor=maple]{background-color:#e0c59b}
+.interior-floor[data-floor=stone]{background-color:#c3c1b1;background-image:repeating-linear-gradient(0deg,transparent 0 calc(12.5% - 2px),#e6e0ce calc(12.5% - 2px) 12.5%),repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),#e6e0ce calc(10% - 2px) 10%)}
+.interior-cells,.interior-items,.interior-preview-layer{position:absolute;inset:0}
+.interior-cells{display:grid}
+.interior-room .interior-cell{width:100%;height:100%;margin:0;padding:0;min-width:0;min-height:0;border:1px solid #fff8e717;border-radius:0;background:transparent;box-shadow:none;position:relative}
+.interior-room .interior-cell:hover{background:#fff8dc30;border-color:#fff8dc80}
+.interior-room .interior-cell:focus-visible{outline-offset:-3px;outline-color:#fcf1cb;z-index:1}
+.interior-room .interior-cell.is-doorway{border:1px dashed #fff8dcaa;background:#fff2c836;box-shadow:inset 0 0 0 3px #d3ba9138}
+.interior-cell span{color:#795f3d;font:9px/1 system-ui,sans-serif;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap;pointer-events:none}
+.interior-items,.interior-preview-layer{pointer-events:none}
+.interior-room .interior-furniture{position:absolute;padding:0;margin:0;min-height:0;min-width:0;border:1px solid transparent;border-radius:6px;background:transparent;box-shadow:none;pointer-events:auto;display:grid;place-items:center;overflow:visible;filter:drop-shadow(0 4px 2px #4c402c38)}
+.interior-furniture svg{width:100%;height:100%;overflow:visible;pointer-events:none;transform-origin:center}
+.interior-room .interior-furniture[aria-pressed=true]{outline:2px solid #fff4d1;outline-offset:1px;background:#fff1c327}
+.interior-room .interior-furniture:hover{border-color:#fff4d1aa}
+.interior-furniture[data-kind=rug]{filter:drop-shadow(0 2px 1px #4c402c25)}
+.interior-preview-layer{z-index:500}
+.interior-room .interior-furniture.is-preview{pointer-events:none;opacity:.75;border:2px dashed #527c54;background:#b9d4a250}
+.interior-room .interior-furniture.is-invalid{border-color:#b75e4c;background:#e6a28b66}
+.interior-preview-info{font:12px/1.7 system-ui,sans-serif;min-height:40px;color:#6c7453;margin:15px 0 6px}
+.interior-selection-actions{display:flex;gap:8px;flex-wrap:wrap;min-height:38px}
+.interior-room .interior-selection-actions button,.interior-room #interior-reload{border:1px solid #d7c8ab;background:#f2e9d6;color:#756144;border-radius:11px;padding:10px 12px;font:12px/1.3 system-ui,sans-serif;box-shadow:inset 0 1px 0 #fff9ed}
+.interior-room #interior-place{background:#657b56;color:#fff9e7;border-color:#536b47}
+.interior-room #interior-reclaim{color:#9e6752}
+.interior-mode-note{font:10px/1.7 system-ui,sans-serif;display:block;color:#9c8c74;margin:13px 0 0}
+.interior-room-tools{border-left:1px solid #e6d8c1;padding-left:22px;min-width:0}
+.interior-room-tools h3{font-weight:500;font-size:18px;margin:0 0 7px;color:#715c42}
+.interior-materials{font:11px/1.6 system-ui,sans-serif;color:#8e7b60;margin:0 0 13px}
+.interior-inventory{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.interior-room .interior-inventory-item{display:flex;flex-direction:column;align-items:center;background:#f5eddc;padding:8px 3px 7px;border:1px solid #e3d5ba;border-radius:13px;box-shadow:inset 0 1px 0 #fffaf1;min-width:0;color:#6f5a41}
+.interior-inventory-item svg{width:50px;height:49px;filter:drop-shadow(0 2px 1px #6c5a3928)}
+.interior-inventory-item strong{font:11px/1.6 system-ui,sans-serif;font-weight:500}
+.interior-inventory-item span{font:10px/1.5 system-ui,sans-serif;color:#9c896d}
+.interior-room .interior-inventory-item[aria-pressed=true]{border-color:#8da174;background:#e5ead7;box-shadow:inset 0 0 0 1px #8da174}
+.interior-room details{padding:12px 0;border-bottom:1px solid #e7dac2;margin:0;border-radius:0;background:none}
+.interior-room summary{font:12px/1.8 system-ui,sans-serif;font-weight:500;cursor:pointer;color:#776348}
+.interior-recipes{display:grid;gap:7px;margin-top:12px}
+.interior-recipe{display:flex;align-items:center;justify-content:space-between;gap:7px;font:10px/1.5 system-ui,sans-serif;color:#8a785e}
+.interior-room .interior-recipe button{font:10px/1.5 system-ui,sans-serif;padding:7px 8px;border:1px solid #c8d0b9;border-radius:9px;background:#e8ecdd;color:#66784f;white-space:nowrap;min-width:0}
+.interior-finishes h4{font:11px/1.6 system-ui,sans-serif;font-weight:500;margin:13px 0 6px;color:#8b795f}
+.interior-swatches{display:flex;gap:6px;flex-wrap:wrap}
+.interior-room .interior-swatches button{font:10px/1.5 system-ui,sans-serif;border:1px solid #d9c7aa;border-radius:20px;padding:7px 9px;background:#eee1c9;color:#79674d}
+.interior-swatches [data-interior-wall=sage]{background:#d4ddc8}.interior-swatches [data-interior-wall=blush]{background:#edd4ca}.interior-swatches [data-interior-floor=maple]{background:#e6cea8}.interior-swatches [data-interior-floor=stone]{background:#d2d0c4}
+.interior-room .interior-swatches [aria-pressed=true]{border-color:#839267;box-shadow:0 0 0 1px #839267}
+.interior-feedback{font:11px/1.8 system-ui,sans-serif;color:#887154;min-height:36px;margin:13px 0 8px;overflow-wrap:anywhere}
+.interior-room #interior-reload{font-size:10px;background:transparent;padding:7px 10px;color:#9a896e}
+@media(max-width:760px){.interior-room-shade{padding:10px}.interior-room{max-height:calc(100dvh - 20px);border-radius:22px}.interior-room-header{padding:17px 19px 14px}.interior-room-header h2{font-size:23px}.interior-room-header p{font-size:10px}.interior-eyebrow{font-size:8px;letter-spacing:1.6px}.interior-room-body{grid-template-columns:minmax(0,1fr);padding:18px 17px;gap:18px}.interior-room-tools{border-left:0;border-top:1px solid #e6d8c1;padding:17px 0 0}.interior-inventory{grid-template-columns:repeat(4,minmax(0,1fr))}.interior-dollhouse{padding:0 10px 12px}.interior-back-wall{height:78px}.interior-window{height:60px;width:76px;top:9px;left:calc(50% - 38px)}.interior-scene-heading small{font-size:9px}.interior-preview-info{font-size:11px;min-height:36px}.interior-inventory-item svg{height:44px}.interior-room .interior-recipe button{padding:9px 11px}.interior-recipe{font-size:11px}.interior-mode-note{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.interior-room button{transition:none}}

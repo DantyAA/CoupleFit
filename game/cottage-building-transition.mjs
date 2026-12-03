@@ -1,6 +1,6 @@
 /** Pure transition for storing the cottage in the same local snapshot
  * as construction materials, trees, road edits and furniture. The updated
- * scene opts into schema 6 through building-store; older clients reject it.
+ * scene opts into schema 6/7 through building-store; older clients reject it.
  * Local snapshots are not a multiplayer authority.
  */
 import {COTTAGE_LAYOUT,cottageLayoutAt} from './cottage-layout.mjs';
@@ -17,7 +17,7 @@ const fail=(code,message)=>{throw new CottageMoveError(code,message);};
 /** Position missing from a validated old building snapshot means the original
  * location; a bad new location is an error, never a fallback or a reset. */
 export function cottageLayoutFromBuilding(snapshot){
-  if(!snapshot||![1,2,3,4,5,6].includes(snapshot.schemaVersion))
+  if(!snapshot||![1,2,3,4,5,6,7].includes(snapshot.schemaVersion))
     fail('UNSUPPORTED_SCHEMA','建造存档版本不支持，原内容已保留。');
   if(snapshot.schemaVersion<6)return COTTAGE_LAYOUT;
   const anchor=snapshot.cottage;
@@ -28,12 +28,12 @@ export function cottageLayoutFromBuilding(snapshot){
   return layout;
 }
 
-/** Compute a v6 snapshot. The caller must validate and reload
+/** Compute a v6/v7 snapshot, retaining any existing rooms. The caller must validate and reload
  * all occupancy under the shared farm lock and pass that same building object
  * to the preview. This function does not perform I/O, debit resources, establish
  * authority, or persist the result itself. */
 export function prepareCottageBuildingMove(building,anchor,{expectedRevision,occupancy}={}){
-  if(!building||![5,6].includes(building.schemaVersion)||!Number.isSafeInteger(building.revision)||building.revision<0)
+  if(!building||![5,6,7].includes(building.schemaVersion)||!Number.isSafeInteger(building.revision)||building.revision<0)
     fail('INVALID_SNAPSHOT','请先读取完整的建造存档。');
   cottageLayoutFromBuilding(building);
   if(!Number.isSafeInteger(expectedRevision)||building.revision!==expectedRevision)
@@ -46,6 +46,6 @@ export function prepareCottageBuildingMove(building,anchor,{expectedRevision,occ
   if(!result.ok)fail(result.code,result.message);
   // Copy all existing data, preserving it as part of one future storage write.
   const next=JSON.parse(JSON.stringify(building));
-  next.schemaVersion=6;next.revision++;next.cottage={x:anchor.x,y:anchor.y};
+  next.schemaVersion=building.schemaVersion===7?7:6;next.revision++;next.cottage={x:anchor.x,y:anchor.y};
   return {next,layout:result.layout};
 }

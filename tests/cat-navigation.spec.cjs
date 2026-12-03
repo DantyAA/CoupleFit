@@ -1,4 +1,5 @@
 const {test,expect}=require('@playwright/test');
+const {gameWorldPoint}=require('./helpers/game-world-point.cjs');
 test('cat steps safely out of a furniture clearance margin',async({page})=>{
  await page.addInitScript(()=>localStorage.setItem('couplefit-building-v1',JSON.stringify({schemaVersion:1,revision:1,nextId:2,materials:{wood:8,stone:8},objects:[{id:'object-1',kind:'bench',tileId:'tile-10-15'}]})));
  await page.goto('http://127.0.0.1:5173/game/');
@@ -27,7 +28,8 @@ test('tapping the cat opens care without selecting land or changing the save',as
  await page.goto('http://127.0.0.1:5173/game/');
  await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.game.scene.getScene('farm').cat))).toBe(true);
  const before=await page.evaluate(()=>({state:window.CoupleFit2D.getState().save,plot:window.CoupleFit2D.getState().selectedPlot}));
- const point=await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm'),c=s.cameras.main,r=s.game.canvas.getBoundingClientRect();return {x:r.left+(s.cat.x-c.scrollX)*c.zoom*r.width/s.game.scale.width,y:r.top+(s.cat.y-c.scrollY)*c.zoom*r.height/s.game.scale.height}});
+ const cat=await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');return {x:s.cat.x,y:s.cat.y}});
+ const point=await gameWorldPoint(page,cat.x,cat.y);
  await page.mouse.click(point.x,point.y);
  await expect(page.locator('.pet-room')).toBeVisible();
  const after=await page.evaluate(()=>({state:window.CoupleFit2D.getState().save,plot:window.CoupleFit2D.getState().selectedPlot}));
