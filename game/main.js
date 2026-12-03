@@ -37,6 +37,9 @@ import {createKitchenView} from './kitchen-view.mjs';
 import {openPetRoom} from './pet-room.mjs';
 import {openInteriorWorld} from './interior-scene.mjs';
 import {getKitchenOccupiedFurnitureIds} from './cooperative-kitchen.mjs';
+import {DEFAULT_HOUSE_DESIGN} from './house-design.mjs';
+import {openHouseConstruction} from './house-construction-controls.mjs';
+import {houseExteriorTexture} from './house-exterior-renderer.mjs';
 import {createInteriorLayout} from './interior-layout.mjs';
 import {createCottageDoorway} from './cottage-doorway.mjs';
 import {createCottageDoorAnimation,cottageDoorBounds} from './cottage-door-animation.mjs';
@@ -112,7 +115,8 @@ import planterUrl from '../assets/2d/garden-planter.webp';
 if(import.meta.env.PROD && 'serviceWorker' in navigator)
  navigator.serviceWorker.register(new URL('../sw.js',location.href)).catch(()=>{});
 
-const $=id=>document.getElementById(id), bodyProfiles=createBodyProfiles(), weightLinks=createWeightLinks(), store=createFarmCalendarStore({supportsCooperativeKitchen:true}), terrainStore=createFarmTerrainStore(), legacySoilStore=createLegacySoilStore(), buildingStore=createBuildingStore({supportsCottageLayout:true,supportsInteriorLayout:true,supportsInteriorDecorations:true,supportsKitchenStations:true}), pathStore=createPlayerPathStore();
+const $=id=>document.getElementById(id), bodyProfiles=createBodyProfiles(), weightLinks=createWeightLinks(), store=createFarmCalendarStore({supportsCooperativeKitchen:true}), terrainStore=createFarmTerrainStore(), legacySoilStore=createLegacySoilStore(), buildingStore=createBuildingStore({supportsCottageLayout:true,supportsInteriorLayout:true,supportsInteriorDecorations:true,supportsKitchenStations:true,supportsHouseDesign:true}), pathStore=createPlayerPathStore();
+let houseConstruction=null;
 let profiles=null, profileEditorOpen=false, save, terrain, legacySoil, buildings, paths, world, target=null, destination=null, route=[], toastTimer, currentCrop='carrot', room=null, selectedPlot=null, pendingFarmAction=null, pendingFarmWrite=null, movingFurniture=null, pendingExploration=null, localStateUnavailable=false, farmBatchMode=false, cottagePreview=false;
 const ACTOR_NAV_RADIUS=20;
 const cottageDoorway=createCottageDoorway();
@@ -289,7 +293,7 @@ class FarmScene extends Phaser.Scene{
  this.cameraGestures=createWorldCameraGestures(this,{enabled:()=>!room&&!profileEditorOpen&&!$('dialog').open&&!this.furnitureDrag,onPanBegin:()=>{this.cameraFree=true;this.cameraReturn.hidden=false},onMultiTouch:()=>{this.pendingMapTap=null;if(this.furnitureDrag?.dragging){movingFurniture=null;updateBuildMode()}this.furnitureDrag=null},minZoom:.45,maxZoom:1.5});this.events.once('shutdown',()=>this.cameraReturn.remove());
  this.drawPlots();sync();}
  drawPlayerPaths(){if(this.pathRenderer&&paths)this.pathRenderer.update(paths);if(this.originalPathRenderer&&buildings)this.originalPathRenderer.update(buildings.removedOriginalTiles??[])}
- drawTrees(){if(!this.treeSprites)return;const winter=save.calendar.season==='winter';const layout=currentCottage();this.cottageSprite.setPosition(layout.sprite.x,layout.sprite.y).setDepth(layout.sprite.y);const cottage=winter?'cottage-winter':'cottage',pond=winter?'pond-winter':'pond';if(this.cottageSprite.texture.key!==cottage)this.cottageSprite.setTexture(cottage).setDisplaySize(550,367);if(this.pondSprite.texture.key!==pond)this.pondSprite.setTexture(pond).setDisplaySize(510,340);const sourceGround=({summer:'grass-summer',autumn:'grass-autumn',winter:'grass-winter'})[save.calendar.season]||'grass',ground=this.outdoorMaterials.textureKey(sourceGround);this.outdoorMaterials.setSeason(save.calendar.season);this.originalPathRenderer?.setGroundTexture(ground);this.pathRenderer?.setGroundTexture(ground);if(this.ground.displayTexture.key!==ground)this.ground.setTexture(ground).setSize(PLANNED_FARM_BOUNDS.width,PLANNED_FARM_BOUNDS.height).setTileScale(.35);const texture=({summer:'tree-summer',autumn:'tree-autumn',winter:'tree-winter'})[save.calendar.season]||'cherry';const visibleTrees=new Set(visibleOriginalTrees(buildings.originalTrees).map(tree=>tree.id));for(const {id,sprite,shadow,size} of this.treeSprites){const visible=visibleTrees.has(id);sprite.setVisible(visible);shadow.setVisible(visible);if(sprite.texture.key!==texture)sprite.setTexture(texture).setDisplaySize(size,size*1.04)}const treeDay=resourceDay(save.calendar),treeKey=JSON.stringify([texture,treeDay,buildings.trees??[]]);if(treeKey!==this.lastPlantedTreeRender){for(const sprite of this.plantedTreeSprites.values())sprite.destroy();this.plantedTreeSprites.clear();for(const tree of buildings.trees??[]){const tile=tileFromId(tree.tileId),stage=treeGrowthStage(tree,treeDay);if(!tile)continue;const key=stage==='sapling'?'seedling':tree.kind==='blossom'?'cherry':texture,size=stage==='sapling'?38:stage==='young'?110:200;this.plantedTreeSprites.set(tree.id,this.add.image(tile.x,tile.y,key).setOrigin(.5,.9).setDisplaySize(size,size*1.04).setDepth(tile.y))}this.lastPlantedTreeRender=treeKey}}
+ drawTrees(){if(!this.treeSprites)return;const winter=save.calendar.season==='winter';const layout=currentCottage();this.cottageSprite.setPosition(layout.sprite.x,layout.sprite.y).setDepth(layout.sprite.y).setDisplaySize(layout.sprite.width,layout.sprite.height);const cottage=houseExteriorTexture(this,winter?'cottage-winter':'cottage',buildings.houseDesign??DEFAULT_HOUSE_DESIGN),pond=winter?'pond-winter':'pond';if(this.cottageSprite.texture.key!==cottage)this.cottageSprite.setTexture(cottage).setDisplaySize(layout.sprite.width,layout.sprite.height);if(this.pondSprite.texture.key!==pond)this.pondSprite.setTexture(pond).setDisplaySize(510,340);const sourceGround=({summer:'grass-summer',autumn:'grass-autumn',winter:'grass-winter'})[save.calendar.season]||'grass',ground=this.outdoorMaterials.textureKey(sourceGround);this.outdoorMaterials.setSeason(save.calendar.season);this.originalPathRenderer?.setGroundTexture(ground);this.pathRenderer?.setGroundTexture(ground);if(this.ground.displayTexture.key!==ground)this.ground.setTexture(ground).setSize(PLANNED_FARM_BOUNDS.width,PLANNED_FARM_BOUNDS.height).setTileScale(.35);const texture=({summer:'tree-summer',autumn:'tree-autumn',winter:'tree-winter'})[save.calendar.season]||'cherry';const visibleTrees=new Set(visibleOriginalTrees(buildings.originalTrees).map(tree=>tree.id));for(const {id,sprite,shadow,size} of this.treeSprites){const visible=visibleTrees.has(id);sprite.setVisible(visible);shadow.setVisible(visible);if(sprite.texture.key!==texture)sprite.setTexture(texture).setDisplaySize(size,size*1.04)}const treeDay=resourceDay(save.calendar),treeKey=JSON.stringify([texture,treeDay,buildings.trees??[]]);if(treeKey!==this.lastPlantedTreeRender){for(const sprite of this.plantedTreeSprites.values())sprite.destroy();this.plantedTreeSprites.clear();for(const tree of buildings.trees??[]){const tile=tileFromId(tree.tileId),stage=treeGrowthStage(tree,treeDay);if(!tile)continue;const key=stage==='sapling'?'seedling':tree.kind==='blossom'?'cherry':texture,size=stage==='sapling'?38:stage==='young'?110:200;this.plantedTreeSprites.set(tree.id,this.add.image(tile.x,tile.y,key).setOrigin(.5,.9).setDisplaySize(size,size*1.04).setDepth(tile.y))}this.lastPlantedTreeRender=treeKey}}
  restoreCottageSpawns(onlyBlocked=false){
   if(buildings.schemaVersion<6||!this.cat||!this.navigator)return;
   this.player.body.updateFromGameObject();
@@ -376,11 +380,11 @@ function refreshLocalState(){
   const nextSave=store.load(),nextTerrain=terrainStore.load(),nextLegacySoil=legacySoilStore.load(),nextBuildings=buildingStore.load(),nextPaths=pathStore.load();
   const changed=JSON.stringify([save,terrain,legacySoil,buildings,paths])!==JSON.stringify([nextSave,nextTerrain,nextLegacySoil,nextBuildings,nextPaths]);
   if(!changed&&!localStateUnavailable)return;
-  suspendControls();room?.close();if($('dialog').open)$('dialog').close();
-  const furnitureChanged=JSON.stringify([buildings.objects,buildings.trees??[],buildings.originalTrees,buildings.cottage])!==JSON.stringify([nextBuildings.objects,nextBuildings.trees??[],nextBuildings.originalTrees,nextBuildings.cottage]);
+  suspendControls();room?.close();houseConstruction?.close();if($('dialog').open)$('dialog').close();
+  const furnitureChanged=JSON.stringify([buildings.objects,buildings.trees??[],buildings.originalTrees,buildings.cottage,buildings.houseDesign])!==JSON.stringify([nextBuildings.objects,nextBuildings.trees??[],nextBuildings.originalTrees,nextBuildings.cottage,nextBuildings.houseDesign]);
   save=nextSave;terrain=nextTerrain;legacySoil=nextLegacySoil;buildings=nextBuildings;paths=nextPaths;localStateUnavailable=false;movingFurniture=null;world.cottagePreviewCache=null;
   if(furnitureChanged){world.refreshFurnitureCollision();world.restoreCottageSpawns(true)}updateBuildMode();sync();toast('本机其他页面的更改已更新。');
- }catch{localStateUnavailable=true;suspendControls();room?.close();if($('dialog').open)$('dialog').close();toast('本机存档无法读取，已暂停修改，请检查后重试。')}
+ }catch{localStateUnavailable=true;suspendControls();room?.close();houseConstruction?.close();if($('dialog').open)$('dialog').close();toast('本机存档无法读取，已暂停修改，请检查后重试。')}
 }
 const watchedLocalKeys=new Set([FARM_CALENDAR_SAVE_KEY,LEGACY_FARM_CALENDAR_SAVE_KEY,FARM_TERRAIN_SAVE_KEY,LEGACY_SOIL_SAVE_KEY,BUILDING_SAVE_KEY,PLAYER_PATHS_SAVE_KEY,OVERWORLD_SAVE_KEY,CALENDAR_SAVE_KEY]);
 window.addEventListener('storage',e=>{if(e.storageArea===localStorage&&(e.key===null||watchedLocalKeys.has(e.key)))refreshLocalState()});
@@ -618,10 +622,10 @@ function refreshBuildPreview(){
   const actors=Object.values(buildActors()),key=JSON.stringify([p.id,sceneRevisions(),actors]);
   if(world.cottagePreviewCache?.key!==key)world.cottagePreviewCache={key,result:previewCottagePlacement({x:p.x,y:p.y},{plots:allPlots(),buildings:snapshot,paths,actors,resources:Object.values(RESOURCE_NODES).filter(resourceNodeVisible).map(node=>({x:node.x,y:node.y,radius:35}))})};
   const result=world.cottagePreviewCache.result;
-  const area=COTTAGE_LAYOUT.protectedArea,dx=p.x-COTTAGE_LAYOUT.sprite.x,dy=p.y-COTTAGE_LAYOUT.sprite.y,color=result.ok?0x82c991:0xe78674,g=world.buildPreviewGraphics;
+  const active=currentCottage(),area=active.protectedArea,dx=p.x-active.sprite.x,dy=p.y-active.sprite.y,color=result.ok?0x82c991:0xe78674,g=world.buildPreviewGraphics;
   g.clear().fillStyle(color,.18).fillRect(area.left+dx,area.top+dy,area.right-area.left,area.bottom-area.top).lineStyle(2,color,.9).strokeRect(area.left+dx,area.top+dy,area.right-area.left,area.bottom-area.top).setDepth(p.y+1);
   if(!world.buildPreviewSprite)world.buildPreviewSprite=world.add.image(p.x,p.y,'cottage');
-  world.buildPreviewSprite.setPosition(p.x,p.y).setTexture(save.calendar.season==='winter'?'cottage-winter':'cottage').setOrigin(.5,1).setDisplaySize(currentCottage().sprite.width,currentCottage().sprite.height).setAlpha(.55).setTint(result.ok?0xffffff:0xffaaaa).setDepth(p.y+2).setVisible(true);
+  world.buildPreviewSprite.setPosition(p.x,p.y).setTexture(houseExteriorTexture(world,save.calendar.season==='winter'?'cottage-winter':'cottage',buildings.houseDesign??DEFAULT_HOUSE_DESIGN)).setOrigin(.5,1).setDisplaySize(currentCottage().sprite.width,currentCottage().sprite.height).setAlpha(.55).setTint(result.ok?0xffffff:0xffaaaa).setDepth(p.y+2).setVisible(true);
   $('cottage-place').hidden=false;$('cottage-place').disabled=!result.ok||Boolean(pendingFarmWrite||world.actionSprite);$('build-preview-info').textContent=result.ok?'占地和通行检查通过 · 确认后移动主屋与厨房':result.message;return;
  }
  const selectedTree=(buildings.trees??[]).find(t=>t.tileId===p.id);if(selectedTree){world.buildPreviewGraphics.clear();world.buildPreviewSprite?.setVisible(false);$('build-preview-info').textContent=treeDescription(selectedTree);return}
@@ -653,6 +657,21 @@ function refreshBuildPreview(){
 }
 function updateBuildMode(){const moving=Boolean(movingFurniture);$('build-place').hidden=moving;$('build-kind').hidden=moving;document.querySelector('label[for=build-kind]').hidden=moving;$('build-remove').hidden=moving;$('build-rotate').hidden=moving;$('build-cancel').hidden=!moving;$('build-move').textContent=moving?'放到这里':'移动家具';refreshBuildPreview()}
 $('rig-experiment').onclick=()=>world?.playRigExperiment();
+$('house-design').onclick=()=>{
+ if(room||profileEditorOpen||houseConstruction||$('dialog').open||localStateUnavailable||!world?.player)return;
+ suspendControls();modalWriteGeneration++;profileEditorOpen=true;
+ const readHouse=()=>{const current=buildingStore.load();return {design:current.houseDesign??DEFAULT_HOUSE_DESIGN,room:current.interiors?.[MAIN_COTTAGE_HOME_ID]??createInteriorLayout({homeId:MAIN_COTTAGE_HOME_ID}),materials:current.materials,buildingRevision:current.revision};};
+ try{houseConstruction=openHouseConstruction({load:readHouse,onBuild:(design,expected)=>{
+  const active=houseConstruction,generation=modalWriteGeneration;
+  return withFarmWriteLock(()=>{
+   if(!active||houseConstruction!==active||active.isClosed()||!expected.isCurrent?.()||document.hidden||!document.hasFocus()||generation!==modalWriteGeneration||room||localStateUnavailable)throw Error('施工图已关闭或切换，请重新查看后确认。');
+   save=store.load();terrain=terrainStore.load();legacySoil=legacySoilStore.load();buildings=buildingStore.load();paths=pathStore.load();
+   buildings=buildingStore.commit({type:'buildHouse',design},{expectedRevision:expected.buildingRevision,expectedInteriorRevision:expected.roomRevision,interiorActors:[],cottageOccupancy:cottageOccupancy(),kitchenOccupiedFurnitureIds:getKitchenOccupiedFurnitureIds(save.kitchen)});
+   world.cottagePreviewCache=null;world.refreshFurnitureCollision();cottageDoorway.latch();syncAfterSave();return readHouse();
+  });
+ },onClose:()=>{houseConstruction=null;profileEditorOpen=false;modalWriteGeneration++;suspendControls();}});
+ }catch(error){houseConstruction=null;profileEditorOpen=false;toast(error.message||'施工图暂时无法打开。');}
+};
 $('cottage-preview').onclick=()=>{cottagePreview=!cottagePreview;movingFurniture=null;$('cottage-preview').setAttribute('aria-pressed',String(cottagePreview));$('cottage-preview').textContent=cottagePreview?'取消主屋搬迁':'移动主屋';refreshBuildPreview()};
 for(const category of document.querySelectorAll('.build-category'))category.addEventListener('toggle',()=>{
  if(category.id==='tree-category'||category.id==='road-category')refreshBuildPreview();
