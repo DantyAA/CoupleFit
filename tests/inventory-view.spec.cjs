@@ -1,3 +1,4 @@
+const {clickGameWorld}=require('./helpers/game-world-point.cjs');
 const {test,expect}=require('@playwright/test');
 test.use({baseURL:'http://127.0.0.1:5173'});
 test('inventory displays actual quantities and choosing seeds does not spend them',async({page})=>{
@@ -10,10 +11,9 @@ test('inventory displays actual quantities and choosing seeds does not spend the
  expect(await page.evaluate(()=>window.CoupleFit2D.getState().save.inventory)).toEqual(before);
  await page.locator('#bag').click();await expect(page.getByRole('button',{name:'草莓种子，3 个，已选择'})).toHaveAttribute('aria-pressed','true');
  await page.locator('#close').click();
- const point=await page.evaluate(()=>{const c=window.CoupleFit2D.game.scene.getScene('farm').cameras.main;return{x:504-c.scrollX,y:744-c.scrollY}});
- await page.mouse.click(point.x,point.y);await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().selectedPlot)).toBe('tile-10-15');
- await page.locator('#till').click();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().terrain.tiles),{timeout:10000}).toContain('tile-10-15');
- await page.locator('#plant').click();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15']?.crop),{timeout:10000}).toBe('strawberry');
+ await clickGameWorld(page,504,744);await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().selectedPlot)).toBe('tile-10-15');
+ await page.locator('[data-context-action="till"]').click();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().terrain.tiles),{timeout:10000}).toContain('tile-10-15');
+ await clickGameWorld(page,504,744);await page.locator('[data-context-action="plant-strawberry"]').click();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15']?.crop),{timeout:10000}).toBe('strawberry');
  expect(await page.evaluate(()=>window.CoupleFit2D.getState().save.inventory.strawberrySeed)).toBe(2);
 });
 test('corrupt external inventory cannot be presented as current',async({context})=>{

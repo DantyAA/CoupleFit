@@ -1,3 +1,4 @@
+const {clickGameWorld}=require('./helpers/game-world-point.cjs');
 const {test,expect}=require('@playwright/test');
 test.use({baseURL:'http://127.0.0.1:5173'});
 test('crop indicators use transparent bitmap textures',async({page})=>{
@@ -18,14 +19,14 @@ test('field indicators follow watering, the next day, harvest and reload',async(
  const state=()=>page.evaluate(()=>{const m=window.CoupleFit2D.game.scene.getScene('farm').cropIndicators;return Object.fromEntries(['tile-10-15','tile-9-15','field-4'].map(id=>{const s=m.get(id);return [id,s?.visible?s.texture.key:null]}))});
  expect(await state()).toEqual({'tile-10-15':'crop-thirsty','tile-9-15':null,'field-4':'crop-ready'});
  await page.locator('#game-date').click();await expect(page.locator('#day-farm-summary')).toContainText('1 块待浇水 · 1 块已浇水 · 1 块可收获');await page.locator('#close').click();
- const point=await page.evaluate(()=>{const c=window.CoupleFit2D.game.scene.getScene('farm').cameras.main;return{x:504-c.scrollX,y:744-c.scrollY}});await page.mouse.click(point.x,point.y);
+ await clickGameWorld(page,504,744);
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().selectedPlot)).toBe('tile-10-15');
- await page.locator('#water').click();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15'].wateredToday),{timeout:10000}).toBe(true);
+ await page.locator('[data-context-action="water"]').click();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15'].wateredToday),{timeout:10000}).toBe(true);
  expect((await state())['tile-10-15']).toBeNull();
  await page.locator('#game-date').click();await expect(page.locator('#day-farm-summary')).toContainText('0 块待浇水 · 2 块已浇水 · 1 块可收获');await page.locator('#next-day').click();
  await expect.poll(async()=>(await state())['tile-10-15']).toBe('crop-ready');expect((await state())['tile-9-15']).toBe('crop-ready');await expect(page.locator('#plot-info')).toContainText('收获 3 个（当季 +1）');
- await page.locator('#harvest').click();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15']),{timeout:10000}).toBeUndefined();
- expect((await state())['tile-10-15']).toBeNull();
+ await clickGameWorld(page,504,744);await page.locator('[data-context-action="harvest"]').click();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15']),{timeout:10000}).toBeUndefined();
+ expect((await state())['tile-10-15']).toBeNull();expect(await page.evaluate(()=>window.CoupleFit2D.getState().save.inventory.carrot)).toBe(3);
  await page.reload();await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
  expect((await state())['tile-10-15']).toBeNull();expect((await state())['tile-9-15']).toBe('crop-ready');
 });
