@@ -41,6 +41,22 @@ export function createClient(){
  if(!p.revision||p.action!==args.p_action){p.revision++;p.action=args.p_action;}
  if(window.cfMockReviewLost)return {error:{code:'network'}};
  return {data:{new_tokens,review:{user_id:user.id,stage_start:args.p_start,action:p.action,revision:p.revision}}};
+ }if(name==='cf_management_preview'||name==='cf_save_management_evidence'){
+ const day=args.p_day,rows=(window.cfMockManagement||={});
+ if(window.cfMockManagementUnavailable)return {error:{code:'PGRST202'}};
+ let row=rows[day]||{revision:0,answers:{}};
+ if(name==='cf_save_management_evidence'){
+ const same=Object.keys(row.answers).length===Object.keys(args.p_answers).length&&Object.entries(args.p_answers).every(([k,v])=>row.answers[k]===v);
+ if(!same||!row.revision){if(row.revision!==args.p_revision)return {error:{code:'40001'}};row=rows[day]={revision:row.revision+1,answers:structuredClone(args.p_answers)};}
+ if(window.cfMockManagementLost)return {error:{code:'network'}};
+ }
+ const parts={};let coverage=0,total=0,needs_review=false;
+ for(const [k,weight] of Object.entries({nutrition:30,activity:30,sleep:25,adaptation:15})){
+ const state=row.answers[k]||null,points=state==='met'?weight:state==='partial'?weight/2:state==='notMet'?0:null;
+ if(points!==null){coverage+=weight;total+=points;}if(state==='review')needs_review=true;
+ parts[k]={weight,state,points};
+ }
+ return {data:{day,revision:row.revision,answers:structuredClone(row.answers),report:{rule:1,coverage,score:window.cfMockManagementMalformed?999:coverage===100?total:null,needs_review,parts}}};
  }if(name==='cf_claim_pet_credit'){
  const s=window.cfMockSnapshot.data;
  if(args.p_day!==s.server_day||window.cfMockCreditReject)return {error:{code:'22023'}};
@@ -805,4 +821,48 @@ test('competition evidence respects fixed windows, missing records and protected
  await expect(large).toContainText('不排名');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  await page.screenshot({path:test.info().outputPath('competition-evidence-windows.png'),fullPage:true});
+});
+
+test('private cloud management evidence is explicit, versioned and isolated from local scores and wallets',async({page})=>{
+ await mockSdk(page,true);
+ await page.clock.setFixedTime(new Date('2026-12-06T12:00:00Z'));
+ await page.goto('/');await page.locator('[data-tab=race]').click();
+ await expect(page.locator('#cloudManagementControls')).toBeVisible();
+ await expect(page.locator('#cloudManagementForm')).toBeHidden();
+ const localBefore=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ const calls=()=>page.evaluate(()=>window.cfMockRpcCalls.filter(n=>n.includes('management')));
+ expect(await calls()).toEqual([]);
+ const field=k=>page.locator('[data-cloud-management-field='+k+']');
+ const read=page.locator('#cloudManagementRead'),save=page.locator('#cloudManagementForm button[type=submit]');
+ const status=page.locator('#cloudManagementStatus'),score=page.locator('#cloudManagementScore');
+ await read.click();await expect(score).toContainText('0/100');
+ for(const k of ['nutrition','activity','adaptation'])await field(k).selectOption('met');
+ await field('sleep').selectOption('review');await save.click();
+ await expect(score).toContainText('75/100');await expect(status).toContainText('版本 1');
+ await field('sleep').selectOption('partial');await save.click();
+ await expect(score).toHaveText('云端健康管理评分 87.5/100');await expect(status).toContainText('版本 2');
+ await save.click();await expect(status).toContainText('版本 2');
+ await page.evaluate(()=>{const row=window.cfMockManagement['2026-12-06'];row.revision++;row.answers.sleep='met';});
+ await field('sleep').selectOption('notMet');await save.click();
+ await expect(status).toContainText('另一设备已更新');await expect(score).toContainText('100/100');await expect(field('sleep')).toHaveValue('met');
+ await page.evaluate(()=>{window.cfMockManagementLost=true;});
+ await field('sleep').selectOption('partial');await save.click();
+ await expect(status).toContainText('不会自动重试');await expect(score).toContainText('87.5/100');
+ expect(await page.evaluate(()=>window.cfMockManagement['2026-12-06'].revision)).toBe(4);
+ await page.locator('#cloudManagementDay').fill('2026-12-05');
+ await expect(page.locator('#cloudManagementForm')).toBeHidden();
+ await read.click();await expect(score).toContainText('0/100');
+ await page.evaluate(()=>{window.cfMockManagementMalformed=true;});
+ await read.click();await expect(status).toContainText('暂不可用');await expect(page.locator('#cloudManagementForm')).toBeHidden();
+ await page.evaluate(()=>{window.cfMockManagementMalformed=false;window.cfMockManagementUnavailable=true;});
+ await read.click();await expect(status).toContainText('尚未部署');
+ expect(await calls()).toEqual(['cf_management_preview','cf_save_management_evidence','cf_save_management_evidence','cf_save_management_evidence','cf_save_management_evidence','cf_management_preview','cf_save_management_evidence','cf_management_preview','cf_management_preview','cf_management_preview','cf_management_preview']);
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(localBefore);
+ expect(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('cf-management-v1|')))).toEqual([]);
+ await expect(page.locator('#dailyJudgeVerdict')).toContainText('综合胜负待评');
+ await page.evaluate(()=>{window.cfMockManagementUnavailable=false;});
+ await page.locator('#cloudManagementDay').fill('2026-12-06');await read.click();
+ await expect(score).toContainText('87.5/100');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.screenshot({path:test.info().outputPath('cloud-management-evidence.png'),fullPage:true});
 });
