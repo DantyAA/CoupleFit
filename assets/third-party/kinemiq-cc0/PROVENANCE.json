@@ -1,0 +1,360 @@
+{
+  "author": "KinemIQ; source motion: Quaternius",
+  "license": "CC0-1.0",
+  "source_url": "https://github.com/Kinemiq/free-game-animations/releases/tag/v1.0",
+  "archive": "KinemIQ_Free_Animations_CC0_GLB.zip",
+  "archive_sha256": "64ca5ab4a92c9da079c5e88ca509391b0a58a24ccf2a1307b16e2f0fc6b23ffc",
+  "archive_asset_api": "https://api.github.com/repos/Kinemiq/free-game-animations/releases/assets/720151063",
+  "files": [
+    {
+      "file": "Action_dance.glb",
+      "sha256": "0df403ae1568c87117b054786b0dd5d6fa42c89a21719bf669db94aff9979a1c",
+      "bytes": 93028,
+      "animation_names": [
+        "Action_dance"
+      ],
+      "channels": 67,
+      "nodes": 69
+    },
+    {
+      "file": "Action_interact.glb",
+      "sha256": "6a96164d72a8108b6243fbdb8e587556ef7f3284f8412c697af919aed5a9d676",
+      "bytes": 133140,
+      "animation_names": [
+        "Action_interact"
+      ],
+      "channels": 67,
+      "nodes": 69
+    },
+    {
+      "file": "Action_pick_up_from_a_table.glb",
+      "sha256": "5fdd3c2a8476c74119b4a5f1e56c74f5b3410338d8103144052a0fa7de41e2c4",
+      "bytes": 86132,
+      "animation_names": [
+        "Action_pick_up_from_a_table"
+      ],
+      "channels": 67,
+      "nodes": 69
+    },
+    {
+      "file": "Action_sit_down.glb",
+      "sha256": "1f671d94f97e6ce3aae431d23e4607c8247d54bc6b0014d349aab578a737340b",
+      "bytes": 106148,
+      "animation_names": [
+        "Action_sit_down"
+      ],
+      "channels": 67,
+      "nodes": 69
+    },
+    {
+      "file": "Action_stand_up_from_sitting.glb",
+      "sha256": "886b2e809a9a0887f033d4088b46d64d7261b58707b0dcc438f8ea3c98a9e94a",
+      "bytes": 95496,
+      "animation_names": [
+        "Action_stand_up_from_sitting"
+      ],
+      "channels": 67,
+      "nodes": 69
+    },
+    {
+      "file": "Block_with_the_sword.glb",
+      "sha256": "6305a41890168c6e026acf69c6ea1e260f855e435e8c9d34261e5de08c70db6a",
+      "bytes": 102204,
+      "animation_names": [
+        "Block_with_the_sword"
+      ],
+      "channels": 67,
+      "nodes": 69
+    },
+    {
+      "file": "Death_fall_backwards.glb",
+      "sha256": "92e1a5e1d7d66351b4dc746d5fc6d3e8ad67a70112aabcbedcad2d7744cc5399",
+      "bytes": 148952,
+      "animation_names": [
+        "Death_fall_backwards"
+      ],
+      "channels": 67,
+      "nodes": 69
+    },
+    {
+      "file": "Dodge_roll.glb",
+      "sha256": "050adfb075510242762cba02b4305df8fe052b0b425997e238fb1b8c47095b76",
+      "bytes": 111592,
+      "animation_names": [
+        "Dodge_roll"
+      ],
+      "channels": 67,
+      "nodes": 69
+    },
+    {
+      "file": "Hit_knockback.glb",
+      "sha256": "6a2c1cf84bb454e96cd70e57664d1bbe6a703b92713025368ef1166366ef7632",
+      "bytes": 87452,
+      "animation_names": [
+        "Hit_knockback"
+      ],
+      "channels": 67,
+      "nodes": 69
+    },
+    {
+      "file": "Hit_to_the_chest.glb",
+      "sha256": "a66c2e4415b2b6c002b3f4627d4ea5438f650a7d8e5c2a2a58cfe96e48bd386d",
+      "bytes": 67252,
+      "animation_names": [
+        "Hit_to_the_chest"
+      ],
+      "channels": 67,
+      "nodes": 69
+    },
+    {
+      "file": "Hit_to_the_head.glb",
+      "sha256": "7c3b23e96d624392daedbe9bc5a624d98a04e481bbb71eea59f251a0f197ba81",
+      "bytes": 71316,
+      "animation_names": [
+        "Hit_to_the_head"
+      ],
+      "channels": 67,
+      "nodes": 69
+    },
+    {
+      "file": "Idle_arms_folded_waiting.glb",
+      "sha256": "f2c55175d1b22e337305d0de5098033fdd87a5b100a02ecb98a286f2b859dee4",
+      "bytes": 153428,
+      "animation_names": [
+        "Idle_arms_folded_waiting"
+      ],
+      "channels": 67,
+      "nodes": 69
+    },
+    {
+      "file": "Idle_crouching.glb",
+      "sha256": "a975bd615c924b49541972de76aecbcd94ae516490a5138fccbe240e31adf701",
+      "bytes": 171732,
+      "animation_names": [
+        "Idle_crouching"
+      ],
+      "channels": 67,
+      "nodes": 69
+    },
+    {
+      "file": "Idle_relaxed.glb",
+      "sha256": "b17c79cd81730ac55c99d8adb53ad37d32bc270a9b7e4dd248f0d02d81add7cb",
+      "bytes": 153404,
+      "animation_names": [
+        "Idle_relaxed"
+      ],
+      "channels": 67,
+      "nodes": 69
+    },
+    {
+      "file": "Idle_sitting.glb",
+      "sha256": "9c8891e04f66c409dd6b985b77d6018977a03dbbc8dd14f57385eab25507aa8a",
+      "bytes": 120908,
+      "animation_names": [
+        "Idle_sitting"
+      ],
+      "channels": 67,
+      "nodes": 69
+    },
+    {
+      "file": "Idle_talking.glb",
+      "sha256": "f8f0835fd7d26498dc144ec7b33f83a1a7b0bf204cab9040c419e1ef1cf873c0",
+      "bytes": 171656,
+      "animation_names": [
+        "Idle_talking"
+      ],
+      "channels": 67,
+      "nodes": 69
+    },
+    {
+      "file": "Idle_with_a_sword.glb",
+      "sha256": "10dab66f75b564b2b6a07b8eb33bc7e1c35976e0fdbf98a5bbcc8df09e3e58bb",
+      "bytes": 120936,
+      "animation_names": [
+        "Idle_with_a_sword"
+      ],
+      "channels": 67,
+      "nodes": 69
+    },
+    {
+      "file": "Idle_zombie.glb",
+      "sha256": "29414754e5c7b61ffe0d451ce886fb5b5bf9ef45431b7f87a83bdf0a879e065e",
+      "bytes": 107508,
+      "animation_names": [
+        "Idle_zombie"
+      ],
+      "channels": 67,
+      "nodes": 69
+    },
+    {
+      "file": "Jump_in_the_air.glb",
+      "sha256": "9d06a413a8f196a51b96bde20d41344f8a51c03b6a014582aab862f266e91de2",
+      "bytes": 153428,
+      "animation_names": [
+        "Jump_in_the_air"
+      ],
+      "channels": 67,
+      "nodes": 69
+    },
+    {
+      "file": "Jump_landing.glb",
+      "sha256": "17bc8dc499983f1de5bd4117bcab42810e63a51dd27ac526911a73d54dfa1621",
+      "bytes": 103540,
+      "animation_names": [
+        "Jump_landing"
+      ],
+      "channels": 67,
+      "nodes": 69
+    },
+    {
+      "file": "Jump_take_off.glb",
+      "sha256": "a210e6bff6e9de6571d08b96c4c6797992a5d3cb7f77fb9191a0a6775452e642",
+      "bytes": 103588,
+      "animation_names": [
+        "Jump_take_off"
+      ],
+      "channels": 67,
+      "nodes": 69
+    },
+    {
+      "file": "Move_climb_up_1_m.glb",
+      "sha256": "80ac0c8d4f513e4ba2ec0b3713232f2357bdd5bb23b92c69a82bdb961b404d9c",
+      "bytes": 79412,
+      "animation_names": [
+        "Move_climb_up_1_m"
+      ],
+      "channels": 67,
+      "nodes": 69
+    },
+    {
+      "file": "Move_get_up_from_the_ground.glb",
+      "sha256": "c73f732d845d57bff54ac07bf034310582b37c7ee3ecaaeb63bc6ae4780ec714",
+      "bytes": 113276,
+      "animation_names": [
+        "Move_get_up_from_the_ground"
+      ],
+      "channels": 67,
+      "nodes": 69
+    },
+    {
+      "file": "Punch_cross_right_2.glb",
+      "sha256": "e7547ecf36f778480349a69c3808283d2938662606184db834c14290d12dc4e4",
+      "bytes": 91468,
+      "animation_names": [
+        "Punch_cross_right_2"
+      ],
+      "channels": 67,
+      "nodes": 69
+    },
+    {
+      "file": "Punch_hook_right_2.glb",
+      "sha256": "b8e9ff26e901e6845eb21f3a79e108fea237540fc7953c71b71df9783baf47c1",
+      "bytes": 71300,
+      "animation_names": [
+        "Punch_hook_right_2"
+      ],
+      "channels": 67,
+      "nodes": 69
+    },
+    {
+      "file": "Punch_jab_left_2.glb",
+      "sha256": "34be2dba2e78cf4094c69f2038f731fa4fad1a108041510cdbf33f36b774b851",
+      "bytes": 86072,
+      "animation_names": [
+        "Punch_jab_left_2"
+      ],
+      "channels": 67,
+      "nodes": 69
+    },
+    {
+      "file": "Run_jog_forwards.glb",
+      "sha256": "f0c256c391a014cac5f88e0eef32d846a238697b66910621824af53c74161d90",
+      "bytes": 88856,
+      "animation_names": [
+        "Run_jog_forwards"
+      ],
+      "channels": 67,
+      "nodes": 69
+    },
+    {
+      "file": "Run_sprint.glb",
+      "sha256": "26a64e3b949e49565f8d89dee7af78e92e301ee54d526d2a8dc27d0c3501805e",
+      "bytes": 79420,
+      "animation_names": [
+        "Run_sprint"
+      ],
+      "channels": 67,
+      "nodes": 69
+    },
+    {
+      "file": "Strike_zombie_scratch.glb",
+      "sha256": "f55ce0b622042b827333a4e99eed7a67eb4f2befaf1346f06f2a3b4fa69f81e0",
+      "bytes": 126224,
+      "animation_names": [
+        "Strike_zombie_scratch"
+      ],
+      "channels": 67,
+      "nodes": 69
+    },
+    {
+      "file": "Sword_slash.glb",
+      "sha256": "390ad08b2b4c3334bfe7066e41946738b718509c8c846c5e1797d96e324e2c43",
+      "bytes": 115580,
+      "animation_names": [
+        "Sword_slash"
+      ],
+      "channels": 67,
+      "nodes": 69
+    },
+    {
+      "file": "Walk_carrying.glb",
+      "sha256": "6c545eb477e8a2cb890084629c9978db2a9f15984068ac0aba571ec424e46ce6",
+      "bytes": 133176,
+      "animation_names": [
+        "Walk_carrying"
+      ],
+      "channels": 67,
+      "nodes": 69
+    },
+    {
+      "file": "Walk_crouched_forwards.glb",
+      "sha256": "68b13d714dfe6108d5cc1cd598c8cb2e12e9f7ffdb66837f6fc95376c83bbe43",
+      "bytes": 133192,
+      "animation_names": [
+        "Walk_crouched_forwards"
+      ],
+      "channels": 67,
+      "nodes": 69
+    },
+    {
+      "file": "Walk_formal.glb",
+      "sha256": "d568331a2dc0b08256345121b43973846938633513392de9f881c61f74f979da",
+      "bytes": 106252,
+      "animation_names": [
+        "Walk_formal"
+      ],
+      "channels": 67,
+      "nodes": 69
+    },
+    {
+      "file": "Walk_forwards.glb",
+      "sha256": "24413d093c5affdfd60706282bcfcace7a4aa6446f8d2ccc4513d1e7e2bacc45",
+      "bytes": 106244,
+      "animation_names": [
+        "Walk_forwards"
+      ],
+      "channels": 67,
+      "nodes": 69
+    },
+    {
+      "file": "Walk_zombie_forwards.glb",
+      "sha256": "84fb7e8e355a090853cf8ed87776bfbd36d8f8c00ea6306d09c6e45e31051bfd",
+      "bytes": 104844,
+      "animation_names": [
+        "Walk_zombie_forwards"
+      ],
+      "channels": 67,
+      "nodes": 69
+    }
+  ]
+}

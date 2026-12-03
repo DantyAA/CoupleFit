@@ -1,0 +1,495 @@
+{
+  "blender": "5.3.0",
+  "checks": [
+    {
+      "file": "Action_dance.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Action_dance",
+          "frames": [
+            0.0,
+            24.0
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Action_interact.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Action_interact",
+          "frames": [
+            0.0,
+            48.0
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Action_pick_up_from_a_table.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Action_pick_up_from_a_table",
+          "frames": [
+            0.0,
+            19.200000762939453
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Action_sit_down.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Action_sit_down",
+          "frames": [
+            0.0,
+            31.19999885559082
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Action_stand_up_from_sitting.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Action_stand_up_from_sitting",
+          "frames": [
+            0.0,
+            24.799999237060547
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Block_with_the_sword.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Block_with_the_sword",
+          "frames": [
+            0.0,
+            28.80000114440918
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Death_fall_backwards.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Death_fall_backwards",
+          "frames": [
+            0.0,
+            56.79999542236328
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Dodge_roll.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Dodge_roll",
+          "frames": [
+            0.0,
+            34.39999771118164
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Hit_knockback.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Hit_knockback",
+          "frames": [
+            0.0,
+            20.0
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Hit_to_the_chest.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Hit_to_the_chest",
+          "frames": [
+            0.0,
+            8.0
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Hit_to_the_head.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Hit_to_the_head",
+          "frames": [
+            0.0,
+            10.399999618530273
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Idle_arms_folded_waiting.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Idle_arms_folded_waiting",
+          "frames": [
+            0.0,
+            60.0
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Idle_crouching.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Idle_crouching",
+          "frames": [
+            0.0,
+            70.4000015258789
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Idle_relaxed.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Idle_relaxed",
+          "frames": [
+            0.0,
+            60.0
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Idle_sitting.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Idle_sitting",
+          "frames": [
+            0.0,
+            40.0
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Idle_talking.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Idle_talking",
+          "frames": [
+            0.0,
+            70.4000015258789
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Idle_with_a_sword.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Idle_with_a_sword",
+          "frames": [
+            0.0,
+            40.0
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Idle_zombie.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Idle_zombie",
+          "frames": [
+            0.0,
+            32.0
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Jump_in_the_air.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Jump_in_the_air",
+          "frames": [
+            0.0,
+            60.0
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Jump_landing.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Jump_landing",
+          "frames": [
+            0.0,
+            29.600000381469727
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Jump_take_off.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Jump_take_off",
+          "frames": [
+            0.0,
+            29.600000381469727
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Move_climb_up_1_m.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Move_climb_up_1_m",
+          "frames": [
+            0.0,
+            15.199999809265137
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Move_get_up_from_the_ground.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Move_get_up_from_the_ground",
+          "frames": [
+            0.0,
+            36.0
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Punch_cross_right_2.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Punch_cross_right_2",
+          "frames": [
+            0.0,
+            22.399999618530273
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Punch_hook_right_2.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Punch_hook_right_2",
+          "frames": [
+            0.0,
+            10.399999618530273
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Punch_jab_left_2.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Punch_jab_left_2",
+          "frames": [
+            0.0,
+            19.200000762939453
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Run_jog_forwards.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Run_jog_forwards",
+          "frames": [
+            0.0,
+            20.799999237060547
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Run_sprint.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Run_sprint",
+          "frames": [
+            0.0,
+            15.199999809265137
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Strike_zombie_scratch.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Strike_zombie_scratch",
+          "frames": [
+            0.0,
+            43.19999694824219
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Sword_slash.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Sword_slash",
+          "frames": [
+            0.0,
+            36.79999923706055
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Walk_carrying.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Walk_carrying",
+          "frames": [
+            0.0,
+            48.0
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Walk_crouched_forwards.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Walk_crouched_forwards",
+          "frames": [
+            0.0,
+            48.0
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Walk_formal.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Walk_formal",
+          "frames": [
+            0.0,
+            31.19999885559082
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Walk_forwards.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Walk_forwards",
+          "frames": [
+            0.0,
+            31.19999885559082
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Walk_zombie_forwards.glb",
+      "armatures": 0,
+      "objects": 69,
+      "actions": [
+        {
+          "name": "Walk_zombie_forwards",
+          "frames": [
+            0.0,
+            30.399999618530273
+          ]
+        }
+      ]
+    }
+  ]
+}
