@@ -189,3 +189,7 @@ Khronos validator 结果：两款 **0 errors，各 6 warnings**，报告已保�
 `2d/garden/empty-planter.png` 为本项目 Blender 程序化木板几何、圆角、黄铜钉、凹入的无植物土壤与噪声木纹材质，不使用额外第三方纹理或已有满花花箱冒充空箱。脚本 `scripts/render_garden_flower_assets.py` 可复现三张 768×768 RGBA 图：`/Applications/Blender.app/Contents/MacOS/Blender -b --python scripts/render_garden_flower_assets.py`。源 glTF 未改写，未进行位图修绘或后期切图；`game/garden-art.mjs` 仅在运行时使用透明边界矩形采样，场景/物品栏共用原像素；花束图标是同一花卉图的 UI 组合。
 
 最终 PNG SHA-256：gazania `084b3d7c9ba38207a05028a96429b2d9d0f0e933a0111939a64eaf140bf0e74d`；heliophila `37c5b7bbab18c6d8aa74f00629c23dac3ccaee3cbabb4d7d8c77c8a0574d7ea8`；empty-planter `2f3f05ba1748dc8e60d8f3d5d756c33a5a8359957e9c0bf49ebb0685a2fb2fc2`。已检查透明背景、真实花朵与花箱接缝；最终场景尺度/美术一致性仍以实际游戏验收为准。
+
+## 双电脑钓鱼增量：陶红软木浮标（2026-12-03）
+
+`2d/fishing/cork-float.webp` 由钓鱼开发端通过 ImageGen 新生成；提示和加工记录见 `docs/integration/fishing/README.md`，来源提交 `c37213ec0db6b72c0c7bcc96b7715f0f5f8714a6`。透明水彩质感浮标，111×144，SHA256 `05418b8e23c2dbb47d354b1a4e0a097a6d7e4d87e887ca129170fe3160f7d242`。本机已核对文件哈希；主钓鱼界面接入该图片，水面/鱼获沿用已有来源记录的本项目资源。它不是 Aholo 模型或 Blender 骨骼动画，不代表所有钓鱼人物动作和鱼种美术已完成。预览截图只证明预览，不作为完整游戏或美术验收。

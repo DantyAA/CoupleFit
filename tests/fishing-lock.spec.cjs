@@ -1,3 +1,4 @@
+const {openPondInteraction}=require('./helpers/fishing.cjs');
 const {test,expect}=require('@playwright/test');
 test.use({baseURL:'http://127.0.0.1:5173'});
 const lockName='couplefit.local-farm.write.v1',key='couplefit-fishing-v1';
@@ -5,7 +6,7 @@ async function openPond(page){
  await page.goto('/game/');
  await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.game.scene.getScene('farm')?.player))).toBe(true);
  await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');s.player.setPosition(1480,630);s.player.body.reset(1480,630)});
- await page.locator('#fish').click();
+ await openPondInteraction(page);
 }
 for(const interruption of ['blur','revision']) test(`queued cast rejects ${interruption} before acquiring the lock`,async({page,context})=>{
  await openPond(page);

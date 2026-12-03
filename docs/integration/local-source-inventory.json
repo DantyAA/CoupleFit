@@ -8104,11 +8104,21 @@
         "System.Collections.Generic",
         "System.Linq"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partially-adapted-gameplay",
+      "destination": [
+        "game/ported/fishing/reel-session.mjs",
+        "game/fishing-view.mjs"
+      ],
+      "verification": [
+        "Own tension/held-reeling interaction integrated with original CoupleFit fish inventory",
+        "26 mobile cases passed; assisted mode still follows actual progress"
+      ],
       "bytes": 23926,
-      "sha256": "28686b3a5bcb639bc3bfc6ca77c9e152d434a025b1f5e569c41f46825043add0"
+      "sha256": "28686b3a5bcb639bc3bfc6ca77c9e152d434a025b1f5e569c41f46825043add0",
+      "remaining": [
+        "This uses CoupleFit tension gameplay; not every original bobber-bar behavior is reproduced",
+        "Source minigame special fish behavior, tackle modifiers and original reward branches remain pending"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/BuffsDisplay.cs",
@@ -14068,11 +14078,24 @@
         "System.IO",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partially-integrated",
+      "destination": [
+        "game/ported/fishing/reel-session.mjs",
+        "game/fishing-attempt.mjs",
+        "game/main.js",
+        "game/fishing-view.mjs"
+      ],
+      "verification": [
+        "Second computer source commit c37213ec0db6b72c0c7bcc96b7715f0f5f8714a6 merged preserving ancestry",
+        "17 related unit tests passed",
+        "26 actual mobile browser fishing/lock cases passed; live cast, hook, reel, inventory, release, reload and cancellation"
+      ],
       "bytes": 91000,
-      "sha256": "497b255f3ae19de01800ea5c48786f2554273e22234c768cff4ff526d0398c98"
+      "sha256": "497b255f3ae19de01800ea5c48786f2554273e22234c768cff4ff526d0398c98",
+      "remaining": [
+        "Tackle, bait, skill modifiers, full original item catalog and complete rod animation still pending",
+        "Local client binding is not server-authoritative multiplayer"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Tools/GenericTool.cs",
