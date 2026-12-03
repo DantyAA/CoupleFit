@@ -18,6 +18,7 @@ import {DEFAULT_HOUSE_DESIGN,validateHouseDesign,houseConstructionCost} from './
 import {resizeInteriorForHouse} from './house-interior-resize.mjs';
 import {previewCottagePlacement} from './cottage-placement.mjs';
 import {COTTAGE_LAYOUT} from './cottage-layout.mjs';
+import {createGarden,validateGarden,applyGardenCommand,gardenOccupiedPlots,gardenReservedPlots} from './garden-rules.mjs';
 
 export const BUILDING_SAVE_KEY = 'couplefit-building-v1';
 export const BUILDINGS = Object.freeze({
@@ -53,11 +54,11 @@ const sameSnapshot=(a,b)=>a===b||!!a&&!!b&&typeof a==='object'&&typeof b==='obje
 const validId=id=>typeof id==='string'&&/^object-[1-9]\d{0,8}$/.test(id);
 const initial=()=>({schemaVersion:1,revision:0,nextId:1,materials:{wood:12,stone:8},objects:[],resourceReadyDays:{},resourceLastDay:0});
 function validate(s){
-  if(![1,2,3,4,5,6,7,8].includes(s?.schemaVersion))fail('UNSUPPORTED_SCHEMA','建造存档版本不支持，原内容已保留。');
+  if(![1,2,3,4,5,6,7,8,9].includes(s?.schemaVersion))fail('UNSUPPORTED_SCHEMA','建造存档版本不支持，原内容已保留。');
   let cottageLayout;try{cottageLayout=cottageLayoutFromBuilding(s);}catch{fail('CORRUPT_SAVE','主屋位置存档格式异常，原内容已保留。');}
   if(s.schemaVersion>=4){try{readOriginalTreeState(s.originalTrees);}catch{fail('CORRUPT_SAVE','原有树木存档格式异常，原内容已保留。');}}
   if(s.schemaVersion>=5){try{validateOriginalPathRemovals(s.removedOriginalTiles);}catch{fail('CORRUPT_SAVE','原有道路存档格式异常，原内容已保留。');}}
-  if(!(s.schemaVersion<=2&&(exact(s,['schemaVersion','revision','nextId','materials','objects'])||exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay']))||s.schemaVersion===3&&exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay','trees'])||s.schemaVersion===4&&exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay','trees','originalTrees'])||s.schemaVersion===5&&exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay','trees','originalTrees','removedOriginalTiles'])||s.schemaVersion===6&&exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay','trees','originalTrees','removedOriginalTiles','cottage'])||s.schemaVersion===7&&exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay','trees','originalTrees','removedOriginalTiles','cottage','interiors'])||s.schemaVersion===8&&exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay','trees','originalTrees','removedOriginalTiles','cottage','interiors','houseDesign']))||!integer(s.revision)||!integer(s.nextId)||s.nextId<1||s.nextId>999999999
+  if(!(s.schemaVersion<=2&&(exact(s,['schemaVersion','revision','nextId','materials','objects'])||exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay']))||s.schemaVersion===3&&exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay','trees'])||s.schemaVersion===4&&exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay','trees','originalTrees'])||s.schemaVersion===5&&exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay','trees','originalTrees','removedOriginalTiles'])||s.schemaVersion===6&&exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay','trees','originalTrees','removedOriginalTiles','cottage'])||s.schemaVersion===7&&exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay','trees','originalTrees','removedOriginalTiles','cottage','interiors'])||s.schemaVersion===8&&exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay','trees','originalTrees','removedOriginalTiles','cottage','interiors','houseDesign'])||s.schemaVersion===9&&exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay','trees','originalTrees','removedOriginalTiles','cottage','interiors','houseDesign','garden']))||!integer(s.revision)||!integer(s.nextId)||s.nextId<1||s.nextId>999999999
     ||!exact(s.materials,['wood','stone'])||!integer(s.materials.wood)||!integer(s.materials.stone)
     ||!Array.isArray(s.objects)||s.objects.length>1000
     ||!s.objects.every(o=>(exact(o,['id','kind','tileId'])||(s.schemaVersion>=2&&exact(o,['id','kind','tileId','orientation'])&&o.orientation==='side'&&o.kind==='bench'))&&validId(o.id)&&Number(o.id.slice(7))<s.nextId&&typeof o.kind==='string'&&Object.hasOwn(BUILDINGS,o.kind)&&typeof o.tileId==='string'&&canTill(tileFromId(o.tileId),s.originalTrees,s.removedOriginalTiles,cottageLayout))
@@ -68,7 +69,16 @@ function validate(s){
     fail('CORRUPT_SAVE','建造存档格式异常，原内容已保留。');
   if(s.schemaVersion>=7&&(!exact(s.interiors,[MAIN_COTTAGE_HOME_ID])||s.interiors[MAIN_COTTAGE_HOME_ID]?.homeId!==MAIN_COTTAGE_HOME_ID||!validateInteriorLayout(s.interiors[MAIN_COTTAGE_HOME_ID]).ok))
     fail('CORRUPT_SAVE','室内装修存档格式异常，原内容已保留。');
-  if(s.schemaVersion===8&&(!validateHouseDesign(s.houseDesign)||s.interiors[MAIN_COTTAGE_HOME_ID].width!==s.houseDesign.width||s.interiors[MAIN_COTTAGE_HOME_ID].height!==s.houseDesign.depth))fail('CORRUPT_SAVE','房屋设计与室内尺寸不一致，原内容已保留。');
+  if(s.schemaVersion>=8&&(!validateHouseDesign(s.houseDesign)||s.interiors[MAIN_COTTAGE_HOME_ID].width!==s.houseDesign.width||s.interiors[MAIN_COTTAGE_HOME_ID].height!==s.houseDesign.depth))fail('CORRUPT_SAVE','房屋设计与室内尺寸不一致，原内容已保留。');
+  if(s.schemaVersion===9){
+    if(!validateGarden(s.garden).ok)fail('CORRUPT_SAVE','花园存档格式异常，原内容已保留。');
+    if(s.garden.planterBeds.some(id=>!s.objects.some(o=>o.id===id&&o.kind==='planter')))fail('CORRUPT_SAVE','花箱引用已损坏。');
+    const flowers=gardenOccupiedPlots(s.garden);
+    for(const plant of s.garden.plants){
+      if(plant.planterId){if(!s.objects.some(o=>o.id===plant.planterId&&o.kind==='planter'))fail('CORRUPT_SAVE','花箱引用已损坏。');}
+      else {const result=checkTreePlacement(plant.tileId,{trees:s.trees,objects:s.objects,occupiedPlots:flowers.filter(p=>p.flowerId!==plant.id),roadTiles:[],originalTrees:s.originalTrees,removedOriginalTiles:s.removedOriginalTiles,cottageLayout});if(!result.ok)fail('CORRUPT_SAVE','花株与现有建筑或树木重叠。');}
+    }
+  }
   // Migrate in memory only; the original is preserved until the next successful write.
   if(s.resourceReadyDays===undefined)s.resourceReadyDays={};
   if(s.resourceLastDay===undefined)s.resourceLastDay=0;
@@ -112,13 +122,14 @@ export function checkBuildingPlacement(tileId,{kind,orientation,objects=[],occup
   try{if(farmFurnitureOverlap(occupiedPlots,[{id:'candidate',kind,tileId,orientation}]))return {ok:false,code:'FARM_OCCUPIED',message:'这里靠近农田或作物，请选择其他草地。'};}catch{return {ok:false,code:'INVALID_OCCUPANCY',message:'无法确认当前土地是否空闲。'};}
   return {ok:true,tile};
 }
-export function createBuildingStore({storage,supportsCottageLayout=false,supportsInteriorLayout=false,supportsInteriorDecorations=false,supportsKitchenStations=false,supportsHouseDesign=false}={}){
+export function createBuildingStore({storage,supportsCottageLayout=false,supportsInteriorLayout=false,supportsInteriorDecorations=false,supportsKitchenStations=false,supportsHouseDesign=false,supportsGarden=false}={}){
   if(storage===undefined){try{storage=globalThis.localStorage;}catch(cause){throw new BuildingError('STORAGE_UNAVAILABLE','本机建造存档不可用。',cause);}}
   if(!storage||typeof storage.getItem!=='function'||typeof storage.setItem!=='function')fail('STORAGE_UNAVAILABLE','本机建造存档不可用。');
   const read=()=>{try{return storage.getItem(BUILDING_SAVE_KEY);}catch(cause){throw new BuildingError('STORAGE_READ','读取建造存档失败。',cause);}};
   const decode=raw=>{if(raw===null)return initial();let state;try{state=JSON.parse(raw);}catch(cause){throw new BuildingError('CORRUPT_SAVE','建造存档无法解析，原内容已保留。',cause);}return validate(state);};
   const requireCapabilities=state=>{
-    if(state.schemaVersion===8&&supportsHouseDesign!==true)fail('HOUSE_DESIGN_NOT_READY','此版本暂不支持自建房屋存档，原内容已保留。');
+    if(state.schemaVersion===9&&supportsGarden!==true)fail('GARDEN_NOT_READY','此版本暂不支持花园存档，原内容已保留。');
+    if(state.schemaVersion>=8&&supportsHouseDesign!==true)fail('HOUSE_DESIGN_NOT_READY','此版本暂不支持自建房屋存档，原内容已保留。');
     if(state.schemaVersion>=7&&state.interiors[MAIN_COTTAGE_HOME_ID].schemaVersion===3&&supportsKitchenStations!==true)fail('KITCHEN_STATIONS_NOT_READY','此版本暂不支持厨房工作台存档，原内容已保留。');
     if(state.schemaVersion>=7&&state.interiors[MAIN_COTTAGE_HOME_ID].schemaVersion>=2&&supportsInteriorDecorations!==true)fail('INTERIOR_DECORATIONS_NOT_READY','此版本暂不支持桌面布置存档，原内容已保留。');
     if(state.schemaVersion>=7&&supportsInteriorLayout!==true)fail('INTERIOR_LAYOUT_NOT_READY','此版本暂不支持室内装修存档，原内容已保留。');
@@ -132,7 +143,7 @@ export function createBuildingStore({storage,supportsCottageLayout=false,support
     // both actors and cat, resources, and a complete prepared v5/v6/v7 buildings snapshot.
     // Interior furnishing actions additionally require fresh nonempty interiorActors
     // and expectedInteriorRevision under that same shared farm write lock.
-    commit(command,{expectedRevision,occupiedPlots,roadTiles,calendar,playerPosition,originalOccupied,playerPaths,cottageOccupancy,expectedInteriorRevision,interiorActors,kitchenOccupiedFurnitureIds}={}){
+    commit(command,{expectedRevision,occupiedPlots,roadTiles,calendar,playerPosition,originalOccupied,playerPaths,cottageOccupancy,expectedInteriorRevision,interiorActors,kitchenOccupiedFurnitureIds,expectedGardenRevision}={}){
       const raw=read();let state=decode(raw);
       // Clients must opt in only when their scene and all farm writers understand
       // relocated-house geometry. Older clients cannot overwrite that layout.
@@ -140,6 +151,8 @@ export function createBuildingStore({storage,supportsCottageLayout=false,support
       let checkedLegacyPathRaw; // Only set for initial-path edits; recheck before writing.
       if(expectedRevision!==undefined&&(!integer(expectedRevision)||expectedRevision!==state.revision))fail('REVISION_CONFLICT','建造存档已更新，请重新读取。');
       if(!command||typeof command!=='object'||Array.isArray(command))fail('INVALID_COMMAND','未知建造操作。');
+      const flowerPlots=gardenOccupiedPlots(state.garden);
+      if(Array.isArray(occupiedPlots))occupiedPlots=[...occupiedPlots,...flowerPlots,...gardenReservedPlots()];
       const requirePlacement=(tileId,kind,ignoreId,orientation)=>{
         // Explicitly require a farm snapshot; omitting it silently risks crops.
         if(!Array.isArray(occupiedPlots))fail('INVALID_OCCUPANCY','无法确认当前土地是否空闲。');
@@ -147,7 +160,17 @@ export function createBuildingStore({storage,supportsCottageLayout=false,support
         if(!result.ok)fail(result.code,result.message);
         if(state.trees?.length){const [candidate]=furnitureObstacles([{id:'candidate',kind,tileId,orientation}]);if(treeObstacles(state.trees).some(r=>candidate.x<=r.x+r.width&&candidate.x+candidate.width>=r.x&&candidate.y<=r.y+r.height&&candidate.y+candidate.height>=r.y))fail('OCCUPIED','这里靠近种植的树木。');}
       };
-      if(command.type==='craftInterior'||command.type==='craftInteriorDecoration'||command.type==='interiorAction'){
+      if(command.type==='gardenAction'){
+        if(supportsGarden!==true||supportsHouseDesign!==true||supportsCottageLayout!==true||supportsInteriorLayout!==true)fail('GARDEN_NOT_READY','请使用支持花园与房屋布局的版本。');
+        if(!exact(command,['type','command']))fail('INVALID_COMMAND','园艺参数无效。');
+        if(!integer(expectedRevision)||expectedRevision!==state.revision)fail('REVISION_CONFLICT','请先重新读取建造存档。');
+        let garden;try{garden=state.garden??createGarden(calendar);}catch{fail('INVALID_DAY','无法确认游戏日期。');}
+        if(!integer(expectedGardenRevision)||expectedGardenRevision!==garden.revision)fail('REVISION_CONFLICT','花园已更新，请重新读取。');
+        const result=applyGardenCommand(garden,command.command,{calendar,playerPosition,buildings:prepareBuildingSnapshotForCottage(state),occupiedPlots,roadTiles,cottageLayout:cottageLayoutFromBuilding(state)});
+        if(!result.ok)fail(result.code,result.message);
+        state=prepareBuildingSnapshotForCottage(state);state.cottage??={x:COTTAGE_LAYOUT.sprite.x,y:COTTAGE_LAYOUT.sprite.y};
+        state.interiors??={[MAIN_COTTAGE_HOME_ID]:createInteriorLayout({homeId:MAIN_COTTAGE_HOME_ID})};state.houseDesign??=clone(DEFAULT_HOUSE_DESIGN);state.schemaVersion=9;state.garden=result.next;
+      }else if(command.type==='craftInterior'||command.type==='craftInteriorDecoration'||command.type==='interiorAction'){
         if(supportsCottageLayout!==true)fail('COTTAGE_LAYOUT_NOT_READY','此版本暂不支持室内建造所需的主屋布局。');
         if(supportsInteriorLayout!==true)fail('INTERIOR_LAYOUT_NOT_READY','此版本暂不支持室内装修，原存档已保留。');
         if(!integer(expectedRevision)||expectedRevision!==state.revision)fail('REVISION_CONFLICT','请先重新读取建造存档。');
@@ -188,10 +211,10 @@ export function createBuildingStore({storage,supportsCottageLayout=false,support
         if(!integer(expectedInteriorRevision)||expectedInteriorRevision!==oldRoom.revision)fail('REVISION_CONFLICT','室内布局已更新，请重新读取。');
         if(!Array.isArray(interiorActors)||interiorActors.length!==0)fail('INTERIOR_OCCUPIED','请先让所有人离开住所，再从屋外改建。');
         if(!validKitchenOccupiedFurnitureIds(kitchenOccupiedFurnitureIds,oldRoom))fail('INVALID_KITCHEN_OCCUPANCY','无法确认厨房物品，请重新读取后改建。');
-        if(!cottageOccupancy||![5,6,7,8].includes(cottageOccupancy.buildings?.schemaVersion)||!sameSnapshot(cottageOccupancy.buildings,building))fail('REVISION_CONFLICT','农场布局已变化或不完整，请重新读取。');
+        if(!cottageOccupancy||![5,6,7,8,9].includes(cottageOccupancy.buildings?.schemaVersion)||!sameSnapshot(cottageOccupancy.buildings,building))fail('REVISION_CONFLICT','农场布局已变化或不完整，请重新读取。');
         const previous=state.houseDesign??DEFAULT_HOUSE_DESIGN,anchor=state.cottage??{x:COTTAGE_LAYOUT.sprite.x,y:COTTAGE_LAYOUT.sprite.y},resized=resizeInteriorForHouse(oldRoom,command.design,{actors:interiorActors});
         if(!resized.ok)fail(resized.code,'房间无法改成这个尺寸，请先调整家具和通路。');
-        const preview=previewCottagePlacement(anchor,{...cottageOccupancy,buildings:building,design:command.design}),dimensionsChanged=previous.width!==command.design.width||previous.depth!==command.design.depth;
+        const preview=previewCottagePlacement(anchor,{...cottageOccupancy,plots:Array.isArray(cottageOccupancy.plots)?[...cottageOccupancy.plots,...flowerPlots,...gardenReservedPlots()]:cottageOccupancy.plots,buildings:building,design:command.design}),dimensionsChanged=previous.width!==command.design.width||previous.depth!==command.design.depth;
         // Recoloring the original house reserves no new land. Historical roads
         // under that house remain untouched; any dimension change checks the
         // entire candidate footprint, entrance and both human access routes.
@@ -201,7 +224,7 @@ export function createBuildingStore({storage,supportsCottageLayout=false,support
         if(oldRoom.revision===Number.MAX_SAFE_INTEGER)fail('REVISION_LIMIT','室内存档版本已达上限。');
         const nextRoom=resized.next;nextRoom.revision=oldRoom.revision+1;
         state=building;state.materials.wood-=cost.wood;state.materials.stone-=cost.stone;
-        state.schemaVersion=8;state.cottage={...anchor};state.houseDesign=clone(command.design);state.interiors={[MAIN_COTTAGE_HOME_ID]:nextRoom};
+        state.schemaVersion=Math.max(8,state.schemaVersion);state.cottage={...anchor};state.houseDesign=clone(command.design);state.interiors={[MAIN_COTTAGE_HOME_ID]:nextRoom};
       }else if(command.type==='moveCottage'){
         if(supportsCottageLayout!==true)fail('COTTAGE_LAYOUT_NOT_READY','此版本暂不支持移动主屋，原存档已保留。');
         if(!exact(command,['type','anchor']))fail('INVALID_COMMAND','主屋位置参数无效。');
@@ -210,8 +233,8 @@ export function createBuildingStore({storage,supportsCottageLayout=false,support
         // A matching revision alone is insufficient: callers must supply the
         // complete validated layout used for their occupancy decision. Compare
         // structure rather than property insertion order, then trust our copy.
-        if(!cottageOccupancy||![5,6,7,8].includes(cottageOccupancy.buildings?.schemaVersion)||!sameSnapshot(cottageOccupancy.buildings,building))fail('REVISION_CONFLICT','农场布局已变化或不完整，请重新读取。');
-        try{state=prepareCottageBuildingMove(building,command.anchor,{expectedRevision,occupancy:{...cottageOccupancy,buildings:building}}).next;}
+        if(!cottageOccupancy||![5,6,7,8,9].includes(cottageOccupancy.buildings?.schemaVersion)||!sameSnapshot(cottageOccupancy.buildings,building))fail('REVISION_CONFLICT','农场布局已变化或不完整，请重新读取。');
+        try{state=prepareCottageBuildingMove(building,command.anchor,{expectedRevision,occupancy:{...cottageOccupancy,plots:Array.isArray(cottageOccupancy.plots)?[...cottageOccupancy.plots,...flowerPlots,...gardenReservedPlots()]:cottageOccupancy.plots,buildings:building}}).next;}
         catch(cause){throw new BuildingError(cause.code??'INVALID_OCCUPANCY',cause.message,cause);}
       }else if(command.type==='removeOriginalPath'||command.type==='restoreOriginalPath'){
         if(!exact(command,['type','tileId'])||typeof command.tileId!=='string')fail('INVALID_COMMAND','道路参数无效。');
@@ -229,7 +252,7 @@ export function createBuildingStore({storage,supportsCottageLayout=false,support
         let occupied=originalOccupied;
         if(command.type==='restoreOriginalPath'){
           if(!Array.isArray(originalOccupied))fail('INVALID_OCCUPANCY','无法确认土地是否空闲。');
-          try{occupied=[...originalOccupied,...furnitureObstacles(state.objects),...treeObstacles(state.trees??[]),...paths.tiles.map(t=>originalPathTileRect(t.tileId))];}
+          try{occupied=[...originalOccupied,...furnitureObstacles(state.objects),...treeObstacles(state.trees??[]),...[...flowerPlots,...gardenReservedPlots()].map(p=>({x:p.x-24,y:p.y-24,width:48,height:48})),...paths.tiles.map(t=>originalPathTileRect(t.tileId))];}
           catch{fail('INVALID_OCCUPANCY','无法确认土地、家具和树木的位置。');}
         }
         try{state.removedOriginalTiles=editOriginalPath(state.removedOriginalTiles??[],{type:command.type==='removeOriginalPath'?'remove':'restore',tileId:command.tileId},{occupied});}
@@ -288,6 +311,7 @@ export function createBuildingStore({storage,supportsCottageLayout=false,support
       }else if(command.type==='move'){
         if(!(exact(command,['type','id','tileId'])||exact(command,['type','id','tileId','orientation']))||!validId(command.id))fail('INVALID_COMMAND','家具参数无效。');
         const object=state.objects.find(o=>o.id===command.id);if(!object)fail('NOT_FOUND','家具不存在。');
+        if(state.garden?.plants.some(p=>p.planterId===object.id))fail('PLANTER_OCCUPIED','花箱中还有花，请先明确清除花株。');
         const orientation=command.orientation??object.orientation;
         if(!validFurnitureOrientation(object.kind,orientation))fail('INVALID_COMMAND','家具方向无效。');
         requirePlacement(command.tileId,object.kind,object.id,orientation);object.tileId=command.tileId;
@@ -295,6 +319,7 @@ export function createBuildingStore({storage,supportsCottageLayout=false,support
       }else if(command.type==='rotate'){
         if(!exact(command,['type','id'])||!validId(command.id))fail('INVALID_COMMAND','家具参数无效。');
         const object=state.objects.find(o=>o.id===command.id);if(!object)fail('NOT_FOUND','家具不存在。');
+        if(state.garden?.plants.some(p=>p.planterId===object.id))fail('PLANTER_OCCUPIED','花箱中还有花，请先明确清除花株。');
         if(object.kind!=='bench')fail('INVALID_COMMAND','这个家具暂不支持旋转。');
         const orientation=object.orientation==='side'?'normal':'side';
         requirePlacement(object.tileId,object.kind,object.id,orientation);
@@ -303,7 +328,9 @@ export function createBuildingStore({storage,supportsCottageLayout=false,support
         if(!exact(command,['type','id'])||!validId(command.id))fail('INVALID_COMMAND','家具参数无效。');
         const i=state.objects.findIndex(o=>o.id===command.id);if(i<0)fail('NOT_FOUND','家具不存在。');
         const object=state.objects[i],cost=BUILDINGS[object.kind].cost;
+        if(state.garden?.plants.some(p=>p.planterId===object.id))fail('PLANTER_OCCUPIED','花箱中还有花，请先明确清除花株。');
         if(state.materials.wood>Number.MAX_SAFE_INTEGER-cost.wood||state.materials.stone>Number.MAX_SAFE_INTEGER-cost.stone)fail('MATERIAL_LIMIT','材料数量已达上限。');
+        if(state.garden?.planterBeds.includes(object.id)){state.garden.planterBeds=state.garden.planterBeds.filter(id=>id!==object.id);if(state.garden.revision===Number.MAX_SAFE_INTEGER)fail('REVISION_LIMIT','花园版本已达上限。');state.garden.revision++;}
         state.objects.splice(i,1);
         state.materials.wood+=cost.wood;state.materials.stone+=cost.stone;
       }else fail('INVALID_COMMAND','未知建造操作。');

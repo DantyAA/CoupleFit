@@ -1,6 +1,6 @@
 /** Pure transition for storing the cottage in the same local snapshot
  * as construction materials, trees, road edits and furniture. The updated
- * scene opts into schema 6–8 through building-store; older clients reject it.
+ * scene opts into schema 6–9 through building-store; older clients reject it.
  * Local snapshots are not a multiplayer authority.
  */
 import {validateHouseDesign} from './house-design.mjs';
@@ -18,13 +18,13 @@ const fail=(code,message)=>{throw new CottageMoveError(code,message);};
 /** Position missing from a validated old building snapshot means the original
  * location; a bad new location is an error, never a fallback or a reset. */
 export function cottageLayoutFromBuilding(snapshot){
-  if(!snapshot||![1,2,3,4,5,6,7,8].includes(snapshot.schemaVersion))
+  if(!snapshot||![1,2,3,4,5,6,7,8,9].includes(snapshot.schemaVersion))
     fail('UNSUPPORTED_SCHEMA','建造存档版本不支持，原内容已保留。');
   if(snapshot.schemaVersion<6)return COTTAGE_LAYOUT;
   const anchor=snapshot.cottage;
   if(!validAnchor(anchor))fail('CORRUPT_SAVE','主屋位置存档格式异常，原内容已保留。');
-  if(snapshot.schemaVersion===8&&!validateHouseDesign(snapshot.houseDesign))fail('CORRUPT_SAVE','房屋设计存档异常，原内容已保留。');
-  const layout=cottageLayoutAt(anchor.x,anchor.y,snapshot.schemaVersion===8?snapshot.houseDesign:undefined),r=layout.protectedArea,b=PLANNED_FARM_BOUNDS;
+  if(snapshot.schemaVersion>=8&&!validateHouseDesign(snapshot.houseDesign))fail('CORRUPT_SAVE','房屋设计存档异常，原内容已保留。');
+  const layout=cottageLayoutAt(anchor.x,anchor.y,snapshot.schemaVersion>=8?snapshot.houseDesign:undefined),r=layout.protectedArea,b=PLANNED_FARM_BOUNDS;
   if(r.left<b.x||r.top<b.y||r.right>b.x+b.width||r.bottom>b.y+b.height)
     fail('CORRUPT_SAVE','主屋位置超出农场，原内容已保留。');
   return layout;
@@ -35,7 +35,7 @@ export function cottageLayoutFromBuilding(snapshot){
  * to the preview. This function does not perform I/O, debit resources, establish
  * authority, or persist the result itself. */
 export function prepareCottageBuildingMove(building,anchor,{expectedRevision,occupancy}={}){
-  if(!building||![5,6,7,8].includes(building.schemaVersion)||!Number.isSafeInteger(building.revision)||building.revision<0)
+  if(!building||![5,6,7,8,9].includes(building.schemaVersion)||!Number.isSafeInteger(building.revision)||building.revision<0)
     fail('INVALID_SNAPSHOT','请先读取完整的建造存档。');
   cottageLayoutFromBuilding(building);
   if(!Number.isSafeInteger(expectedRevision)||building.revision!==expectedRevision)
