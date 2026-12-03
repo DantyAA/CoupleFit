@@ -3,6 +3,7 @@ import {ISLAND_MEMORIES_KEY,ISLAND_MEMORY_EVENTS_KEY,MEMORIES,availableMemories}
 import {createPetOutingPreference,PET_OUTING_DESTINATIONS,PET_OUTING_PREFERENCE_KEY} from './pet-outing-preference.mjs';
 import {createPetPortrait} from './pet-portrait.mjs';
 import {createPetSound} from './pet-sound.mjs';
+import {enablePetStroke} from './pet-stroke.mjs';
 import {createAccountGrowthView} from './pet-account-growth-view.mjs';
 import {createFarmWishView} from './pet-farm-wish.mjs';
 import pondArt from '../assets/2d/farm-pond.webp';
@@ -64,6 +65,7 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, healthPe
     sprite.style.backgroundImage=`url(${JSON.stringify(catSheetUrl)})`;portrait.append(sprite);catSprite=sprite;
   } else {
     const image = document.createElement('img'); image.src = catUrl || catPortraitArt; image.alt = '团团的近景'; image.decoding = 'async';
+    image.draggable = false;
     portrait.append(image);
   }
   const placedGift = document.createElement('span');
@@ -78,6 +80,9 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, healthPe
   photo.append(purr.status);
   const description = document.createElement('p'); description.className = 'pet-room-description';
   description.textContent = roomWelcome(state.pet,memoryJournal);
+  const strokeHint = document.createElement('p');strokeHint.className='pet-room-stroke-hint';strokeHint.id='pet-room-stroke-hint';
+  strokeHint.textContent='也可以在团团身上横滑，轻轻抚摸。';
+  portrait.setAttribute('aria-describedby',strokeHint.id);
   const bond=document.createElement('section');bond.className='pet-room-bond';bond.setAttribute('aria-label','团团的陪伴记录');
   const bondText=document.createElement('p');bondText.className='pet-room-bond-text';
   const bondMeter=document.createElement('meter');bondMeter.min=0;bondMeter.max=100;bondMeter.setAttribute('aria-label','团团的亲密度');
@@ -302,13 +307,14 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, healthPe
     finally {wish?.refresh();}
   }
   renderJournal(state);
-  dialog.append(header,portrait,description,photo,bond,feedback,buttons,giftLabel,giftPreview,activities,journal,growth,note);
+  dialog.append(header,portrait,description,strokeHint,photo,bond,feedback,buttons,giftLabel,giftPreview,activities,journal,growth,note);
   if(wish)journal.before(wish.element);
   if(accountGrowth)growth.after(accountGrowth.element);
   shade.append(dialog); document.body.append(shade);
   let closed = false, busy = false;
   function dismiss() {
     if (closed) return;
+    stopStroke();
     purr.close();
     closed = true; wish?.close(); accountGrowth?.close(); document.removeEventListener('keydown',onKeydown);window.removeEventListener('storage',onRoomStorage);window.removeEventListener('focus',onRoomFocus);document.removeEventListener('visibilitychange',onRoomVisibility);shade.remove();
     if (opener && typeof opener.focus === 'function' && opener.isConnected) opener.focus();
@@ -320,6 +326,11 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, healthPe
     const focusable = Array.from(dialog.querySelectorAll('button:not(:disabled),select:not(:disabled),summary')).filter(element => element.getClientRects().length);
     if (!focusable.length) { event.preventDefault(); return; }
     const first = focusable[0], last = focusable[focusable.length-1];
+    if (!dialog.contains(document.activeElement)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+      return;
+    }
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   }
@@ -359,7 +370,7 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, healthPe
   }
   close.addEventListener('click',dismiss);
   shade.addEventListener('click',event=>{if(event.target===shade)dismiss();});
-  portrait.addEventListener('click',()=>act('pet'));
+  const stopStroke = enablePetStroke(portrait,()=>act('pet'));
   catSprite?.addEventListener('animationend', event => {
     if (event.animationName.startsWith('cat-care-')) delete catSprite.dataset.reaction;
   });

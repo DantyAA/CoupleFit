@@ -15,6 +15,7 @@
 - `assets/third-party/kenchoo-cat/cat-runtime.glb` 已通过 Blender 5.2.5 LTS 导入，两个蒙皮共用一个骨架。可导入的动作包括 `idle`、`walk`、`run`、`sit`、`alert`。`sit` 的姿势仍需修整。
 - 使用透明背景和约 30° 的正交相机俯角，已在本机试渲染四向各 8 帧的行走循环。取景脚本已排除隐藏渲染的辅助网格，使用四向两帧样本验证可输出透明图集。清单已提供实际采样帧率和各方向的模型底部参考点。导入正式素材时还要核对侧视图朝向。此橘白猫体型用于步态参考，正式团团继续沿用当前银渐层画面，待匹配模型与稳定动作完成后替换。
 - 橘白猫依据 CC BY 4.0 授权。署名链包括 guillaume bolis 原作、kenchoo 重建与动画、SuperactiveGames 的运行素材调整，以及 CoupleFit 的预解码。分发试渲染时还需标出渲染改编，见[完整来源与许可](../assets/third-party/kenchoo-cat/README.md)。
+- 另已试渲染 Vinish.Dev 的 British Shorthair，保留原有四足骨架与 Walk 动作，仅在本机将毛色调成银灰、虹膜调成绿色。四向能渲染，但腿偏长，脸部与尾巴的轮廓与当前团团差异明显，留作步态和绑定参考。来源和 CC BY 4.0 署名见[作者发布页](https://vinish.dev/free-3d-models/cats)。
 - [pixelpets](https://github.com/JOhnsonKC/pixelpets) 和 [tamagochi](https://github.com/ClemPera/tamagochi) 是历史行为参考。采用其中任何代码或素材前，需分别核查许可证和风格适配。
 
 ## 与农场及健康端的接口

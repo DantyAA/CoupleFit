@@ -14,7 +14,9 @@
 .pet-room-gift-label{display:flex;align-items:center;gap:9px;margin-top:12px;color:#6b775c;font-size:12px}.pet-room-gift-label select{min-width:0;min-height:44px;flex:1;padding:8px;border:1px solid #b9c4aa;border-radius:10px;background:#fffdf4;color:#465c44;font:inherit}.pet-room-gift-label select:focus-visible{outline:3px solid #bb8458;outline-offset:2px}
 
 .pet-room-growth{margin-top:15px;padding:12px;border-radius:14px;background:#f4efe3}.pet-room-growth h3{margin:0 0 6px;font-size:14px;color:#5f5546}.pet-room-growth p,.pet-room-growth small{display:block;margin:6px 0;color:#786c5d;font-size:12px;line-height:1.5}.pet-room-growth button{min-height:44px;padding:8px 14px;border:1px solid #b78b68;border-radius:10px;background:#fff5df;color:#6b5038;font:inherit;font-size:12px;font-weight:700}.pet-room-growth button:disabled{opacity:.5}
-.pet-room button.pet-room-portrait{width:100%;padding:0;border:0;cursor:pointer;touch-action:manipulation}.pet-room button.pet-room-portrait:disabled{cursor:wait}
+.pet-room button.pet-room-portrait{width:100%;padding:0;border:0;cursor:pointer;touch-action:pan-y pinch-zoom;user-select:none}.pet-room button.pet-room-portrait:disabled{cursor:wait}
+.pet-room-portrait[data-pet-stroking] :is(.pet-room-cat-sprite,img){filter:brightness(1.09)}
+.pet-room-stroke-hint{margin:3px 0 0;text-align:center;color:#626f59;font-size:12px;line-height:1.45}
 
 .pet-room-gift-preview {
   display:flex; align-items:center; gap:10px; margin:6px 0 0;
