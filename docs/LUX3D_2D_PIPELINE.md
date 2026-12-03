@@ -22,4 +22,6 @@ Blender 5.3.0 已在本机验证可后台运行。2026-12-03 用户确认使用�
 
 旧人物的二维网格与两根骨骼工程保存在 `assets/working/2d-rig/`，原图已打包进工程。正面待机现以 Blender 烘焙出的 4 帧精灵图接入 Phaser；男角色待机从仓库内 Quaternius CC0 `Idle_Loop` 的躯干和头部采样并投影为受限二维形变，女角色待机为本地骨骼实验。游戏运行时播放渲染好的帧，并非实时运行骨骼。二者均只有小幅头部和躯干动作，不是四肢行走或工具动作；旧的行走和农作帧仍在使用。后续需分离身体、四肢、头发和衣服，补绘遮挡并逐方向验证后才能适配更多开源动作。
 
+旧男角色另有前臂拆分与骨骼实验（`male-forearm-experiment.blend`），并以 `action-interact-curves.json` 将 CC0 `Action_interact` 曲线受限映射为单只前臂最多约 7° 的微动。游戏内“动作试验”播放该实验的四帧烘焙图；它只是供观察的低幅度技术试验，存在袖口切口和杂边，不应称为完整伸手、宠物互动或最终动作。右臂、上臂、腿、裙摆及被遮挡处尚未完成可靠拆分补绘，后续必须改善视觉质量、动作幅度与接触关系。
+
 用户要求优先使用合适的现成动作。候选为 [Quaternius Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html) 和 [第二套动作库](https://quaternius.com/packs/universalanimationlibrary2.html)：作者标明 CC0，分别涵盖移动动作及包括农作、钓鱼在内的其他动作；两个完整包均有付费版本，免费版本的具体动作须逐项核对，不将整包默认视为免费。动作重定向前先绑定角色并核实骨骼与静止姿态，之后逐帧检查脚部接地、穿模、工具接触及裙摆变形。猫的行为不能直接套用人形动作。
