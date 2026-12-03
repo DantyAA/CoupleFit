@@ -16224,32 +16224,21 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "standalone-preview-not-integrated",
+      "status": "data-adapted",
       "destination": [
-        "game/ported/fishing/pond-rules.mjs",
-        "game/ported/fishing/pond-view.mjs",
-        "game/ported/fishing/pond-preview.mjs"
+        "game/ported/data/fish-ponds/fish-pond-data.mjs"
       ],
       "verification": [
-        "Remote source 1e70534866c67115eead2eea64e5afb3b50b0c6e merged preserving ancestry",
-        "Integration checkout: fishing attempt/session/store/pond related 22 unit tests passed",
-        "Second computer reports preview-only browser verification; main scene and real inventory not yet connected",
-        "Peer method map merged from 045eaadf7df2338f94b7490029fc02353d5d1f93; integration checkout fishing and three new terrain/farming cores: 85 Node tests passed"
+        "Source read in full; hash verified; all source fields/default/null values adapted into executable schema"
       ],
       "bytes": 1771,
       "sha256": "625496deead08e4907407848ae59da0ea6be5fc2d3948ae4c1e821e83405fd67",
       "remaining": [
-        "Facility construction/placement/ownership not integrated",
-        "Pond and real fish basket must share one atomic snapshot before stocking is enabled",
-        "Original pond production variety, capacity upgrades, population gates and associated art remain pending"
+        "Formal gameplay integration and unsupported branches remain; data conversion is not full gameplay completion"
       ],
       "methodMap": {
-        "path": "docs/integration/fishing/methods/fish-pond-data.md",
-        "reviewedMembers": 7,
-        "explicitMethods": 0,
-        "behaviorProperties": 0,
-        "anonymousCallbacks": 0,
-        "dataFields": 7
+        "path": "docs/integration/FISH_POND_DATA_BATCH_01.md",
+        "reviewedMembers": 7
       }
     },
     {
@@ -16258,32 +16247,21 @@
       "imports": [
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "standalone-preview-not-integrated",
+      "status": "data-adapted",
       "destination": [
-        "game/ported/fishing/pond-rules.mjs",
-        "game/ported/fishing/pond-view.mjs",
-        "game/ported/fishing/pond-preview.mjs"
+        "game/ported/data/fish-ponds/fish-pond-reward.mjs"
       ],
       "verification": [
-        "Remote source 1e70534866c67115eead2eea64e5afb3b50b0c6e merged preserving ancestry",
-        "Integration checkout: fishing attempt/session/store/pond related 22 unit tests passed",
-        "Second computer reports preview-only browser verification; main scene and real inventory not yet connected",
-        "Peer method map merged from 045eaadf7df2338f94b7490029fc02353d5d1f93; integration checkout fishing and three new terrain/farming cores: 85 Node tests passed"
+        "Source read in full; hash verified; all source fields/default/null values adapted into executable schema"
       ],
       "bytes": 1153,
       "sha256": "e048f45789c1d8888d960345877dfd84ac62536e402f5148cc049cf457376775",
       "remaining": [
-        "Facility construction/placement/ownership not integrated",
-        "Pond and real fish basket must share one atomic snapshot before stocking is enabled",
-        "Original pond production variety, capacity upgrades, population gates and associated art remain pending"
+        "Formal gameplay integration and unsupported branches remain; data conversion is not full gameplay completion"
       ],
       "methodMap": {
-        "path": "docs/integration/fishing/methods/fish-pond-reward.md",
-        "reviewedMembers": 5,
-        "explicitMethods": 0,
-        "behaviorProperties": 0,
-        "anonymousCallbacks": 0,
-        "dataFields": 5
+        "path": "docs/integration/FISH_POND_DATA_BATCH_01.md",
+        "reviewedMembers": 5
       }
     },
     {
@@ -17513,11 +17491,23 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-adapted",
+      "destination": [
+        "game/ported/data/tools/tool-data.mjs",
+        "game/tool-data-host.mjs"
+      ],
+      "verification": [
+        "Source read in full; hash verified; all source fields/default/null values adapted into executable schema"
+      ],
       "bytes": 3204,
-      "sha256": "cdfa245c528bc4c10acfaad97e16424220ca55456cab49ed1ae4309b9c7a4f2d"
+      "sha256": "cdfa245c528bc4c10acfaad97e16424220ca55456cab49ed1ae4309b9c7a4f2d",
+      "methodMap": {
+        "path": "docs/integration/TOOL_DATA_BATCH_01.md",
+        "reviewedMembers": 17
+      },
+      "remaining": [
+        "Formal gameplay integration and unsupported branches remain; data conversion is not full gameplay completion"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Tools/ToolUpgradeData.cs",
@@ -17525,11 +17515,23 @@
       "imports": [
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-adapted",
+      "destination": [
+        "game/ported/data/tools/tool-upgrade-data.mjs",
+        "game/tool-data-host.mjs"
+      ],
+      "verification": [
+        "Source read in full; hash verified; all source fields/default/null values adapted into executable schema"
+      ],
       "bytes": 1304,
-      "sha256": "67b333f0d5e03eee62cdeb1df9e99449ffff9c264bd70ae4a61e96b769304928"
+      "sha256": "67b333f0d5e03eee62cdeb1df9e99449ffff9c264bd70ae4a61e96b769304928",
+      "methodMap": {
+        "path": "docs/integration/TOOL_DATA_BATCH_01.md",
+        "reviewedMembers": 5
+      },
+      "remaining": [
+        "Formal gameplay integration and unsupported branches remain; data conversion is not full gameplay completion"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Weapons/WeaponData.cs",
