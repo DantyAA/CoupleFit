@@ -980,9 +980,12 @@ test('stage review uses paired composition, retains evidence and never rewards b
   const who='男方',start='2026-12-02',today='2026-12-16';
   const days=['02','03','04','09','10','11'].map(d=>'2026-12-'+d);
   const rows=days.map((date,i)=>({who,date,weight:i<3?160:158,fat:i<3?25:24,muscle:i<3?32:31.5}));
-  const base=JSON.parse(localStorage.getItem('cf-love-pet-v2'));
-  applyHealthHabit(base,healthHabitEvent(who,start,'rest',start));
   const clone=x=>JSON.parse(JSON.stringify(x));
+  const storedBefore=localStorage.getItem('cf-love-pet-v2');
+  // A fresh installation has an in-memory migrated snapshot before its first write.
+  const base=clone(readLove('pet-v2',null)||pet);
+  const initial=clone(base);
+  const restApplied=applyHealthHabit(base,healthHabitEvent(who,start,'rest',start));
   const disjoint=['02','03','04','05','06','07','09','10','11','12','13','14'].map((d,i)=>({who,date:'2026-12-'+d,weight:160,fat:i%6<3?25:null,muscle:i%6>=3?32:null}));
   const variants=[rows,disjoint,[...rows,{...rows[0],date:'2026-12-05',unwell:true}],rows.map(r=>({...r,muscle:32})),rows.map(r=>({...r,who:'女方'}))];
   const outcomes=variants.map(v=>{
@@ -1000,8 +1003,10 @@ test('stage review uses paired composition, retains evidence and never rewards b
   const retained=JSON.stringify(prior)===JSON.stringify(after.saved);
   // Populate the visible stage view without mutating the real test storage or invoking rewards.
   healthRewardRows=rows;drawStage();
-  return {outcomes,retained,latest:after.composition.status};
+  return {outcomes,retained,latest:after.composition.status,restApplied,initialOwned:!!initial.owned[initial.active],storageUnchanged:localStorage.getItem('cf-love-pet-v2')===storedBefore,liveUnchanged:JSON.stringify(readLove('pet-v2',null)||pet)===JSON.stringify(initial)};
  });
+ expect(result.restApplied).toBe(true);expect(result.initialOwned).toBe(true);
+ expect(result.storageUnchanged).toBe(true);expect(result.liveUnchanged).toBe(true);
  expect(result.outcomes.map(x=>x.status)).toEqual(['muscle-review','insufficient','excluded','observe','insufficient']);
  expect(result.outcomes[1].oldReady).toBe(true);
  for(const x of result.outcomes){expect(x.delta).toBe(1);expect(x.repeat).toBe(false);expect(x.unchanged).toBe(true);expect(x.saved.status).toBe(x.status)}
