@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const modules=Promise.all([import('../game/interior-layout.mjs'),import('../game/interior-decorations.mjs'),import('../game/building-store.mjs')]);
+const modules=Promise.all([import('../game/interior-layout.mjs'),import('../game/interior-decorations.mjs'),import('../game/building-store.mjs'),import('../game/garden-rules.mjs'),import('../game/house-design.mjs'),import('../game/cottage-layout.mjs')]);
 const actors=[{id:'visitor',x:0,y:1}],homeId='main-cottage';
 const options=room=>({homeId,expectedRevision:room.revision,actors});
 const apply=(api,room,command,extra={})=>api.applyInteriorLayout(room,command,{...options(room),...extra});
@@ -40,14 +40,18 @@ test('room2 validation is exact and corrupt surfaces or overflow reclaim fail wi
 });
 
 test('decoration craft atomically upgrades legacy room, debits exact materials and requires capabilities and fresh actors/revisions',async()=>{
- const [api,decor,storeApi]=await modules,values=new Map();let writes=0;
- const storage={getItem:key=>values.get(key)??null,setItem:(key,value)=>{writes++;values.set(key,value);}},flags={storage,supportsCottageLayout:true,supportsInteriorLayout:true,supportsInteriorDecorations:true},store=storeApi.createBuildingStore(flags);
- const opts=s=>({expectedRevision:s.revision,expectedInteriorRevision:s.interiors?.[homeId]?.revision??0,interiorActors:actors});
+ const [api,decor,storeApi,gardenApi,houseApi,cottageApi]=await modules,values=new Map();let writes=0;
+ const storage={getItem:key=>values.get(key)??null,setItem:(key,value)=>{writes++;values.set(key,value);}},flags={storage,supportsCottageLayout:true,supportsInteriorLayout:true,supportsInteriorDecorations:true,supportsHouseDesign:true,supportsGarden:true},store=storeApi.createBuildingStore(flags);
+ // Existing harvested-cut-flower fixture; the end-to-end garden test covers acquisition.
+ const garden=gardenApi.createGarden({year:1,season:'spring',day:1});garden.inventory.gazania=2;garden.inventory.heliophila=1;
+ const bouquet=gardenApi.applyGardenCommand(garden,{type:'craftBouquet'},{calendar:{year:1,season:'spring',day:1},playerPosition:{x:0,y:0}});assert.equal(bouquet.ok,true);
+ const base=storeApi.prepareBuildingSnapshotForCottage(store.load());values.set(storeApi.BUILDING_SAVE_KEY,JSON.stringify({...base,schemaVersion:9,cottage:{x:cottageApi.COTTAGE_LAYOUT.sprite.x,y:cottageApi.COTTAGE_LAYOUT.sprite.y},interiors:{[homeId]:api.createInteriorLayout({homeId})},houseDesign:{...houseApi.DEFAULT_HOUSE_DESIGN},garden:bouquet.next}));
+ const opts=s=>({expectedRevision:s.revision,expectedInteriorRevision:s.interiors?.[homeId]?.revision??0,interiorActors:actors,expectedGardenRevision:s.garden?.revision});
  const command=kind=>({type:'craftInteriorDecoration',homeId,kind,quantity:1});let state=store.load();const initial=structuredClone(state);
  for(const overrides of [{interiorActors:[]},{interiorActors:[{id:'visitor',x:999,y:0}]},{expectedInteriorRevision:undefined},{expectedInteriorRevision:5},{expectedRevision:undefined}])assert.throws(()=>store.commit(command('wooden_cup'),{...opts(state),...overrides}));
  assert.equal(writes,0);state=store.commit(command('wooden_cup'),opts(state));assert.equal(writes,1);let room=state.interiors[homeId];assert.equal(room.schemaVersion,2);assert.equal(room.decorationInventory.wooden_cup,1);assert.deepEqual(room.surfaceItems,[]);assert.deepEqual(state.materials,{wood:initial.materials.wood-2,stone:initial.materials.stone});
  const old=storeApi.createBuildingStore({...flags,supportsInteriorDecorations:false}),raw=storage.getItem(storeApi.BUILDING_SAVE_KEY);assert.throws(()=>old.load(),{code:'INTERIOR_DECORATIONS_NOT_READY'});assert.throws(()=>old.commit({type:'craftInterior',homeId,kind:'chair',quantity:1},opts(state)));assert.equal(storage.getItem(storeApi.BUILDING_SAVE_KEY),raw);
- for(const kind of ['flower_vase','fruit_bowl'])state=store.commit(command(kind),opts(state));assert.deepEqual(state.materials,{wood:initial.materials.wood-5,stone:initial.materials.stone-3});assert.equal(writes,3);
+ for(const kind of ['flower_vase','fruit_bowl'])state=store.commit(command(kind),opts(state));assert.deepEqual(state.materials,{wood:initial.materials.wood-5,stone:initial.materials.stone-3});assert.equal(writes,3);assert.equal(state.garden.inventory.bouquet,0);assert.equal(state.garden.revision,initial.garden.revision+1);
  assert.throws(()=>store.commit({...command('wooden_cup'),quantity:2},opts(state)));assert.equal(writes,3);
  const before=storage.getItem(storeApi.BUILDING_SAVE_KEY);assert.throws(()=>store.commit(command('wooden_cup'),{...opts(state),expectedRevision:state.revision-1}));assert.equal(storage.getItem(storeApi.BUILDING_SAVE_KEY),before);
  assert.deepEqual(store.load(),state);assert.deepEqual(decor.INTERIOR_DECORATION_RECIPES,storeApi.INTERIOR_DECORATION_RECIPES);
@@ -56,7 +60,7 @@ test('decoration craft atomically upgrades legacy room, debits exact materials a
 test('store surface lifecycle stays in one building snapshot through furniture edits and cottage relocation',async()=>{
  const [,,api]=await modules,values=new Map();let writes=0;
  const storage={getItem:k=>values.get(k)??null,setItem:(k,v)=>{writes++;values.set(k,v);}},store=api.createBuildingStore({storage,supportsCottageLayout:true,supportsInteriorLayout:true,supportsInteriorDecorations:true});
- const opts=s=>({expectedRevision:s.revision,expectedInteriorRevision:s.interiors?.[homeId]?.revision??0,interiorActors:actors});
+ const opts=s=>({expectedRevision:s.revision,expectedInteriorRevision:s.interiors?.[homeId]?.revision??0,interiorActors:actors,expectedGardenRevision:s.garden?.revision});
  let s=store.commit({type:'craftInterior',homeId,kind:'table',quantity:1},opts(store.load()));
  assert.equal(s.interiors[homeId].schemaVersion,1);
  s=store.commit({type:'interiorAction',homeId,command:{type:'place',kind:'table',x:1,y:1,rotation:0}},opts(s));

@@ -191,7 +191,18 @@ export function createBuildingStore({storage,supportsCottageLayout=false,support
           const currentInventory=decoration?(room.decorationInventory??{}):room.inventory;
           if((currentInventory[command.kind]??0)>999-command.quantity)fail('INVENTORY_LIMIT','室内家具数量已达上限。');
           const recipe=recipes[command.kind],wood=recipe.wood*command.quantity,stone=recipe.stone*command.quantity;
+          const bouquets=decoration?(recipe.bouquet??0)*command.quantity:0;
+          // The flower arrangement consumes its real harvested bouquet in the
+          // same snapshot as stone and the newly crafted tabletop object.
+          if(bouquets){
+            if(supportsGarden!==true)fail('GARDEN_NOT_READY','制作插花花瓶需要完整花园支持。');
+            if(!state.garden)fail('INSUFFICIENT_FLOWERS','制作插花花瓶需要一束真实采收的鲜花。');
+            if(!integer(expectedGardenRevision)||expectedGardenRevision!==state.garden.revision)fail('REVISION_CONFLICT','花园库存已更新，请重新读取。');
+            if(state.garden.inventory.bouquet<bouquets)fail('INSUFFICIENT_FLOWERS','制作插花花瓶需要一束真实采收的鲜花。');
+            if(state.garden.revision===Number.MAX_SAFE_INTEGER)fail('REVISION_LIMIT','花园版本已达上限。');
+          }
           if(state.materials.wood<wood||state.materials.stone<stone)fail('INSUFFICIENT_MATERIALS','制作家具的材料不足。');
+          if(bouquets){state.garden.inventory.bouquet-=bouquets;state.garden.revision++;}
           state.materials.wood-=wood;state.materials.stone-=stone;room=decoration?upgradeInteriorDecorations(room):workstation?upgradeInteriorKitchenStations(room):clone(room);(decoration?room.decorationInventory:room.inventory)[command.kind]+=command.quantity;room.revision++;
         }else{
           const furnishing=['place','move','rotate','reclaim','surfacePlace','surfaceTake'].includes(command.command?.type);
