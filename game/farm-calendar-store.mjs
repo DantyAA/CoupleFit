@@ -5,7 +5,8 @@
 import {CROPS, OVERWORLD_SAVE_KEY, createOverworldStore} from './overworld-systems.mjs';
 import {CALENDAR_SAVE_KEY, createCalendarStore, SEASONS, DAYS_PER_SEASON} from './calendar.mjs';
 import {weatherForDay} from './weather.mjs';
-import {currentCropData} from './ported/farming/current-crop-adapter.mjs';
+import {currentCropData,currentCropSeasonBonus} from './ported/farming/current-crop-adapter.mjs';
+import {cropHarvestQuantity,cropRegrowth} from './ported/farming/crop-harvest.mjs';
 import {advanceCropProgress} from './ported/farming/crop-growth.mjs';
 import {trade} from './economy-rules.mjs';
 import {createExploration, validateExploration, applyExplorationCommand, EXPLORATION_ITEMS} from './exploration-rules.mjs';
@@ -35,7 +36,7 @@ export const COOKING_RECIPES = Object.freeze({
   strawberry_jam: Object.freeze({name:'草莓果酱', ingredient:'strawberry', amount:2}),
   carrot_soup: Object.freeze({name:'胡萝卜汤', ingredient:'carrot', amount:2})
 });
-export function harvestYield(crop,season){if(!Object.hasOwn(CROPS,crop)||!SEASONS.includes(season))throw new TypeError('Invalid harvest');const def=CROPS[crop];return def.yield+(def.bonusSeasons.includes(season)?1:0)}
+export function harvestYield(crop,season){return cropHarvestQuantity(currentCropData(crop))+currentCropSeasonBonus(crop,season)}
 export class FarmCalendarError extends Error {
   constructor(code, message, cause) { super(message, {cause}); this.name = 'FarmCalendarError'; this.code = code; }
 }
@@ -228,13 +229,13 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
               plot.wateredToday=true;
             } else {
               if (plot.watered<def.waters) fail('CROP_NOT_READY','所选作物中有尚未成熟的作物。');
-              const amount=harvestYield(plot.crop,state.calendar.season);
-              if (state.inventory[def.produce]>Number.MAX_SAFE_INTEGER-amount || (!def.regrowDays && state.inventory[def.seed]===Number.MAX_SAFE_INTEGER))
+              const amount=harvestYield(plot.crop,state.calendar.season),regrowth=cropRegrowth(currentCropData(plot.crop),def.waters,{rainToday:weatherForDay(state.calendar)==='rain'});
+              if (state.inventory[def.produce]>Number.MAX_SAFE_INTEGER-amount || (!regrowth.retain && state.inventory[def.seed]===Number.MAX_SAFE_INTEGER))
                 fail('INVENTORY_LIMIT','库存已达到上限，暂时无法收获。');
               state.inventory[def.produce]+=amount;
-              if (def.regrowDays) {
-                plot.watered=def.waters-def.regrowDays;
-                plot.wateredToday=weatherForDay(state.calendar)==='rain';
+              if (regrowth.retain) {
+                plot.watered=regrowth.completedDays;
+                plot.wateredToday=regrowth.wateredToday;
               } else { state.inventory[def.seed]++; delete state.plots[id]; }
             }
           }

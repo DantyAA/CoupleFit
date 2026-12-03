@@ -7,3 +7,9 @@ const definitions=Object.fromEntries(Object.entries(CROPS).map(([id,crop])=>[id,
  HarvestItemId:crop.produce,HarvestMinStack:crop.yield,HarvestMaxStack:crop.yield,Texture:id
 })]));
 export function currentCropData(id){if(typeof id!=='string'||!Object.hasOwn(definitions,id))throw new TypeError('Unknown crop');return definitions[id];}
+/** Keep CoupleFit's current seasonal bonus and seed-return policy explicit.
+ * The original engine's crop-specific loot/XP and quality inventory are pending. */
+export function currentCropSeasonBonus(id,season){
+ if(!['spring','summer','autumn','winter'].includes(season))throw new TypeError('Unknown season');
+ currentCropData(id);return CROPS[id].bonusSeasons.includes(season)?1:0;
+}
