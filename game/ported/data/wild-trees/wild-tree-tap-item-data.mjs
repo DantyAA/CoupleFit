@@ -1,0 +1,4 @@
+import {normalizeWildTreeItemData} from './wild-tree-item-data.mjs';
+import {nullableList,nullableString,sourceInteger} from './schema-utils.mjs';
+import {normalizeQuantityModifier,normalizeQuantityModifierMode} from './quantity-modifier.mjs';
+export function normalizeWildTreeTapItemData(input={}){const d=normalizeWildTreeItemData({PreviousItemId:null,DaysUntilReady:0,DaysUntilReadyModifiers:null,DaysUntilReadyModifierMode:0,...input},{extraFields:['PreviousItemId','DaysUntilReady','DaysUntilReadyModifiers','DaysUntilReadyModifierMode']});d.PreviousItemId=nullableList(d.PreviousItemId,v=>nullableString(v,'PreviousItemId'),'PreviousItemId');sourceInteger(d.DaysUntilReady,'DaysUntilReady');d.DaysUntilReadyModifiers=nullableList(d.DaysUntilReadyModifiers,normalizeQuantityModifier,'DaysUntilReadyModifiers');d.DaysUntilReadyModifierMode=normalizeQuantityModifierMode(d.DaysUntilReadyModifierMode);return d;}

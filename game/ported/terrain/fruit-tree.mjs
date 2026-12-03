@@ -1,7 +1,7 @@
 /** FruitTree.cs mechanics with host-owned catalog, items, world and rendering.
  * Network fields/texture loads/audio/particles are intents, never engine globals.
  */
-import {normalizeCropData} from '../farming/crop-data.mjs';
+import {normalizeFruitTreeDataForRuntime} from '../data/fruit-trees/fruit-tree-data.mjs';
 const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x),integer=(x,min=0)=>Number.isSafeInteger(x)&&x>=min,string=x=>typeof x==='string'&&x.length>0,copy=x=>structuredClone(x);
 const fail=m=>{throw new TypeError(m??'Invalid fruit tree input');};
 export const FRUIT_TREE_NET_FIELDS=Object.freeze(['growthStage','dataId','daysUntilMature','fruits','struckByLightningCountdown','health','flipped','stump','greenHouseTileTree','shakeLeft','falling','lastPlayerToHit','growthRate']);
@@ -11,13 +11,7 @@ function range(rng,min,max){return min+Math.floor(roll(rng)*(max-min+1));}
 function tile(p){if(!object(p)||!integer(p.x)||!integer(p.y))fail('Invalid fruit tree tile');return {x:p.x,y:p.y};}
 export function fruitTreeGrowthStageToDays(stage){if(!Number.isSafeInteger(stage))fail();return ({4:0,3:7,2:14,1:21})[Math.min(stage,4)]??28;}
 export function fruitTreeDaysToGrowthStage(days){if(!Number.isSafeInteger(days))fail();return days<=0?4:days<=7?3:days<=14?2:days<=21?1:0;}
-export function normalizeFruitTreeData(raw){
- if(!object(raw))fail();const d={PlantableLocationRules:null,DisplayName:null,Seasons:[],Fruit:null,Texture:null,TextureSpriteRow:0,CustomFields:null,...copy(raw)};
- if(Object.keys(d).some(k=>!['PlantableLocationRules','DisplayName','Seasons','Fruit','Texture','TextureSpriteRow','CustomFields'].includes(k))||!Array.isArray(d.Seasons)||!d.Seasons.every(s=>['spring','summer','autumn','winter'].includes(s))||!integer(d.TextureSpriteRow)||[d.DisplayName,d.Texture].some(v=>v!==null&&typeof v!=='string'))fail('Invalid fruit tree catalog data');
- if(d.Fruit!==null){if(!Array.isArray(d.Fruit)||d.Fruit.length>256)fail();d.Fruit=d.Fruit.map(entry=>{if(!object(entry))fail();const drop={Chance:1,Condition:null,Season:null,...entry};if(!Number.isFinite(drop.Chance)||drop.Chance<0||drop.Chance>1||drop.Condition!==null&&typeof drop.Condition!=='string'||drop.Season!==null&&!['spring','summer','autumn','winter'].includes(drop.Season))fail('Invalid fruit tree fruit rule');return drop;});}
- if(d.CustomFields!==null&&(!object(d.CustomFields)||!Object.values(d.CustomFields).every(x=>typeof x==='string')))fail();
- if(d.PlantableLocationRules!==null)d.PlantableLocationRules=normalizeCropData({PlantableLocationRules:d.PlantableLocationRules}).PlantableLocationRules;return d;
-}
+export function normalizeFruitTreeData(raw){if(!object(raw))fail();return normalizeFruitTreeDataForRuntime(raw);}
 export function fruitTreeData(catalog,id){if(!object(catalog)||id!==null&&typeof id!=='string')fail();return id!==null&&Object.hasOwn(catalog,id)?normalizeFruitTreeData(catalog[id]):null;}
 export function fruitTreeDisplayName(data,{parseText}={}){const name=data===null?null:normalizeFruitTreeData(data).DisplayName;if(name===null)return '未知果树';if(parseText===undefined)return name;const result=parseText(name);if(result===null)return '未知果树';if(typeof result!=='string')fail();return result;}
 export function fruitTreeTextureIntent(data,previousTextureName=null){const d=data===null?null:normalizeFruitTreeData(data),texture=d?.Texture??'couplefit-fruit-tree-default';return {texture,row:d?.TextureSpriteRow??0,needsLoad:texture!==previousTextureName};}

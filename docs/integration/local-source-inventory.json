@@ -15781,11 +15781,26 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/fruit-trees/fruit-tree-data.mjs",
+        "game/ported/terrain/fruit-tree.mjs"
+      ],
+      "verification": [
+        "Full source read; per-file SHA verified against local source",
+        "Executable schema/default/nullability and inheritance normalization; current live catalog delegates to adapter",
+        "Single in-memory current-catalog/default smoke passed; no repeated browser matrix"
+      ],
       "bytes": 1484,
-      "sha256": "bba8e10550bd0d8e1390c9877fda2a3653dafcc702869a8d7fddb95909ff7c67"
+      "sha256": "bba8e10550bd0d8e1390c9877fda2a3653dafcc702869a8d7fddb95909ff7c67",
+      "methodMap": {
+        "path": "docs/integration/FRUIT_TREE_DATA_BATCH_01.md",
+        "reviewedMembers": 7
+      },
+      "remaining": [
+        "Data layer connected; complex item queries, conditional spawn consumers and machine contexts remain partial",
+        "Full original content catalog and final art not delivered; this is not whole-game completion"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.FruitTrees/FruitTreeFruitData.cs",
@@ -15793,11 +15808,26 @@
       "imports": [
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/fruit-trees/fruit-tree-fruit-data.mjs",
+        "game/ported/terrain/fruit-tree.mjs"
+      ],
+      "verification": [
+        "Full source read; per-file SHA verified against local source",
+        "Executable schema/default/nullability and inheritance normalization; current live catalog delegates to adapter",
+        "Single in-memory current-catalog/default smoke passed; no repeated browser matrix"
+      ],
       "bytes": 771,
-      "sha256": "a94d9c685b80a3c11ad52e443b59d3753eb3fcde258b36262d00aafc8404f6f4"
+      "sha256": "a94d9c685b80a3c11ad52e443b59d3753eb3fcde258b36262d00aafc8404f6f4",
+      "methodMap": {
+        "path": "docs/integration/FRUIT_TREE_DATA_BATCH_01.md",
+        "reviewedMembers": 2
+      },
+      "remaining": [
+        "Data layer connected; complex item queries, conditional spawn consumers and machine contexts remain partial",
+        "Full original content catalog and final art not delivered; this is not whole-game completion"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.GarbageCans/GarbageCanData.cs",
@@ -16786,11 +16816,26 @@
       "imports": [
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/wild-trees/wild-tree-chop-item-data.mjs",
+        "game/ported/terrain/tree.mjs"
+      ],
+      "verification": [
+        "Full source read; per-file SHA verified against local source",
+        "Executable schema/default/nullability and inheritance normalization; current live catalog delegates to adapter",
+        "Single in-memory current-catalog/default smoke passed; no repeated browser matrix"
+      ],
       "bytes": 1507,
-      "sha256": "4fa33376f0f97fd01e9b66e5f49989b5fcde61e3db74cef4484bc4274fbcff94"
+      "sha256": "4fa33376f0f97fd01e9b66e5f49989b5fcde61e3db74cef4484bc4274fbcff94",
+      "methodMap": {
+        "path": "docs/integration/WILD_TREE_DATA_BATCH_01.md",
+        "reviewedMembers": 4
+      },
+      "remaining": [
+        "Data layer connected; complex item queries, conditional spawn consumers and machine contexts remain partial",
+        "Full original content catalog and final art not delivered; this is not whole-game completion"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.WildTrees/WildTreeData.cs",
@@ -16799,21 +16844,51 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/wild-trees/wild-tree-data.mjs",
+        "game/ported/terrain/tree.mjs"
+      ],
+      "verification": [
+        "Full source read; per-file SHA verified against local source",
+        "Executable schema/default/nullability and inheritance normalization; current live catalog delegates to adapter",
+        "Single in-memory current-catalog/default smoke passed; no repeated browser matrix"
+      ],
       "bytes": 7304,
-      "sha256": "d8af3fae153efbe56398c53f77cfb65b9485e50c95e6af4d9d6e7bbf7b742187"
+      "sha256": "d8af3fae153efbe56398c53f77cfb65b9485e50c95e6af4d9d6e7bbf7b742187",
+      "methodMap": {
+        "path": "docs/integration/WILD_TREE_DATA_BATCH_01.md",
+        "reviewedMembers": 27
+      },
+      "remaining": [
+        "Data layer connected; complex item queries, conditional spawn consumers and machine contexts remain partial",
+        "Full original content catalog and final art not delivered; this is not whole-game completion"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.WildTrees/WildTreeGrowthStage.cs",
       "namespace": "StardewValley.GameData.WildTrees",
       "imports": [],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/wild-trees/wild-tree-growth-stage.mjs",
+        "game/ported/terrain/tree.mjs"
+      ],
+      "verification": [
+        "Full source read; per-file SHA verified against local source",
+        "Executable schema/default/nullability and inheritance normalization; current live catalog delegates to adapter",
+        "Single in-memory current-catalog/default smoke passed; no repeated browser matrix"
+      ],
       "bytes": 362,
-      "sha256": "994566ee63d96efb2411c445de68c4298bdc7befca825a0c1a4877d380585795"
+      "sha256": "994566ee63d96efb2411c445de68c4298bdc7befca825a0c1a4877d380585795",
+      "methodMap": {
+        "path": "docs/integration/WILD_TREE_DATA_BATCH_01.md",
+        "reviewedMembers": 5
+      },
+      "remaining": [
+        "Data layer connected; complex item queries, conditional spawn consumers and machine contexts remain partial",
+        "Full original content catalog and final art not delivered; this is not whole-game completion"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.WildTrees/WildTreeItemData.cs",
@@ -16821,11 +16896,26 @@
       "imports": [
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/wild-trees/wild-tree-item-data.mjs",
+        "game/ported/terrain/tree.mjs"
+      ],
+      "verification": [
+        "Full source read; per-file SHA verified against local source",
+        "Executable schema/default/nullability and inheritance normalization; current live catalog delegates to adapter",
+        "Single in-memory current-catalog/default smoke passed; no repeated browser matrix"
+      ],
       "bytes": 753,
-      "sha256": "670006c2723de82ae9e483760eb41a4b87755e63dc92d4b97f032dd04da48bcc"
+      "sha256": "670006c2723de82ae9e483760eb41a4b87755e63dc92d4b97f032dd04da48bcc",
+      "methodMap": {
+        "path": "docs/integration/WILD_TREE_DATA_BATCH_01.md",
+        "reviewedMembers": 2
+      },
+      "remaining": [
+        "Data layer connected; complex item queries, conditional spawn consumers and machine contexts remain partial",
+        "Full original content catalog and final art not delivered; this is not whole-game completion"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.WildTrees/WildTreeSeedDropItemData.cs",
@@ -16833,11 +16923,26 @@
       "imports": [
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/wild-trees/wild-tree-seed-drop-item-data.mjs",
+        "game/ported/terrain/tree.mjs"
+      ],
+      "verification": [
+        "Full source read; per-file SHA verified against local source",
+        "Executable schema/default/nullability and inheritance normalization; current live catalog delegates to adapter",
+        "Single in-memory current-catalog/default smoke passed; no repeated browser matrix"
+      ],
       "bytes": 513,
-      "sha256": "ffac834a10f59d664f166c683468b6937972e5f3029ba169d4e805b82ba24536"
+      "sha256": "ffac834a10f59d664f166c683468b6937972e5f3029ba169d4e805b82ba24536",
+      "methodMap": {
+        "path": "docs/integration/WILD_TREE_DATA_BATCH_01.md",
+        "reviewedMembers": 1
+      },
+      "remaining": [
+        "Data layer connected; complex item queries, conditional spawn consumers and machine contexts remain partial",
+        "Full original content catalog and final art not delivered; this is not whole-game completion"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.WildTrees/WildTreeTapItemData.cs",
@@ -16846,11 +16951,26 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/wild-trees/wild-tree-tap-item-data.mjs",
+        "game/ported/terrain/tree.mjs"
+      ],
+      "verification": [
+        "Full source read; per-file SHA verified against local source",
+        "Executable schema/default/nullability and inheritance normalization; current live catalog delegates to adapter",
+        "Single in-memory current-catalog/default smoke passed; no repeated browser matrix"
+      ],
       "bytes": 1263,
-      "sha256": "199c8e6f95e32a10017e9eab4be14e1848ffbb3b424bf2900d88679ded70267a"
+      "sha256": "199c8e6f95e32a10017e9eab4be14e1848ffbb3b424bf2900d88679ded70267a",
+      "methodMap": {
+        "path": "docs/integration/WILD_TREE_DATA_BATCH_01.md",
+        "reviewedMembers": 4
+      },
+      "remaining": [
+        "Data layer connected; complex item queries, conditional spawn consumers and machine contexts remain partial",
+        "Full original content catalog and final art not delivered; this is not whole-game completion"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.WildTrees/WildTreeTextureData.cs",
@@ -16858,11 +16978,26 @@
       "imports": [
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/wild-trees/wild-tree-texture-data.mjs",
+        "game/ported/terrain/tree.mjs"
+      ],
+      "verification": [
+        "Full source read; per-file SHA verified against local source",
+        "Executable schema/default/nullability and inheritance normalization; current live catalog delegates to adapter",
+        "Single in-memory current-catalog/default smoke passed; no repeated browser matrix"
+      ],
       "bytes": 978,
-      "sha256": "b5819b35555ff4a65448cc5d3c5110d1c83058af11d1652b0a0de2a968db4973"
+      "sha256": "b5819b35555ff4a65448cc5d3c5110d1c83058af11d1652b0a0de2a968db4973",
+      "methodMap": {
+        "path": "docs/integration/WILD_TREE_DATA_BATCH_01.md",
+        "reviewedMembers": 3
+      },
+      "remaining": [
+        "Data layer connected; complex item queries, conditional spawn consumers and machine contexts remain partial",
+        "Full original content catalog and final art not delivered; this is not whole-game completion"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.WorldMaps/WorldMapAreaData.cs",

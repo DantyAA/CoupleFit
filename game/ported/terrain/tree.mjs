@@ -1,10 +1,10 @@
 /** Tree.cs mechanical adapter. Engine/data-query callbacks are explicit; no I/O,
  * global player, health records, fake inventory or original texture dependency. */
 import {seasonName} from '../farming/season.mjs';
+import {normalizeWildTreeData as normalizeWildTreeSchema} from '../data/wild-trees/wild-tree-data.mjs';
 export class TreeError extends Error{constructor(code,message=code){super(message);this.name='TreeError';this.code=code;}}
 const fail=(c,m)=>{throw new TreeError(c,m);},copy=x=>JSON.parse(JSON.stringify(x)),int=n=>Number.isSafeInteger(n)&&n>=0,finite=Number.isFinite,record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
-const defaults={Textures:[],SeedItemId:null,SeedPlantable:true,GrowthChance:.2,FertilizedGrowthChance:1,SeedSpreadChance:.15,SeedOnShakeChance:.05,SeedOnChopChance:.75,DropWoodOnChop:true,DropHardwoodOnLumberChop:true,IsLeafy:true,IsLeafyInWinter:false,IsLeafyInFall:true,GrowsInWinter:false,IsStumpDuringWinter:false,AllowWoodpeckers:true,UseAlternateSpriteWhenNotShaken:false,UseAlternateSpriteWhenSeedReady:false,DebrisColor:null,SeedDropItems:[],ChopItems:[],TapItems:[],ShakeItems:[],GrowsMoss:false,PlantableLocationRules:null,CustomFields:null};
-export function normalizeWildTreeData(data){if(!record(data))fail('INVALID_TREE_DATA');const d={...copy(defaults),...copy(data)};for(const k of ['GrowthChance','FertilizedGrowthChance','SeedSpreadChance','SeedOnShakeChance','SeedOnChopChance'])if(!finite(d[k])||d[k]<0||d[k]>1)fail('INVALID_TREE_DATA');for(const k of ['Textures','SeedDropItems','ChopItems','TapItems','ShakeItems']){d[k]??=[];if(!Array.isArray(d[k])||d[k].some(v=>!record(v)))fail('INVALID_TREE_DATA');}return d;}
+export function normalizeWildTreeData(data){if(!record(data))fail('INVALID_TREE_DATA');try{return normalizeWildTreeSchema(data,{runtimeLists:true,preserveUnknown:true});}catch(error){if(error?.code==='INVALID_WILD_TREE_DATA')fail('INVALID_TREE_DATA',error.message);throw error;}}
 function roll(fn){if(typeof fn!=='function')fail('TREE_RANDOM_REQUIRED');const r=fn();if(!finite(r)||r<0||r>=1)fail('INVALID_TREE_RANDOM');return r;}
 const randomInt=(rng,a,b)=>a+Math.floor(roll(rng)*(b-a));
 export function createTree({id,treeType,tile,growthStage=0,isGreenRainTemporaryTree=false}={}, {rng}={}){
