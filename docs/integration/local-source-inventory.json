@@ -13867,10 +13867,19 @@
         "System",
         "System.Xml.Serialization"
       ],
-      "status": "analysed-not-integrated",
-      "destination": null,
+      "status": "partially-integrated",
+      "destination": [
+        "game/ported/terrain/bush.mjs",
+        "game/bush-host.mjs",
+        "game/indoor-pot-host.mjs",
+        "game/indoor-pot-controls.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/interior-scene.mjs",
+        "game/inventory-view.mjs"
+      ],
       "verification": [
-        "Full source read and member signature mapping by dedicated parallel agent; source SHA verified"
+        "Full source read and member signature mapping by dedicated parallel agent; source SHA verified",
+        "Executable Bush core plus formal IndoorPot tea adapters delivered; schema7 25-coin sapling purchase, real sapling debit, mature tea harvest, same-day retry rejection and next-day second harvest passed one synthetic farm-store conservation flow, old load zero writes"
       ],
       "bytes": 20129,
       "sha256": "9ba27a39333f9eadbdbe1bfc58c74ac794603efb3c9916b880145e15d0b70483",
@@ -13881,7 +13890,9 @@
         "behaviorProperties": 0
       },
       "remaining": [
-        "Formal runtime implementation and integration, full assets and verification pending"
+        "Tea cutting still needs real soil tool adapter; no false successful tool fallback",
+        "Tea products/crafting/trading uses, final art and outdoor bush world registration pending",
+        "Quality-aware products and multiplayer unique reward authority not integrated"
       ]
     },
     {
@@ -14014,10 +14025,14 @@
         "System",
         "System.Xml.Serialization"
       ],
-      "status": "analysed-not-integrated",
-      "destination": null,
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/terrain/grass.mjs",
+        "game/grass-host.mjs"
+      ],
       "verification": [
-        "Full source read and source signature mapping completed by dedicated parallel agent; SHA verified"
+        "Full source read and source signature mapping completed by dedicated parallel agent; SHA verified",
+        "Executable single-cell grass core, source world spreading and animal/silo transaction plan delivered; one synthetic cut/capacity/withdraw/animal grazing conservation flow passed without a new test matrix"
       ],
       "bytes": 16322,
       "sha256": "ab2f295e25f82429271662722218f24f5fa4185849b18a15c634938366461d43",
@@ -14028,7 +14043,9 @@
         "behaviorProperties": 0
       },
       "remaining": [
-        "Formal runtime integration, corresponding art and gameplay verification pending; existing similar systems are not full source conversion"
+        "Formal map grass entities, actual silo construction, starter items and farm snapshot binding pending",
+        "Existing background grass and fiber-to-hay recipe are not this source integration",
+        "Final art, movement slowdown, multiplayer authority and full animal navigation pending"
       ]
     },
     {

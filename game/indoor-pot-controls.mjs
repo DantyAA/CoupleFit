@@ -17,10 +17,12 @@ export function mountIndoorPotControls({scene,load,onAction}={}){
   const pot=view.ledger?.pots?.[id],command=type=>({type,furnitureId:id});
   if(!pot){content.append(el('p','把已摆放的花盆整理成可种植的盆土。'),button('整理盆土',command('register')));return;}
   const crop=pot.soil?.crop,spec=crop&&INDOOR_POT_SEED_CATALOG[crop.seedId],name=spec?CROPS[spec.cropId].name:'作物';
+  if(pot.bush){const age=Math.max(0,((view.ledger?.lastDay??0)-pot.bush.datePlanted));content.append(el('p',`盆栽茶树 · ${age<20?'生长中，20日龄成熟':'已成熟，每月22–28日产茶叶'} · 鲜茶叶 ${view.inventory?.teaLeaf??0}`),button('轻摇采茶',command('harvest')));return;}
   if(crop){content.append(el('p',`${name} · ${pot.soil.state===1?'盆土湿润':'盆土干燥'}`),button('浇水',command('water'),pot.soil.state===1),button('收获',command('harvest')));}
   else if(pot.bush||pot.heldObject)content.append(el('p','花盆里已有植物或等待收取的产物。'),button('收取',command('harvest')));
   else {content.append(el('p','室内盆栽不受季节限制。播种消耗背包种子，浇水后随游戏日成长。'));
    for(const [seed,s]of Object.entries(INDOOR_POT_SEED_CATALOG)){const n=view.inventory?.[seed]??0;content.append(button(`种${CROPS[s.cropId].name} · ${n}`,{...command('plant'),seedItemId:seed},n<1));}
+   const seedlings=view.inventory?.teaSapling??0;content.append(button(`种茶苗 · ${seedlings}`,{...command('plant'),seedItemId:'teaSapling'},seedlings<1),button('购入茶苗 · 25经营币',command('buyTeaSapling')),el('small','茶树不需浇水；茶苗/茶叶临时沿用绿叶图示。'));
    content.append(button('湿润盆土',command('water'),pot.soil?.state===1));
   }
  }

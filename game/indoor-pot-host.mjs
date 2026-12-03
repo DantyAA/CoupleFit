@@ -1,5 +1,7 @@
 /** Interior-planter bridge; no storage. Save returned ledger AND inventory in
  * the same building/farm authority transaction. A planter must already exist. */
+import {createIndoorPotBushAdapters,TEA_SAPLING_ITEM} from './bush-host.mjs';
+import {validateBush} from './ported/terrain/bush.mjs';
 import {createIndoorPot,validateIndoorPot,applyIndoorPotCommand,IndoorPotError} from './ported/objects/indoor-pot.mjs';
 import {currentCropData,currentCropSeasonBonus} from './ported/farming/current-crop-adapter.mjs';
 import {cropHarvestQuantity} from './ported/farming/crop-harvest.mjs';
@@ -13,14 +15,14 @@ function data(seed){const spec=INDOOR_POT_SEED_CATALOG[seed];return spec?current
 export function createIndoorPotLedger({homeId,calendar}){if(!validId(homeId))fail('INVALID_HOME','住宅标识无效。');return{schemaVersion:1,homeId,revision:0,lastDay:totalDays(calendar),pots:{}};}
 export function validateIndoorPotLedger(l){
  if(!record(l)||Object.keys(l).sort().join(',')!=='homeId,lastDay,pots,revision,schemaVersion'||l.schemaVersion!==1||!validId(l.homeId)||!integer(l.revision)||!integer(l.lastDay)||!record(l.pots)||Object.keys(l.pots).length>256)fail('INVALID_POT_LEDGER','室内种植存档无效。');
- for(const [id,pot]of Object.entries(l.pots)){if(!validId(id)||pot.id!==id||pot.location.id!==l.homeId||pot.location.isOutdoors)fail('INVALID_POT_REFERENCE','室内花盆引用无效。');validateIndoorPot(pot,{getCropData:data});}return l;
+ for(const [id,pot]of Object.entries(l.pots)){if(!validId(id)||pot.id!==id||pot.location.id!==l.homeId||pot.location.isOutdoors)fail('INVALID_POT_REFERENCE','室内花盆引用无效。');validateIndoorPot(pot,{getCropData:data});if(pot.bush){validateBush(pot.bush);if(pot.bush.size!==3)fail('INVALID_POT_BUSH','室内花盆只能种茶灌木。');}}return l;
 }
 /** Used BEFORE furniture reclamation: the room must not delete or mint a pot's
  * crop, fertilizer, bush or pending output. Moving instead rebinds its tile. */
 export function occupiedIndoorPotFurnitureIds(l){if(l==null)return[];validateIndoorPotLedger(l);return Object.values(l.pots).filter(p=>p.soil?.crop||p.bush||p.heldObject||p.soil&&p.soil.fertilizerId!==null&&p.soil.fertilizerId!=='0').map(p=>p.id);}
 export function indoorPotHostContext(inventory,{calendar,rng,adapters={}}={}){
  return {getCropData:data,resolveSeedId:itemId=>itemId,calendar,raining:false,rng,conditions:{},canAddProducts:products=>products.every(p=>p.quality===0&&integer(inventory[p.itemId]??0)&&(inventory[p.itemId]??0)<=Number.MAX_SAFE_INTEGER-p.quantity),
-  adapters:{...adapters,harvestCrop:(crop,cropData)=>{const id=INDOOR_POT_SEED_CATALOG[crop.seedId]?.cropId;if(!id)fail('UNKNOWN_CROP','未知花盆作物。');return{itemId:cropData.HarvestItemId,quantity:cropHarvestQuantity(cropData,{rng})+currentCropSeasonBonus(id,calendar.season),quality:0};}}};
+  adapters:{...createIndoorPotBushAdapters(),...adapters,harvestCrop:(crop,cropData)=>{const id=INDOOR_POT_SEED_CATALOG[crop.seedId]?.cropId;if(!id)fail('UNKNOWN_CROP','未知花盆作物。');return{itemId:cropData.HarvestItemId,quantity:cropHarvestQuantity(cropData,{rng})+currentCropSeasonBonus(id,calendar.season),quality:0};}}};
 }
 /** Commands: register {furnitureId}; plant {furnitureId,seedItemId}; water,
  * harvest, inspect {furnitureId}; tool {furnitureId,tool}; advanceDay.
@@ -53,9 +55,9 @@ export function applyIndoorPotHostCommand(input,inventory,command,{room,expected
   if(command.type==='register'){
    if(l.pots[furniture.id])fail('POT_ALREADY_REGISTERED','花盆已经可以种植。');l.pots[furniture.id]=createIndoorPot({id:furniture.id,location:{id:room.homeId,isOutdoors:false},tile:{x:furniture.x,y:furniture.y}});result.handled=true;
   }else if(command.type==='plant'){
-   const seed=INDOOR_POT_SEED_CATALOG[command.seedItemId];if(!seed)fail('UNKNOWN_SEED','这个种子尚未接入室内种植。');apply(furniture.id,{type:'dropIn',item:seed,actorId:'self',probe:false});
+   const seed=command.seedItemId==='teaSapling'?TEA_SAPLING_ITEM:INDOOR_POT_SEED_CATALOG[command.seedItemId];if(!seed)fail('UNKNOWN_SEED','这个种子尚未接入室内种植。');apply(furniture.id,{type:'dropIn',item:seed,actorId:'self',probe:false});
   }else if(command.type==='water')apply(furniture.id,{type:'water'});
-  else if(command.type==='harvest'||command.type==='inspect')apply(furniture.id,{type:'checkForAction',actorId:'self',probe:command.type==='inspect'});
+  else if(command.type==='harvest'||command.type==='inspect'){const isTea=Boolean(l.pots[furniture.id]?.bush);const out=apply(furniture.id,{type:'checkForAction',actorId:'self',probe:command.type==='inspect'});if(isTea&&command.type==='harvest'&&out.produced.length)result.handled=true;}
   else if(command.type==='tool')apply(furniture.id,{type:'tool',tool:command.tool});
   else fail('INVALID_POT_COMMAND','未知花盆操作。');
  }

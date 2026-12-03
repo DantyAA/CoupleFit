@@ -56,7 +56,7 @@ const integer = value => Number.isSafeInteger(value) && value >= 0;
 const validId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,40}$/.test(value)
   && !['__proto__','constructor','prototype'].includes(value);
 const mockStorage = (key, state) => ({getItem: k => k === key ? JSON.stringify(state) : null, setItem() { throw Error('read only'); }});
-function validate(state, version = [4,5,6].includes(state?.schemaVersion)?state.schemaVersion:3) {
+function validate(state, version = [4,5,6,7].includes(state?.schemaVersion)?state.schemaVersion:3) {
   if (state && Number.isSafeInteger(state.schemaVersion) && state.schemaVersion !== version)
     fail('UNSUPPORTED_SCHEMA', '农场日历存档版本不支持，原内容已保留。');
   if (!state || typeof state !== 'object' || Array.isArray(state)) fail('CORRUPT_SAVE','农场日历存档格式异常，原内容已保留。');
@@ -69,9 +69,11 @@ function validate(state, version = [4,5,6].includes(state?.schemaVersion)?state.
       || !Object.entries(state.plots).every(([id, plot]) => validId(id) && exact(plot,version>=4?['crop','watered','wateredToday','lifecycle']:['crop','watered','wateredToday'])
         && typeof plot.wateredToday === 'boolean')
       || !exact(state.calendar,['year','season','day'])) fail('CORRUPT_SAVE','农场日历存档格式异常，原内容已保留。');
+  if(version>=7&&(!exact(state.inventory,['carrotSeed','strawberrySeed','pumpkinSeed','carrot','strawberry','pumpkin','teaSapling','teaLeaf'])||!Object.values(state.inventory).every(integer)))fail('CORRUPT_SAVE','茶苗和茶叶背包存档异常。');
+  const projectedInventory=version>=7?Object.fromEntries(Object.entries(state.inventory).filter(([id])=>!['teaSapling','teaLeaf'].includes(id))):state.inventory;
   const plots = Object.fromEntries(Object.entries(state.plots).map(([id, {crop, watered}]) => [id, {crop,watered}]));
   try {
-    createOverworldStore({storage:mockStorage(OVERWORLD_SAVE_KEY,{schemaVersion:1,revision:state.revision,inventory:state.inventory,plots,pet:state.pet})}).load();
+    createOverworldStore({storage:mockStorage(OVERWORLD_SAVE_KEY,{schemaVersion:1,revision:state.revision,inventory:projectedInventory,plots,pet:state.pet})}).load();
     createCalendarStore({storage:mockStorage(CALENDAR_SAVE_KEY,{schemaVersion:1,revision:0,...state.calendar})}).load();
   } catch (cause) { throw new FarmCalendarError('CORRUPT_SAVE','农场日历存档格式异常，原内容已保留。',cause); }
   if(version>=4){try{for(const plot of Object.values(state.plots)){const data=currentCropData(plot.crop);validateCropLifecycle(plot.lifecycle,data);if(cropLifecycleProgress(plot.lifecycle,data)!==plot.watered)throw new TypeError('Crop progress disagrees with lifecycle');}}catch(cause){throw new FarmCalendarError('CORRUPT_SAVE','作物阶段存档格式异常，原内容已保留。',cause);}}
@@ -173,13 +175,25 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
       switch(command.type) {
         case 'indoorPotAction':{
           if(!supportsIndoorPots)fail('INDOOR_POTS_NOT_READY','未启用室内种植。');
-          if(!integer(expectedRevision)||!integer(expectedPotRevision)||!exact(command,['type','command'])||!command.command||!['register','plant','water','harvest','inspect','tool'].includes(command.command.type))fail('INVALID_COMMAND','花盆操作参数无效。');
+          if(!integer(expectedRevision)||!integer(expectedPotRevision)||!exact(command,['type','command'])||!command.command||!['register','plant','water','harvest','inspect','tool','buyTeaSapling'].includes(command.command.type))fail('INVALID_COMMAND','花盆操作参数无效。');
           const context=indoorPotContext,{flowers,actorPosition}=checkedRoom(context,{actor:true});
           if(flowers.has(command.command.furnitureId))fail('POT_OCCUPIED','花盆已有花株，不能同时种植作物。');
+          const teaRelated=command.command.type==='buyTeaSapling'||command.command.type==='plant'&&command.command.seedItemId==='teaSapling';
+          if(teaRelated&&state.schemaVersion<7){state.inventory={...state.inventory,teaSapling:0,teaLeaf:0};state.indoorPots??={};state.schemaVersion=7;}
+          if(command.command.type==='buyTeaSapling'){
+            const pot=state.indoorPots?.[context.room.homeId]?.pots?.[command.command.furnitureId];
+            if(!pot)fail('POT_NOT_REGISTERED','先整理盆土，再购入茶苗。');
+            if(state.indoorPots[context.room.homeId].revision!==expectedPotRevision)fail('REVISION_CONFLICT','花盆已更新。');
+            const target=context.room.furniture.find(f=>f.id===command.command.furnitureId&&f.kind==='planter');
+            if(!target||Math.abs(actorPosition.x-target.x)+Math.abs(actorPosition.y-target.y)>2)fail('TOO_FAR','请先走近花盆。');
+            if(state.coins<25)fail('INSUFFICIENT_COINS','茶苗需要25经营币，请先出售农场物品。');
+            if(state.inventory.teaSapling===Number.MAX_SAFE_INTEGER)fail('INVENTORY_LIMIT','茶苗数量已达上限。');
+            state.coins-=25;state.inventory.teaSapling++;break;
+          }
           const result=applyIndoorPotHostCommand(state.indoorPots?.[context.room.homeId],state.inventory,command.command,{room:context.room,expectedRevision:expectedPotRevision,calendar:state.calendar,actorPosition});
           if(command.command.type==='inspect')return clone(state);
           if(!result.handled)fail('POT_ACTION_UNAVAILABLE',result.reason||'当前花盆无法进行这项操作。');
-          state.schemaVersion=6;state.indoorPots??={};state.indoorPots[context.room.homeId]=result.ledger;state.inventory=result.inventory;break;
+          state.schemaVersion=Math.max(6,state.schemaVersion);state.indoorPots??={};state.indoorPots[context.room.homeId]=result.ledger;state.inventory=result.inventory;break;
         }
 
         case 'tillSoil': {

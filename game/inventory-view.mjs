@@ -1,3 +1,4 @@
+import foliageImage from '../assets/2d/seedling.webp';
 import carrotImage from '../assets/2d/inventory-carrot.webp';
 import strawberryImage from '../assets/2d/inventory-strawberry.webp';
 import pumpkinImage from '../assets/2d/inventory-pumpkin.webp';
@@ -104,6 +105,7 @@ export function createInventoryView({inventory, materials, fish, dishes, explora
 
   const produceGrid = section('收获', '种植成熟后收获；现有作物也可作为宠物礼物。');
   for (const crop of crops) readonlyItem(produceGrid, crop.name, crop.image, inventory[crop.id]);
+  if(Object.hasOwn(inventory,'teaSapling')){const tea=section('盆栽茶树','茶树20日龄成熟，每月22–28日产叶；当前沿用绿叶临时图示。');readonlyItem(tea,'茶苗',foliageImage,inventory.teaSapling);readonlyItem(tea,'鲜茶叶',foliageImage,inventory.teaLeaf);}
   if (onTrade) {
     const market = section('农场集市', `经营币 ${coins} · 卖出收获，购买种子。`);
     for (const crop of crops) {

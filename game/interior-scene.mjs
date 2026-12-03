@@ -139,7 +139,15 @@ export class CottageInteriorScene extends Phaser.Scene{
   if(!this.currentView||!this.currentIndoorPotView?.ledger)return;
   const view=this.currentIndoorPotView;if(view.room.homeId!==this.currentView.room.homeId)return;
   for(const [id,pot]of Object.entries(view.ledger.pots)){
-   const item=this.currentView.room.furniture.find(item=>item.id===id&&item.kind==='planter'),crop=pot.soil?.crop;if(!item||!crop)continue;
+   const item=this.currentView.room.furniture.find(item=>item.id===id&&item.kind==='planter'),crop=pot.soil?.crop;if(!item)continue;
+   if(pot.bush){
+    // Temporary existing, owned green foliage; not a final tea-bush atlas.
+    const texture=this.textures.exists('seedling')?'seedling':null;if(!texture)continue;
+    const f=footprint(item),age=Math.max(0,view.ledger.lastDay-pot.bush.datePlanted),size=age>=20?52:age>=10?43:33;
+    const image=this.add.image(f.x+f.width/2,f.y+f.height-25,texture).setOrigin(.5,1).setDisplaySize(size,size*1.08).setDepth(f.y+f.height+.25).setData('indoorPotId',id).setData('indoorPotBush','tea').setData('temporaryTeaArt',true).setData('teaReady',pot.bush.tileSheetOffset===1);
+    this.indoorPotSprites.push(image);if(!this.reducedMotion)this.tweens.add({targets:image,angle:{from:-1.5,to:1.5},duration:1700,yoyo:true,repeat:-1});continue;
+   }
+   if(!crop)continue;
    const spec=INDOOR_POT_SEED_CATALOG[crop.seedId];if(!spec)continue;
    const data=currentCropData(spec.cropId),appearance=cropPresentation({crop:spec.cropId,watered:cropLifecycleProgress(crop.lifecycle,data),wateredToday:pot.soil.state===1,lifecycle:crop.lifecycle});
    if(!this.textures.exists(appearance.texture))continue;
