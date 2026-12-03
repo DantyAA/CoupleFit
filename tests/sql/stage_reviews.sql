@@ -52,9 +52,9 @@ do $$ begin
   exception when insufficient_privilege then null; end;
   begin update public.cf_stage_reviews set awarded_at=now(); raise exception 'direct award';
   exception when insufficient_privilege then null; end;
-  begin perform public.cf_save_stage_goal('observe',15); raise exception 'invalid goal';
+  begin perform public.cf_save_current_stage_goal(current_date,0,'observe',15); raise exception 'invalid goal';
   exception when invalid_parameter_value then null; end;
-  begin perform public.cf_review_stage(date '2099-01-01','recover'); raise exception 'future review';
+  begin perform public.cf_confirm_stage_review(date '2099-01-01','recover',0,'{}'); raise exception 'future review';
   exception when invalid_parameter_value then null; end;
 end $$;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',true);
@@ -64,12 +64,12 @@ do $$ begin
 end $$;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',true);
 do $$ begin
-  begin perform public.cf_save_stage_goal('observe',7); raise exception 'unbound goal'; exception when insufficient_privilege then null; end;
+  begin perform public.cf_save_current_stage_goal(current_date,0,'observe',7); raise exception 'unbound goal'; exception when insufficient_privilege then null; end;
   begin perform public.cf_stage_report(date '2026-12-02'); raise exception 'unbound report'; exception when insufficient_privilege then null; end;
 end $$;
 reset role;
 set local role anon;
 do $$ begin
-  begin perform public.cf_review_stage(date '2026-12-02','recover'); raise exception 'anon review'; exception when insufficient_privilege then null; end;
+  begin perform public.cf_confirm_stage_review(date '2026-12-02','recover',0,'{}'); raise exception 'anon review'; exception when insufficient_privilege then null; end;
 end $$;
 rollback;
