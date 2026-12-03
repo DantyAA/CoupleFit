@@ -1,15 +1,27 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');const {PGlite}=require('@electric-sql/pglite');
-test('server static terrain matches every local map tile and rejects invalid writes',async()=>{
+test('server static terrain matches its original domain and rejects local-only expanded ground',async()=>{
  const db=new PGlite();try{
   await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;`);
   for(const name of ['202612020002_couple_membership.sql','202612020003_shared_home.sql','202612020005_home_static_terrain.sql'])await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations',name),'utf8'));
-  const {canTill,tileAt}=await import('../game/farm-geometry.mjs');
-  const rows=(await db.query('select x,y,public.cf_home_static_tile_allowed(x,y) allowed from generate_series(0,49) x cross join generate_series(0,36) y')).rows;
-  for(const {x,y,allowed} of rows)assert.equal(allowed,canTill(tileAt(x*48+24,y*48+24)),`tile ${x},${y}`);
-  assert.equal(rows.length,1850);for(const [x,y] of [[-1,3],[50,3],[3,37],[null,1]])assert.equal((await db.query('select public.cf_home_static_tile_allowed($1,$2) ok',[x,y])).rows[0].ok,false);
+  const {canTill,tileAt,FARM_CELL}=await import('../game/farm-geometry.mjs');
+  const {EXISTING_FARM_BOUNDS,PLANNED_FARM_BOUNDS}=await import('../game/world-expansion.mjs');
+  // Shared-home authority still covers the original farm. Local expansion
+  // cannot extend those permissions, including the old east/south edge margin.
+  assert.deepEqual(EXISTING_FARM_BOUNDS,{x:0,y:0,width:2400,height:1800});
+  const margin=FARM_CELL*Math.SQRT2/2,cols=Math.ceil(PLANNED_FARM_BOUNDS.width/FARM_CELL),rowsCount=Math.ceil(PLANNED_FARM_BOUNDS.height/FARM_CELL);
+  const rows=(await db.query('select x,y,public.cf_home_static_tile_allowed(x,y) allowed from generate_series(0,$1::integer) x cross join generate_series(0,$2::integer) y',[cols-1,rowsCount-1])).rows;
+  for(const {x,y,allowed} of rows){
+   const tile=tileAt(x*FARM_CELL+FARM_CELL/2,y*FARM_CELL+FARM_CELL/2);
+   const inOriginalGround=tile.x>=80+margin&&tile.x<=EXISTING_FARM_BOUNDS.width-80-margin&&tile.y>=680+margin&&tile.y<=EXISTING_FARM_BOUNDS.height-80-margin;
+   assert.equal(allowed,inOriginalGround&&canTill(tile),`tile ${x},${y}`);
+  }
+  assert.equal(rows.length,cols*rowsCount);assert.equal(rows.filter(({x,y})=>x<50&&y<37).length,1850);
+  for(const [x,y] of [[-1,3],[50,3],[3,37],[null,1],[48,15],[15,35],[60,20],[20,45]])assert.equal((await db.query('select public.cf_home_static_tile_allowed($1,$2) ok',[x,y])).rows[0].ok,false);
+  for(const [x,y] of [[48,15],[15,35],[60,20],[20,45]])assert.equal(canTill(tileAt(x*48+24,y*48+24)),true,`local-only tile ${x},${y}`);
   const couple=(await db.query('insert into public.cf_couples default values returning id')).rows[0].id;
   const item=(await db.query("insert into public.cf_home_furniture(couple_id,kind) values($1,'bench') returning id",[couple])).rows[0].id;
   await assert.rejects(db.query('update public.cf_home_furniture set x=13,y=15 where id=$1',[item]),/available ground/);
+  for(const [x,y] of [[48,15],[15,35],[60,20],[20,45]])await assert.rejects(db.query('update public.cf_home_furniture set x=$2,y=$3 where id=$1',[item,x,y]),/available ground|check constraint/);
   assert.deepEqual((await db.query('select x,y from public.cf_home_furniture where id=$1',[item])).rows[0],{x:null,y:null});
   await db.query('update public.cf_home_furniture set x=10,y=15 where id=$1',[item]);
   await db.query('update public.cf_home_furniture set x=null,y=null where id=$1',[item]);
