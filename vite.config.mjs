@@ -8,6 +8,8 @@ function preserveLegacyPwaFiles(){
  return {name:'preserve-legacy-pwa-files',async closeBundle(){
   await mkdir('dist',{recursive:true});
   for(const file of ['pet-care.js','manifest.json','icon.svg']) await copyFile(file,'dist/'+file);
+  await mkdir('dist/docs/integration',{recursive:true});
+  await copyFile('docs/integration/local-source-inventory.json','dist/docs/integration/local-source-inventory.json');
   const assets=await readdir('dist/assets');
   const files=['index.html','game/index.html','pet-care.js','manifest.json','icon.svg',...assets.map(file=>'assets/'+file)].sort();
   const hash=createHash('sha256');
@@ -21,4 +23,4 @@ function preserveLegacyPwaFiles(){
   await writeFile('dist/sw.js',output);
  }};
 }
-export default defineConfig({base:'./',publicDir:false,plugins:[preserveLegacyPwaFiles()],server:{host:'127.0.0.1',port:5173,strictPort:true},build:{target:'es2022',outDir:'dist',emptyOutDir:true,rollupOptions:{input:{health:'index.html',game:'game/index.html'}}}});
+export default defineConfig({base:'./',publicDir:false,plugins:[preserveLegacyPwaFiles()],server:{host:'127.0.0.1',port:5173,strictPort:true},build:{target:'es2022',outDir:'dist',emptyOutDir:true,rollupOptions:{input:{health:'index.html',game:'game/index.html',progress:'integration-progress.html'}}}});

@@ -193,3 +193,7 @@ Khronos validator 结果：两款 **0 errors，各 6 warnings**，报告已保�
 ## 双电脑钓鱼增量：陶红软木浮标（2026-12-03）
 
 `2d/fishing/cork-float.webp` 由钓鱼开发端通过 ImageGen 新生成；提示和加工记录见 `docs/integration/fishing/README.md`，来源提交 `c37213ec0db6b72c0c7bcc96b7715f0f5f8714a6`。透明水彩质感浮标，111×144，SHA256 `05418b8e23c2dbb47d354b1a4e0a097a6d7e4d87e887ca129170fe3160f7d242`。本机已核对文件哈希；主钓鱼界面接入该图片，水面/鱼获沿用已有来源记录的本项目资源。它不是 Aholo 模型或 Blender 骨骼动画，不代表所有钓鱼人物动作和鱼种美术已完成。预览截图只证明预览，不作为完整游戏或美术验收。
+# Fishing branch aquarium illustrations, integrated 2026-12-03
+
+`assets/2d/fishing/family-aquarium.webp` and `fish-*.webp` originate from the second computer's ImageGen artwork, commit `3f6fcba252968395357456482b8e1b9cd0cb6aad`. Prompt descriptions, crop coordinates and per-file SHA-256 are recorded in `docs/integration/fishing/tank-contract.md`. These are generated illustrations, not Stardew Valley extracted textures and not Lux3D/Blender output. The aquarium remains a standalone preview; adding artwork to the repository does not certify formal scene integration or visual acceptance.
+
