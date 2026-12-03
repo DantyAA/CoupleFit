@@ -192,15 +192,19 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, healthPe
   const growthTitle=document.createElement('h3');growthTitle.textContent='健康手帐的猫咪成长';
   const growthStatus=document.createElement('p');growthStatus.setAttribute('role','status');
   const growthToggle=document.createElement('button');growthToggle.type='button';growthToggle.className='pet-room-visit';
-  const growthNote=document.createElement('small');growthNote.textContent='仅在本机显示手帐小猫的名字和经验。';growth.append(growthTitle,growthStatus,growthToggle,growthNote);
+  const growthLink=document.createElement('a');growthLink.className='pet-room-growth-link';growthLink.href='../index.html';growthLink.textContent='打开健康手帐';growthLink.hidden=true;
+  const growthNote=document.createElement('small');growthNote.textContent='仅在本机显示手帐小猫的名字和经验。';growth.append(growthTitle,growthStatus,growthToggle,growthLink,growthNote);
   let growthEnabled=false;
-  function renderGrowth(){try{
+  function renderGrowth(){growthLink.hidden=true;try{
     if(!healthCatView)throw Error('本机成长资料暂时不可用。');
     const {enabled,profile}=healthCatView.read();growthEnabled=enabled;
     growthStatus.textContent=enabled?(profile?`${profile.name} · Lv.${profile.level} · 经验 ${profile.xp}`:'手帐中暂时没有可显示的小猫。'):'选择显示后，才会读取本机手帐的小猫资料。';
     growthToggle.textContent=enabled?'隐藏手帐成长':'显示手帐成长';growthToggle.disabled=false;
    }catch(error){growthStatus.textContent=error.message||'本机成长资料暂时不可用。';growthEnabled=false;try{growthEnabled=healthCatView?.readEnabled()===true}catch{}growthToggle.textContent=growthEnabled?'隐藏手帐成长':'显示手帐成长';growthToggle.disabled=!growthEnabled}}
-  growthToggle.addEventListener('click',()=>{try{healthCatView.setEnabled(!growthEnabled);renderGrowth()}catch(error){growthStatus.textContent=error.message||'设置未保存。'}});
+  growthToggle.addEventListener('click',()=>{try{healthCatView.setEnabled(!growthEnabled);renderGrowth()}catch(error){
+    growthStatus.textContent=error.message||'设置未保存。';
+    growthLink.hidden=error.code!=='MISSING_CAT';
+  }});
   renderGrowth();
   const accountGrowth=healthPetSource?createAccountGrowthView(healthPetSource):null;
   const note = document.createElement('p'); note.className='pet-room-note'; note.textContent='基础照护免费 · 健康积分尚未接通';
@@ -511,7 +515,7 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, healthPe
   function onKeydown(event) {
     if (event.key === 'Escape') { event.preventDefault(); dismiss(); return; }
     if (event.key !== 'Tab') return;
-    const focusable = Array.from(dialog.querySelectorAll('button:not(:disabled),select:not(:disabled),summary')).filter(element => element.getClientRects().length);
+    const focusable = Array.from(dialog.querySelectorAll('button:not(:disabled),select:not(:disabled),summary,a[href]')).filter(element => element.getClientRects().length);
     if (!focusable.length) { event.preventDefault(); return; }
     const first = focusable[0], last = focusable[focusable.length-1];
     if (!dialog.contains(document.activeElement)) {
