@@ -13,7 +13,7 @@
 ### 现有几何和缺少的查询
 
 - 地图目前在 `(1480,630)` 设池畔目标，玩家离岸点不超过 105 世界像素即可打开正式对话框。`mapTap` 在确认非镜头手势后用指针 `worldX/worldY` 判地图目标，再通过 `showTargetActions` 打开岸边动作。导航应继续以岸点为目标，水中点只用于投线和落点。 [game/main.js](../../../game/main.js#L210) [岸边菜单](../../../game/main.js#L234) [指针与池塘美术](../../../game/main.js#L364) [正式弹窗](../../../game/main.js#L1187)
-- `isFishableWater(point)` 需要地图端给出和正式水面美术对齐的、同一套世界坐标的可钓水面定义。`pondSprite` 的 510×340 显示图包含非水区域，`worldBlockers` 的 380×165 盒用于阻止角色步行，`canTill` 的椭圆带耕作余量。三者用途不同。首批可从当前素材上明确标注保守的可钓水面区域，校核普通与冬季图像，发布后由同一查询支撑目标提示和写前校验。 [池塘显示](../../../game/main.js#L364) [角色障碍](../../../game/main.js#L130) [禁耕几何](../../../game/farm-geometry.mjs#L28)
+- `createFarmPondCastWater(world.pondSprite)` 读取现有公共池塘两季图的共通开阔水面，将源矩形 `[252,445) × [174,268)` 映射到世界坐标，可以直接供 `isFishableWater(point)` 使用。地区、贴图或摆放不匹配时返回空，固定南岸入口仍可使用。玩家建造的养殖塘另有独立设施水域。 [公共池塘查询](../../../game/ported/fishing/farm-pond-cast-water.mjs)
 - `isCastPathClear(origin,target)` 需要只检查会阻挡投线的地图实体，且允许终点处于水面。现有步行导航的 `segmentClear` 先要求两端都可步行，会拒绝水中终点。宿主可复用现有 `createNavigator` 的线段查询和几何来源，按当前地图障碍快照构建半径为 0 的投线查询，传入宿主认定会挡线的房屋、树木或已放置实体，不传入池水的步行障碍。障碍位置变化时与场景障碍刷新一起更新。 [线段检查](../../../game/pathfinding.mjs#L31) [农场障碍刷新](../../../game/main.js#L432)
 - `isBank(origin)` 可复用现有 105 世界像素的岸边入口判定，再用同一人物站位坐标确认满足岸边立足条件。蓄力释放得到的 `maxDistance` 供本次校验使用，单位与世界坐标一致。
 
@@ -90,6 +90,6 @@ if (!checked.ok) return explainCastRefusal(checked.reason);
 
 将 `preloadFishingCastSceneAssets(this)` 放进 `FarmScene.preload()`，在 `create()` 建立 `this.fishingCastLayer = createFishingCastSceneLayer(this)`。图层用现有 Phaser 3.90 的 `Scene` 帧事件和 `Image`、`Graphics` 对象，以及项目已有 111 × 144 浮标。监听自己的场景帧，弹窗时无需改动现有 `FarmScene.update()`。 [图层实现](../../../game/ported/fishing/cast-scene-layer.mjs) · [主场景预载](../../../game/main.js#L362)
 
-玩家对已校验水面释放本次蓄力后，用真实角色手部位置、同一接受落点和地图遮挡深度调用 `launch({origin,target,depth,onLand})`。`onLand` 收到与该次验证一致的世界点。宿主先检查当前面板和该次意图，再调用既有 `command('cast')`，保留 A 中锁内的同一落点重验。每次意图只进入一次写入路径。关闭弹窗、换意图或交互中断时调 `cancel()`，取消后不产生入水回调。`launch` 返回 `false` 时表示未开始表现，按当前交互资格处理，避免无结果的等待态。 [原放竿命令](../../../game/main.js#L1212) · [关闭与中断](../../../game/main.js#L1232)
+首批采取[固定南岸演出补丁](cast-animation-live.patch.md)，在现有 `command('cast')` 成功写入并建立候钩会话后，从角色上身位置向实际开阔水点调用 `launch({origin,target,depth})`。候钩继续按已经保存的时间推进。接上蓄力后，把 A 中两次验证过的同一落点交给这次演出。用可选 `onLand` 触发水面反馈时，只读取该世界点。关闭弹窗、换意图或交互中断时调用 `cancel()`。 [原放竿命令](../../../game/main.js#L1212) · [关闭与中断](../../../game/main.js#L1232)
 
 真实 Phaser Canvas 在 Chromium 和 WebKit 分别验收了约 420 毫秒的弧线、两端可见的浮标、入水涟漪、准确落点及一次回调。取消、场景停止后无额外回调残留。探针只驱动同一图层，正式农场仍待挂接并端到端验收。 [定向规则用例](../../../tests/ported-fishing-cast-scene.test.cjs)

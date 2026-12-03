@@ -11,7 +11,7 @@
 
 - **地图** [game/main.js](../../../../game/main.js) 的池畔上下文交互、对话框生命周期和正式钓鱼命令。
 - **会话** [game/ported/fishing/reel-session.mjs](../../../../game/ported/fishing/reel-session.mjs) 的抛竿、候钩、提竿、自有张力收放、成功和取消。
-- **蓄力与落点** [cast-charge.mjs](../../../../game/ported/fishing/cast-charge.mjs) 在有效松手时一次返回竿距，[cast-target.mjs](../../../../game/ported/fishing/cast-target.mjs) 校验同一竿距范围内的水中目标。二者均为未接正式入口的规则层。对照 [正式接线接口](../fishing-cast-mount.md)、[蓄力用例](../../../../tests/ported-fishing-cast-charge.test.cjs) 与 [落点用例](../../../../tests/ported-fishing-cast-target.test.cjs)。
+- **蓄力与落点** [cast-charge.mjs](../../../../game/ported/fishing/cast-charge.mjs) 在有效松手时一次返回竿距，[cast-target.mjs](../../../../game/ported/fishing/cast-target.mjs) 校验同一竿距范围内的水中目标。公共池塘的两季开放水面已标记并有边界证据。正式地图待接，可先使用[固定演出补丁](../cast-animation-live.patch.md)，再接实际蓄力和水点。 [正式接线接口](../fishing-cast-mount.md) · [水面定向用例](../../../../tests/ported-fishing-farm-pond-cast-water.test.cjs)
 - **绑定** [game/fishing-attempt.mjs](../../../../game/fishing-attempt.mjs) 的当前会话与待定竿绑定。**事务**包含 [game/fishing-store.mjs](../../../../game/fishing-store.mjs) 的鱼种与库存规则，以及地图写入使用的 [game/farm-write-lock.mjs](../../../../game/farm-write-lock.mjs)。
 - **视图** [game/fishing-view.mjs](../../../../game/fishing-view.mjs)、[game/fishing-view.css](../../../../game/fishing-view.css) 的正式对话框、浮标与界面反馈。
 - 本文引用 [正式接线与浏览器验证](../../FISHING_INTEGRATION_01.md) 及 [事务适配验证](../farm-fishing-contract.md) 的既有记录。相关用例在 [钓鱼浏览器](../../../../tests/fishing.spec.cjs)、[写锁浏览器](../../../../tests/fishing-lock.spec.cjs)、[会话规则](../../../../tests/ported-fishing-session.test.cjs)、[绑定规则](../../../../tests/fishing-attempt.test.cjs) 和 [鱼篓存档](../../../../tests/fishing-store.test.cjs)。独立适配器证据不计入正式场景。本轮只核对源码和文档，未重跑测试。
