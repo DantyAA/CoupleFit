@@ -173,3 +173,7 @@ CI补充：d1b56de 的Actions失败两项已定位并在负责层修复：本机
 ### 天气与场景光源批
 
 基于cbca6bd2f01b6add11a5d1ffa8d383ed0bafbfa9，主端持有ported/world/{location-weather,weather-debris,light-source}与source-weather-scene/main/weather。新增4源，206/1078有处理记录；LocationWeather、WeatherDebris、LightSource部分正式接入，CosmeticDebris仅模型。无新存档键/健康/钱包写入，当前晴雨规则不变；季节飘落物采用固定步源运动，已摆放灯笼采用源Draw计划和自有径向纹理。另一端勿重复覆盖，先merge本批；优先继续逐文件与即时接线，仅必要检查，见WEATHER_SCENE_FORMAL_BATCH_01.md。
+
+### 实例背包格操作滚动交付
+
+基于494a463，主端接入instance-slot-menu-host、farm instanceMove、inventory-view和main：源InventoryMenu左右点击驱动真实实例槽移动/取半/取1/交换。bankRevision+farm CAS同事务，无持久cursor，无健康或钱包写。StorageFurniture新源24成员模型一并交付但未正式衣柜接线，累计207/1078有记录。另一端勿重复这些模块，先merge本批；Chest/Bed/RandomizedPlant仍由本端agents并行，完成后另批立即交付，不等全批结束。

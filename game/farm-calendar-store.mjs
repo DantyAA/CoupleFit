@@ -1,3 +1,4 @@
+import {moveInstanceSlots} from './instance-slot-menu-host.mjs';
 import {createFoodBuffLedger,validateFoodBuffLedger,consumeFarmDish,clearFoodBuffsOnNewDay} from './food-buff-host.mjs';
 import {createQuestDeliveryBasket,validateQuestDeliveryBasket,applyQuestBasketAction,questBasketCount} from './quest-delivery-basket-host.mjs';
 import {createIslandOrders,validateIslandOrders,applyIslandOrderAction,applyIslandOrderEvents,expireIslandOrders} from './special-order-host.mjs';
@@ -381,6 +382,11 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
           if (!exact(command,['type','side','item','quantity']) || !['buy','sell'].includes(command.side)) fail('INVALID_COMMAND','交易参数无效。');
           const result=trade({coins:state.coins,inventory:state.inventory},{type:command.side,item:command.item,quantity:command.quantity});
           state.coins=result.coins;state.inventory=result.inventory;break;
+        }
+        case 'instanceMove': {
+          if(!supportsItemInstances||!state.itemInstances)fail('ITEM_INSTANCES_NOT_READY','实例背包不可用。');
+          if(!exact(command,['type','from','to','mode','bankRevision'])||!integer(command.bankRevision)||command.bankRevision!==state.itemInstances.revision)fail('REVISION_CONFLICT','背包已变化，请重新选择。');
+          state.itemInstances=moveInstanceSlots(state.itemInstances,command,{clockTicks:()=>String(BigInt(Date.now())*10000n+621355968000000000n)});break;
         }
         case 'instanceSell': {
           if(!supportsItemInstances||!state.itemInstances)fail('ITEM_INSTANCES_NOT_READY','实例背包不可用。');

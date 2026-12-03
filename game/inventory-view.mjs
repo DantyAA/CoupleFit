@@ -24,7 +24,7 @@ const crops = [
  * Call again with fresh snapshots when inventory changes. The caller owns the
  * container, dialog, persistence, and the selected seed's game action.
  */
-export function createInventoryView({inventory, itemInstances, ownedTools, onSelectOwnedTool, foodBuffs, onConsumeDish, materials, fish, dishes, exploration, coins=0, currentCrop, onSelectSeed, onInstanceSell, onSaveSeeds, onExchangeSeeds, onStarterSeeds, onTrade, canGetStarterSeeds = false, message = ''}) {
+export function createInventoryView({inventory, itemInstances, ownedTools, onSelectOwnedTool, foodBuffs, onConsumeDish, materials, fish, dishes, exploration, coins=0, currentCrop, onSelectSeed, onInstanceMove, onInstanceSell, onSaveSeeds, onExchangeSeeds, onStarterSeeds, onTrade, canGetStarterSeeds = false, message = ''}) {
   const root = document.createElement('div');
   root.className = 'inventory-view';
 
@@ -117,15 +117,23 @@ export function createInventoryView({inventory, itemInstances, ownedTools, onSel
   }
   if(itemInstances?.slots.some(Boolean)){
     const grid=section('物品收藏',`已用 ${itemInstances.slots.filter(Boolean).length}/${itemInstances.capacity} 格 · 品质与风味分别保存。`);
+    let moving=null;const slotTiles=[];let moveControls=null;
     const images={carrot:carrotImage,strawberry:strawberryImage,pumpkin:pumpkinImage,strawberry_preserve:jamImage,pond_roe:new URL('../assets/2d/fishing/pond-roe.webp',import.meta.url).href,aged_roe:new URL('../assets/2d/fishing/pond-roe.webp',import.meta.url).href};
-    for(const [slot,item] of itemInstances.slots.entries()){
-      if(!item)continue;
+    function chooseTarget(slot){
+      if(!moving)return;const selection=moving;moving=null;onInstanceMove(selection.from,slot,selection.mode,itemInstances.revision);
+    }
+    if(onInstanceMove){moveControls=document.createElement('div');moveControls.className='inventory-slot-controls';moveControls.hidden=true;const hint=document.createElement('span');hint.textContent='点击目标格放入；点原格取消。';const cancel=document.createElement('button');cancel.type='button';cancel.textContent='取消';cancel.onclick=()=>{moving=null;moveControls.hidden=true;for(const tile of slotTiles)tile.classList.remove('inventory-item--moving','inventory-item--target');};moveControls.append(hint,cancel);grid.before(moveControls);grid.classList.add('inventory-instance-grid');}
+    for(let slot=0;slot<(onInstanceMove?itemInstances.capacity:itemInstances.slots.length);slot++){
+      const item=itemInstances.slots[slot];
+      if(!item){if(onInstanceMove){const empty=document.createElement('button');empty.type='button';empty.className='inventory-item inventory-item--empty';empty.dataset.instanceSlot=String(slot);empty.textContent=String(slot+1);empty.setAttribute('aria-label',`空格 ${slot+1}`);empty.onclick=()=>chooseTarget(slot);grid.append(empty);slotTiles.push(empty);}continue;}
       const id=item.itemId.replace(/^\(O\)/,''),name=item.displayName??item.internalName??item.name??WORKSHOP_PRODUCTS[id]?.name??id;
       const quality={0:'普通',1:'银品质',2:'金品质',4:'铱品质'}[item.quality]??`品质 ${item.quality}`;
       readonlyItem(grid,name,images[id],item.count);
       const tile=grid.lastElementChild,detail=document.createElement('span'),parent=item.preserveId??item.preservedParentSheetIndex,flavor=crops.find(c=>c.id===parent)?.name??FISH[parent]?.name??parent;
       detail.className='inventory-item__detail';detail.textContent=quality+(flavor?` · ${flavor}风味`:'');tile.insertBefore(detail,tile.lastElementChild);
       tile.setAttribute('aria-label',`${name}，${detail.textContent}，${item.count} 个`);tile.dataset.instanceSlot=String(slot);
+      if(onInstanceMove){slotTiles.push(tile);tile.tabIndex=0;tile.addEventListener('click',event=>{if(moving&&!event.target.closest('button')){if(moving.from===slot){moving=null;moveControls.hidden=true;for(const t of slotTiles)t.classList.remove('inventory-item--moving','inventory-item--target');}else chooseTarget(slot);}});tile.addEventListener('keydown',event=>{if(moving&&(event.key==='Enter'||event.key===' ')){event.preventDefault();if(moving.from!==slot)chooseTarget(slot);}});
+        const controls=document.createElement('div');controls.className='inventory-slot-actions';controls.hidden=true;const organize=document.createElement('button');organize.type='button';organize.className='inventory-instance-select';organize.textContent='整理';organize.setAttribute('aria-label',`整理${name}`);organize.setAttribute('aria-expanded','false');organize.onclick=()=>{controls.hidden=!controls.hidden;organize.setAttribute('aria-expanded',String(!controls.hidden));};tile.append(organize);for(const [mode,label] of [['all','移动'],['half','分半'],['one','分1个']]){const button=document.createElement('button');button.type='button';button.className='inventory-instance-select';button.textContent=label;button.disabled=mode!=='all'&&item.count<2;button.setAttribute('aria-label',`${label}${name}`);button.onclick=()=>{moving={from:slot,mode};moveControls.hidden=false;for(const target of slotTiles){target.classList.toggle('inventory-item--moving',target===tile);target.classList.toggle('inventory-item--target',target!==tile);}};controls.append(button);}tile.append(controls);}
       if(onInstanceSell&&WORKSHOP_PRODUCTS[id]&&item.quality===0&&Number.isSafeInteger(item.price)&&item.price>=0){
         const sell=document.createElement('button');sell.type='button';sell.className='inventory-seed-making';sell.textContent=`售出1个 · ${item.price}经营币`;sell.hidden=true;
         const select=document.createElement('button');select.type='button';select.className='inventory-instance-select';select.textContent='选择';select.setAttribute('aria-expanded','false');

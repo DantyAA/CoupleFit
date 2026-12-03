@@ -9651,12 +9651,17 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "adapter-not-integrated",
+      "status": "partial-runtime-connected",
       "destination": [
-        "game/ported/inventory/inventory-menu.mjs"
+        "game/ported/inventory/inventory-menu.mjs",
+        "game/instance-slot-menu-host.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/inventory-view.mjs",
+        "game/main.js"
       ],
       "verification": [
-        "Actual entire source read and exact SHA checked; focused pure provider or conservation proof passed."
+        "Actual entire source read and exact SHA checked; focused pure provider or conservation proof passed.",
+        "Actual same-farm move/half/one/merge/swap, incompatible split refusal, save failure, stale revision and health sentinel passed; one mobile half-stack target/reload metadata proof passed."
       ],
       "bytes": 18314,
       "sha256": "ab907239dca5e77b61091d8d8703078ff94eb06f70d4f501342e61ff95855b10",
@@ -9665,7 +9670,7 @@
         "reviewedMembers": 22
       },
       "remaining": [
-        "Pure executable model only; actual formal menu/player/world lifecycle, rendering, network ownership and source assets remain unintegrated."
+        "Formal bank uses source slot gestures atomically with no persisted cursor; full source menu rendering, gamepad, equipment/tool attachments, current-player callbacks and all inventory types remain incomplete."
       ]
     },
     {
@@ -13351,11 +13356,22 @@
         "System.Linq",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/objects/storage-furniture.mjs"
+      ],
+      "verification": [
+        "Entire source read with SHA checked; one metadata-preserving stack/deposit/withdraw conservation proof passed."
+      ],
       "bytes": 6203,
-      "sha256": "68f172b800c53f2a555dcb80fec10538a6ce5bdd954a892d9c05087ab7c0f5d2"
+      "sha256": "68f172b800c53f2a555dcb80fec10538a6ce5bdd954a892d9c05087ab7c0f5d2",
+      "methodMap": {
+        "path": "docs/integration/STORAGE_FURNITURE_BATCH_01.md",
+        "reviewedMembers": 24
+      },
+      "remaining": [
+        "Actual dresser/chest UI, mutex authority and player inventory transfer transactions remain unconnected."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Objects/TV.cs",
