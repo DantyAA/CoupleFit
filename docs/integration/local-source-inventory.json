@@ -1777,21 +1777,30 @@
       "destination": [
         "game/ported/farming/crop-growth.mjs",
         "game/crop-presentation.mjs",
-        "game/ported/farming/crop-harvest.mjs"
+        "game/ported/farming/crop-harvest.mjs",
+        "game/ported/farming/crop-lifecycle.mjs"
       ],
       "verification": [
         "node --test tests/ported-farming-data.test.cjs tests/calendar.test.cjs tests/crop-presentation.test.cjs tests/farm-calendar-store.test.cjs tests/overworld-systems.test.cjs: 33 passed",
         "tests/world.spec.cjs: 6/6 mobile cases passed on iPhone WebKit and Android Chromium; existing live catalog only",
         "npm run build: passed; no original texture/content catalog integrated",
-        "tests/ported-crop-harvest.test.cjs plus related rules: 34 passed; quality/scythe only pure-rule proof"
+        "tests/ported-crop-harvest.test.cjs plus related rules: 34 passed; quality/scythe only pure-rule proof",
+        "42 related Node tests passed; schema4 crop lifecycle and regrowth integrated; 12 mobile cases passed (52.8s)"
       ],
       "bytes": 34787,
       "sha256": "e4708f314e12ca487e1fe9787a80fbaa2d1acb333abb6bc8a417b8300658a938",
       "remaining": [
         "Yield and regrowth integrated for current live catalog only",
         "Quality/random-yield/scythe adapters require live skills, fertilizer, quality inventory and tool animation",
-        "Giant crops, forage, crop-specific drops, luck doubling, XP, Junimo harvesting, network fields and original content still pending"
-      ]
+        "Giant crops, forage, crop-specific drops, luck doubling, XP, Junimo harvesting, network fields and original content still pending",
+        "See complete 29-method and 3-property mapping; lifecycle core is integrated, source world effects and full art remain pending"
+      ],
+      "methodMap": {
+        "path": "docs/integration/CROP_SOURCE_METHOD_MAP.md",
+        "reviewedMembers": 32,
+        "explicitMethods": 29,
+        "behaviorProperties": 3
+      }
     },
     {
       "path": "Stardew Valley/StardewValley/CueWrapper.cs",

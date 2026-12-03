@@ -121,7 +121,7 @@ import planterUrl from '../assets/2d/garden-planter.webp';
 if(import.meta.env.PROD && 'serviceWorker' in navigator)
  navigator.serviceWorker.register(new URL('../sw.js',location.href)).catch(()=>{});
 
-const $=id=>document.getElementById(id), bodyProfiles=createBodyProfiles(), weightLinks=createWeightLinks(), store=createFarmCalendarStore({supportsCooperativeKitchen:true}), terrainStore=createFarmTerrainStore(), legacySoilStore=createLegacySoilStore(), buildingStore=createBuildingStore({supportsCottageLayout:true,supportsInteriorLayout:true,supportsInteriorDecorations:true,supportsKitchenStations:true,supportsHouseDesign:true,supportsGarden:true}), pathStore=createPlayerPathStore();
+const $=id=>document.getElementById(id), bodyProfiles=createBodyProfiles(), weightLinks=createWeightLinks(), store=createFarmCalendarStore({supportsCooperativeKitchen:true,supportsCropLifecycle:true}), terrainStore=createFarmTerrainStore(), legacySoilStore=createLegacySoilStore(), buildingStore=createBuildingStore({supportsCottageLayout:true,supportsInteriorLayout:true,supportsInteriorDecorations:true,supportsKitchenStations:true,supportsHouseDesign:true,supportsGarden:true}), pathStore=createPlayerPathStore();
 let pendingGardenAction=null,houseConstruction=null,gardenSeedKind=null,selectedTool='hand';
 let profiles=null, profileEditorOpen=false, save, terrain, legacySoil, buildings, paths, world, target=null, destination=null, route=[], toastTimer, currentCrop='carrot', room=null, selectedPlot=null, pendingFarmAction=null, pendingFarmWrite=null, movingFurniture=null, pendingExploration=null, localStateUnavailable=false, farmBatchMode=false, cottagePreview=false;
 const ACTOR_NAV_RADIUS=20;

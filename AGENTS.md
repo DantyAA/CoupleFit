@@ -69,3 +69,5 @@
 2026-12-03 住宅新增要求：外观不写死，模板和自定义建设并存，室内空间与实际建设面积绑定，详见 `docs/PLAYER_HOUSING.md`。本轮先接矩形房型和运行时屋顶/墙面配色；schema8保存houseDesign且与室内宽深一致，需supportsHouseDesign:true。施工不清空装修和食物；越界、堵门或隔断则拒绝缩建。模板参数化不等于任意轮廓、逐块搭墙或多层建筑已完成。施工须屋外确认，联机占用和权限仍需服务端实现。
 
 2026-12-03 园艺与交互接续：花卉直接种合法草地或已有花箱，独立于蔬菜耕地；schema9保存真实花种、花株、鲜花与花束。鲜花可扎花束，花束与石材用于现有插花花瓶并进入真实桌面布置，详见 `docs/GARDEN_SYSTEM.md`。旧存档读取不发物、不改写，旧花瓶保留，旧客户端不得覆盖新版本。不得恢复常驻锄地/浇水工具行；点击目标后按状态和实际持有物生成浮动操作。用户已明确否定当前弹窗美术，功能通过不代表视觉验收。用户选择保留网页版、复用合适开源组件并独立实现完整玩法；目前没有整套原游戏代码或完整玩法移植，不能以单个闭环代替成品。
+
+2026-12-03 逐文件适配：总台账及实时页见 `docs/integration/local-source-inventory.json` 与 `/integration-progress.html`。两台电脑按 `docs/integration/TWO_COMPUTER_HANDOFF.md` 逐方法对应源文件，独立演示不算完整接入。农场主场景已启用 `supportsCropLifecycle:true`，成功农事写入时升schema4，每株保存phase/dayOfPhase/fullyGrown/dead；读取旧档不写入，未启用支持的客户端拒绝schema4。保留旧watered投影并校验一致性，详情及未实现分支见 CROP_BATCH_03.md 和 CROP_SOURCE_METHOD_MAP.md。不得删除生命周期字段来降级存档。

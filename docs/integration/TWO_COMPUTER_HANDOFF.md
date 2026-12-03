@@ -66,3 +66,7 @@ npm run dev
 ## 首次双向整合已发生
 
 整合端已真实合并钓鱼端 c37213e 及鱼塘端 1e70534，保留 Git 祖先。主场景新增 fishing-attempt.mjs 将会话绑定原鱼篓的 pending 与 revision，收线完成后才在共享锁内入账；reel-session.mjs 新增可选 biteDelayMs 对齐原鱼竿咬钩时间，原预览默认路径不变。另一台后续先 merge 最新 origin/codex/handoff-20261202，避免覆盖该参数与正式接线，再继续自己的鱼塘/鱼缸文件。主场景、鱼篓版本及建造事务继续归整合端。鱼塘尚未正式接线，不得在预览中直接调用真实存储分写两个键。
+
+## 作物阶段存档接口更新
+
+整合端主场景启用 `createFarmCalendarStore({supportsCooperativeKitchen:true,supportsCropLifecycle:true})`。首次成功农事操作将农场schema3升级为4，新增每株lifecycle，详见 CROP_BATCH_03.md。第二台若需要读取农场日期，应通过宿主提供的已加载快照；不能用未声明能力的存储客户端覆写schema4，也不能绕过校验删掉生命周期字段。钓鱼端继续拥有独立规则文件，主场景与统一事务仍由整合端处理。

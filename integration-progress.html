@@ -22,6 +22,7 @@ function render(){
  const fragment=document.createDocumentFragment();
  for(const f of shown){const row=document.createElement('tr');for(const value of [f.path,names[f.status]??f.status]){const cell=document.createElement('td');cell.textContent=value;row.append(cell)}
  const cell=document.createElement('td'),details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='查看目标、验证与剩余事项';details.append(summary);
+ if(f.methodMap){const note=document.createElement('p');note.textContent=`已逐项核查 ${f.methodMap.reviewedMembers} 个成员（核查不等于完成）`;details.append(note);if(/^docs\/integration\/[A-Z0-9_]+\.md$/.test(f.methodMap.path)){const link=document.createElement('a');link.href='./'+f.methodMap.path;link.textContent='查看逐方法对应表';details.append(link)}}
  for(const [label,values]of [['目标',f.destination],['验证',f.verification],['剩余',f.remaining]]){const p=document.createElement('p');p.textContent=label+'：'+(Array.isArray(values)&&values.length?values.join('；'):'尚未记录');details.append(p)}cell.append(details);row.append(cell);fragment.append(row)}
  $('files').replaceChildren(fragment);
 }
