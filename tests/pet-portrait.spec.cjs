@@ -52,10 +52,19 @@ test('a saved gift can be kept in a voluntary portrait without spending again',a
 });
 
 test('a journal guide leads to a real free interaction and a saved keepsake',async({page})=>{
+  await page.addInitScript(()=>{
+    if(localStorage.getItem('couplefit-farm-calendar-v2'))return;
+    localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify({
+      schemaVersion:2,revision:1,inventory:{carrotSeed:4,strawberrySeed:3,pumpkinSeed:2,carrot:1,strawberry:0,pumpkin:0},
+      plots:{},pet:{affection:0,interactions:0,lastAction:null},calendar:{year:1,season:'spring',day:1}
+    }));
+  });
   await page.goto(gameUrl);
   await readyGame(page);
   await page.locator('#pet-room').click();
   const journal=page.getByRole('region',{name:'小岛陪伴手记'});
+  const welcome=page.locator('.pet-room-description');
+  await expect(welcome.getByRole('button')).toHaveCount(0);
   const record=journal.getByRole('button',{name:'保存这个瞬间：初次相伴'});
   await expect(record).toBeDisabled();
   const before=await page.evaluate(()=>window.CoupleFit2D.getState().save);
@@ -66,11 +75,24 @@ test('a journal guide leads to a real free interaction and a saved keepsake',asy
   const after=await page.evaluate(()=>window.CoupleFit2D.getState().save);
   expect(after.pet.interactions).toBe(before.pet.interactions+1);
   expect(after.inventory).toEqual(before.inventory);
+  await journal.getByRole('button',{name:'保存这个瞬间：一份收获'}).click();
+  await expect(welcome.getByRole('button',{name:'查看手记：一份收获'})).toBeVisible();
 
   await page.reload();
   await readyGame(page);
   await page.locator('#pet-room').click();
   await expect(journal.getByText('你与团团有了第一次相伴，小岛添了一份温柔。')).toBeVisible();
+  await expect(welcome).toContainText('最近收进手记的是《一份收获》。');
+  await welcome.getByRole('button',{name:'查看手记：一份收获'}).click();
+  await expect(journal.getByRole('article').filter({hasText:'把收获放进背包'})).toBeFocused();
+  await page.evaluate(()=>{
+    const key='couplefit-island-memories-v1';
+    const oldValue=localStorage.getItem(key);
+    localStorage.removeItem(key);
+    window.dispatchEvent(new StorageEvent('storage',{key,oldValue,newValue:null,storageArea:localStorage}));
+  });
+  await expect(welcome.getByRole('button')).toHaveCount(0);
+  await expect(welcome).toContainText('团团还记得上次的温柔抚摸。');
 });
 
 test('the shutter keeps Tuantuan’s visible blink frame from the original sheet',async({page})=>{

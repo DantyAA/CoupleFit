@@ -56,12 +56,8 @@ function copyRoomSnapshot(snapshot) {
     plots:Object.fromEntries(entries.map(([id,plot])=>[id,{...plot}]))};
 }
 
-function roomWelcome(pet,memoryJournal){
+function roomWelcome(pet){
   if(pet?.interactions>0&&Object.hasOwn(CARE_WELCOME,pet.lastAction))return CARE_WELCOME[pet.lastAction];
-  try{
-    const saved=memoryJournal?.load().saved.length;
-    if(saved>0)return `小岛手记已经收下 ${saved} 个陪伴瞬间。`;
-  }catch{/* The optional journal can report its own status. */}
   return '来陪团团待一会儿吧。';
 }
 
@@ -124,7 +120,11 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, healthPe
   photo.firstElementChild.after(purr.button);
   photo.append(purr.status);
   const description = document.createElement('p'); description.className = 'pet-room-description';
-  description.textContent = roomWelcome(state.pet,memoryJournal);
+  const fallbackWelcome=roomWelcome(state.pet);
+  const welcomeText=document.createTextNode(fallbackWelcome);
+  const welcomeMemory=document.createElement('button');welcomeMemory.type='button';welcomeMemory.className='pet-room-photo-button';
+  welcomeMemory.textContent='翻看手记';welcomeMemory.hidden=true;
+  description.append(welcomeText,' ',welcomeMemory);
   const strokeHint = document.createElement('p');strokeHint.className='pet-room-stroke-hint';strokeHint.id='pet-room-stroke-hint';
   strokeHint.textContent='也可以在团团身上横滑，轻轻抚摸。';
   portrait.setAttribute('aria-describedby',strokeHint.id);
@@ -311,17 +311,46 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, healthPe
       journal.focus({preventScroll:true});
     },
   }):null;
-  let journalBusy=false;
+  let journalBusy=false, journalRefreshPending=false, welcomeArticle=null;
+  function updateWelcome(article){
+    welcomeArticle=article;
+    const title=MEMORIES[article?.dataset.memory]?.title;
+    welcomeText.textContent=title?`最近收进手记的是《${title}》。`:fallbackWelcome;
+    if(title){
+      welcomeMemory.setAttribute('aria-label',`查看手记：${title}`);
+    }else if(document.activeElement===welcomeMemory){
+      (portrait.disabled?close:portrait).focus({preventScroll:true});
+    }
+    welcomeMemory.hidden=!title;
+  }
+  welcomeMemory.onclick=()=>{
+    const selected=welcomeArticle?.dataset.memory;
+    refreshJournal();
+    if(!welcomeArticle?.isConnected||welcomeArticle.dataset.memory!==selected)return;
+    welcomeArticle.scrollIntoView({block:'center'});
+    welcomeArticle.focus({preventScroll:true});
+  };
   function refreshJournal(){
-    if(!memoryJournal||closed||busy||journalBusy)return;
+    if(!memoryJournal||closed)return;
+    if(busy||journalBusy){
+      journalRefreshPending=true;
+      updateWelcome(null);
+      return;
+    }
     if(journal.contains(document.activeElement))journal.focus({preventScroll:true});
     renderJournal(currentState);
   }
   function renderJournal(current,message=''){
+    journalRefreshPending=false;
     journal.replaceChildren();const heading=document.createElement('h3');heading.textContent='小岛陪伴手记';journal.append(heading);
     const status=document.createElement('p');status.setAttribute('role','status');status.textContent=message||'记录真实发生的瞬间，随时都可以回来看看。';journal.append(status);
+    let latestArticle=null;
     try{if(!memoryJournal)throw Error('本机手记暂不可用。');const saved=memoryJournal.load(),available=availableMemories(current);for(const id of saved.observed)available[id]=true;
       for(const [id,item] of Object.entries(MEMORIES)){const card=document.createElement('article');card.dataset.memory=id;const title=document.createElement('strong');title.textContent=item.title;const text=document.createElement('p');const done=saved.saved.includes(id);text.textContent=done?item.story:item.hint;card.append(title,text);
+        if(done&&id===saved.saved.at(-1)){
+          card.tabIndex=-1;
+          latestArticle=card;
+        }
         if(!done){const button=document.createElement('button');button.type='button';button.textContent=available[id]?'保存这个瞬间':'尚未发生';button.disabled=!available[id]||journalBusy;button.setAttribute('aria-label',`保存这个瞬间：${item.title}`);button.onclick=async()=>{
           if(journalBusy||closed)return;
           journalBusy=true;
@@ -360,8 +389,8 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, healthPe
         }
         journal.append(card);
       }
-    }catch(error){status.textContent=error.message||'手记暂时无法读取。'}
-    finally {wish?.refresh();}
+    }catch(error){latestArticle=null;status.textContent=error.message||'手记暂时无法读取。'}
+    finally {updateWelcome(latestArticle);wish?.refresh();}
   }
   renderJournal(state);
   dialog.append(header,portraitStage,description,strokeHint,photo,bond,feedback,buttons,giftLabel,giftPreview,activities,journal,growth,note);
@@ -525,7 +554,7 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, healthPe
         portrait.disabled=refreshFailed;pat.disabled=refreshFailed;feed.disabled=refreshFailed;play.disabled=refreshFailed;giftSelect.disabled=refreshFailed;
         if(refreshFailed)gift.disabled=true;
         else updateGiftHint();
-        flushRefresh();
+        if(!flushRefresh()&&journalRefreshPending)refreshJournal();
         if(!dialog.contains(document.activeElement)&&[portrait,pat,feed,play,gift].includes(actionControl)){
           let target = actionControl;
           if(target.disabled)target=target===gift&&!giftSelect.disabled?giftSelect:close;
