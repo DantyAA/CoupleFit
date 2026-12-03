@@ -115,3 +115,32 @@
 .pet-room-wishes > p:empty { display:none; }
 
 .pet-room-photo-button + .pet-room-photo-button { margin-inline-start:8px; }
+
+/* A cloth ball stays on the floor and clear of the gift on the opposite side. */
+.pet-room-portrait:has(.pet-room-cat-sprite[data-reaction="play"])::after {
+  content:""; position:absolute; z-index:2; left:22%; bottom:9%;
+  width:clamp(15px,6%,23px); aspect-ratio:1; border-radius:50%; pointer-events:none;
+  background:radial-gradient(circle at 31% 29%,#eaba76 0 12%,transparent 31%),
+    repeating-linear-gradient(38deg,#b96645 0 3px,#c98052 3px 5px);
+  box-shadow:inset -2px -3px 4px #743c38,1px 3px 4px #54322380;
+  opacity:0;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .pet-room-portrait:has(.pet-room-cat-sprite[data-reaction="play"])::after {
+    animation:pet-room-ball-roll .95s ease-out;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .pet-room-portrait:has(.pet-room-cat-sprite[data-reaction="play"])::after {
+    animation:pet-room-ball-still .95s steps(1,end);
+  }
+}
+@keyframes pet-room-ball-roll {
+  0% {opacity:1;transform:translateX(0) rotate(0)}
+  79% {opacity:1;transform:translateX(28px) rotate(135deg)}
+  100% {opacity:0;transform:translateX(30px) rotate(145deg)}
+}
+@keyframes pet-room-ball-still {
+  from {opacity:1}
+  to {opacity:0}
+}
