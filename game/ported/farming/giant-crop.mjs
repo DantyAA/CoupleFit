@@ -33,20 +33,20 @@ export function normalizeGiantCropData(input){
 export function giantCropCandidates(catalog,harvestItemId,{qualify=qualifyGiantCropItemId}={}){
  if(!Array.isArray(catalog)||typeof qualify!=='function')bad();const ids=new Set();
  const entries=catalog.map(entry=>{if(!record(entry)||!text(entry.id)||ids.has(entry.id))bad('Invalid giant crop catalog');ids.add(entry.id);return {id:entry.id,data:normalizeGiantCropData(entry.data)};});
- const qualified=qualify(harvestItemId);if(qualified===null)return [];
- return entries.filter(entry=>entry.data.FromItemId!==null&&qualify(entry.data.FromItemId)===qualified);
+ const qualified=qualify(harvestItemId);if(qualified===null)return [];if(!text(qualified))bad('Invalid qualified giant crop item ID');
+ return entries.filter(entry=>{if(entry.data.FromItemId===null)return false;const itemId=qualify(entry.data.FromItemId);if(itemId!==null&&!text(itemId))bad('Invalid qualified giant crop item ID');return itemId===qualified;});
 }
 export function createGiantCrop({id,dataId,tile,data=null}){
  if(!text(id)||!text(dataId))bad();const def=data===null?null:normalizeGiantCropData(data);
  const pos=point(tile),width=def?.TileSize.x??3,height=def?.TileSize.y??3;if(!int(pos.x+width)||!int(pos.y+height))bad('Giant crop footprint overflow');
  return {id,kind:'giant-crop',dataId,tile:pos,width,height,health:def?.Health??3,shakeTimer:0,needsUpdate:true};
 }
-function validateClump(state){if(!record(state)||!text(state.id)||state.kind!=='giant-crop'||!text(state.dataId)||!int(state.width,1)||!int(state.height,1)||state.width>256||state.height>256||!Number.isFinite(state.health)||state.health<=0||!Number.isFinite(state.shakeTimer)||state.shakeTimer<0||typeof state.needsUpdate!=='boolean')bad('Invalid giant crop state');point(state.tile);if(!int(state.tile.x+state.width)||!int(state.tile.y+state.height))bad('Giant crop footprint overflow');}
+function validateClump(state){if(!record(state)||!text(state.id)||state.kind!=='giant-crop'||!text(state.dataId)||!int(state.width,1)||!int(state.height,1)||state.width>256||state.height>256||!Number.isFinite(state.health)||state.health<=0||state.health>Number.MAX_SAFE_INTEGER||!Number.isFinite(state.shakeTimer)||typeof state.needsUpdate!=='boolean')bad('Invalid giant crop state');point(state.tile);if(!int(state.tile.x+state.width)||!int(state.tile.y+state.height))bad('Giant crop footprint overflow');}
 function rectOverlaps(a,b){return a.tile.x<b.tile.x+b.width&&a.tile.x+a.width>b.tile.x&&a.tile.y<b.tile.y+b.height&&a.tile.y+a.height>b.tile.y;}
 function validateWorld(world){
  if(!record(world)||!int(world.revision)||!Array.isArray(world.crops)||!Array.isArray(world.clumps))bad('Invalid giant crop world');
  const ids=new Set(),positions=new Set();for(const crop of world.crops){if(!record(crop)||!text(crop.id)||!text(crop.harvestItemId)||ids.has(crop.id))bad('Invalid giant crop source plant');point(crop);const key=`${crop.x},${crop.y}`;if(positions.has(key))bad('Duplicate giant crop source tile');positions.add(key);ids.add(crop.id);}
- const clumpIds=new Set();for(const clump of world.clumps){if(!record(clump)||!text(clump.id)||clumpIds.has(clump.id)||!int(clump.width,1)||!int(clump.height,1))bad('Invalid world clump');point(clump.tile);clumpIds.add(clump.id);}
+ const clumpIds=new Set();for(const clump of world.clumps){if(!record(clump)||!text(clump.id)||clumpIds.has(clump.id)||!int(clump.width,1)||!int(clump.height,1))bad('Invalid world clump');point(clump.tile);if(!int(clump.tile.x+clump.width)||!int(clump.tile.y+clump.height))bad('Invalid world clump footprint');clumpIds.add(clump.id);}
 }
 /** Run AFTER the anchor's successful daily phase advancement. Neighbours need
  * matching raw harvest IDs, not their own maturity/water/quality checks. */
@@ -97,15 +97,15 @@ function dropItem(drop,{random,checkCondition,resolveItem,actor,location,isShavi
 }
 /** Tool damage is GiantCrop's override, NOT ResourceClump's upgrade gate or
  * swingTicker dedup. Host must submit each swing only once under world revision. */
-export function performGiantCropToolAction(state,{tool,data=null,rng,checkCondition,resolveItem,actor,location={},qiChallengeActive=true,qiMessageReceived=false}={}){
+export function performGiantCropToolAction(state,{tool,data=null,rng,checkCondition,resolveItem,actor,location={},qiChallengeActive,qiMessageReceived=false}={}){
  validateClump(state);const random=rng,next=clone(state),result={state:next,removed:false,drops:[],experience:[],stats:[],effects:[],reason:'INVALID_TOOL'};
  if(!record(tool)||tool.type!=='axe')return result;
- if(!int(tool.level)||typeof tool.shaving!=='boolean'||!record(actor)||!text(actor.id)||!int(actor.luckLevel)||typeof qiChallengeActive!=='boolean'||typeof qiMessageReceived!=='boolean')bad('Invalid giant crop tool actor');
+ if(!int(tool.level)||typeof tool.shaving!=='boolean'||!record(actor)||!text(actor.id)||!int(actor.luckLevel)||tool.ownerId!==undefined&&tool.ownerId!==actor.id||state.dataId==='QiFruit'&&typeof qiChallengeActive!=='boolean'||qiChallengeActive!==undefined&&typeof qiChallengeActive!=='boolean'||typeof qiMessageReceived!=='boolean')bad('Invalid giant crop tool actor');
  const def=data===null?null:normalizeGiantCropData(data),power=Math.floor(tool.level/2)+1,healthDeducted=Math.min(next.health,power);if(!int(power,1))bad();
  result.reason=null;result.effects.push({type:'sound',id:'axchop'},{type:'debris',resource:false,quantity:randomInt(random,4,8)});
  if(next.shakeTimer<=0){next.shakeTimer=100;next.needsUpdate=true;}
  const ctx={random,checkCondition,resolveItem,actor,location,healthDeducted};
- if(tool.shaving&&randomValue(random)<power/5&&def?.HarvestItems){for(const drop of def.HarvestItems){const item=dropItem(drop,{...ctx,isShaving:true});if(item===null)continue;if(state.dataId==='QiFruit'&&!qiChallengeActive)break;result.drops.push({itemId:item.id,count:item.stack,ownerId:actor.id,item,reason:'shaving'});randomValue(random);}}
+ if(tool.shaving&&randomValue(random)<power/5&&def?.HarvestItems){for(const drop of def.HarvestItems){const item=dropItem(drop,{...ctx,isShaving:true});if(item===null)continue;if(state.dataId==='QiFruit'&&!qiChallengeActive)break;if(item.stack>0)result.drops.push({itemId:item.id,count:item.stack,ownerId:actor.id,item,reason:'shaving'});randomValue(random);}}
  next.health-=power;if(next.health>0)return result;
  const xp=50*Math.floor((actor.luckLevel+1)/2);if(!int(xp))bad('Giant crop experience overflow');result.removed=true;result.experience.push({skill:'foraging',amount:xp,ownerId:actor.id});result.effects.push({type:'request-secret-note',actorId:actor.id});
  let notified=qiMessageReceived;
