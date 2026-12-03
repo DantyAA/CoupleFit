@@ -4845,11 +4845,24 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "standalone-preview-not-integrated",
+      "destination": [
+        "game/ported/fishing/pond-rules.mjs",
+        "game/ported/fishing/pond-view.mjs",
+        "game/ported/fishing/pond-preview.mjs"
+      ],
+      "verification": [
+        "Remote source 1e70534866c67115eead2eea64e5afb3b50b0c6e merged preserving ancestry",
+        "Integration checkout: fishing attempt/session/store/pond related 22 unit tests passed",
+        "Second computer reports preview-only browser verification; main scene and real inventory not yet connected"
+      ],
       "bytes": 41346,
-      "sha256": "317fbc181deabe5aa1ea39a7fa9e194a84dad4f48022faee8c9ed078699be6d9"
+      "sha256": "317fbc181deabe5aa1ea39a7fa9e194a84dad4f48022faee8c9ed078699be6d9",
+      "remaining": [
+        "Facility construction/placement/ownership not integrated",
+        "Pond and real fish basket must share one atomic snapshot before stocking is enabled",
+        "Original pond production variety, capacity upgrades, population gates and associated art remain pending"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Buildings/GreenhouseBuilding.cs",
@@ -15400,11 +15413,24 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "standalone-preview-not-integrated",
+      "destination": [
+        "game/ported/fishing/pond-rules.mjs",
+        "game/ported/fishing/pond-view.mjs",
+        "game/ported/fishing/pond-preview.mjs"
+      ],
+      "verification": [
+        "Remote source 1e70534866c67115eead2eea64e5afb3b50b0c6e merged preserving ancestry",
+        "Integration checkout: fishing attempt/session/store/pond related 22 unit tests passed",
+        "Second computer reports preview-only browser verification; main scene and real inventory not yet connected"
+      ],
       "bytes": 1771,
-      "sha256": "625496deead08e4907407848ae59da0ea6be5fc2d3948ae4c1e821e83405fd67"
+      "sha256": "625496deead08e4907407848ae59da0ea6be5fc2d3948ae4c1e821e83405fd67",
+      "remaining": [
+        "Facility construction/placement/ownership not integrated",
+        "Pond and real fish basket must share one atomic snapshot before stocking is enabled",
+        "Original pond production variety, capacity upgrades, population gates and associated art remain pending"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.FishPonds/FishPondReward.cs",
@@ -15412,11 +15438,24 @@
       "imports": [
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "standalone-preview-not-integrated",
+      "destination": [
+        "game/ported/fishing/pond-rules.mjs",
+        "game/ported/fishing/pond-view.mjs",
+        "game/ported/fishing/pond-preview.mjs"
+      ],
+      "verification": [
+        "Remote source 1e70534866c67115eead2eea64e5afb3b50b0c6e merged preserving ancestry",
+        "Integration checkout: fishing attempt/session/store/pond related 22 unit tests passed",
+        "Second computer reports preview-only browser verification; main scene and real inventory not yet connected"
+      ],
       "bytes": 1153,
-      "sha256": "e048f45789c1d8888d960345877dfd84ac62536e402f5148cc049cf457376775"
+      "sha256": "e048f45789c1d8888d960345877dfd84ac62536e402f5148cc049cf457376775",
+      "remaining": [
+        "Facility construction/placement/ownership not integrated",
+        "Pond and real fish basket must share one atomic snapshot before stocking is enabled",
+        "Original pond production variety, capacity upgrades, population gates and associated art remain pending"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.FloorsAndPaths/FloorPathConnectType.cs",
