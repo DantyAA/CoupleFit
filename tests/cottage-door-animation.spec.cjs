@@ -1,5 +1,6 @@
 const {test,expect}=require('@playwright/test');
 const {readyGame,clickGameWorld}=require('./helpers/game-world-point.cjs');
+const {readyInterior}=require('./helpers/interior-world-point.cjs');
 const gameUrl=process.env.CF_GAME_TEST_URL||'http://127.0.0.1:5173/game/';
 const key='couplefit-building-v1';
 async function raw(page){return page.evaluate(key=>localStorage.getItem(key),key);}
@@ -34,21 +35,21 @@ test('clicking the painted door walks to its threshold and visibly opens the lea
  expect(frame.playing).toBe(true);expect(frame.leaf.visible).toBe(true);expect(frame.openingVisible).toBe(true);
  expect(frame.leaf.width).toBeLessThan(geometry.door.width*.85);expect(frame.leaf.width).toBeGreaterThan(geometry.door.width*.2);
  expect(frame.leaf.x).toBeCloseTo(geometry.door.x,3);expect(frame.leaf.y).toBeCloseTo(geometry.door.y+geometry.door.height,3);expect(frame.foot).toBeLessThanOrEqual(558);
- await expect(page.locator('.interior-room-shade')).toHaveCount(0);expect(await raw(page)).toBe(before);
+ await expect(page.locator('.cottage-ui')).toHaveCount(0);expect(await raw(page)).toBe(before);
  // Keep the real input framing above; recenter the paused scene only for a
  // clear visual artifact, so the transient starting hint cannot cover the leaf.
  await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');s.cameras.main.centerOn(s.cottageSprite.x,s.cottageSprite.y);});
  await page.waitForTimeout(50);
  await page.screenshot({path:test.info().outputPath('cottage-door-opening.png')});
- await resume(page);await expect(page.locator('.interior-room[data-mode="visit"]')).toBeVisible();expect(await raw(page)).toBe(before);
+ await resume(page);await readyInterior(page);await expect(page.locator('.cottage-ui')).toHaveAttribute('data-editing','false');expect(await raw(page)).toBe(before);
 });
 
 test('initial standing near the cottage does not open a door or create an inventory save',async({page})=>{
  await page.goto(gameUrl);await readyGame(page);const before=await raw(page);
- await expect(page.locator('.interior-room-shade')).toHaveCount(0);
+ await expect(page.locator('.cottage-ui')).toHaveCount(0);
  await page.waitForTimeout(900);
  expect(await page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').cottageDoorAnimation.isPlaying())).toBe(false);
- await expect(page.locator('.interior-room-shade')).toHaveCount(0);expect(await raw(page)).toBe(before);
+ await expect(page.locator('.cottage-ui')).toHaveCount(0);expect(await raw(page)).toBe(before);
 });
 
 for(const interruption of ['blur','hidden document']){
@@ -61,8 +62,8 @@ for(const interruption of ['blur','hidden document']){
   },interruption);
   expect(await page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').cottageDoorAnimation.isPlaying())).toBe(false);
   expect(await page.evaluate(()=>window.CoupleFit2D.game.scene.getScene('farm').children.list.filter(child=>child.texture?.key.includes('-panel-')||child.texture?.key.endsWith('-opening')).length)).toBe(0);
-  await resume(page);await page.waitForTimeout(600);await expect(page.locator('.interior-room-shade')).toHaveCount(0);expect(await raw(page)).toBe(before);
-  const again=await stage(page);await clickPaintedDoor(page,again);await expect(page.locator('.interior-room[data-mode="visit"]')).toBeVisible({timeout:15000});expect(await raw(page)).toBe(before);
+  await resume(page);await page.waitForTimeout(600);await expect(page.locator('.cottage-ui')).toHaveCount(0);expect(await raw(page)).toBe(before);
+  const again=await stage(page);await clickPaintedDoor(page,again);await readyInterior(page);await expect(page.locator('.cottage-ui')).toHaveAttribute('data-editing','false');expect(await raw(page)).toBe(before);
  });
 }
 
@@ -74,5 +75,5 @@ test('relocated winter cottage uses the live door geometry and retains its exact
  await page.goto(gameUrl);await readyGame(page);const before=await raw(page),geometry=await stage(page);
  await clickPaintedDoor(page,geometry);const frame=await freezeOpening(page);
  expect(frame.house).toEqual({x:2808,y:1222,texture:'cottage-winter'});expect(frame.leaf.x).toBeCloseTo(geometry.door.x,3);expect(frame.leaf.y).toBeCloseTo(geometry.door.y+geometry.door.height,3);
- expect(frame.foot).toBeLessThanOrEqual(geometry.kitchen.y+3);await resume(page);await expect(page.locator('.interior-room[data-mode="visit"]')).toBeVisible();expect(await raw(page)).toBe(before);
+ expect(frame.foot).toBeLessThanOrEqual(geometry.kitchen.y+3);await resume(page);await readyInterior(page);await expect(page.locator('.cottage-ui')).toHaveAttribute('data-editing','false');expect(await raw(page)).toBe(before);
 });
