@@ -27,6 +27,6 @@
 
 ### 住宅场景挂载约定
 
-新版住宅入口可在 Phaser 场景启动时创建 `createIndoorPetMotion()`。房间重建碰撞后调用 `pet.setGeometry({room, navigator, pointForCell, footprintForItem, cellSize, navigationRadius})`，传入该场景已有的导航器、格心换算、家具轮廓和 `64 × 48` 格尺寸。点位和轮廓使用室内世界像素。
+新版住宅可在 Phaser 场景启动时调用 `createPhaserIndoorPet({scene})`。房间重建碰撞后调用 `pet.setGeometry({room, navigator, pointForCell, footprintForItem, cellSize, navigationRadius})`，传入该场景已有的导航器、格心换算、家具轮廓和 `64 × 48` 格尺寸。点位和轮廓使用室内世界像素。
 
-在场景的 `update(time, delta)` 中调用 `pet.step({owner: {x: player.x, y: player.y}, time, delta, visiting: !editing && !exiting})`。返回的 `position` 是脚底位置，由场景用原有 `cat-blink` 图集绘制精灵，按脚底纵坐标排序并使用 `facingLeft` 翻面。返回 `null` 时隐藏。退出或装修开始时隐藏精灵并暂停，场景结束时调用 `pet.close()`。团团无需加入装修角色、碰撞体或家具保存逻辑。正式住宅入口待住宅端挂载。
+每帧调用 `pet.update({owner: player, time, delta, visiting: !editing && !exiting, reducedMotion})`。适配器用原有 `cat-blink` 图集绘制单个精灵，按脚底纵坐标排序，停下时可播放已有眨眼。装修开始或退出时调用 `pet.pause()`，场景结束时调用 `pet.close()`。团团无需加入装修角色、碰撞体或家具保存逻辑。已在隔离运行的正式住宅场景试装验证，正式入口待住宅端挂载。
