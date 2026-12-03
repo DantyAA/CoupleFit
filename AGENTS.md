@@ -9,14 +9,6 @@
 - 核实代码与素材各自许可证、依赖、版本、来源及必要署名；GitHub 可见不等于开源授权。保持现有 2D 画风、存档、健康系统及实际交互体验，不为换框架牺牲这些要求。
 - 不把库的演示或编辑器截图当作已经完成的游戏功能。记录候选、最终选择、实际接入范围和验证结果；长期目标仍以完整可玩的成品验收。
 
-## 逆向工程工具约定
-
-用户于 2026-12-03 补充：分析已发布二进制、Electron/JavaScript 软件包、文件格式或运行行为时，按需使用 `reverse-engineer-anything` 技能与 REA MCP；普通源码仓库分析仍优先使用 `rg`、Git 等常规工具。不要仅因提到参考游戏就启动逆向工具。
-
-- REA 上游为 <https://github.com/morluto/rea>，MIT；当前机器安装记录为 `~/.codex/references/reverse-engineering/sources.json`（记录版本 7.0.0）。另一台机器须先核实自己的安装及工具可用性，不能假设这些绝对路径存在。
-- 工具选型可查本机 `~/.codex/references/awesome-reverse-engineering/README.md`；上游 <https://github.com/morluto/awesome-reverse-engineering>，清单许可为 CC0-1.0。
-- 工具和清单的许可不扩展到被分析的软件、第三方工具或素材。对实际复用内容继续逐项核实来源与许可；记录检查结果，不把反编译、可阅读或工具安装成功当作移植完成。
-
 ## 接管原则
 - 维护现有 CoupleFit 项目，不从头重建。继续使用现有 GitHub 仓库和 Supabase 项目。
 - 保持现有手机安装入口和已有数据的兼容性；更改数据结构、站点路径或缓存策略前评估迁移影响。
