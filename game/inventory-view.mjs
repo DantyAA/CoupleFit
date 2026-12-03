@@ -23,7 +23,7 @@ const crops = [
  * Call again with fresh snapshots when inventory changes. The caller owns the
  * container, dialog, persistence, and the selected seed's game action.
  */
-export function createInventoryView({inventory, itemInstances, materials, fish, dishes, exploration, coins=0, currentCrop, onSelectSeed, onSaveSeeds, onExchangeSeeds, onStarterSeeds, onTrade, canGetStarterSeeds = false, message = ''}) {
+export function createInventoryView({inventory, itemInstances, materials, fish, dishes, exploration, coins=0, currentCrop, onSelectSeed, onInstanceSell, onSaveSeeds, onExchangeSeeds, onStarterSeeds, onTrade, canGetStarterSeeds = false, message = ''}) {
   const root = document.createElement('div');
   root.className = 'inventory-view';
 
@@ -115,6 +115,13 @@ export function createInventoryView({inventory, itemInstances, materials, fish, 
       const tile=grid.lastElementChild,detail=document.createElement('span'),parent=item.preserveId??item.preservedParentSheetIndex,flavor=crops.find(c=>c.id===parent)?.name??FISH[parent]?.name??parent;
       detail.className='inventory-item__detail';detail.textContent=quality+(flavor?` · ${flavor}风味`:'');tile.insertBefore(detail,tile.lastElementChild);
       tile.setAttribute('aria-label',`${name}，${detail.textContent}，${item.count} 个`);tile.dataset.instanceSlot=String(slot);
+      if(onInstanceSell&&WORKSHOP_PRODUCTS[id]&&item.quality===0&&Number.isSafeInteger(item.price)&&item.price>=0){
+        const sell=document.createElement('button');sell.type='button';sell.className='inventory-seed-making';sell.textContent=`售出1个 · ${item.price}经营币`;sell.hidden=true;
+        const select=document.createElement('button');select.type='button';select.className='inventory-instance-select';select.textContent='选择';select.setAttribute('aria-expanded','false');
+        select.addEventListener('click',()=>{sell.hidden=!sell.hidden;select.setAttribute('aria-expanded',String(!sell.hidden));});
+        sell.addEventListener('click',()=>onInstanceSell(slot,itemInstances.revision));tile.append(select,sell);
+      }
+
     }
   }
   const produceGrid = section('收获', '种植成熟后收获；现有作物也可作为宠物礼物。');

@@ -32,3 +32,12 @@
   line-height: 1.4;
   text-align: center;
 }
+.inventory-instance-select {
+  border: 0;
+  background: transparent;
+  color: #825333;
+  font: inherit;
+  font-size: 11px;
+  text-decoration: underline;
+  cursor: pointer;
+}

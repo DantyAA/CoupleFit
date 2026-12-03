@@ -1296,6 +1296,7 @@ $('bag').onclick=()=>{
  function renderBag(message=''){
   const scroll=view?.scrollTop||0;
   const next=createInventoryView({inventory:save.inventory,itemInstances:save.itemInstances,materials:buildings.materials,exploration:save.exploration.inventory,fish,dishes:save.dishes,coins:save.coins,currentCrop,message,canGetStarterSeeds:Object.keys(save.plots).length===0&&Object.values(CROPS).every(({seed,produce})=>save.inventory[seed]===0&&save.inventory[produce]===0),
+   onInstanceSell:(slot,bankRevision)=>writeBag({type:'instanceSell',slot,quantity:1,bankRevision},'已按实例价格出售。'),
    onTrade:(side,item,quantity=1)=>writeBag({type:'marketTrade',side,item,quantity},side==='buy'?'购买成功。':`出售了 ${quantity} 个作物。`),
    onExchangeSeeds:(source,target)=>writeBag({type:'exchangeSeeds',source,target},`已用 2 个${CROPS[source].name}换取 1 个${CROPS[target].name}种子。`),
    onStarterSeeds:()=>writeBag({type:'starterSeeds'},'已领取 3 个胡萝卜种子。'),

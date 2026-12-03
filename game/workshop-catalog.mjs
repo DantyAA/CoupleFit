@@ -1,3 +1,5 @@
+// CoupleFit game balance, not nutrition or original-game data.
+export const WORKSHOP_INGREDIENT_ATTRIBUTES=Object.freeze({strawberry:Object.freeze({edibility:12})});
 /** Existing CoupleFit recipes and product economy; one authoritative catalog. */
 export const WORKSHOP_RECIPES = Object.freeze({
   aged_roe:Object.freeze({name:'熟成鱼子酱',station:'preserving_jar',ingredient:'pond_roe',source:'fishery',amount:1,product:'aged_roe',output:1,days:2}),

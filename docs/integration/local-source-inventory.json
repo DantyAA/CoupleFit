@@ -2990,11 +2990,27 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/items/item-context-tag-manager.mjs",
+        "game/project-item-context-tags.mjs",
+        "game/machine-runtime.mjs"
+      ],
+      "verification": [
+        "Entire486-line source read;9 methods mapped; actual jelly factory consumes real project tag provider without invented colors/categories"
+      ],
       "bytes": 13643,
-      "sha256": "f0a61ce85727208beb871c1c3a29d6d9db6af3979fd01347ff8e76a462944fe2"
+      "sha256": "f0a61ce85727208beb871c1c3a29d6d9db6af3979fd01347ff8e76a462944fe2",
+      "methodMap": {
+        "path": "docs/integration/ITEM_CONTEXT_TAG_BATCH_01.md",
+        "reviewedMembers": 9
+      },
+      "remaining": [
+        "Network authority, dynamic original content catalogs and complete source engine providers not integrated"
+      ],
+      "additionalMethodMaps": [
+        "docs/integration/FLAVORED_JELLY_FORMAL_BATCH_01.md"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley/ItemRegistry.cs",
@@ -6867,11 +6883,27 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/inventory/inventory-index.mjs",
+        "game/ported/inventory/inventory.mjs",
+        "game/item-instance-bank.mjs"
+      ],
+      "verification": [
+        "Entire source read and per-member mapping documented; actual instance-bank candidate index consumed"
+      ],
       "bytes": 5092,
-      "sha256": "a898fbf5c9466bb54570cf65a938f8d87ffe5b17cfeff1a8464895329d8ec2c0"
+      "sha256": "a898fbf5c9466bb54570cf65a938f8d87ffe5b17cfeff1a8464895329d8ec2c0",
+      "methodMap": {
+        "path": "docs/integration/INVENTORY_INDEX_BATCH_01.md",
+        "reviewedMembers": 13
+      },
+      "remaining": [
+        "Network authority, dynamic original content catalogs and complete source engine providers not integrated"
+      ],
+      "additionalMethodMaps": [
+        "docs/integration/FLAVORED_JELLY_FORMAL_BATCH_01.md"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Inventories/OnInventoryReplacedDelegate.cs",
@@ -7075,20 +7107,25 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "adapter-not-integrated",
+      "status": "partial-runtime-connected",
       "destination": [
-        "game/ported/items/flavored-roe.mjs"
+        "game/ported/items/flavored-roe.mjs",
+        "game/ported/items/flavored-items.mjs",
+        "game/machine-runtime.mjs"
       ],
       "verification": [
-        "Whole421-line file read; Roe/AgedRoe factory branches adapted with explicit template/price/color providers; one synthetic price and metadata preservation chain passed"
+        "Whole421-line file read; Roe/AgedRoe factory branches adapted with explicit template/price/color providers; one synthetic price and metadata preservation chain passed",
+        "Actual strawberry recipe consumes source Jelly factory; real18 price gives86, own edibility12 gives24; same-farm instance collect and sale conserve the single physical output"
       ],
       "bytes": 14293,
       "sha256": "1438ee2015abb6e7410adc114eb405314eac02018fe746d162f496ff2b74d9ef",
       "additionalMethodMaps": [
-        "docs/integration/fishing/FLAVORED_ROE_FACTORY_BATCH_01.md"
+        "docs/integration/fishing/FLAVORED_ROE_FACTORY_BATCH_01.md",
+        "docs/integration/fishing/FLAVORED_ITEMS_FACTORY_BATCH_02.md",
+        "docs/integration/FLAVORED_JELLY_FORMAL_BATCH_01.md"
       ],
       "remaining": [
-        "Roe factory not formally consumed by pond producer; real fish prices unavailable; other preserve factories remain incomplete"
+        "Other preserve factories have executable core but lack corresponding formal gameplay/providers; Roe real fish prices and production instances not connected"
       ]
     },
     {

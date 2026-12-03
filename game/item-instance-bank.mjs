@@ -1,4 +1,5 @@
-import {assertItemInstance} from './ported/items/item.mjs';
+import {createManagedInventory} from './ported/inventory/inventory.mjs';
+import {assertItemInstance,qualifiedItemId} from './ported/items/item.mjs';
 /** Additional instance slots in the SAME host farm snapshot. Existing plain
  * count inventories stay authoritative; this module never mirrors/mints them. */
 const fail=code=>{const e=new Error(code);e.code=code;throw e;};
@@ -14,7 +15,8 @@ export function applyInstanceBankCommand(bank,command,{itemRules,clockTicks,...c
  const next={...bank,slots:bank.slots.map(item=>item===null?null:itemRules.cloneItemInstance(item))};let slotChanged=false,storedCount=0,taken=null;
  if(command.type==='add'){
   validateItemInstance(command.item);let incoming=itemRules.cloneItemInstance(command.item);const max=itemRules.maxItemStack(incoming,context);if(!Number.isSafeInteger(max)||max<1)fail('INSTANCE_STACK_LIMIT_REQUIRED');
-  for(let i=0;i<next.slots.length&&incoming.count>0;i++){const existing=next.slots[i];if(existing!==null&&itemRules.canStackItemInstances(existing,incoming,context)){const result=itemRules.addItemToStack(existing,incoming,context);next.slots[i]=result.stack;incoming=result.remaining??{...incoming,count:0};}}
+  const indexed=createManagedInventory(next.slots,{qualifiedItemId,qualifyItemId:id=>id});const candidates=new Set(indexed.getById(qualifiedItemId(incoming)));
+  for(let i=0;i<next.slots.length&&incoming.count>0;i++){const existing=next.slots[i];if(existing!==null&&candidates.has(existing)&&itemRules.canStackItemInstances(existing,incoming,context)){const result=itemRules.addItemToStack(existing,incoming,context);next.slots[i]=result.stack;incoming=result.remaining??{...incoming,count:0};}}
   while(incoming.count>0){let i=next.slots.indexOf(null);if(i<0){if(next.slots.length>=next.capacity)fail('INSTANCE_BANK_FULL');i=next.slots.length;}const copy=itemRules.cloneItemInstance(incoming);copy.count=Math.min(max,incoming.count);incoming.count-=copy.count;next.slots[i]=copy;slotChanged=true;}storedCount=command.item.count;
  }else if(command.type==='take'){
   if(!Number.isInteger(command.slot)||command.slot<0||command.slot>=next.slots.length||!Number.isSafeInteger(command.count)||command.count<1)fail('INVALID_INSTANCE_TAKE');const item=next.slots[command.slot];if(item===null||item.count<command.count)fail('INSTANCE_ITEM_COUNT_REQUIRED');const result=itemRules.splitItemStack(item,command.count);taken=result.taken;next.slots[command.slot]=result.remaining;if(result.remaining===null)slotChanged=true;

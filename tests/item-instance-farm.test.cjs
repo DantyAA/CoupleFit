@@ -30,3 +30,17 @@ test('variant machine collection persists exact metadata once, and full bank ref
  storage.setItem(FARM_CALENDAR_SAVE_KEY,JSON.stringify(state));state=store.commit({type:'workshopCollect',id:'jar'});
  assert.equal(state.workshop.products.strawberry_preserve,1);assert.deepEqual(state.itemInstances.slots,[expected]);
 });
+
+test('real recipe produces flavored jelly, then sells the physical instance once',async()=>{
+ const {createFarmCalendarStore,FARM_CALENDAR_SAVE_KEY}=await import('../game/farm-calendar-store.mjs');
+ const data=new Map([['health-sentinel','unchanged']]),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)},store=createFarmCalendarStore({storage,supportsItemInstances:true});
+ let state=store.load();state.inventory.strawberry=2;storage.setItem(FARM_CALENDAR_SAVE_KEY,JSON.stringify(state));
+ state=store.commit({type:'workshopStart',id:'jar',recipe:'strawberry_preserve'});assert.equal(state.inventory.strawberry,0);
+ assert.equal(state.workshop.stations.jar.machine.job.item.price,86);
+ state=store.commit({type:'advanceDay'});state=store.commit({type:'advanceDay'});state=store.commit({type:'workshopCollect',id:'jar'});
+ assert.equal(state.workshop.products.strawberry_preserve,0);assert.equal(state.itemInstances.slots[0].preservedParentSheetIndex,'strawberry');assert.equal(state.itemInstances.slots[0].edibility,24);
+ const coins=state.coins,bankRevision=state.itemInstances.revision;
+ state=store.commit({type:'instanceSell',slot:0,quantity:1,bankRevision});assert.equal(state.coins,coins+86);assert.equal(state.itemInstances.slots[0],null);
+ const raw=storage.getItem(FARM_CALENDAR_SAVE_KEY);
+ assert.throws(()=>store.commit({type:'instanceSell',slot:0,quantity:1,bankRevision}),{code:'REVISION_CONFLICT'});assert.equal(storage.getItem(FARM_CALENDAR_SAVE_KEY),raw);assert.equal(data.get('health-sentinel'),'unchanged');
+});

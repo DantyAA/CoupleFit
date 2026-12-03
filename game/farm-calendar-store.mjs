@@ -1,4 +1,5 @@
-import {validateItemInstanceBank} from './item-instance-bank.mjs';
+import * as itemInstanceRules from './ported/items/item.mjs';
+import {validateItemInstanceBank,applyInstanceBankCommand} from './item-instance-bank.mjs';
 import {initialSourceSoilTools,validateSourceSoilTools,planSourceSoilTool} from './source-soil-tool-host.mjs';
 import {createSourceSoilWorld} from './source-soil-world.mjs';
 import {readFarmFishery,validateFarmFishery,assertFisheryLegacy,applyFarmFisheryCommand,advanceFarmFishery} from './fish-facility-host.mjs';
@@ -346,6 +347,14 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
           if (!exact(command,['type','side','item','quantity']) || !['buy','sell'].includes(command.side)) fail('INVALID_COMMAND','交易参数无效。');
           const result=trade({coins:state.coins,inventory:state.inventory},{type:command.side,item:command.item,quantity:command.quantity});
           state.coins=result.coins;state.inventory=result.inventory;break;
+        }
+        case 'instanceSell': {
+          if(!supportsItemInstances||!state.itemInstances)fail('ITEM_INSTANCES_NOT_READY','实例背包不可用。');
+          if(!exact(command,['type','slot','quantity','bankRevision'])||!integer(command.bankRevision)||command.bankRevision!==state.itemInstances.revision)fail('REVISION_CONFLICT','背包已变化，请重新选择。');
+          const result=applyInstanceBankCommand(state.itemInstances,{type:'take',slot:command.slot,count:command.quantity},{itemRules:itemInstanceRules,clockTicks:()=>String(BigInt(Date.now())*10000n+621355968000000000n)}),item=result.taken;
+          if(!Object.hasOwn(WORKSHOP_RECIPES,item.itemId)||item.quality!==0||!integer(item.price))fail('INSTANCE_SALE_UNAVAILABLE','这件物品尚不能按实例价格出售。');
+          const amount=item.price*item.count;if(!integer(amount)||!integer(state.coins+amount))fail('COIN_LIMIT','经营币数量已达上限。');
+          state.coins+=amount;state.itemInstances=result.bank;break;
         }
         case 'workshopSell': {
           if (!exact(command,['type','product','quantity'])) fail('INVALID_COMMAND','加工品交易参数无效。');

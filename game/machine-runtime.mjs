@@ -1,3 +1,5 @@
+import {createFlavoredJelly} from './ported/items/flavored-items.mjs';
+import {createProjectItemContextTags} from './project-item-context-tags.mjs';
 import {applyInstanceBankCommand,createItemInstanceBank} from './item-instance-bank.mjs';
 import * as itemInstanceRules from './ported/items/item.mjs';
 /** Pure machine transaction plans. The host saves state + existing input
@@ -9,6 +11,7 @@ import {WORKSHOP_RECIPES,WORKSHOP_PRODUCTS} from './workshop-catalog.mjs';
 import {createObjectDataRegistry} from './object-data-host.mjs';
 import {createBigCraftableDataRegistry,createWorkshopCatalogQueries} from './big-craftable-data-host.mjs';
 const workshopObjects=createObjectDataRegistry(),workshopCraftables=createBigCraftableDataRegistry();
+const workshopTags=createProjectItemContextTags({objects:workshopObjects,craftables:workshopCraftables});
 const workshopCatalogQueries=createWorkshopCatalogQueries(workshopObjects,workshopCraftables);
 const clone=x=>structuredClone(x),record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x),integer=x=>Number.isSafeInteger(x)&&x>=0;
 export class MachineRuntimeError extends Error{constructor(code){super(code);this.code=code;this.name='MachineRuntimeError';}}
@@ -56,8 +59,8 @@ export function applyMachineCommand(state,inventory,workshopProducts,command,{da
   case'advance':{if(!integer(command.minutes)||!integer(command.days)||typeof command.overnight!=='boolean')fail('INVALID_MACHINE_TIME');if(command.overnight&&d.ClearContentsOvernightCondition!==null&&condition(d.ClearContentsOvernightCondition,c,s.lastInput,s.job?.item)){s.job=null;out.handled=true;break;}if(!s.job)break;if(!machineTimeBlocked(d,c)){s.job.remainingDays=Math.max(0,s.job.remainingDays-command.days);s.job.remainingMinutes=Math.max(0,s.job.remainingMinutes-command.minutes);s.job.ready=s.job.remainingDays===0&&s.job.remainingMinutes===0&&(!d.OnlyCompleteOvernight||command.overnight);if(!s.job.ready&&d.WorkingEffects?.length&&roll(c)<d.WorkingEffectChance)out.effects.push(...effects(d.WorkingEffects,c,s.lastInput,s.job.item));}out.handled=true;break;}
   case'collect':{if(!s.job?.ready)fail('MACHINE_NOT_READY');let item=s.job.item;const rule=d.OutputRules?.find(r=>r.Id===s.job.ruleId);if(!rule)fail('MACHINE_RULE_NOT_FOUND');if(rule.RecalculateOnCollect){const replacement=outputItem(selectOutput(rule,s.lastInput,c),s.lastInput,c);if(replacement)item=replacement.item;}
    const bigCraftable=item.bigCraftable||item.typeId==='(BC)'||item.itemId.startsWith('(BC)');
-   const base=c.createItem?.(item.itemId),simpleKeys=new Set(['itemId','count','quality','objectType','maxStack','qualifiedItemId','name','displayName','price','typeId']);
-   const needsInstance=bigCraftable||item.quality!==0||Object.keys(item).some(k=>!simpleKeys.has(k))||['name','displayName','price','typeId','qualifiedItemId','maxStack','objectType'].some(k=>Object.hasOwn(item,k)&&item[k]!==base?.[k]);
+   const base=c.createItem?.(item.itemId),simpleKeys=new Set(['itemId','count','quality','objectType','maxStack','qualifiedItemId','name','displayName','price','typeId','edibility']);
+   const needsInstance=bigCraftable||item.quality!==0||Object.keys(item).some(k=>!simpleKeys.has(k))||['name','displayName','price','typeId','qualifiedItemId','maxStack','objectType','edibility'].some(k=>Object.hasOwn(item,k)&&item[k]!==base?.[k]);
    if(needsInstance){
     if(c.supportsItemInstances!==true)fail(bigCraftable?'MACHINE_BIG_CRAFTABLE_INVENTORY_REQUIRED':'MACHINE_INSTANCE_INVENTORY_REQUIRED');
     const stored=itemInstanceRules.serializeItemInstance(item);
@@ -75,5 +78,5 @@ export function applyMachineCommand(state,inventory,workshopProducts,command,{da
 }
 /** Convert only actual project recipes; this is source-shaped configuration,
  * not a second recipe catalog or new inventory. Caller persists returned plans. */
-export function workshopRecipeMachineData(recipeId){const r=WORKSHOP_RECIPES[recipeId];if(!r)fail('UNKNOWN_WORKSHOP_RECIPE');return normalizeMachineData({OutputRules:[{Id:recipeId,UseFirstValidOutput:true,Triggers:[{RequiredItemId:r.ingredient,RequiredCount:r.amount}],OutputItem:[{ItemId:r.product,MinStack:r.output,MaxStack:r.output}],DaysUntilReady:r.days}]});}
-export function workshopMachineContext(recipeId,context={}){const r=WORKSHOP_RECIPES[recipeId];if(!r)fail('UNKNOWN_WORKSHOP_RECIPE');return{...context,data:workshopRecipeMachineData(recipeId),queryResolvers:{...workshopCatalogQueries,...context.queryResolvers},createItem:id=>{if(id.startsWith('(BC)'))return workshopCraftables.createItem(id);const object=workshopObjects.createItem(id);if(object)return object;if(id===r.ingredient||Object.hasOwn(WORKSHOP_PRODUCTS,id))return{itemId:id,count:1,quality:0,objectType:true,maxStack:999};return context.createItem?.(id)??null;}};}
+export function workshopRecipeMachineData(recipeId,{supportsItemInstances=false}={}){const r=WORKSHOP_RECIPES[recipeId];if(!r)fail('UNKNOWN_WORKSHOP_RECIPE');return normalizeMachineData({OutputRules:[{Id:recipeId,UseFirstValidOutput:true,Triggers:[{RequiredItemId:r.ingredient,RequiredCount:r.amount}],OutputItem:[{ItemId:r.product,MinStack:r.output,MaxStack:r.output,...(recipeId==='strawberry_preserve'&&supportsItemInstances?{OutputMethod:'CoupleFit.FruitJelly'}:{})}],DaysUntilReady:r.days}]});}
+export function workshopMachineContext(recipeId,context={}){const r=WORKSHOP_RECIPES[recipeId];if(!r)fail('UNKNOWN_WORKSHOP_RECIPE');return{...context,data:workshopRecipeMachineData(recipeId,context),tagsForItem:item=>[...workshopTags.tagsForItem(item)],outputMethods:{'CoupleFit.FruitJelly':({inputItem})=>({item:createFlavoredJelly(inputItem,{...workshopTags,createItem:workshopObjects.createItem,itemIds:{Jelly:'strawberry_preserve'},displayNameForItem:()=>WORKSHOP_PRODUCTS.strawberry_preserve.name})}),...context.outputMethods},queryResolvers:{...workshopCatalogQueries,...context.queryResolvers},createItem:id=>{if(id.startsWith('(BC)'))return workshopCraftables.createItem(id);const object=workshopObjects.createItem(id);if(object)return object;if(id===r.ingredient||Object.hasOwn(WORKSHOP_PRODUCTS,id))return{itemId:id,count:1,quality:0,objectType:true,maxStack:999};return context.createItem?.(id)??null;}};}
