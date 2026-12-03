@@ -760,3 +760,49 @@ test('paired body composition requires same-day complete samples and never decid
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  await page.screenshot({path:test.info().outputPath('paired-composition-review.png'),fullPage:true});
 });
+
+
+test('competition evidence respects fixed windows, missing records and protected days without ranking',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-12-30T12:00:00Z'));
+ await page.goto('/');
+ const result=await page.evaluate(()=>{
+  const complete={rule:1,answers:{nutrition:'met',activity:'met',sleep:'met',adaptation:'met'}};
+  const set=(who,day,value)=>localStorage.setItem('cf-management-v1|'+who+'|'+day,JSON.stringify(value));
+  set('男方','2026-12-02',complete);
+  set('男方','2026-12-03',{rule:1,answers:{sleep:'partial'}});
+  localStorage.setItem('cf-management-v1|男方|2026-12-04','invalid');
+  set('女方','2026-12-05',{rule:1,answers:{adaptation:'review'}});
+  set('女方','2026-12-09',complete);
+  set('女方','2026-12-29',complete);
+  set('女方','2026-12-30',complete);
+  const snapshot=localStorage.getItem('cf-love-pet-v2');
+  const early=raceEvidence('2026-12-06'),late=raceEvidence('2026-12-30');
+  return {early,late,unchanged:localStorage.getItem('cf-love-pet-v2')===snapshot,before:raceEvidence('2026-12-01')};
+ });
+ expect(result.before).toEqual([]);
+ expect(result.early.map(x=>[x.elapsed,x.ended])).toEqual([[5,false],[5,false]]);
+ expect(result.early[0].members[0].counts).toEqual({complete:1,partial:1,missing:2,review:0,unavailable:1});
+ expect(result.early[0].members[1].counts.review).toBe(1);
+ expect(result.early[0].members[1].days.find(x=>x.day==='2026-12-05')).toMatchObject({state:'review',score:null,protectedDay:true});
+ expect(result.late.map(x=>[x.end,x.elapsed,x.ended])).toEqual([['2026-12-08',7,true],['2026-12-29',28,true]]);
+ expect(result.late[0].members[1].counts.complete).toBe(0);
+ expect(result.late[1].members[1].counts.complete).toBe(2);
+ expect(result.unchanged).toBe(true);
+ await page.locator('[data-tab=race]').click();
+ const small=page.locator('[data-race-evidence="7"]'),large=page.locator('[data-race-evidence="28"]');
+ await page.locator('#dailyJudgeDate').fill('2026-12-06');
+ await expect(small).toContainText('5/7 日');
+ await expect(large).toContainText('5/28 日');
+ const female=small.locator('[data-race-evidence-member="女方"]');
+ await female.locator('summary').click();
+ await expect(female.locator('[data-race-evidence-day="2026-12-05"]')).toContainText('待复核 · 约定公平观察');
+ await expect(female.locator('[data-race-evidence-day="2026-12-09"]')).toHaveCount(0);
+ await expect(small.locator('[data-race-evidence-member="男方"]')).toContainText('不可读取 1');
+ await page.locator('#dailyJudgeDate').fill('2026-12-30');
+ await expect(small).toContainText('7/7 日');
+ await expect(large).toContainText('28/28 日');
+ await expect(page.locator('#dailyJudgeVerdict')).toContainText('综合胜负待评');
+ await expect(large).toContainText('不排名');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.screenshot({path:test.info().outputPath('competition-evidence-windows.png'),fullPage:true});
+});
