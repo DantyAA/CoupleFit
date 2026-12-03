@@ -14486,21 +14486,51 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/quests/special-order.mjs",
+        "game/special-order-host.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/special-order-view.mjs"
+      ],
+      "verification": [
+        "Entire actual source read and SHA checked; focused pure lifecycle or conservation proof passed.",
+        "Actual farm multi-objective harvest/gather/fish → complete → one-time 60 operating coins; failed write, game-date expiry/retry and health sentinel assertions passed."
+      ],
       "bytes": 31674,
-      "sha256": "2f3697830dedfe9158396d299954dadaebf33aecbe21f60bdcfe6947416d2412"
+      "sha256": "2f3697830dedfe9158396d299954dadaebf33aecbe21f60bdcfe6947416d2412",
+      "methodMap": {
+        "path": "docs/integration/SPECIAL_ORDER_CORE_BATCH_01.md",
+        "reviewedMembers": 52
+      },
+      "remaining": [
+        "Only project local farm participant; actual multiplayer authority, full source data, NPCs, world/event bindings, donation CAS, original content and art remain incomplete."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.SpecialOrders/SpecialOrderStatus.cs",
       "namespace": "StardewValley.SpecialOrders",
       "imports": [],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/quests/special-order.mjs",
+        "game/special-order-host.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/special-order-view.mjs"
+      ],
+      "verification": [
+        "Entire actual source read and SHA checked; focused pure lifecycle or conservation proof passed.",
+        "Actual farm multi-objective harvest/gather/fish → complete → one-time 60 operating coins; failed write, game-date expiry/retry and health sentinel assertions passed."
+      ],
       "bytes": 107,
-      "sha256": "ba6f8102b7cfdb23b10c2f597d55728f6dba2618dc7c9f2dacf8a62f91e1df4f"
+      "sha256": "ba6f8102b7cfdb23b10c2f597d55728f6dba2618dc7c9f2dacf8a62f91e1df4f",
+      "methodMap": {
+        "path": "docs/integration/SPECIAL_ORDER_CORE_BATCH_01.md",
+        "reviewedMembers": 0
+      },
+      "remaining": [
+        "Only project local farm participant; actual multiplayer authority, full source data, NPCs, world/event bindings, donation CAS, original content and art remain incomplete."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.SpecialOrders.Objectives/CollectObjective.cs",
@@ -14511,11 +14541,26 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/quests/order-objectives.mjs",
+        "game/special-order-host.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/special-order-view.mjs"
+      ],
+      "verification": [
+        "Entire actual source read and SHA checked; focused pure lifecycle or conservation proof passed.",
+        "Actual farm multi-objective harvest/gather/fish → complete → one-time 60 operating coins; failed write, game-date expiry/retry and health sentinel assertions passed."
+      ],
       "bytes": 1618,
-      "sha256": "be9b80b0b66bb4f92b9fcf9a017c47601c4b26d47a793ed7d4683097cdb54c4e"
+      "sha256": "be9b80b0b66bb4f92b9fcf9a017c47601c4b26d47a793ed7d4683097cdb54c4e",
+      "methodMap": {
+        "path": "docs/integration/ORDER_OBJECTIVES_BATCH_01.md",
+        "reviewedMembers": 5
+      },
+      "remaining": [
+        "Only project local farm participant; actual multiplayer authority, full source data, NPCs, world/event bindings, donation CAS, original content and art remain incomplete."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.SpecialOrders.Objectives/DeliverObjective.cs",
@@ -14526,11 +14571,22 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/quests/order-transfer-objectives.mjs"
+      ],
+      "verification": [
+        "Entire actual source read and SHA checked; focused pure lifecycle or conservation proof passed."
+      ],
       "bytes": 3051,
-      "sha256": "2837af868d59b1f76d144420f85c7f1c117c463b055aaac3085e168b4fce834e"
+      "sha256": "2837af868d59b1f76d144420f85c7f1c117c463b055aaac3085e168b4fce834e",
+      "methodMap": {
+        "path": "docs/integration/ORDER_TRANSFER_OBJECTIVES_BATCH_01.md",
+        "reviewedMembers": 6
+      },
+      "remaining": [
+        "Pure adapter only; actual formal source event/side-effect host and corresponding rendering remain unintegrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.SpecialOrders.Objectives/DonateObjective.cs",
@@ -14543,11 +14599,22 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/quests/order-transfer-objectives.mjs"
+      ],
+      "verification": [
+        "Entire actual source read and SHA checked; focused pure lifecycle or conservation proof passed."
+      ],
       "bytes": 4062,
-      "sha256": "a97f533a6a5f4e77806c8f282419722cc76b1fee13ef1527ab45c9c07eef9031"
+      "sha256": "a97f533a6a5f4e77806c8f282419722cc76b1fee13ef1527ab45c9c07eef9031",
+      "methodMap": {
+        "path": "docs/integration/ORDER_TRANSFER_OBJECTIVES_BATCH_01.md",
+        "reviewedMembers": 10
+      },
+      "remaining": [
+        "Pure adapter only; actual formal source event/side-effect host and corresponding rendering remain unintegrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.SpecialOrders.Objectives/FishObjective.cs",
@@ -14558,11 +14625,26 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/quests/order-objectives.mjs",
+        "game/special-order-host.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/special-order-view.mjs"
+      ],
+      "verification": [
+        "Entire actual source read and SHA checked; focused pure lifecycle or conservation proof passed.",
+        "Actual farm multi-objective harvest/gather/fish → complete → one-time 60 operating coins; failed write, game-date expiry/retry and health sentinel assertions passed."
+      ],
       "bytes": 1615,
-      "sha256": "858a87359f2ca893f4cf99d17936c2285eac52862d3fe685be2fa56a7b96e816"
+      "sha256": "858a87359f2ca893f4cf99d17936c2285eac52862d3fe685be2fa56a7b96e816",
+      "methodMap": {
+        "path": "docs/integration/ORDER_OBJECTIVES_BATCH_01.md",
+        "reviewedMembers": 5
+      },
+      "remaining": [
+        "Only project local farm participant; actual multiplayer authority, full source data, NPCs, world/event bindings, donation CAS, original content and art remain incomplete."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.SpecialOrders.Objectives/GiftObjective.cs",
@@ -14573,11 +14655,22 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/quests/order-transfer-objectives.mjs"
+      ],
+      "verification": [
+        "Entire actual source read and SHA checked; focused pure lifecycle or conservation proof passed."
+      ],
       "bytes": 2719,
-      "sha256": "9d8a9896ae9b267370e217c2157f2ab39f7715ccf9a2c318c465d5aff0a3cb82"
+      "sha256": "9d8a9896ae9b267370e217c2157f2ab39f7715ccf9a2c318c465d5aff0a3cb82",
+      "methodMap": {
+        "path": "docs/integration/ORDER_TRANSFER_OBJECTIVES_BATCH_01.md",
+        "reviewedMembers": 5
+      },
+      "remaining": [
+        "Pure adapter only; actual formal source event/side-effect host and corresponding rendering remain unintegrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.SpecialOrders.Objectives/JKScoreObjective.cs",
@@ -14585,11 +14678,22 @@
       "imports": [
         "System"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/quests/order-objectives.mjs"
+      ],
+      "verification": [
+        "Entire actual source read and SHA checked; focused pure lifecycle or conservation proof passed."
+      ],
       "bytes": 711,
-      "sha256": "94cb226663e26fca21173c6ecd2d771bbb37b3fcc95b179903fc0a34f5d16ae4"
+      "sha256": "94cb226663e26fca21173c6ecd2d771bbb37b3fcc95b179903fc0a34f5d16ae4",
+      "methodMap": {
+        "path": "docs/integration/ORDER_OBJECTIVES_BATCH_01.md",
+        "reviewedMembers": 3
+      },
+      "remaining": [
+        "Pure adapter only; actual formal source event/side-effect host and corresponding rendering remain unintegrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.SpecialOrders.Objectives/OrderObjective.cs",
@@ -14599,11 +14703,26 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/quests/order-objectives.mjs",
+        "game/special-order-host.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/special-order-view.mjs"
+      ],
+      "verification": [
+        "Entire actual source read and SHA checked; focused pure lifecycle or conservation proof passed.",
+        "Actual farm multi-objective harvest/gather/fish → complete → one-time 60 operating coins; failed write, game-date expiry/retry and health sentinel assertions passed."
+      ],
       "bytes": 3543,
-      "sha256": "0cf80d29c4b361ac16805d1cb3136234733273479edd9b41ec5a5c1411daf37f"
+      "sha256": "0cf80d29c4b361ac16805d1cb3136234733273479edd9b41ec5a5c1411daf37f",
+      "methodMap": {
+        "path": "docs/integration/ORDER_OBJECTIVES_BATCH_01.md",
+        "reviewedMembers": 20
+      },
+      "remaining": [
+        "Only project local farm participant; actual multiplayer authority, full source data, NPCs, world/event bindings, donation CAS, original content and art remain incomplete."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.SpecialOrders.Objectives/ReachMineFloorObjective.cs",
@@ -14613,11 +14732,22 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/quests/order-objectives.mjs"
+      ],
+      "verification": [
+        "Entire actual source read and SHA checked; focused pure lifecycle or conservation proof passed."
+      ],
       "bytes": 1332,
-      "sha256": "bf4e91cbf6c7dd75bfbe31337923ed18e4929ee8938c4b5583b8feb19f4a2327"
+      "sha256": "bf4e91cbf6c7dd75bfbe31337923ed18e4929ee8938c4b5583b8feb19f4a2327",
+      "methodMap": {
+        "path": "docs/integration/ORDER_OBJECTIVES_BATCH_01.md",
+        "reviewedMembers": 5
+      },
+      "remaining": [
+        "Pure adapter only; actual formal source event/side-effect host and corresponding rendering remain unintegrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.SpecialOrders.Objectives/ShipObjective.cs",
@@ -14628,11 +14758,22 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/quests/order-objectives.mjs"
+      ],
+      "verification": [
+        "Entire actual source read and SHA checked; focused pure lifecycle or conservation proof passed."
+      ],
       "bytes": 2016,
-      "sha256": "324594349835f9878da6b7c6be34d5497fa2a5f932c4c888af555ffba64fa4d3"
+      "sha256": "324594349835f9878da6b7c6be34d5497fa2a5f932c4c888af555ffba64fa4d3",
+      "methodMap": {
+        "path": "docs/integration/ORDER_OBJECTIVES_BATCH_01.md",
+        "reviewedMembers": 5
+      },
+      "remaining": [
+        "Pure adapter only; actual formal source event/side-effect host and corresponding rendering remain unintegrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.SpecialOrders.Objectives/SlayObjective.cs",
@@ -14644,11 +14785,22 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/quests/order-objectives.mjs"
+      ],
+      "verification": [
+        "Entire actual source read and SHA checked; focused pure lifecycle or conservation proof passed."
+      ],
       "bytes": 1429,
-      "sha256": "642da30f51b8c12de0316f6e9aa0a9b3a69ee526973423005caa0e0dd3b35922"
+      "sha256": "642da30f51b8c12de0316f6e9aa0a9b3a69ee526973423005caa0e0dd3b35922",
+      "methodMap": {
+        "path": "docs/integration/ORDER_OBJECTIVES_BATCH_01.md",
+        "reviewedMembers": 5
+      },
+      "remaining": [
+        "Pure adapter only; actual formal source event/side-effect host and corresponding rendering remain unintegrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.SpecialOrders.Rewards/FriendshipReward.cs",
@@ -14658,11 +14810,22 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/quests/order-rewards.mjs"
+      ],
+      "verification": [
+        "Entire actual source read and SHA checked; focused pure lifecycle or conservation proof passed."
+      ],
       "bytes": 1093,
-      "sha256": "255e2e7ccba89ed7ea672e30b0ce705c96cbf109d64b70acc50e72d9fe9e5ee3"
+      "sha256": "255e2e7ccba89ed7ea672e30b0ce705c96cbf109d64b70acc50e72d9fe9e5ee3",
+      "methodMap": {
+        "path": "docs/integration/ORDER_REWARDS_BATCH_01.md",
+        "reviewedMembers": 3
+      },
+      "remaining": [
+        "Pure adapter only; actual formal source event/side-effect host and corresponding rendering remain unintegrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.SpecialOrders.Rewards/GemsReward.cs",
@@ -14671,11 +14834,22 @@
         "Netcode",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/quests/order-rewards.mjs"
+      ],
+      "verification": [
+        "Entire actual source read and SHA checked; focused pure lifecycle or conservation proof passed."
+      ],
       "bytes": 525,
-      "sha256": "f21e9125ecafb3600431f61bb706848822790923349e63b8fb5a285868adfb28"
+      "sha256": "f21e9125ecafb3600431f61bb706848822790923349e63b8fb5a285868adfb28",
+      "methodMap": {
+        "path": "docs/integration/ORDER_REWARDS_BATCH_01.md",
+        "reviewedMembers": 3
+      },
+      "remaining": [
+        "Pure adapter only; actual formal source event/side-effect host and corresponding rendering remain unintegrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.SpecialOrders.Rewards/MailReward.cs",
@@ -14685,11 +14859,22 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/quests/order-rewards.mjs"
+      ],
+      "verification": [
+        "Entire actual source read and SHA checked; focused pure lifecycle or conservation proof passed."
+      ],
       "bytes": 1975,
-      "sha256": "c373488390d90fb2055d5622af78e429e711b634bc568efe591e24b19df24ff1"
+      "sha256": "c373488390d90fb2055d5622af78e429e711b634bc568efe591e24b19df24ff1",
+      "methodMap": {
+        "path": "docs/integration/ORDER_REWARDS_BATCH_01.md",
+        "reviewedMembers": 3
+      },
+      "remaining": [
+        "Pure adapter only; actual formal source event/side-effect host and corresponding rendering remain unintegrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.SpecialOrders.Rewards/MoneyReward.cs",
@@ -14698,11 +14883,26 @@
         "Netcode",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/quests/order-rewards.mjs",
+        "game/special-order-host.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/special-order-view.mjs"
+      ],
+      "verification": [
+        "Entire actual source read and SHA checked; focused pure lifecycle or conservation proof passed.",
+        "Actual farm multi-objective harvest/gather/fish → complete → one-time 60 operating coins; failed write, game-date expiry/retry and health sentinel assertions passed."
+      ],
       "bytes": 762,
-      "sha256": "5f8873db645a4a22f550694c977fcdac8567f80e52242eda36a6f7b72e85e164"
+      "sha256": "5f8873db645a4a22f550694c977fcdac8567f80e52242eda36a6f7b72e85e164",
+      "methodMap": {
+        "path": "docs/integration/ORDER_REWARDS_BATCH_01.md",
+        "reviewedMembers": 3
+      },
+      "remaining": [
+        "Only project local farm participant; actual multiplayer authority, full source data, NPCs, world/event bindings, donation CAS, original content and art remain incomplete."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.SpecialOrders.Rewards/ObjectReward.cs",
@@ -14712,11 +14912,22 @@
         "Netcode.Validation",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/quests/order-rewards.mjs"
+      ],
+      "verification": [
+        "Entire actual source read and SHA checked; focused pure lifecycle or conservation proof passed."
+      ],
       "bytes": 829,
-      "sha256": "a9602059abc3e99e50429a7bb90965e43a4816340adde3128d4a032671e236dd"
+      "sha256": "a9602059abc3e99e50429a7bb90965e43a4816340adde3128d4a032671e236dd",
+      "methodMap": {
+        "path": "docs/integration/ORDER_REWARDS_BATCH_01.md",
+        "reviewedMembers": 3
+      },
+      "remaining": [
+        "Pure adapter only; actual formal source event/side-effect host and corresponding rendering remain unintegrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.SpecialOrders.Rewards/OrderReward.cs",
@@ -14726,11 +14937,22 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/quests/order-rewards.mjs"
+      ],
+      "verification": [
+        "Entire actual source read and SHA checked; focused pure lifecycle or conservation proof passed."
+      ],
       "bytes": 733,
-      "sha256": "521b74074b4f56dda5d9b8e6fc2db2bb6af3bfa26e0f52d74101f69e58fd88d1"
+      "sha256": "521b74074b4f56dda5d9b8e6fc2db2bb6af3bfa26e0f52d74101f69e58fd88d1",
+      "methodMap": {
+        "path": "docs/integration/ORDER_REWARDS_BATCH_01.md",
+        "reviewedMembers": 4
+      },
+      "remaining": [
+        "Pure adapter only; actual formal source event/side-effect host and corresponding rendering remain unintegrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.SpecialOrders.Rewards/ResetEventReward.cs",
@@ -14740,11 +14962,22 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/quests/order-rewards.mjs"
+      ],
+      "verification": [
+        "Entire actual source read and SHA checked; focused pure lifecycle or conservation proof passed."
+      ],
       "bytes": 723,
-      "sha256": "6f049d4454956d3af9a87fa920b20c6bc481c02d8155e68382e6f28af7c0812c"
+      "sha256": "6f049d4454956d3af9a87fa920b20c6bc481c02d8155e68382e6f28af7c0812c",
+      "methodMap": {
+        "path": "docs/integration/ORDER_REWARDS_BATCH_01.md",
+        "reviewedMembers": 3
+      },
+      "remaining": [
+        "Pure adapter only; actual formal source event/side-effect host and corresponding rendering remain unintegrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.TerrainFeatures/Bush.cs",
@@ -18599,12 +18832,14 @@
       "path": "StardewValley.GameData/StardewValley.GameData.SpecialOrders/QuestDuration.cs",
       "namespace": "StardewValley.GameData.SpecialOrders",
       "imports": [],
-      "status": "adapter-not-integrated",
+      "status": "data-runtime-connected",
       "destination": [
-        "game/ported/quests/special-order-data.mjs"
+        "game/ported/quests/special-order-data.mjs",
+        "game/special-order-host.mjs"
       ],
       "verification": [
-        "Full field/default source mapping read and exact SHA checked; focused default/nested serialization checks passed."
+        "Full field/default source mapping read and exact SHA checked; focused default/nested serialization checks passed.",
+        "Real project order normalizes own definition, objectives/reward and duration before farm gameplay; schema integration does not mean complete special-order gameplay."
       ],
       "bytes": 637,
       "sha256": "16c07d7070339fad017a49322bcd33c85b15ae78f44fedbc6c30e04fbe393f39",
@@ -18613,7 +18848,7 @@
         "reviewedMembers": 0
       },
       "remaining": [
-        "Data schema only; no actual special order board, objective/reward handlers, calendar deadline or guild runtime."
+        "Only actual own project order data is used; original catalog, conditions, all objective/reward world handlers and multiplayer remain unintegrated."
       ]
     },
     {
@@ -18669,12 +18904,14 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "adapter-not-integrated",
+      "status": "data-runtime-connected",
       "destination": [
-        "game/ported/quests/special-order-data.mjs"
+        "game/ported/quests/special-order-data.mjs",
+        "game/special-order-host.mjs"
       ],
       "verification": [
-        "Full field/default source mapping read and exact SHA checked; focused default/nested serialization checks passed."
+        "Full field/default source mapping read and exact SHA checked; focused default/nested serialization checks passed.",
+        "Real project order normalizes own definition, objectives/reward and duration before farm gameplay; schema integration does not mean complete special-order gameplay."
       ],
       "bytes": 4237,
       "sha256": "44262f5281ae329801190e76383849e47b50fb2e300471bfd61f3ea56293473c",
@@ -18683,7 +18920,7 @@
         "reviewedMembers": 0
       },
       "remaining": [
-        "Data schema only; no actual special order board, objective/reward handlers, calendar deadline or guild runtime."
+        "Only actual own project order data is used; original catalog, conditions, all objective/reward world handlers and multiplayer remain unintegrated."
       ]
     },
     {
@@ -18692,12 +18929,14 @@
       "imports": [
         "System.Collections.Generic"
       ],
-      "status": "adapter-not-integrated",
+      "status": "data-runtime-connected",
       "destination": [
-        "game/ported/quests/special-order-data.mjs"
+        "game/ported/quests/special-order-data.mjs",
+        "game/special-order-host.mjs"
       ],
       "verification": [
-        "Full field/default source mapping read and exact SHA checked; focused default/nested serialization checks passed."
+        "Full field/default source mapping read and exact SHA checked; focused default/nested serialization checks passed.",
+        "Real project order normalizes own definition, objectives/reward and duration before farm gameplay; schema integration does not mean complete special-order gameplay."
       ],
       "bytes": 1622,
       "sha256": "863bd1f70551e41ce1b732df54b3303b7520621a6716073fb545ccb988949e7e",
@@ -18706,7 +18945,7 @@
         "reviewedMembers": 0
       },
       "remaining": [
-        "Data schema only; no actual special order board, objective/reward handlers, calendar deadline or guild runtime."
+        "Only actual own project order data is used; original catalog, conditions, all objective/reward world handlers and multiplayer remain unintegrated."
       ]
     },
     {
@@ -18715,12 +18954,14 @@
       "imports": [
         "System.Collections.Generic"
       ],
-      "status": "adapter-not-integrated",
+      "status": "data-runtime-connected",
       "destination": [
-        "game/ported/quests/special-order-data.mjs"
+        "game/ported/quests/special-order-data.mjs",
+        "game/special-order-host.mjs"
       ],
       "verification": [
-        "Full field/default source mapping read and exact SHA checked; focused default/nested serialization checks passed."
+        "Full field/default source mapping read and exact SHA checked; focused default/nested serialization checks passed.",
+        "Real project order normalizes own definition, objectives/reward and duration before farm gameplay; schema integration does not mean complete special-order gameplay."
       ],
       "bytes": 1017,
       "sha256": "af40ebf78296debb52a794dde07b608861984120cb7a56055f8299e65e0ce5e4",
@@ -18729,7 +18970,7 @@
         "reviewedMembers": 0
       },
       "remaining": [
-        "Data schema only; no actual special order board, objective/reward handlers, calendar deadline or guild runtime."
+        "Only actual own project order data is used; original catalog, conditions, all objective/reward world handlers and multiplayer remain unintegrated."
       ]
     },
     {

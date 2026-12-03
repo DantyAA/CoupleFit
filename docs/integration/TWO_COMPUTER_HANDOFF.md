@@ -147,3 +147,11 @@ CI补充：d1b56de 的Actions失败两项已定位并在负责层修复：本机
 ### 委托日志与特殊订单数据批
 
 基于2d631bc，主端拥有ported/quests和quest-journal导航/视图。原菜单切为源QuestLog的摘要→详情→返回/6条分页，领奖和交付仍在原farm事务，导航层拒绝claim防双发。新增QuestLog、QuestContainerMenu及7份特殊订单/公会数据共9源，累计175/1078有处理记录；容器和特殊订单数据未正式接入，不得标完成。详见QUEST_LOG_FORMAL_BATCH_01.md及逐源表。另一端先fetch/merge交接分支，不要重复处理这9源或覆盖手记入口。仍优先文件适配和即时接线，仅必要检查，健康数据不重置。
+
+### 小岛多目标订单正式批
+
+基于869cc6551baad485ecdb266699c508c7155b57d1。主端拥有special-order-host/view、ported/quests/{special-order,order-objectives,order-transfer-objectives,order-rewards}、farm-calendar-store、main与手记分类。新增19源处理记录，累计194/1078；原7份数据类型中4份接入实际自有订单定义/截止日期，不另计新文件。
+
+实际同farm快照追加可选islandOrders schema1，启用supportsIslandOrders:true；旧客户端拒读，禁止丢字段降级。固定local-farm-participant仅本机，不能当夫妻账号或共享权限。周末筹备须3胡萝卜收获+4漂流木采集+1银光小鱼成功鱼获；不消耗这些物品，完成后60经营币明确领取一次。游戏周末截止，过期可重接，不扣物币，不按现实时间罚缺席。健康减脂评分/真实奖金均未改变。
+
+实际锄地→种植→浇水/过日→收获+采集+cast/reel到最终领取一条必要检查通过；保存失败/重复领取/旧客户端/到期重接也在这条检查内。手机手记订单接单及切分类回看持久化一次检查通过。其余交付/捐赠/送礼、世界规则、非Money奖励、多人/原目录/地图美术仍未正式接入，详见各逐源文档；不要将194记录说成完整转换。另一端先fetch/merge后读写，不并行改这些模块。
