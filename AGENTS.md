@@ -73,3 +73,5 @@
 2026-12-03 逐文件适配：总台账及实时页见 `docs/integration/local-source-inventory.json` 与 `/integration-progress.html`。两台电脑按 `docs/integration/TWO_COMPUTER_HANDOFF.md` 逐方法对应源文件，独立演示不算完整接入。农场主场景已启用 `supportsCropLifecycle:true`，成功农事写入时升schema4，每株保存phase/dayOfPhase/fullyGrown/dead；读取旧档不写入，未启用支持的客户端拒绝schema4。保留旧watered投影并校验一致性，详情及未实现分支见 CROP_BATCH_03.md 和 CROP_SOURCE_METHOD_MAP.md。不得删除生命周期字段来降级存档。
 
 用户最新明确：旧游戏开发存档可重置或删除，兼容不再是推进前提；健康记录、截图和减脂评分数据仍必须保留，禁止全局清空。交互以用户提供 StardewValleyDecompiled 的对应工具/目标/状态流程为依据，当前按钮可调整，再适配触屏。统一土壤已在主场景启用 supportsUnifiedSoil:true，schema5将土地、水态、作物和库存同存农场快照，土地接口通过统一适配器写入；勿恢复双键分写。稻田和肥料仍未正式接入。
+
+2026-12-03 用户明确要求滚动交付：不要等全部文件解析完成才接入。每个模块交付可执行核心后即进入宿主事务、正式场景与对应验证，其他 agent 继续并行。进度页分别记录已解析、适配模块未接入、部分正式接入与完整接入，不能把核心测试通过或逐方法文档数量写成游戏全部完成。另一个电脑同样遵循此规则；以小批次提交、推送、合并减少分叉。

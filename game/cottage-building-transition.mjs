@@ -18,7 +18,7 @@ const fail=(code,message)=>{throw new CottageMoveError(code,message);};
 /** Position missing from a validated old building snapshot means the original
  * location; a bad new location is an error, never a fallback or a reset. */
 export function cottageLayoutFromBuilding(snapshot){
-  if(!snapshot||![1,2,3,4,5,6,7,8,9].includes(snapshot.schemaVersion))
+  if(!snapshot||![1,2,3,4,5,6,7,8,9,10].includes(snapshot.schemaVersion))
     fail('UNSUPPORTED_SCHEMA','建造存档版本不支持，原内容已保留。');
   if(snapshot.schemaVersion<6)return COTTAGE_LAYOUT;
   const anchor=snapshot.cottage;
@@ -35,7 +35,7 @@ export function cottageLayoutFromBuilding(snapshot){
  * to the preview. This function does not perform I/O, debit resources, establish
  * authority, or persist the result itself. */
 export function prepareCottageBuildingMove(building,anchor,{expectedRevision,occupancy}={}){
-  if(!building||![5,6,7,8,9].includes(building.schemaVersion)||!Number.isSafeInteger(building.revision)||building.revision<0)
+  if(!building||![5,6,7,8,9,10].includes(building.schemaVersion)||!Number.isSafeInteger(building.revision)||building.revision<0)
     fail('INVALID_SNAPSHOT','请先读取完整的建造存档。');
   cottageLayoutFromBuilding(building);
   if(!Number.isSafeInteger(expectedRevision)||building.revision!==expectedRevision)

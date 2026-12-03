@@ -13949,7 +13949,8 @@
       ],
       "verification": [
         "Full source read and member signature mapping by dedicated parallel agent; source SHA verified",
-        "Rolling batch: 12 synthetic Node core tests passed; docs/integration/GIANT_CROP_BATCH_01.md records host contract and remaining gaps"
+        "Rolling batch: 12 synthetic Node core tests passed; docs/integration/GIANT_CROP_BATCH_01.md records host contract and remaining gaps",
+        "Independent core audit fixed zero-quantity drops and negative shake-timer rejection; 15 giant-crop tests and 58 combined terrain-core tests passed; formal cross-day generation still not connected"
       ],
       "bytes": 12524,
       "sha256": "0c4bb234f7f4577e98a365b6a1b44954187a41603a9cca5a355d9caf41598a50",
@@ -14089,13 +14090,19 @@
         "System",
         "System.Xml.Serialization"
       ],
-      "status": "adapter-not-integrated",
+      "status": "partially-integrated",
       "destination": [
-        "game/ported/terrain/resource-clump.mjs"
+        "game/ported/terrain/resource-clump.mjs",
+        "game/resource-clump-host.mjs",
+        "game/resource-clump-scene.mjs",
+        "game/building-store.mjs",
+        "game/main.js"
       ],
       "verification": [
         "Full source read and source signature mapping completed by dedicated parallel agent; SHA verified",
-        "Rolling batch: 14 synthetic Node core tests passed; docs/integration/RESOURCE_CLUMP_BATCH_01.md records host contract and remaining gaps"
+        "Rolling batch: 14 synthetic Node core tests passed; docs/integration/RESOURCE_CLUMP_BATCH_01.md records host contract and remaining gaps",
+        "Formal construction schema10 host and map connected: first-strike atomic initialization, basic pickaxe damage and single stone payout; 121 related core/building/garden/cottage Node tests plus 56 interior/house/kitchen/soil/write-race regressions passed; production build passed",
+        "Final fixed-version iPhone WebKit + Android Chromium: 8/8 real map browser tests passed (1.0 minute), including live clicks, mining progress, atomic stone reward, reload, movement cancellation and cross-tab candidate collision updates; screenshots inspected, temporary art explicitly retained"
       ],
       "bytes": 16961,
       "sha256": "920e5220c3b25dec1227530f1190de88fc63ede9f3566ea289bdfaec0d4e8ba5",
@@ -14106,7 +14113,9 @@
         "behaviorProperties": 1
       },
       "remaining": [
-        "Pure rule core implemented; formal scene, atomic host persistence, matching art and live browser verification still pending; not full-file completion"
+        "Final fixed-version mobile proof recorded in RESOURCE_CLUMP_BATCH_01.md; dedicated mining art/animations are not complete",
+        "Default basic mine rock is live; full resource placement catalog, actual tool upgrade integration and non-stone item uses remain pending",
+        "Local snapshot and shared tab lock are not server-authoritative multiplayer"
       ]
     },
     {
