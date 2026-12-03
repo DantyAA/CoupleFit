@@ -5,6 +5,8 @@
 import {CROPS, OVERWORLD_SAVE_KEY, createOverworldStore} from './overworld-systems.mjs';
 import {CALENDAR_SAVE_KEY, createCalendarStore, SEASONS, DAYS_PER_SEASON} from './calendar.mjs';
 import {weatherForDay} from './weather.mjs';
+import {currentCropData} from './ported/farming/current-crop-adapter.mjs';
+import {advanceCropProgress} from './ported/farming/crop-growth.mjs';
 import {trade} from './economy-rules.mjs';
 import {createExploration, validateExploration, applyExplorationCommand, EXPLORATION_ITEMS} from './exploration-rules.mjs';
 import {createWorkshop, upgradeWorkshop, validateWorkshop, applyWorkshopCommand, useWorkshopProduct, WORKSHOP_RECIPES} from './life-workshop.mjs';
@@ -255,7 +257,10 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
           state.workshop=applyWorkshopCommand(state.workshop,state.inventory,{type:'advanceDay'}).workshop;
           const animals=applyAnimalCareCommand(state.animalCare.state,state.animalCare.inventory,{type:'advanceDay'});
           state.animalCare={state:animals.animalCare,inventory:animals.farmInventory};
-          for (const plot of Object.values(state.plots)) { if (plot.wateredToday) plot.watered=Math.min(CROPS[plot.crop].waters,plot.watered+1); plot.wateredToday=weatherForDay(cal)==='rain'&&plot.watered<CROPS[plot.crop].waters; }
+          for (const plot of Object.values(state.plots)) {
+            const data=currentCropData(plot.crop),next=advanceCropProgress({completedDays:plot.watered,wateredToday:plot.wateredToday},{requiredDays:CROPS[plot.crop].waters,needsWatering:data.NeedsWatering,rainTomorrow:weatherForDay(cal)==='rain'});
+            plot.watered=next.completedDays;plot.wateredToday=next.wateredToday;
+          }
           break;
         }
         case 'cook': {

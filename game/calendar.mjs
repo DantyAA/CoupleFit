@@ -3,7 +3,8 @@
  * optimistic only. A shared authoritative calendar will need a server transaction.
  */
 export const CALENDAR_SAVE_KEY = 'couplefit-game-calendar-v1';
-export const SEASONS = Object.freeze(['spring', 'summer', 'autumn', 'winter']);
+import {SEASON_NAMES} from './ported/farming/season.mjs';
+export const SEASONS = SEASON_NAMES;
 export const DAYS_PER_SEASON = 28;
 
 export class CalendarError extends Error {

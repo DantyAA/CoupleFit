@@ -6,6 +6,8 @@ import argparse
 import hashlib
 import json
 import re
+import os
+import tempfile
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
@@ -46,6 +48,35 @@ def audit(root):
             'files': files}
 
 
+def preserve_progress(report, previous):
+    """Keep results only for identical source bytes; changed inputs need review."""
+    if not isinstance(previous, dict) or previous.get('schemaVersion') != 1 or not isinstance(previous.get('files'), list):
+        raise ValueError('Existing inventory is invalid; refusing to overwrite progress')
+    old = {}
+    for record in previous['files']:
+        if not isinstance(record, dict) or not isinstance(record.get('path'), str) or record['path'] in old or not isinstance(record.get('sha256'), str):
+            raise ValueError('Existing file records are invalid or duplicated')
+        old[record['path']] = record
+    source_fields = {'path', 'sha256', 'bytes', 'namespace', 'imports'}
+    for record in report['files']:
+        prior = old.pop(record['path'], None)
+        if not prior:
+            continue
+        if prior['sha256'] == record['sha256']:
+            record.update({key: value for key, value in prior.items() if key not in source_fields})
+        else:
+            record['status'] = 'source-changed-needs-review'
+            record['previousResult'] = {key: prior[key] for key in ['sha256', 'status', 'destination', 'verification', 'remaining'] if key in prior}
+    # Missing files remain an obligation, not a way to improve completion counts.
+    removed = {item['path']: item for item in previous.get('removedSources', [])}
+    removed.update(old)
+    current = {record['path'] for record in report['files']}
+    report['removedSources'] = [value for key, value in sorted(removed.items()) if key not in current]
+    if any(record['status'] != 'pending-analysis' for record in report['files']):
+        report['status'] = 'file-by-file adaptation in progress; statuses do not imply whole-system completion'
+    return report
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source', type=Path)
@@ -54,8 +85,17 @@ def main():
     if args.output.resolve().is_relative_to(args.source.resolve()):
         parser.error('Write audit outside the source directory to keep it read-only')
     report = audit(args.source)
+    if args.output.exists():
+        report = preserve_progress(report, json.loads(args.output.read_text()))
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+    with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=args.output.parent, delete=False) as output:
+        output.write(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+        temporary = output.name
+    try:
+        os.replace(temporary, args.output)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
     print(json.dumps({'sourceFiles': report['sourceFiles'],
                       'projects': len(report['projects']),
                       'missingReferences': sum(not ref['present'] for p in report['projects'] for ref in p['references']),

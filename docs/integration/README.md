@@ -12,7 +12,7 @@
 python3 scripts/audit_local_game_source.py ../StardewValleyDecompiled --output docs/integration/local-source-inventory.json
 ```
 
-当前脚本重新扫描会生成新的输入基线，未提供自动合并已处理状态的能力；开始填写人工处理状态后，应输出到临时文件并审查差异，不能覆盖已填写的接入结果。
+重新扫描保留哈希未变文件的处理状态与验证记录；源码变化则使原结果失效并保留 previousResult 待复核。输入中消失的文件保留在 removedSources，不通过删文件减少工作范围。损坏或重复台账拒绝覆盖。扫描本身仍不执行转换或运行验收。
 
 ## 逐文件处理标准
 

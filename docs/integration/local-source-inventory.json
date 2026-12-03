@@ -84,7 +84,7 @@
   ],
   "contentDirectories": [],
   "licenseFiles": [],
-  "status": "inventory-only; not compiled, ported, licensed or runtime-verified",
+  "status": "file-by-file adaptation in progress; statuses do not imply whole-system completion",
   "files": [
     {
       "path": "Stardew Valley/DontLoadDefaultSetting.cs",
@@ -1773,11 +1773,22 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partially-integrated",
+      "destination": [
+        "game/ported/farming/crop-growth.mjs",
+        "game/crop-presentation.mjs"
+      ],
+      "verification": [
+        "node --test tests/ported-farming-data.test.cjs tests/calendar.test.cjs tests/crop-presentation.test.cjs tests/farm-calendar-store.test.cjs tests/overworld-systems.test.cjs: 33 passed",
+        "tests/world.spec.cjs: 6/6 mobile cases passed on iPhone WebKit and Android Chromium; existing live catalog only",
+        "npm run build: passed; no original texture/content catalog integrated"
+      ],
       "bytes": 34787,
-      "sha256": "e4708f314e12ca487e1fe9787a80fbaa2d1acb333abb6bc8a417b8300658a938"
+      "sha256": "e4708f314e12ca487e1fe9787a80fbaa2d1acb333abb6bc8a417b8300658a938",
+      "remaining": [
+        "Only phase/day progression seam adapted",
+        "Giant crops, forage, animation, quality, harvest methods and network fields remain pending"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley/CueWrapper.cs",
@@ -13830,11 +13841,22 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partially-integrated",
+      "destination": [
+        "game/ported/farming/crop-growth.mjs",
+        "game/farm-calendar-store.mjs"
+      ],
+      "verification": [
+        "node --test tests/ported-farming-data.test.cjs tests/calendar.test.cjs tests/crop-presentation.test.cjs tests/farm-calendar-store.test.cjs tests/overworld-systems.test.cjs: 33 passed",
+        "tests/world.spec.cjs: 6/6 mobile cases passed on iPhone WebKit and Android Chromium; existing live catalog only",
+        "npm run build: passed; no original texture/content catalog integrated"
+      ],
       "bytes": 33871,
-      "sha256": "8129291fc535ae207dff209880823b3406252211ec31f24739263ccdf2e9da1b"
+      "sha256": "8129291fc535ae207dff209880823b3406252211ec31f24739263ccdf2e9da1b",
+      "remaining": [
+        "Only current crop daily growth and rain seam integrated",
+        "Fertilizer, water retention, paddy, source season death and engine effects not integrated"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.TerrainFeatures/HoeDirtFertilizerApplyStatus.cs",
@@ -14509,11 +14531,19 @@
       "path": "StardewValley.GameData/StardewValley/Season.cs",
       "namespace": "StardewValley",
       "imports": [],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "integrated-enum-adapter",
+      "destination": [
+        "game/ported/farming/season.mjs",
+        "game/calendar.mjs"
+      ],
+      "verification": [
+        "node --test tests/ported-farming-data.test.cjs tests/calendar.test.cjs tests/crop-presentation.test.cjs tests/farm-calendar-store.test.cjs tests/overworld-systems.test.cjs: 33 passed",
+        "tests/world.spec.cjs: 6/6 mobile cases passed on iPhone WebKit and Android Chromium; existing live catalog only",
+        "npm run build: passed; no original texture/content catalog integrated"
+      ],
       "bytes": 297,
-      "sha256": "8a4685dd333650ed502ecd971da34b30f8bdd1ebc7ba86f4e5ed0cfef6a97f57"
+      "sha256": "8a4685dd333650ed502ecd971da34b30f8bdd1ebc7ba86f4e5ed0cfef6a97f57",
+      "remaining": []
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData/AudioCueData.cs",
@@ -14680,11 +14710,18 @@
       "path": "StardewValley.GameData/StardewValley.GameData/PlantableResult.cs",
       "namespace": "StardewValley.GameData",
       "imports": [],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-adapted",
+      "destination": [
+        "game/ported/farming/crop-data.mjs"
+      ],
+      "verification": [
+        "node --test tests/ported-farming-data.test.cjs tests/calendar.test.cjs tests/crop-presentation.test.cjs tests/farm-calendar-store.test.cjs tests/overworld-systems.test.cjs: 33 passed"
+      ],
       "bytes": 502,
-      "sha256": "3292324c49be5acf2978690078ec56e3c05d68b1637fdb8b665f86b014d9f371"
+      "sha256": "3292324c49be5acf2978690078ec56e3c05d68b1637fdb8b665f86b014d9f371",
+      "remaining": [
+        "Live location rules not integrated"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData/PlantableRule.cs",
@@ -14692,11 +14729,18 @@
       "imports": [
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/farming/crop-data.mjs"
+      ],
+      "verification": [
+        "node --test tests/ported-farming-data.test.cjs tests/calendar.test.cjs tests/crop-presentation.test.cjs tests/farm-calendar-store.test.cjs tests/overworld-systems.test.cjs: 33 passed"
+      ],
       "bytes": 1847,
-      "sha256": "147aca3f07ca1a5d556267d7f49e3bc064654c62803756e9398ca8dc863ac233"
+      "sha256": "147aca3f07ca1a5d556267d7f49e3bc064654c62803756e9398ca8dc863ac233",
+      "remaining": [
+        "Location game-state query provider and live planting adapter not integrated"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData/PlantableRuleContext.cs",
@@ -14704,11 +14748,18 @@
       "imports": [
         "System"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-adapted",
+      "destination": [
+        "game/ported/farming/crop-data.mjs"
+      ],
+      "verification": [
+        "node --test tests/ported-farming-data.test.cjs tests/calendar.test.cjs tests/crop-presentation.test.cjs tests/farm-calendar-store.test.cjs tests/overworld-systems.test.cjs: 33 passed"
+      ],
       "bytes": 461,
-      "sha256": "7d64868137cba9ed21d79eb757954d0b5c37e5fa79205a5f985d8fad7ac8d422"
+      "sha256": "7d64868137cba9ed21d79eb757954d0b5c37e5fa79205a5f985d8fad7ac8d422",
+      "remaining": [
+        "Live garden-pot location rules not integrated"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData/QuantityModifier.cs",
@@ -15182,21 +15233,39 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partially-integrated",
+      "destination": [
+        "game/ported/farming/crop-data.mjs",
+        "game/ported/farming/current-crop-adapter.mjs"
+      ],
+      "verification": [
+        "node --test tests/ported-farming-data.test.cjs tests/calendar.test.cjs tests/crop-presentation.test.cjs tests/farm-calendar-store.test.cjs tests/overworld-systems.test.cjs: 33 passed",
+        "tests/world.spec.cjs: 6/6 mobile cases passed on iPhone WebKit and Android Chromium; existing live catalog only",
+        "npm run build: passed; no original texture/content catalog integrated"
+      ],
       "bytes": 5008,
-      "sha256": "f9215c410347560e6a51cf29de01309c10e0674c5d0fc6eb30a317e2fbd0d353"
+      "sha256": "f9215c410347560e6a51cf29de01309c10e0674c5d0fc6eb30a317e2fbd0d353",
+      "remaining": [
+        "Full original crop catalog and content loader not integrated",
+        "Paddy, raised collision, harvest-quality and yield-roll behaviors not integrated"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Crops/HarvestMethod.cs",
       "namespace": "StardewValley.GameData.Crops",
       "imports": [],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-adapted",
+      "destination": [
+        "game/ported/farming/crop-data.mjs"
+      ],
+      "verification": [
+        "node --test tests/ported-farming-data.test.cjs tests/calendar.test.cjs tests/crop-presentation.test.cjs tests/farm-calendar-store.test.cjs tests/overworld-systems.test.cjs: 33 passed"
+      ],
       "bytes": 265,
-      "sha256": "5dc3cc44df9d3cb07de95ddc8358d6aca7298ba18c6e903404cfde54214f0e01"
+      "sha256": "5dc3cc44df9d3cb07de95ddc8358d6aca7298ba18c6e903404cfde54214f0e01",
+      "remaining": [
+        "Scythe tool interaction not integrated"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.FarmAnimals/AlternatePurchaseAnimals.cs",
@@ -16526,5 +16595,6 @@
       "bytes": 2565,
       "sha256": "8b5178efcbbe1dae0ab1e144cc72f240b3096f7f1de41d5c2de9897e71ee99e4"
     }
-  ]
+  ],
+  "removedSources": []
 }
