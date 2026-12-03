@@ -5,6 +5,15 @@
 仓库：https://github.com/DantyAA/CoupleFit
 整合分支：`codex/handoff-20261202`。以 GitHub 实际可取回提交为准，不使用尚未推送的 SHA。
 
+
+## 2026-12-04 当前共享接口与所有权
+
+另一台开工前先fetch并merge远端整合分支HEAD；已确认历史基线d503a1d57128df77deeee68125e4ab666ecc9c7d已在GitHub，后续以实际可取回HEAD为准。本机继续拥有物品注册/Item/Inventory/标签/制作配方核心及machine/farm/main正式接线，请另一台不要重复实现或覆盖。银渐层素材仍由原宠物分支维护；钓鱼端保持原领取范围，公共物品类型/实例接口变更先反馈主端。
+
+主场景已启用supportsItemInstances:true：机器变体只进入同farm.itemInstances，不同时发计数产物。别把不同品质、风味、颜色、modData压成ID计数。库存满时必须保留机器产物。使用project-item-registry的真实O/BC目录；未知其他类型/贴图/鱼价不能补假内容。现草莓源Jelly链已接通，其他风味工厂尚需真实模板与生产入口。
+
+本批进一步接入ItemRegistry/ItemMetadata/Parsed类型接口与CraftingRecipe；机器和合作厨房复用真实配方扣料计划，仍各自保留加工/烹饪工序。详见REGISTRY_CRAFTING_FORMAL_BATCH_01.md。CI以GitHub实际run为准，启动过或仍在运行不等于全绿；已通过的相关检查不无故重复全量运行。
+
 ## 用户最新纠偏：两台电脑都必须逐文件对应
 
 两端都先解析领取源文件的每个行为方法及依赖，再逐项适配到当前程序。每个方法记录源路径/方法名、原有行为、目标位置、接入状态、验证与缺口；只列文件名或做相似小游戏不算该文件转换完成。任何简化或产品差异必须明列，不能默默删去原流程。

@@ -1,0 +1,12 @@
+/** Actual existing workshop/kitchen recipes as material providers. This does not
+ * skip processing time or kitchen wash/chop/cook/plate stages. No new inventory. */
+import {WORKSHOP_RECIPES,WORKSHOP_PRODUCTS} from './workshop-catalog.mjs';
+import {KITCHEN_RECIPES} from './cooperative-kitchen.mjs';
+import {createRecipeDefinition} from './ported/crafting/crafting-recipe.mjs';
+const fail=code=>{const e=new Error(code);e.code=code;throw e;};
+export function existingCraftingRecipe(kind,id){const catalog=kind==='workshop'?WORKSHOP_RECIPES:kind==='kitchen'?KITCHEN_RECIPES:null;if(!catalog||!Object.hasOwn(catalog,id))fail('OWN_CRAFTING_RECIPE_UNKNOWN');const r=catalog[id];return{recipe:createRecipeDefinition({name:id,displayName:r.name,ingredients:[[r.ingredient,r.amount]],outputs:[kind==='workshop'?r.product:id],numberProducedPerCraft:kind==='workshop'?r.output:1,isCookingRecipe:kind==='kitchen'}),source:kind,inventorySource:r.source??'farm',processingRequired:true,station:r.station??null,days:r.days??null};}
+export function existingRecipeMaterialRequirements(kind,id){return existingCraftingRecipe(kind,id).recipe.recipeList.map(([itemId,count])=>({itemId,count}));}
+/** Counts remain counts: no synthetic item stacks are persisted or mirrored. */
+export function planExistingRecipeCountConsumption(kind,id,counts,{quantity=1}={}){if(!Number.isSafeInteger(quantity)||quantity<1||!counts||typeof counts!=='object'||Array.isArray(counts))fail('OWN_CRAFTING_COUNTS_INVALID');const requirements=existingRecipeMaterialRequirements(kind,id),next={...counts},consumed=[];for(const r of requirements){const count=r.count*quantity;if(!Number.isSafeInteger(count)||!Number.isSafeInteger(next[r.itemId])||next[r.itemId]<count)fail('CRAFTING_INGREDIENTS_INSUFFICIENT');next[r.itemId]-=count;consumed.push({itemId:r.itemId,count});}return{counts:next,consumed,processingRequired:true};}
+export function existingRecipeKnown(kind,id,{hasKnownRecipe}={}){existingCraftingRecipe(kind,id);if(typeof hasKnownRecipe!=='function')fail('CRAFTING_KNOWN_RECIPE_PROVIDER_REQUIRED');const known=hasKnownRecipe(kind,id);if(typeof known!=='boolean')fail('CRAFTING_KNOWN_RECIPE_BOOLEAN_REQUIRED');return known;}
+export function existingRecipeOutputData(kind,id){const {recipe}=existingCraftingRecipe(kind,id),itemId=recipe.itemToProduce[0],product=kind==='workshop'?WORKSHOP_PRODUCTS[itemId]:KITCHEN_RECIPES[itemId];return{qualifiedItemId:`(O)${itemId}`,DisplayName:product.name,Description:'',textureAvailable:false,descriptionAvailable:false};}

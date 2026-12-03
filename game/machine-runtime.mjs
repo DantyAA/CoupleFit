@@ -1,3 +1,5 @@
+import {createProjectItemRegistry} from './project-item-registry.mjs';
+import {planExistingRecipeCountConsumption} from './crafting-recipe-host.mjs';
 import {createFlavoredJelly} from './ported/items/flavored-items.mjs';
 import {createProjectItemContextTags} from './project-item-context-tags.mjs';
 import {applyInstanceBankCommand,createItemInstanceBank} from './item-instance-bank.mjs';
@@ -9,10 +11,11 @@ import {resolveSpawnItem,applySpawnItemFields} from './ported/items/item-query-r
 import {applyQuantityModifiers} from './ported/data/wild-trees/quantity-modifier.mjs';
 import {WORKSHOP_RECIPES,WORKSHOP_PRODUCTS} from './workshop-catalog.mjs';
 import {createObjectDataRegistry} from './object-data-host.mjs';
-import {createBigCraftableDataRegistry,createWorkshopCatalogQueries} from './big-craftable-data-host.mjs';
+import {createBigCraftableDataRegistry} from './big-craftable-data-host.mjs';
 const workshopObjects=createObjectDataRegistry(),workshopCraftables=createBigCraftableDataRegistry();
 const workshopTags=createProjectItemContextTags({objects:workshopObjects,craftables:workshopCraftables});
-const workshopCatalogQueries=createWorkshopCatalogQueries(workshopObjects,workshopCraftables);
+const workshopRegistry=createProjectItemRegistry({objects:workshopObjects,craftables:workshopCraftables});
+const workshopCatalogQueries=workshopRegistry.queryResolvers;
 const clone=x=>structuredClone(x),record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x),integer=x=>Number.isSafeInteger(x)&&x>=0;
 export class MachineRuntimeError extends Error{constructor(code){super(code);this.code=code;this.name='MachineRuntimeError';}}
 const fail=code=>{throw new MachineRuntimeError(code);};
@@ -50,7 +53,13 @@ export function applyMachineCommand(state,inventory,workshopProducts,command,{da
   let days=Math.max(0,rule.DaysUntilReady),minutes=rule.DaysUntilReady>=0?0:Math.max(0,rule.MinutesUntilReady);if(result.overrideMinutes!==null){if(!integer(result.overrideMinutes))fail('INVALID_MACHINE_READY_TIME');minutes=result.overrideMinutes;days=0;}
   if(d.ReadyTimeModifiers?.length){if(days>0){if(typeof c.calculateMinutesUntilMorning!=='function')fail('MACHINE_DAY_TIME_CONVERTER_REQUIRED');minutes=c.calculateMinutesUntilMorning(days);days=0;}minutes=Math.max(0,Math.trunc(applyQuantityModifiers(minutes,d.ReadyTimeModifiers,d.ReadyTimeModifierMode,{rng:c.rng,checkCondition:q=>condition(q,c,input,result.item)})));}
   if(!integer(days)||!integer(minutes))fail('INVALID_MACHINE_READY_TIME');
-  if(consume){const need=new Map();need.set(input.itemId,Math.max(0,found.trigger.RequiredCount));for(const extra of d.AdditionalConsumedItems??[]){if(!extra.ItemId||!integer(extra.RequiredCount))fail('INVALID_MACHINE_ADDITIONAL_INPUT');const key=unqual(extra.ItemId);need.set(key,(need.get(key)??0)+extra.RequiredCount);}for(const[id,count]of need)if((inputs[id]??0)<count)fail('MACHINE_ADDITIONAL_INPUT_REQUIRED');if(command.type!=='probe')for(const[id,count]of need){inputs[id]-=count;out.consumed.push({itemId:id,count});}}
+  if(consume){const need=new Map();need.set(input.itemId,Math.max(0,found.trigger.RequiredCount));for(const extra of d.AdditionalConsumedItems??[]){if(!extra.ItemId||!integer(extra.RequiredCount))fail('INVALID_MACHINE_ADDITIONAL_INPUT');const key=unqual(extra.ItemId);need.set(key,(need.get(key)??0)+extra.RequiredCount);}for(const[id,count]of need)if((inputs[id]??0)<count)fail('MACHINE_ADDITIONAL_INPUT_REQUIRED');if(command.type!=='probe'){
+   if(c.projectRecipeId){
+    const recipe=WORKSHOP_RECIPES[c.projectRecipeId];if(!recipe||input.itemId!==recipe.ingredient||found.trigger.RequiredCount!==recipe.amount)fail('MACHINE_RECIPE_MATERIAL_MISMATCH');
+    const plan=planExistingRecipeCountConsumption('workshop',c.projectRecipeId,inputs);Object.assign(inputs,plan.counts);
+    for(const[id,count]of need){const extra=count-(id===recipe.ingredient?recipe.amount:0);inputs[id]-=extra;out.consumed.push({itemId:id,count});}
+   }else for(const[id,count]of need){inputs[id]-=count;out.consumed.push({itemId:id,count});}
+  }}
   if(command.type==='probe')return true;
   s.job={ruleId:rule.Id,item:result.item,remainingDays:days,remainingMinutes:minutes,ready:days===0&&minutes===0,customData:result.customData,spriteOffset:result.spriteOffset};s.lastInput=clone(input);out.effects.push(...effects(d.LoadEffects,c,input,result.item),...stats(d.StatsToIncrementWhenLoaded,c,input));if(d.IsIncubator)out.effects.push({type:'machine-incubator-reset-building-full-message'});return true;}
  switch(command.type){
@@ -79,4 +88,4 @@ export function applyMachineCommand(state,inventory,workshopProducts,command,{da
 /** Convert only actual project recipes; this is source-shaped configuration,
  * not a second recipe catalog or new inventory. Caller persists returned plans. */
 export function workshopRecipeMachineData(recipeId,{supportsItemInstances=false}={}){const r=WORKSHOP_RECIPES[recipeId];if(!r)fail('UNKNOWN_WORKSHOP_RECIPE');return normalizeMachineData({OutputRules:[{Id:recipeId,UseFirstValidOutput:true,Triggers:[{RequiredItemId:r.ingredient,RequiredCount:r.amount}],OutputItem:[{ItemId:r.product,MinStack:r.output,MaxStack:r.output,...(recipeId==='strawberry_preserve'&&supportsItemInstances?{OutputMethod:'CoupleFit.FruitJelly'}:{})}],DaysUntilReady:r.days}]});}
-export function workshopMachineContext(recipeId,context={}){const r=WORKSHOP_RECIPES[recipeId];if(!r)fail('UNKNOWN_WORKSHOP_RECIPE');return{...context,data:workshopRecipeMachineData(recipeId,context),tagsForItem:item=>[...workshopTags.tagsForItem(item)],outputMethods:{'CoupleFit.FruitJelly':({inputItem})=>({item:createFlavoredJelly(inputItem,{...workshopTags,createItem:workshopObjects.createItem,itemIds:{Jelly:'strawberry_preserve'},displayNameForItem:()=>WORKSHOP_PRODUCTS.strawberry_preserve.name})}),...context.outputMethods},queryResolvers:{...workshopCatalogQueries,...context.queryResolvers},createItem:id=>{if(id.startsWith('(BC)'))return workshopCraftables.createItem(id);const object=workshopObjects.createItem(id);if(object)return object;if(id===r.ingredient||Object.hasOwn(WORKSHOP_PRODUCTS,id))return{itemId:id,count:1,quality:0,objectType:true,maxStack:999};return context.createItem?.(id)??null;}};}
+export function workshopMachineContext(recipeId,context={}){const r=WORKSHOP_RECIPES[recipeId];if(!r)fail('UNKNOWN_WORKSHOP_RECIPE');return{...context,projectRecipeId:recipeId,data:workshopRecipeMachineData(recipeId,context),tagsForItem:item=>[...workshopTags.tagsForItem(item)],outputMethods:{'CoupleFit.FruitJelly':({inputItem})=>({item:createFlavoredJelly(inputItem,{...workshopTags,createItem:workshopRegistry.createItem,itemIds:{Jelly:'strawberry_preserve'},displayNameForItem:()=>WORKSHOP_PRODUCTS.strawberry_preserve.name})}),...context.outputMethods},queryResolvers:{...workshopCatalogQueries,...context.queryResolvers},createItem:id=>{const registered=workshopRegistry.createItem(id);if(registered)return registered;if(id===r.ingredient||Object.hasOwn(WORKSHOP_PRODUCTS,id))return{itemId:id,count:1,quality:0,objectType:true,maxStack:999};return context.createItem?.(id)??null;}};}

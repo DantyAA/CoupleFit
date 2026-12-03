@@ -1,0 +1,44 @@
+/** ItemRegistry.cs: ordered type providers + lazy metadata cache.
+ * No item/content dataset or renderer is invented by registration. */
+import {qualifiedItemId,maxItemStack,fixItemQuality,sourceItemRuntimeClass} from './item.mjs';
+export class ItemRegistryError extends Error{constructor(code,detail=''){super(code+(detail?':'+detail:''));this.name='ItemRegistryError';this.code=code;}}
+const fail=(c,d)=>{throw new ItemRegistryError(c,d);},identifier=d=>d?.identifier??d?.Identifier;
+const call=(d,name,...args)=>{const pascal=name[0].toUpperCase()+name.slice(1),fn=d?.[name]??d?.[pascal];if(typeof fn!=='function')fail('ITEM_TYPE_ADAPTER_REQUIRED',name);return fn.call(d,...args);};
+const field=(data,name)=>data?.[name]??data?.[name[0].toUpperCase()+name.slice(1)];
+export const SOURCE_STANDARD_ITEM_TYPES=Object.freeze([{identifier:'(O)',definition:'ObjectDataDefinition'},{identifier:'(BC)',definition:'BigCraftableDataDefinition'},{identifier:'(F)',definition:'FurnitureDataDefinition'},{identifier:'(W)',definition:'WeaponDataDefinition'},{identifier:'(B)',definition:'BootsDataDefinition'},{identifier:'(H)',definition:'HatDataDefinition'},{identifier:'(M)',definition:'MannequinDataDefinition'},{identifier:'(P)',definition:'PantsDataDefinition'},{identifier:'(S)',definition:'ShirtDataDefinition'},{identifier:'(T)',definition:'ToolDataDefinition'},{identifier:'(TR)',definition:'TrinketDataDefinition'},{identifier:'(WP)',definition:'WallpaperDataDefinition'},{identifier:'(FL)',definition:'FlooringDataDefinition'}].map(Object.freeze));
+export const isQualifiedRegistryItemId=id=>typeof id==='string'&&id.startsWith('(')&&id.includes(')');
+export function manuallyQualifyRegistryItemId(id,type,overrideIfQualified=false){if(id===null||id===undefined||typeof id==='string'&&!id.trim())return id;if(typeof id!=='string')fail('INVALID_REGISTRY_ITEM_ID');if(id.startsWith('(')){if(!overrideIfQualified)return id;const split=id.indexOf(')')+1;if(split>0)return type+id.slice(split).trim();}return type+id;}
+export class SourceItemMetadata{
+ constructor(registry,qualified,local,type){this.registry=registry;this.qualifiedItemId=qualified;this.localItemId=local;this.typeIdentifier=type;this.parsedData=null;this.isParsedDataLoaded=false;this.typeDefinition=null;this.isTypeResolveAttempted=false;this.typeDefinitionContainsItem=false;}
+ setTypeDefinition(type,definition,exists=null){this.typeIdentifier=type;this.typeDefinition=definition;this.isTypeResolveAttempted=true;this.typeDefinitionContainsItem=exists??(definition?call(definition,'exists',this.localItemId):false);}
+ getTypeDefinition(){if(!this.isTypeResolveAttempted){const d=this.registry.getTypeDefinitionFor(this);this.setTypeDefinition(identifier(d)??this.typeIdentifier,d);}return this.typeDefinition;}
+ getParsedData(){if(!this.isParsedDataLoaded){if(!this.isTypeResolveAttempted)this.getTypeDefinition();if(this.typeDefinition){try{this.parsedData=call(this.typeDefinition,'getData',this.localItemId);}catch(error){this.registry.reportParseError(error,this);this.parsedData=call(this.typeDefinition,'getErrorData',this.localItemId);}}this.isParsedDataLoaded=true;}return this.parsedData;}
+ getParsedOrErrorData(){return this.getParsedData()??call(this.typeDefinition,'getErrorData',this.localItemId);}
+ exists(){if(!this.isTypeResolveAttempted)this.getTypeDefinition();return this.typeDefinitionContainsItem;}
+ createItem(amount=1,quality=0){return this.exists()?this.registry.create(this.qualifiedItemId,amount,quality):null;}
+ createItemOrErrorItem(amount=1,quality=0){return this.registry.create(this.qualifiedItemId,amount,quality);}
+}
+export function createItemRegistry({resetContextTagCache=()=>{},onParseError=()=>{},getLocalizedText,keyForErrorName='Strings\\StringsFromCSFiles:CraftingRecipe.cs.575',keyForUnnamedName='Strings\\StringsFromCSFiles:UnnamedItem'}={}){
+ const itemTypes=[],lookup=new Map(),cache=new Map();let registry;
+ const getTypeDefinition=id=>id===null||id===undefined?null:lookup.get(id)??null;
+ function requireTypeDefinition(id,{isExpectedType}={}){const d=getTypeDefinition(id);if(!d)fail('ITEM_TYPE_NOT_REGISTERED',String(id));if(isExpectedType&&!isExpectedType(d))fail('ITEM_TYPE_CAST_FAILED',id);return d;}
+ function resetCache(){cache.clear();resetContextTagCache();}
+ function addTypeDefinition(d){if(!d)fail('ITEM_TYPE_DEFINITION_REQUIRED');const id=identifier(d);if(typeof id!=='string'||!id.trim())fail('ITEM_TYPE_IDENTIFIER_REQUIRED');if(id.length<2||id[0]!=='('||id.at(-1)!==')'||id.indexOf('(',1)!==-1||id.indexOf(')')!==id.length-1)fail('INVALID_ITEM_TYPE_IDENTIFIER',id);if(lookup.has(id))fail('ITEM_TYPE_ALREADY_REGISTERED',id);itemTypes.push(d);lookup.set(id,d);resetCache();}
+ function registerItemTypes(definitions){for(const {identifier:id}of SOURCE_STANDARD_ITEM_TYPES)if(!(definitions instanceof Map?definitions.has(id):Object.hasOwn(definitions??{},id)))fail('STANDARD_ITEM_TYPE_PROVIDER_MISSING',id);for(const {identifier:id}of SOURCE_STANDARD_ITEM_TYPES)addTypeDefinition(definitions instanceof Map?definitions.get(id):definitions[id]);}
+ function rebuildCache(){cache.clear();for(const d of itemTypes){const prefix=identifier(d);for(const id of call(d,'getAllIds')){const q=prefix+id,m=new SourceItemMetadata(registry,q,id,prefix);m.setTypeDefinition(prefix,d,true);cache.set(q,m);if(!cache.has(id))cache.set(id,m);}}}
+ function getMetadata(id){if(id===null||id===undefined||typeof id==='string'&&!id.trim())return null;if(typeof id!=='string')fail('INVALID_REGISTRY_ITEM_ID');if(cache.size===0)rebuildCache();if(!cache.has(id)){let m;if(id.startsWith('(')){const split=id.indexOf(')')+1; // source uses >=0: malformed '(' still gets metadata
+   if(split>=0)m=new SourceItemMetadata(registry,id,id.slice(split),id.slice(0,split));}else m=new SourceItemMetadata(registry,null,id,null);cache.set(id,m);}return cache.get(id);}
+ function getTypeDefinitionFor(m){if(m.typeIdentifier!==null)return getTypeDefinition(m.typeIdentifier);return itemTypes.find(d=>call(d,'exists',m.localItemId))??null;}
+ function qualifyItemId(id){const m=getMetadata(id);if(!m)return null;if(m.qualifiedItemId!==null)return m.qualifiedItemId;m.getTypeDefinition();if(m.qualifiedItemId!==null)return m.qualifiedItemId;return typeof id==='string'&&id.startsWith('(')&&id.includes(')')?id:null;}
+ const exists=id=>getMetadata(id)?.exists()??false;
+ const resolveMetadata=id=>{const m=getMetadata(id);return m?.exists()?m:null;};
+ const getData=id=>resolveMetadata(id)?.getParsedData()??null;
+ function getDataOrErrorItem(id){const m=getMetadata(id),d=m?.getTypeDefinition();if(d){const data=m.getParsedData();if(data!==null)return data;}return call(d??requireTypeDefinition('(O)'),'getErrorData',m?.localItemId??id);}
+ function create(id,amount=1,quality=0,allowNull=false){if(!Number.isSafeInteger(amount)||!Number.isSafeInteger(quality))fail('INVALID_CREATE_ITEM_AMOUNT_OR_QUALITY');let data=allowNull?getData(id):getDataOrErrorItem(id);if(data===null||field(data,'isErrorItem')){if(allowNull)return null;if(data===null)data=call(requireTypeDefinition('(O)'),'getErrorData',id);}const type=field(data,'itemType');if(!type)fail('PARSED_ITEM_TYPE_REQUIRED');let item=call(type,'createItem',data);if(!item)fail('ITEM_FACTORY_RETURNED_NULL');if(amount!==1){const limit=maxItemStack(item);item={...item,count:Math.min(Math.max(amount,1),limit)};}if(quality!==0)item=fixItemQuality({...item,quality});return item;}
+ function createTyped(id,isExpectedType,amount=1,quality=0,allowNull=false){const item=create(id,amount,quality,allowNull);if(item!==null&&!isExpectedType(item))fail('ITEM_CREATE_CAST_FAILED',sourceItemRuntimeClass(item));return item;}
+ const localized=key=>typeof getLocalizedText==='function'?getLocalizedText(key):fail('ITEM_NAME_LOCALIZATION_REQUIRED',key);
+ const getErrorItemName=id=>localized(keyForErrorName)+(id===undefined?'':' ('+(id??'')+')');
+ const getUnnamedItemName=id=>localized(keyForUnnamedName)+(id===undefined?'':' ('+id+')');
+ function listItems(){const rows=[];for(const d of itemTypes)for(const id of call(d,'getAllIds'))rows.push({itemId:identifier(d)+id,typeId:identifier(d),localItemId:id});return rows;}
+ registry=Object.freeze({itemTypes,addTypeDefinition,registerItemTypes,getTypeDefinition,requireTypeDefinition,getObjectTypeDefinition:()=>requireTypeDefinition('(O)'),resetCache,rebuildCache,getMetadata,getTypeDefinitionFor,qualifyItemId,isQualifiedItemId:isQualifiedRegistryItemId,manuallyQualifyItemId:manuallyQualifyRegistryItemId,hasItemId:(item,id)=>item===null||item===undefined?id===null||id===undefined||id==='':qualifiedItemId(item)===qualifyItemId(id),exists,resolveMetadata,getData,getDataOrErrorItem,create,createTyped,getErrorItemName,getUnnamedItemName,listItems,reportParseError:(error,m)=>onParseError(error,{typeIdentifier:m.typeIdentifier,itemId:m.localItemId})});return registry;
+}

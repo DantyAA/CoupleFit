@@ -1773,11 +1773,28 @@
         "System.Collections.Generic",
         "System.Linq"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/crafting/crafting-recipe.mjs",
+        "game/crafting-recipe-host.mjs",
+        "game/machine-runtime.mjs",
+        "game/cooperative-kitchen.mjs"
+      ],
+      "verification": [
+        "Entire source file read and per-member behavior/dependency map documented",
+        "Formal machine registry/query path and real workshop/kitchen material consumption connected;6 related transaction checks passed"
+      ],
       "bytes": 20067,
-      "sha256": "a721201cf0fe9948908b5f8b00805ad86b9cfc0bf1ca6c2f4eb2850a6aaba60d"
+      "sha256": "a721201cf0fe9948908b5f8b00805ad86b9cfc0bf1ca6c2f4eb2850a6aaba60d",
+      "methodMap": {
+        "path": "docs/integration/CRAFTING_RECIPE_BATCH_01.md"
+      },
+      "additionalMethodMaps": [
+        "docs/integration/REGISTRY_CRAFTING_FORMAL_BATCH_01.md"
+      ],
+      "remaining": [
+        "Complete source engine/content providers, additional item types, crafting menus and multiplayer authority not integrated; absent art/price is explicit"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley/Crop.cs",
@@ -3020,11 +3037,28 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/items/item-registry.mjs",
+        "game/project-item-registry.mjs",
+        "game/machine-runtime.mjs"
+      ],
+      "verification": [
+        "Entire source file read and per-member behavior/dependency map documented",
+        "Formal machine registry/query path and real workshop/kitchen material consumption connected;6 related transaction checks passed"
+      ],
       "bytes": 20424,
-      "sha256": "eff045d90162b89fbe7c51514bca8d6ac8ba7db0c85fe198e2acdcb984762ffa"
+      "sha256": "eff045d90162b89fbe7c51514bca8d6ac8ba7db0c85fe198e2acdcb984762ffa",
+      "methodMap": {
+        "path": "docs/integration/ITEM_REGISTRY_BATCH_01.md",
+        "reviewedMembers": 24
+      },
+      "additionalMethodMaps": [
+        "docs/integration/REGISTRY_CRAFTING_FORMAL_BATCH_01.md"
+      ],
+      "remaining": [
+        "Complete source engine/content providers, additional item types, crafting menus and multiplayer authority not integrated; absent art/price is explicit"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley/ItemStockInformation.cs",
@@ -6935,11 +6969,26 @@
         "Microsoft.Xna.Framework.Graphics",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/items/item-data-definition.mjs",
+        "game/project-item-registry.mjs"
+      ],
+      "verification": [
+        "Entire source file read and per-member behavior/dependency map documented",
+        "Formal machine registry/query path and real workshop/kitchen material consumption connected;6 related transaction checks passed"
+      ],
       "bytes": 1628,
-      "sha256": "7f0ca269f6926d0b784c9f089da4dd750446d27b3e6dbf2a6fa571e4c1d9d1ab"
+      "sha256": "7f0ca269f6926d0b784c9f089da4dd750446d27b3e6dbf2a6fa571e4c1d9d1ab",
+      "methodMap": {
+        "path": "docs/integration/PARSED_ITEM_DATA_BATCH_01.md"
+      },
+      "additionalMethodMaps": [
+        "docs/integration/REGISTRY_CRAFTING_FORMAL_BATCH_01.md"
+      ],
+      "remaining": [
+        "Complete source engine/content providers, additional item types, crafting menus and multiplayer authority not integrated; absent art/price is explicit"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.ItemTypeDefinitions/BigCraftableDataDefinition.cs",
@@ -7043,11 +7092,26 @@
       "path": "Stardew Valley/StardewValley.ItemTypeDefinitions/IHaveItemTypeId.cs",
       "namespace": "StardewValley.ItemTypeDefinitions",
       "imports": [],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/items/parsed-item-data.mjs"
+      ],
+      "verification": [
+        "Entire source file read and per-member behavior/dependency map documented",
+        "Formal machine registry/query path and real workshop/kitchen material consumption connected;6 related transaction checks passed"
+      ],
       "bytes": 449,
-      "sha256": "c10a2922db6fad62b61969a79862e177e72650e6da790e8659c49e6955ce703a"
+      "sha256": "c10a2922db6fad62b61969a79862e177e72650e6da790e8659c49e6955ce703a",
+      "methodMap": {
+        "path": "docs/integration/PARSED_ITEM_DATA_BATCH_01.md",
+        "reviewedMembers": 1
+      },
+      "additionalMethodMaps": [
+        "docs/integration/REGISTRY_CRAFTING_FORMAL_BATCH_01.md"
+      ],
+      "remaining": [
+        "Complete source engine/content providers, additional item types, crafting menus and multiplayer authority not integrated; absent art/price is explicit"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.ItemTypeDefinitions/IItemDataDefinition.cs",
@@ -7057,11 +7121,26 @@
         "Microsoft.Xna.Framework.Graphics",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/items/item-data-definition.mjs",
+        "game/project-item-registry.mjs"
+      ],
+      "verification": [
+        "Entire source file read and per-member behavior/dependency map documented",
+        "Formal machine registry/query path and real workshop/kitchen material consumption connected;6 related transaction checks passed"
+      ],
       "bytes": 3117,
-      "sha256": "3991832c1a2bc152ab03097391f06d35a8dd49d241fe43f5c1750364288a1b4f"
+      "sha256": "3991832c1a2bc152ab03097391f06d35a8dd49d241fe43f5c1750364288a1b4f",
+      "methodMap": {
+        "path": "docs/integration/PARSED_ITEM_DATA_BATCH_01.md"
+      },
+      "additionalMethodMaps": [
+        "docs/integration/REGISTRY_CRAFTING_FORMAL_BATCH_01.md"
+      ],
+      "remaining": [
+        "Complete source engine/content providers, additional item types, crafting menus and multiplayer authority not integrated; absent art/price is explicit"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.ItemTypeDefinitions/ItemMetadata.cs",
@@ -7069,11 +7148,27 @@
       "imports": [
         "System"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/items/item-registry.mjs",
+        "game/project-item-registry.mjs"
+      ],
+      "verification": [
+        "Entire source file read and per-member behavior/dependency map documented",
+        "Formal machine registry/query path and real workshop/kitchen material consumption connected;6 related transaction checks passed"
+      ],
       "bytes": 5198,
-      "sha256": "bf1f41b49ba586675cb462ecbdcc943e6d1c888c3621d4136fb7e4865b7901c4"
+      "sha256": "bf1f41b49ba586675cb462ecbdcc943e6d1c888c3621d4136fb7e4865b7901c4",
+      "methodMap": {
+        "path": "docs/integration/ITEM_REGISTRY_BATCH_01.md",
+        "reviewedMembers": 11
+      },
+      "additionalMethodMaps": [
+        "docs/integration/REGISTRY_CRAFTING_FORMAL_BATCH_01.md"
+      ],
+      "remaining": [
+        "Complete source engine/content providers, additional item types, crafting menus and multiplayer authority not integrated; absent art/price is explicit"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.ItemTypeDefinitions/MannequinDataDefinition.cs",
@@ -7153,11 +7248,27 @@
         "Microsoft.Xna.Framework.Graphics",
         "System"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/items/parsed-item-data.mjs",
+        "game/project-item-registry.mjs"
+      ],
+      "verification": [
+        "Entire source file read and per-member behavior/dependency map documented",
+        "Formal machine registry/query path and real workshop/kitchen material consumption connected;6 related transaction checks passed"
+      ],
       "bytes": 7254,
-      "sha256": "41b97673c3f150b3571a59aa849efd21cebb9291b809a9bbc4bcc501c28565f7"
+      "sha256": "41b97673c3f150b3571a59aa849efd21cebb9291b809a9bbc4bcc501c28565f7",
+      "methodMap": {
+        "path": "docs/integration/PARSED_ITEM_DATA_BATCH_01.md",
+        "reviewedMembers": 8
+      },
+      "additionalMethodMaps": [
+        "docs/integration/REGISTRY_CRAFTING_FORMAL_BATCH_01.md"
+      ],
+      "remaining": [
+        "Complete source engine/content providers, additional item types, crafting menus and multiplayer authority not integrated; absent art/price is explicit"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.ItemTypeDefinitions/ShirtDataDefinition.cs",

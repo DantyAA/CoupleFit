@@ -1,3 +1,4 @@
+import {planExistingRecipeCountConsumption} from './crafting-recipe-host.mjs';
 /** Pure cooperative cooking. Caller reloads farm + room under one write lock.
  * Local actor context is not network authentication; no offline clock or rewards. */
 import {validateInteriorLayout,validateInteriorActors,INTERIOR_CATALOG} from './interior-layout.mjs';
@@ -58,7 +59,7 @@ export function applyCooperativeKitchen(kitchen,inventory,dishes,command,{expect
   switch(command.action){
    case 'takeIngredients':{
     fields(['type','action','recipe'],['furnitureId']);if(!Object.hasOwn(KITCHEN_RECIPES,command.recipe))fail('INVALID_RECIPE');if(command.furnitureId!==undefined){const f=target(command.furnitureId);if(f.kind!=='kitchen_counter')fail('INVALID_STATION');}
-    if(hand())fail('HANDS_FULL');if(k.items.length>=64||k.nextId===999999999)fail('ITEM_LIMIT');const recipe=KITCHEN_RECIPES[command.recipe];if(nextInventory.carrot<recipe.amount)fail('INSUFFICIENT_INGREDIENTS');nextInventory.carrot-=recipe.amount;k.items.push({id:`kitchen-${k.nextId++}`,recipe:command.recipe,stage:'raw',location:{type:'hand',actorId:ctx.actorId}});break;
+    if(hand())fail('HANDS_FULL');if(k.items.length>=64||k.nextId===999999999)fail('ITEM_LIMIT');const recipe=KITCHEN_RECIPES[command.recipe];if((nextInventory[recipe.ingredient]??0)<recipe.amount)fail('INSUFFICIENT_INGREDIENTS');const materials=planExistingRecipeCountConsumption('kitchen',command.recipe,nextInventory);Object.assign(nextInventory,materials.counts);k.items.push({id:`kitchen-${k.nextId++}`,recipe:command.recipe,stage:'raw',location:{type:'hand',actorId:ctx.actorId}});break;
    }
    case 'put':{
     fields(['type','action','furnitureId'],['itemId']);const f=target(command.furnitureId),item=requireHand();if(command.itemId!==undefined&&item.id!==command.itemId)fail('NOT_OWNER');if(k.items.some(i=>i.location.type==='station'&&i.location.furnitureId===f.id))fail('OCCUPIED');const spec=KITCHEN_STATIONS[f.kind];if(spec.input&&spec.input!==item.stage)fail('WRONG_STAGE');item.location={type:'station',furnitureId:f.id};break;
