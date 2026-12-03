@@ -1,7 +1,7 @@
 const STROKE_DISTANCE = 28;
 const HORIZONTAL_RATIO = 1.5;
 
-export function enablePetStroke(portrait,onPet) {
+export function enablePetStroke(portrait,onPet,{strokeArea=portrait}={}) {
   let gesture = null;
   let suppressClick = false;
 
@@ -24,9 +24,12 @@ export function enablePetStroke(portrait,onPet) {
       cancelStroke();
       return;
     }
-    suppressClick = false;
     if (!event.isPrimary || event.button !== 0 || portrait.disabled || !portrait.contains(event.target)) return;
-    gesture = {id:event.pointerId,x:event.clientX,y:event.clientY,engaged:false,captured:false};
+    suppressClick = false;
+    const bounds = strokeArea.getBoundingClientRect();
+    const x = event.clientX, y = event.clientY;
+    const onCat = x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bounds.bottom;
+    gesture = {id:event.pointerId,x,y,onCat,engaged:false,captured:false};
   }
 
   function isHorizontal(event,current) {
@@ -44,6 +47,10 @@ export function enablePetStroke(portrait,onPet) {
       return;
     }
     const valid = isHorizontal(event,gesture);
+    if (valid && !gesture.onCat) {
+      cancelStroke();
+      return;
+    }
     if (valid && !gesture.engaged) {
       gesture.engaged = true;
       try {
@@ -57,7 +64,8 @@ export function enablePetStroke(portrait,onPet) {
   function onPointerUp(event) {
     if (gesture?.id !== event.pointerId) return;
     if (!gesture.engaged) {
-      clearGesture();
+      if (!gesture.onCat && isHorizontal(event,gesture)) cancelStroke();
+      else clearGesture();
       return;
     }
     const accepted = isHorizontal(event,gesture) && !portrait.disabled;

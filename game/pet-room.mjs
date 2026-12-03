@@ -566,7 +566,7 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, healthPe
   }
   close.addEventListener('click',dismiss);
   shade.addEventListener('click',event=>{if(event.target===shade)dismiss();});
-  const stopStroke = enablePetStroke(portrait,()=>act('pet'));
+  const stopStroke = enablePetStroke(portrait,()=>act('pet'),{strokeArea:catSprite || portrait});
   catSprite?.addEventListener('animationend', event => {
     if (event.animationName.startsWith('cat-care-')) delete catSprite.dataset.reaction;
   });
