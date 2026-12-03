@@ -12,6 +12,14 @@ function doorPath(context){
 }
 const validSprite=s=>s&&[s.x,s.y,s.width,s.height].every(Number.isFinite)&&s.width>0&&s.height>0;
 
+/** Door art rectangle in world coordinates; also used for pointer hit testing. */
+export function cottageDoorBounds(layout){
+ const sprite=layout?.sprite;if(!validSprite(sprite))throw new TypeError('Invalid cottage layout');
+ return {x:sprite.x-sprite.width/2+DOOR.x*sprite.width/SOURCE.width,
+  y:sprite.y-sprite.height+DOOR.y*sprite.height/SOURCE.height,
+  width:DOOR.width*sprite.width/SOURCE.width,height:DOOR.height*sprite.height/SOURCE.height};
+}
+
 export function createCottageDoorAnimation(scene,{getCottage,getTexture}={}){
  if(!scene?.add||!scene?.textures||!scene?.tweens||typeof getCottage!=='function'||typeof getTexture!=='function')throw new TypeError('Door animation requires a scene and cottage providers');
  const prefix=`couplefit-cottage-door-${++sequence}`,ownedTextures=new Set(),panels=new Map();
