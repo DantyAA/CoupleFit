@@ -1,7 +1,14 @@
 import {FISH} from '../../fishing-store.mjs';
+import {preloadFishTankSceneAssets} from './fish-tank-scene-layer.mjs';
+import {POND_ROE_ITEM_ID} from './pond-production-data.mjs';
 
-// Both scene layers use the same texture cache. Call either preload once per scene.
-export {preloadFishTankSceneAssets as preloadFishPondSceneAssets} from './fish-tank-scene-layer.mjs';
+const ROE_TEXTURE = 'fish-pond-roe-ready';
+const ROE_URL = new URL('../../../assets/2d/fishing/pond-roe.webp',import.meta.url).href;
+
+export function preloadFishPondSceneAssets(scene) {
+  preloadFishTankSceneAssets(scene);
+  if (!scene.textures.exists(ROE_TEXTURE)) scene.load.image(ROE_TEXTURE,ROE_URL);
+}
 
 const SWIM_POSITIONS = [[-.22,-.14],[.17,-.14],[-.17,.17],[.23,.18]];
 const clamp = (value,low,high) => Math.max(low,Math.min(value,high));
@@ -29,7 +36,8 @@ function expandedLayout(area,count,x,y) {
   return {cellWidth,cellHeight,centerX,centerY,columns,rows};
 }
 
-/** Read-only Phaser layer. Each full render receives {pond:fishPondView(...), water, clip?, center?, depth}.
+/** Read-only Phaser layer. Each render receives {pond, production?, water, clip?, center?, depth}.
+ * pond and production are the host's saved fishPondView and pondProductionView for the same facility.
  * Rectangles use world pixels and top-left x/y; center defaults to the clipped water center.
  */
 export function createFishPondSceneLayer(scene) {
@@ -38,8 +46,9 @@ export function createFishPondSceneLayer(scene) {
   let elapsed = 0;
   let destroyed = false;
 
-  function removeFish(node) {
+  function removePond(node) {
     for (const fish of node.fish.values()) fish.sprite.destroy();
+    node.produce?.sprite.destroy();
   }
 
   function positionFish(node, time) {
@@ -53,7 +62,27 @@ export function createFishPondSceneLayer(scene) {
     }
   }
 
-  function layout(node,{pond,center,depth},area) {
+  function positionProduce(node,time) {
+    if (!node.produce) return;
+    const {sprite,x,y} = node.produce;
+    sprite.setPosition(x,y + (time ? Math.sin(time/950)*1.5 : 0));
+  }
+
+  function layoutProduce(node,pond,production,depth,area) {
+    const pending = production?.pending;
+    if (production?.pondId !== pond.id || production.canCollect !== true || pending?.itemId !== POND_ROE_ITEM_ID ||
+        !Number.isSafeInteger(pending.quantity) || pending.quantity <= 0 || !scene.textures.exists(ROE_TEXTURE)) {
+      node.produce?.sprite.destroy();
+      node.produce = null;
+      return;
+    }
+    const width = Math.min(28,area.width);
+    const sprite = node.produce?.sprite ?? scene.add.image(0,0,ROE_TEXTURE).setOrigin(.5,1);
+    sprite.setDisplaySize(width,width*88/144).setDepth(depth+.02);
+    node.produce = {sprite,x:area.right-width/2,y:area.top-4};
+  }
+
+  function layout(node,{pond,production,center,depth},area) {
     node.area = area;
     const x = Number.isFinite(center?.x) ? center.x : area.left + area.width / 2;
     const y = Number.isFinite(center?.y) ? center.y : area.top + area.height / 2;
@@ -103,7 +132,10 @@ export function createFishPondSceneLayer(scene) {
       }
       sprite.setDisplaySize(fish.halfWidth*2,fish.halfHeight*2).setDepth(depth);
     }
-    positionFish(node,reducedMotion?.matches ? 0 : elapsed);
+    const time = reducedMotion?.matches ? 0 : elapsed;
+    positionFish(node,time);
+    layoutProduce(node,pond,production,depth,area);
+    positionProduce(node,time);
   }
 
   function render(entries) {
@@ -126,7 +158,7 @@ export function createFishPondSceneLayer(scene) {
     }
     for (const [id,node] of ponds) {
       if (visible.has(id)) continue;
-      removeFish(node);
+      removePond(node);
       ponds.delete(id);
     }
   }
@@ -135,13 +167,16 @@ export function createFishPondSceneLayer(scene) {
     if (destroyed || !active || globalThis.document?.hidden) return;
     if (reducedMotion?.matches) elapsed = 0;
     else if (Number.isFinite(deltaMs) && deltaMs > 0) elapsed += Math.min(deltaMs,100);
-    for (const node of ponds.values()) positionFish(node,elapsed);
+    for (const node of ponds.values()) {
+      positionFish(node,elapsed);
+      positionProduce(node,elapsed);
+    }
   }
 
   function destroy() {
     if (destroyed) return;
     destroyed = true;
-    for (const node of ponds.values()) removeFish(node);
+    for (const node of ponds.values()) removePond(node);
     ponds.clear();
     scene.events.off('shutdown',destroy);
     scene.events.off('destroy',destroy);
