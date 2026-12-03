@@ -2940,12 +2940,18 @@
         "System.Text",
         "System.Xml.Serialization"
       ],
-      "status": "adapter-not-integrated",
+      "status": "partial-runtime-connected",
       "destination": [
+        "game/ported/items/item-query-resolver.mjs",
+        "game/tree-growth-host.mjs",
+        "game/fruit-tree-host.mjs",
         "game/ported/items/item.mjs",
         "game/item-instance-bank.mjs"
       ],
       "verification": [
+        "Source SHA verified; full data source or explicitly scoped engine methods read as documented",
+        "Shared executable spawn evaluator now called by formal tree and fruit-tree hosts",
+        "Single synthetic quantity/random/quality/drop conservation chains passed; no persistent writes in checks",
         "Entire source read and per-member mapping documented; shared Item and instance-bank metadata preservation, stacking, split and full-bank atomic rejection chain passed"
       ],
       "bytes": 26821,
@@ -2955,8 +2961,14 @@
         "reviewedMembers": 85
       },
       "remaining": [
+        "ItemQueryResolver whole built-in query library and general Item/Utility engine methods are not complete",
+        "Recipes, tools, names and ModData require instance inventory integration; current hosts reject unsupported variants",
+        "Tree resource counter does not persist quality-separated stacks; fruit tree bank does",
         "Same-farm persistence, actual machine collection and instance bag UI not yet connected",
         "Original XML, Netcode, subclass-specific rendering and network synchronization not integrated"
+      ],
+      "additionalMethodMaps": [
+        "docs/integration/GENERIC_SPAWN_BATCH_01.md"
       ]
     },
     {
