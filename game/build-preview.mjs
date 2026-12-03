@@ -8,7 +8,7 @@
  *   command:{type:'place', kind:'bench', tileId:'tile-20-20'},
  *   buildings:buildingStore.load(), occupiedPlots:allPlots(),
  *   actors:{player:{x:100,y:100,radius:20},
- *           partner:{x:200,y:100,radius:20}, cat:{x:300,y:100,radius:18}}
+ *           partner:{x:200,y:100,radius:20}, cat:{x:300,y:100,radius:20}}
  * });
  * To preview a move use {type:'move', id:'object-1', tileId:'tile-20-20'}.
  */

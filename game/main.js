@@ -85,6 +85,7 @@ if(import.meta.env.PROD && 'serviceWorker' in navigator)
 
 const $=id=>document.getElementById(id), bodyProfiles=createBodyProfiles(), weightLinks=createWeightLinks(), store=createFarmCalendarStore(), terrainStore=createFarmTerrainStore(), legacySoilStore=createLegacySoilStore(), buildingStore=createBuildingStore();
 let profiles=null, profileEditorOpen=false, save, terrain, legacySoil, buildings, world, target=null, destination=null, route=[], toastTimer, currentCrop='carrot', room=null, selectedPlot=null, pendingFarmAction=null, pendingFarmWrite=null, movingFurniture=null, localStateUnavailable=false;
+const ACTOR_NAV_RADIUS=20;
 const BLOCKERS=[[525,492,300,38],[1480,475,380,165],[360,510,28,22],[870,540,28,22],[250,720,28,22],[920,750,28,22],[185,1010,28,22],[1000,1110,28,22],[1810,570,28,22],[2000,1090,28,22],[1700,1100,28,22],[1350,1300,28,22],[2200,1450,28,22],[360,1450,28,22]];
 function cancelNavigation(){target=null;destination=null;route=[];pendingFarmAction=null}
 function interruptWorkForMovement(){const interrupted=Boolean(pendingFarmAction||world?.actionSprite||pendingFarmWrite&&!pendingFarmWrite.cancelled);if(pendingFarmWrite)pendingFarmWrite.cancelled=true;if(world?.actionSprite)world.stopFarmAction();cancelNavigation();if(interrupted)toast('已取消操作，没有消耗物品。');}
@@ -192,7 +193,7 @@ class FarmScene extends Phaser.Scene{
  });
  this.input.on('pointerupoutside',p=>{const drag=this.furnitureDrag;if(!drag||drag.pointerId!==p.id)return;this.furnitureDrag=null;if(drag.dragging){movingFurniture=null;updateBuildMode();toast('已取消移动家具。')}});this.drawPlots();sync();}
  drawTrees(){if(!this.treeSprites)return;const winter=save.calendar.season==='winter';const cottage=winter?'cottage-winter':'cottage',pond=winter?'pond-winter':'pond';if(this.cottageSprite.texture.key!==cottage)this.cottageSprite.setTexture(cottage).setDisplaySize(550,367);if(this.pondSprite.texture.key!==pond)this.pondSprite.setTexture(pond).setDisplaySize(510,340);const ground=({summer:'grass-summer',autumn:'grass-autumn',winter:'grass-winter'})[save.calendar.season]||'grass';if(this.ground.displayTexture.key!==ground)this.ground.setTexture(ground).setSize(2400,1800).setTileScale(.35);const texture=({summer:'tree-summer',autumn:'tree-autumn',winter:'tree-winter'})[save.calendar.season]||'cherry';for(const {sprite,size} of this.treeSprites)if(sprite.texture.key!==texture)sprite.setTexture(texture).setDisplaySize(size,size*1.04)}
- refreshFurnitureCollision(){cancelNavigation();for(const entry of this.furniturePhysics||[]){entry.collider.destroy();entry.zone.destroy()}this.furniturePhysics=[];const obstacles=BLOCKERS.map(([x,y,width,height])=>({x:x-width/2,y:y-height/2,width,height}));const snapshot=createFurnitureNavigation({width:2400,height:1800,cellSize:24,radius:20,obstacles,objects:buildings.objects});this.navigator=snapshot.navigator;for(const r of snapshot.furniture){const zone=this.add.zone(r.x+r.width/2,r.y+r.height/2,r.width,r.height);this.physics.add.existing(zone,true);const collider=this.physics.add.collider(this.player,zone);this.furniturePhysics.push({zone,collider})}}
+ refreshFurnitureCollision(){cancelNavigation();for(const entry of this.furniturePhysics||[]){entry.collider.destroy();entry.zone.destroy()}this.furniturePhysics=[];const obstacles=BLOCKERS.map(([x,y,width,height])=>({x:x-width/2,y:y-height/2,width,height}));const snapshot=createFurnitureNavigation({width:2400,height:1800,cellSize:24,radius:ACTOR_NAV_RADIUS,obstacles,objects:buildings.objects});this.navigator=snapshot.navigator;for(const r of snapshot.furniture){const zone=this.add.zone(r.x+r.width/2,r.y+r.height/2,r.width,r.height);this.physics.add.existing(zone,true);const collider=this.physics.add.collider(this.player,zone);this.furniturePhysics.push({zone,collider})}}
  drawResources(){if(!this.resourceSprites)return;for(const [id,node] of Object.entries(RESOURCE_NODES)){let item=this.resourceSprites.get(id);if(!item){const image=node.kind==='stone'?this.add.image(node.x,node.y,'resource-stones').setDisplaySize(70,55).setDepth(node.y):null;const label=this.add.text(node.x,node.y-48,node.kind==='wood'?'拾落枝':'拾石料',{fontFamily:'sans-serif',fontSize:'13px',color:'#65452f',backgroundColor:'#f6e4c6',padding:{x:7,y:4}}).setOrigin(.5).setDepth(node.y+1);item={image,label};this.resourceSprites.set(id,item)}const show=resourceNodeVisible(node);item.image?.setVisible(show);item.label.setVisible(show&&!$('build-controls').hidden)}}
  drawBuildings(){if(!this.buildingSprites)return;for(const sprite of this.buildingSprites.values())sprite.destroy();this.buildingSprites.clear();for(const object of buildings.objects){const tile=tileFromId(object.tileId);if(tile){const side=object.kind==='bench'&&object.orientation==='side',texture=side?'bench-side':object.kind;const size=side?[50,68]:{bench:[74,50],lantern:[45,70],planter:[64,60]}[object.kind];this.buildingSprites.set(object.id,this.add.image(tile.x,tile.y,texture).setOrigin(.5,.8).setDisplaySize(...size).setDepth(tile.y))}}}
  updateBodyLayer(role,base){const width=shapeFromBMI(profiles?.[role]?.bmi??null).bodyWidth,key=role==='self'?'selfBodyLayer':'partnerBodyLayer';let layer=this[key];if(!base||Math.abs(width-1)<.001){if(layer){layer.destroy();this[key]=null}if(base)base.setCrop();return}const frame=base.frame,w=frame.width,h=frame.height,split=Math.round(h*.36);base.setCrop(0,0,w,split);if(!layer)this[key]=layer=this.add.image(base.x,base.y,base.texture.key,frame.name);else if(layer.texture.key!==base.texture.key||layer.frame.name!==frame.name)layer.setTexture(base.texture.key,frame.name);layer.setOrigin(base.originX,base.originY).setPosition(base.x,base.y).setDisplaySize(base.displayWidth*width,base.displayHeight).setFlipX(base.flipX).setDepth(base.depth-.01).setVisible(base.visible).setCrop(0,split,w,h-split)}
@@ -317,7 +318,7 @@ $('gather').onclick=()=>{
 };
 // Companion and cat are currently sprites rather than physics bodies; use
 // conservative foot positions until their collision bodies are introduced.
-function furnitureOccupiedByActors(object){const items=[object];return furnitureOverlapsActor(items,world.player.body.center,20)||furnitureOverlapsActor(items,{x:world.partner.x,y:world.partner.y+20},20)||furnitureOverlapsActor(items,{x:world.cat.x,y:world.cat.y+18},18)}
+function furnitureOccupiedByActors(object){return Object.values(buildActors()).some(actor=>furnitureOverlapsActor([object],actor,actor.radius))}
 function refreshBuildPreview(){
  if(!world?.player||!buildings)return;const open=!$('build-controls').hidden,p=plotById(selectedPlot);
  $('reclaim-soil').hidden=!(open&&p&&(terrain.tiles.includes(p.id)!==legacySoil.plots.includes(p.id))&&!Object.hasOwn(save.plots,p.id));
@@ -329,7 +330,7 @@ function refreshBuildPreview(){
  if(selectedObject){world.buildPreviewGraphics.clear();world.buildPreviewSprite?.setVisible(false);const text=selectedObject.kind==='bench'?'已选中长椅 · 可移动、旋转或收回':'已选中家具 · 可移动或收回';if($('build-preview-info').textContent!==text)$('build-preview-info').textContent=text;return}
  const source=movingFurniture?buildings.objects.find(o=>o.id===movingFurniture):null;
  const command=movingFurniture?{type:'move',id:movingFurniture,tileId:p.id}:{type:'place',kind:$('build-kind').value,tileId:p.id};
- const actors={player:{x:world.player.body.center.x,y:world.player.body.center.y,radius:20},partner:{x:world.partner.x,y:world.partner.y+20,radius:20},cat:{x:world.cat.x,y:world.cat.y+18,radius:18}};
+ const actors=buildActors();
  const result=previewBuildPlacement({command,buildings,occupiedPlots:allPlots(),actors});const kind=source?.kind||$('build-kind').value;
  const near=Math.hypot(world.player.x-p.x,world.player.y-p.y)<95;
  const message=result.ok?(near?(movingFurniture?'可以放置 · 点击放到这里':'可以放置 · 点击放置家具'):'可以放置 · 走近后操作'):result.message;if($('build-preview-info').textContent!==message)$('build-preview-info').textContent=message;
@@ -340,7 +341,7 @@ function refreshBuildPreview(){
 function updateBuildMode(){const moving=Boolean(movingFurniture);$('build-place').hidden=moving;$('build-kind').hidden=moving;document.querySelector('label[for=build-kind]').hidden=moving;$('build-remove').hidden=moving;$('build-rotate').hidden=moving;$('build-cancel').hidden=!moving;$('build-move').textContent=moving?'放到这里':'移动家具';refreshBuildPreview()}
 $('toggle-build').onclick=()=>{if(pendingFarmWrite)pendingFarmWrite.cancelled=true;const panel=$('build-controls');panel.hidden=!panel.hidden;world?.drawResources();updateGatherInfo();refreshBuildPreview();$('toggle-build').setAttribute('aria-expanded',String(!panel.hidden));updatePlotInfo();if(panel.hidden){if(['build','adjust'].includes(world?.actionKind))world.stopFarmAction();movingFurniture=null;updateBuildMode()}else toast('选择草地建造，也可拖动附近家具。')};
 $('build-cancel').onclick=()=>{if(pendingFarmWrite)pendingFarmWrite.cancelled=true;if(world?.actionKind==='adjust')world.stopFarmAction();movingFurniture=null;updateBuildMode();toast('已取消移动家具。')};
-function buildActors(){return {player:{x:world.player.body.center.x,y:world.player.body.center.y,radius:20},partner:{x:world.partner.x,y:world.partner.y+20,radius:20},cat:{x:world.cat.x,y:world.cat.y+18,radius:18}}}
+function buildActors(){return {player:{x:world.player.body.center.x,y:world.player.body.center.y,radius:ACTOR_NAV_RADIUS},partner:{x:world.partner.x,y:world.partner.y+20,radius:ACTOR_NAV_RADIUS},cat:{x:world.cat.x,y:world.cat.y+18,radius:ACTOR_NAV_RADIUS}}}
 function adjustFurniture(command,p){
  const preview=previewBuildPlacement({command,buildings,occupiedPlots:allPlots(),actors:buildActors()});
  if(!preview.ok){toast(preview.message);return}
@@ -378,7 +379,7 @@ function buildCommand(type){
   const object=buildings.objects.find(o=>o.tileId===p.id);if(type==='remove'&&!object){toast('这里没有家具。');return}
   const kind=$('build-kind').value,command=type==='place'?{type:'place',kind,tileId:p.id}:{type:'remove',id:object.id};
   if(type==='place'){
-   const actors={player:{x:world.player.body.center.x,y:world.player.body.center.y,radius:20},partner:{x:world.partner.x,y:world.partner.y+20,radius:20},cat:{x:world.cat.x,y:world.cat.y+18,radius:18}};
+   const actors=buildActors();
    const preview=previewBuildPlacement({command,buildings,occupiedPlots:allPlots(),actors});if(!preview.ok){toast(preview.message);return}
   }
   const revisions=sceneRevisions();
