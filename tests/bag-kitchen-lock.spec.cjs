@@ -1,4 +1,5 @@
 const {test, expect} = require('@playwright/test');
+const {readyGame}=require('./helpers/game-world-point.cjs');
 const gameUrl = process.env.CF_GAME_TEST_URL || 'http://127.0.0.1:5173/game/';
 const lockName = 'couplefit.local-farm.write.v1';
 const saveKey = 'couplefit-farm-calendar-v3';
@@ -17,7 +18,7 @@ async function openPanel(page, operation, noLocks=false) {
     }
   }, {oldSave,noLocks});
   await page.goto(gameUrl);
-  await expect.poll(() => page.evaluate(() => Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+  await readyGame(page);
   await page.locator(operation.panel).click();
   await expect(page.getByRole('button',{name:operation.button})).toBeEnabled();
 }
@@ -25,6 +26,7 @@ async function holdLock(page, context) {
   test.skip(!await page.evaluate(() => typeof navigator.locks?.request === 'function'), 'Web Locks unavailable');
   const holder = await context.newPage();
   await holder.goto(gameUrl);
+  await readyGame(holder);
   await holder.evaluate(name => {window.acquired=false;navigator.locks.request(name,async()=>{window.acquired=true;await new Promise(resolve=>window.release=resolve)})},lockName);
   await expect.poll(() => holder.evaluate(() => window.acquired)).toBe(true);
   await page.bringToFront();
