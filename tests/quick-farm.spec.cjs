@@ -1,3 +1,4 @@
+const {openGameMenuAction}=require('./helpers/game-world-point.cjs');
 const {test,expect}=require('@playwright/test');
 test.use({baseURL:'http://127.0.0.1:5173'});
 test('selected soil and crops highlight the appropriate tool without bypassing animations',async({page})=>{
@@ -7,5 +8,5 @@ test('selected soil and crops highlight the appropriate tool without bypassing a
  await expect(page.locator('#plant')).toHaveAttribute('data-suggested','true');await page.locator('#plant').click();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15']?.crop),{timeout:10000}).toBe('carrot');
  await expect(page.locator('#water')).toHaveAttribute('data-suggested','true');await page.locator('#water').click();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15'].wateredToday),{timeout:10000}).toBe(true);await expect(page.locator('.actions [data-suggested]')).toHaveCount(0);
  await page.locator('#game-date').click();await page.locator('#next-day').click();await expect(page.locator('#water')).toHaveAttribute('data-suggested','true');await page.screenshot({path:test.info().outputPath('farm-guidance.png')});
- await page.locator('#toggle-build').click();await expect(page.locator('.actions [data-suggested]')).toHaveCount(0);
+ await openGameMenuAction(page,'toggle-build');await expect(page.locator('.actions [data-suggested]')).toHaveCount(0);
 });

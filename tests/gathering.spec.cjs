@@ -1,6 +1,7 @@
+const {openGameMenuAction}=require('./helpers/game-world-point.cjs');
 const {test,expect}=require('@playwright/test');
 test.use({baseURL:'http://127.0.0.1:5173'});
-async function start(page){await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.game.scene.getScene('farm').player))).toBe(true);await page.locator('#toggle-build').click()}
+async function start(page){await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.game.scene.getScene('farm').player))).toBe(true);await openGameMenuAction(page,'toggle-build')}
 async function standAt(page,x,y){await page.evaluate(([x,y])=>{const s=window.CoupleFit2D.game.scene.getScene('farm');s.player.setPosition(x,y);s.player.body.reset(x,y)},[x,y])}
 test('nearby materials animate, persist, and cannot be collected twice on the same day',async({page})=>{
  await start(page);await page.locator('#gather').click();await expect(page.locator('#notice')).toContainText('走近');

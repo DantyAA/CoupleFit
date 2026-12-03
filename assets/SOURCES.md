@@ -163,3 +163,8 @@ Khronos validator 结果：两款 **0 errors，各 6 warnings**，报告已保�
 `2d/avatar-female-walk-front-v2.png` 使用内置 imagegen 参考项目既有 `2d/avatar-female-walk-front.webp` 编辑生成，四帧透明图用于替代正面行走时整张人物镜像；保留旧素材以便比对。此素材为过渡候选，不代表最终动画验收。
 
 `2d/fishing-pond-illustration-v1.png` 为 2026-12-03 使用内置 imagegen 参考项目已有 `2d/farm-pond.webp` 生成的钓鱼面板背景；`2d/fishing-pond-winter-v1.png` 以该候选图为参考编辑生成冬季版本。两张为过渡美术素材；夏、秋及雨天专属面板背景尚未制作，非最终美术验收。
+
+
+## 主屋室内家具图集（2026-12-03）
+
+`2d/interiors/cottage-furniture-atlas-v1.webp` 使用内置 imagegen 为本项目生成，提示要求统一三分之四俯视、手绘乡村木质家具与透明背景，不使用参考游戏素材。由原始 PNG 仅编码转换为 WebP（cwebp，质量 90），不切图；运行时以 4×2 图集映射 7 类家具，第 8 格床头柜尚未接入。原生成文件保留在本机 imagegen 输出。此为生成的 2D 位图，不是 Lux3D 模型或 Blender 渲染；与现有游戏画风的实际一致性仍需用户验收。

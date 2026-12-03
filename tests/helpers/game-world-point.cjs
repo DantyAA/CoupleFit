@@ -18,4 +18,13 @@ async function openBuildCategory(page,name){
  const category=page.locator('#build-controls details').filter({has:page.locator('summary',{hasText:name})});
  if(!await category.evaluate(element=>element.open))await category.locator('summary').click();
 }
-module.exports={gameWorldPoint,clickGameWorld,readyGame,openBuildCategory};
+/** Open the compact game menu only when needed, then click its actual action. */
+async function openGameMenuAction(page,id){
+ const action=page.locator(id.startsWith('#')?id:`#${id}`);
+ if(!await action.isVisible()){
+  const menu=page.locator('.more-tools');
+  if(!await menu.evaluate(element=>element.open))await menu.locator('summary').click();
+ }
+ await action.click();
+}
+module.exports={gameWorldPoint,clickGameWorld,readyGame,openBuildCategory,openGameMenuAction};

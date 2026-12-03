@@ -136,3 +136,6 @@ dialog h2{color:#68442e;line-height:1.35;font-size:21px;margin:4px 30px 14px 0}d
 @media (prefers-reduced-motion: reduce) {
   :where(.top-actions, .bottom, .dpad) :where(button, summary) { transition: none; }
 }
+
+/* Scene feedback never intercepts movement or doorway taps. */
+#notice{pointer-events:none}

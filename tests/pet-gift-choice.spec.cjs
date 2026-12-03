@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-const {clickGameWorld,openBuildCategory,readyGame}=require('./helpers/game-world-point.cjs');
+const {clickGameWorld,openBuildCategory,readyGame,openGameMenuAction}=require('./helpers/game-world-point.cjs');
 const gameUrl=process.env.CF_GAME_TEST_URL||'http://127.0.0.1:5173/game/';
 test('farm gift activity leads to choosing a gift without spending it',async({page})=>{
  await page.addInitScript(()=>localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify({schemaVersion:2,revision:1,inventory:{carrotSeed:4,strawberrySeed:3,pumpkinSeed:2,carrot:1,strawberry:0,pumpkin:0},plots:{},pet:{affection:0,interactions:0,lastAction:null},calendar:{year:1,season:'spring',day:1}})));
@@ -86,7 +86,7 @@ test('touching the cat and keyboard activation give the same local care',async({
 test('a cooked meal can become a picnic with the cat without spending a different item',async({page})=>{
  await page.addInitScript(()=>{if(!localStorage.getItem('couplefit-farm-calendar-v2'))localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify({schemaVersion:2,revision:1,inventory:{carrotSeed:4,strawberrySeed:3,pumpkinSeed:2,carrot:2,strawberry:1,pumpkin:0},plots:{},pet:{affection:0,interactions:0,lastAction:null},calendar:{year:1,season:'spring',day:1}}))});
  await page.goto(gameUrl);await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
- await page.locator('#kitchen').click();await page.getByRole('button',{name:'制作胡萝卜汤'}).click();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.dishes.carrot_soup)).toBe(1);
+ await openGameMenuAction(page,'kitchen');await page.getByRole('button',{name:'制作胡萝卜汤'}).click();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.dishes.carrot_soup)).toBe(1);
  await page.locator('#close').click();await page.locator('#pet-room').click();const select=page.getByLabel('选择农场礼物');await select.selectOption('carrot_soup');await page.getByRole('button',{name:'送收获礼物'}).click();
  await expect(page.getByRole('status').filter({hasText:'准备了胡萝卜汤，记录了一次陪伴'})).toBeVisible();
  const result=await page.evaluate(()=>window.CoupleFit2D.getState().save);expect(result.dishes.carrot_soup).toBe(0);expect(result.inventory.strawberry).toBe(1);expect(result.pet.interactions).toBe(1);
@@ -95,7 +95,7 @@ test('a cooked meal can become a picnic with the cat without spending a differen
 test('a stale picnic selection cannot spend a different dish or crop',async({page})=>{
  await page.addInitScript(()=>localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify({schemaVersion:2,revision:1,inventory:{carrotSeed:4,strawberrySeed:3,pumpkinSeed:2,carrot:2,strawberry:2,pumpkin:0},plots:{},pet:{affection:0,interactions:0,lastAction:null},calendar:{year:1,season:'spring',day:1}})));
  await page.goto(gameUrl);await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
- await page.locator('#kitchen').click();await page.getByRole('button',{name:'制作胡萝卜汤'}).click();await page.locator('#close').click();await page.locator('#pet-room').click();await page.getByLabel('选择农场礼物').selectOption('carrot_soup');
+ await openGameMenuAction(page,'kitchen');await page.getByRole('button',{name:'制作胡萝卜汤'}).click();await page.locator('#close').click();await page.locator('#pet-room').click();await page.getByLabel('选择农场礼物').selectOption('carrot_soup');
  await page.evaluate(()=>{const s=window.CoupleFit2D.getState().save;s.revision++;s.dishes.carrot_soup=0;localStorage.setItem('couplefit-farm-calendar-v3',JSON.stringify(s))});
  await page.getByRole('button',{name:'送收获礼物'}).click();await expect(page.getByRole('status').filter({hasText:'照护未保存'})).toBeVisible();
  const s=await page.evaluate(()=>JSON.parse(localStorage.getItem('couplefit-farm-calendar-v3')));expect(s.inventory.strawberry).toBe(2);expect(s.pet.interactions).toBe(0);
@@ -130,9 +130,9 @@ test('planting leaves a keepsake available even if the crop is later cleared',as
  await page.getByLabel('打开农事工具').click();
  await page.locator('#plant').click();
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15']?.crop),{timeout:10000}).toBe('carrot');
- await page.locator('#toggle-build').click();
+ await openGameMenuAction(page,'toggle-build');
  await openBuildCategory(page,'整理土地');
- page.once('dialog',d=>d.accept());await page.locator('#clear-crop').click();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15'])).toBeUndefined();await page.locator('#toggle-build').click();
+ page.once('dialog',d=>d.accept());await page.locator('#clear-crop').click();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15'])).toBeUndefined();await openGameMenuAction(page,'toggle-build');
  await page.locator('#pet-room').click();const journal=page.getByRole('region',{name:'小岛陪伴手记'}),button=journal.getByRole('button',{name:'保存这个瞬间：菜园的新芽'});await expect(button).toBeEnabled();await button.click();await expect(journal).toContainText('种下一颗种子，小岛的菜园有了新开始');
 });
 

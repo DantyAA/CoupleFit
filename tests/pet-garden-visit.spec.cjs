@@ -1,3 +1,4 @@
+const {openGameMenuAction}=require('./helpers/game-world-point.cjs');
 const {test,expect}=require('@playwright/test');
 test('a garden visit guides the player to an existing crop without spending inventory',async({page})=>{
  await page.addInitScript(()=>{
@@ -51,10 +52,11 @@ test('walk to the kitchen with the cat, cook, and choose a picnic explicitly',as
  const before=await page.evaluate(()=>window.CoupleFit2D.getState().save);
  await page.locator('#pet-room').click();await page.getByRole('button',{name:'一起去厨房'}).click();
  await expect(page.getByRole('dialog',{name:'和团团待一会儿'})).toHaveCount(0);
+ await page.getByLabel('打开更多功能').click();
  await expect(page.locator('#kitchen')).toBeVisible({timeout:20000});
  await expect.poll(()=>page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');return Math.hypot(s.cat.x-s.player.x,s.cat.y-s.player.y)}),{timeout:15000}).toBeLessThan(150);
  expect(await page.evaluate(()=>window.CoupleFit2D.getState().save)).toEqual(before);
- await page.locator('#kitchen').click();await page.getByRole('button',{name:'制作胡萝卜汤'}).click();
+ await openGameMenuAction(page,'kitchen');await page.getByRole('button',{name:'制作胡萝卜汤'}).click();
  await expect(page.getByRole('status').filter({hasText:'胡萝卜汤做好了'})).toBeVisible();
  await page.getByRole('button',{name:'带料理去陪团团'}).click();
  await expect(page.getByRole('dialog',{name:'和团团待一会儿'})).toBeVisible();

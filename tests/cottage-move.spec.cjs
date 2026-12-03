@@ -1,4 +1,6 @@
 const {test,expect}=require('@playwright/test');
+const {openGameMenuAction}=require('./helpers/game-world-point.cjs');
+test.use({baseURL:'http://127.0.0.1:5173'});
 const BUILDING_KEY='couplefit-building-v1';
 const HEALTH_KEY='cf-management-v1|男方|2026-12-03';
 const healthRecord=JSON.stringify({rule:1,answers:{nutrition:'met',activity:'partial',sleep:'review',adaptation:'met'}});
@@ -8,7 +10,7 @@ async function ready(page){
  await page.waitForFunction(()=>Boolean(window.CoupleFit2D?.getState().player),{},{timeout:30000});
 }
 async function openCottageMode(page){
- await page.locator('#toggle-build').click();
+ await openGameMenuAction(page,'toggle-build');
  await page.locator('#build-controls summary').filter({hasText:'主屋选址'}).click();
  await page.locator('#cottage-preview').click();
  await expect(page.locator('#cottage-preview')).toHaveAttribute('aria-pressed','true');
@@ -41,14 +43,23 @@ async function assertRelocatedWorld(page){
  expect(snapshot.oldClear).toBe(true);
  await page.evaluate(({x,y})=>{
   const scene=window.CoupleFit2D.game.scene.getScene('farm');
-  scene.player.setPosition(x,y+50);scene.player.body.reset(x,y+50);
+  // Check kitchen reach from 80px outside the relocated doorway. This remains
+  // within its 115px interaction radius without triggering automatic entry.
+  scene.player.setPosition(x,y+130);scene.player.body.reset(x,y+130);
  },anchor);
- await expect(page.locator('#kitchen')).toBeVisible();
+ await openGameMenuAction(page,'kitchen');
+ await expect(page.locator('#dialog')).toBeVisible();
+ await expect(page.locator('#dialog-title')).toHaveText('小屋厨房');
+ await page.locator('#close').click();
  await page.evaluate(()=>{
   const scene=window.CoupleFit2D.game.scene.getScene('farm');
   scene.player.setPosition(525,555);scene.player.body.reset(525,555);
  });
+ const menu=page.locator('.more-tools');
+ if(!await menu.evaluate(element=>element.open))await menu.locator('summary').click();
+ await expect(page.locator('#toggle-build')).toBeVisible();
  await expect(page.locator('#kitchen')).toBeHidden();
+ await expect(page.locator('#kitchen')).toHaveAttribute('hidden','');
 }
 
 test('real cottage confirmation persists sprite, collisions, navigation and kitchen while preserving health',async({page})=>{

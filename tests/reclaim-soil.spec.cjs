@@ -1,3 +1,4 @@
+const {openGameMenuAction}=require('./helpers/game-world-point.cjs');
 const {test,expect}=require('@playwright/test');
 test.use({baseURL:'http://127.0.0.1:5173'});
 async function setup(page){
@@ -8,7 +9,7 @@ async function setup(page){
  await page.mouse.click(point.x,point.y);
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().selectedPlot)).toBe('tile-10-15');
  await expect.poll(()=>page.evaluate(()=>{const p=window.CoupleFit2D.getState().player;return Math.min(Math.hypot(p.x-446,p.y-744),Math.hypot(p.x-562,p.y-744))}),{timeout:10000}).toBeLessThan(16);
- await page.locator('#toggle-build').click();await expect(page.locator('#reclaim-soil')).toBeVisible();
+ await openGameMenuAction(page,'toggle-build');await expect(page.locator('#reclaim-soil')).toBeVisible();
 }
 test('empty cultivated land can be restored and stays grass after reload',async({page})=>{
  await setup(page);await page.locator('#reclaim-soil').click();
@@ -36,6 +37,6 @@ test('a changed terrain revision is not silently reclaimed',async({page})=>{
 test('closing the building panel during restoration preserves the soil',async({page})=>{
  await setup(page);await page.locator('#reclaim-soil').click();
  await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D.game.scene.getScene('farm').actionSprite)),{intervals:[20]}).toBe(true);
- await page.locator('#toggle-build').click();await expect(page.locator('#notice')).toContainText('位置已改变');
+ await openGameMenuAction(page,'toggle-build');await expect(page.locator('#notice')).toContainText('位置已改变');
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('couplefit-farm-terrain-v1')).tiles)).toContain('tile-10-15');
 });
