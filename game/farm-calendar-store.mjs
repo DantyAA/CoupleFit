@@ -11,6 +11,7 @@ import {createWorkshop, upgradeWorkshop, validateWorkshop, applyWorkshopCommand,
 import {createAnimalCare, validateAnimalCare, applyAnimalCareCommand} from './animal-care.mjs';
 import {validateEventMemories, participateInIslandEvent} from './island-events.mjs';
 import {validateTools} from './tool-rules.mjs';
+import {validateCooperativeKitchen,applyCooperativeKitchen} from './cooperative-kitchen.mjs';
 
 export const ANIMAL_PRODUCT_PRICES=Object.freeze({egg:15,milk:28,wool:40});
 // Provisional local farm economy prices; health points are never consumed.
@@ -49,7 +50,7 @@ function validate(state, version = 3) {
     fail('UNSUPPORTED_SCHEMA', '农场日历存档版本不支持，原内容已保留。');
   if (!state || typeof state !== 'object' || Array.isArray(state)) fail('CORRUPT_SAVE','农场日历存档格式异常，原内容已保留。');
   const v3keys=['schemaVersion','revision','inventory','plots','pet','calendar','dishes','legacy'];
-  if (!(version === 2 ? exact(state,['schemaVersion','revision','inventory','plots','pet','calendar']) : (v3keys.every(key=>Object.hasOwn(state,key)) && Object.keys(state).every(key=>[...v3keys,'coins','workshop','exploration','animalCare','eventMemories','tools'].includes(key)))) || state.schemaVersion !== version
+  if (!(version === 2 ? exact(state,['schemaVersion','revision','inventory','plots','pet','calendar']) : (v3keys.every(key=>Object.hasOwn(state,key)) && Object.keys(state).every(key=>[...v3keys,'coins','workshop','exploration','animalCare','eventMemories','tools','kitchen'].includes(key)))) || state.schemaVersion !== version
       || (version === 3 && (!exact(state.dishes,Object.keys(COOKING_RECIPES)) || !Object.values(state.dishes).every(integer)
         || (Object.hasOwn(state,'coins') && !integer(state.coins))
         || !exact(state.legacy,['farm','world','calendar']) || !Object.values(state.legacy).every(v => v === null || typeof v === 'string')))
@@ -67,6 +68,7 @@ function validate(state, version = 3) {
   if (version === 3 && !Object.hasOwn(state,'coins')) state.coins=0;
   // Leave older snapshots untouched until a tool upgrade is actually requested.
   if (version === 3 && Object.hasOwn(state,'tools')) { try { validateTools(state.tools); } catch (cause) { throw new FarmCalendarError('CORRUPT_SAVE','工具存档格式异常，原内容已保留。',cause); } }
+  if (version === 3 && Object.hasOwn(state,'kitchen')) { try { validateCooperativeKitchen(state.kitchen); } catch(cause) {throw new FarmCalendarError('CORRUPT_SAVE','合作厨房存档格式异常，原内容已保留。',cause);} }
   if (version === 3 && !Object.hasOwn(state,'workshop')) state.workshop=initialWorkshop();
   if (version === 3 && !Object.hasOwn(state,'exploration')) state.exploration={state:createExploration(),inventory:{}};
   if (version === 3 && !Object.hasOwn(state,'animalCare')) state.animalCare={state:createAnimalCare(),inventory:{}};
@@ -78,7 +80,7 @@ function validate(state, version = 3) {
   if (version === 3) { try { state.workshop=upgradeWorkshop(state.workshop); validateWorkshop(state.workshop); } catch (cause) { throw new FarmCalendarError('CORRUPT_SAVE','工坊存档格式异常，原内容已保留。',cause); } }
   return state;
 }
-export function createFarmCalendarStore({storage} = {}) {
+export function createFarmCalendarStore({storage,supportsCooperativeKitchen=false} = {}) {
   if (storage === undefined) { try { storage=globalThis.localStorage; } catch (cause) { throw new FarmCalendarError('STORAGE_UNAVAILABLE','本机存档不可用。',cause); } }
   if (!storage || typeof storage.getItem !== 'function' || typeof storage.setItem !== 'function') fail('STORAGE_UNAVAILABLE','本机存档不可用。');
   const read = key => { try { return storage.getItem(key); } catch (cause) { throw new FarmCalendarError('STORAGE_READ','读取存档失败。',cause); } };
@@ -87,6 +89,7 @@ export function createFarmCalendarStore({storage} = {}) {
     if (raw !== null) {
       let state; try { state = JSON.parse(raw); } catch(cause) { throw new FarmCalendarError('CORRUPT_SAVE','农场日历存档无法解析，原内容已保留。',cause); }
       validate(state);
+      if(Object.hasOwn(state,'kitchen')&&supportsCooperativeKitchen!==true)fail('COOPERATIVE_KITCHEN_NOT_READY','此版本暂不支持合作厨房，原存档已保留。');
       if (read(LEGACY_FARM_CALENDAR_SAVE_KEY)!==state.legacy.farm || read(OVERWORLD_SAVE_KEY)!==state.legacy.world || read(CALENDAR_SAVE_KEY)!==state.legacy.calendar)
         fail('LEGACY_CONFLICT','旧版本存档发生变化，请先备份并处理冲突，原内容已保留。');
       return {raw, state};
@@ -109,11 +112,17 @@ export function createFarmCalendarStore({storage} = {}) {
   }
   return Object.freeze({
     load(){ return clone(readState().state); },
-    commit(command,{expectedRevision}={}) {
+    commit(command,{expectedRevision,expectedKitchenRevision,kitchenContext}={}) {
       const snapshot=readState(), state=snapshot.state;
       if (expectedRevision !== undefined && (!integer(expectedRevision) || expectedRevision !== state.revision)) fail('REVISION_CONFLICT','存档已更新，请重新读取。');
       if (!command || typeof command !== 'object' || Array.isArray(command)) fail('INVALID_COMMAND','未知操作。');
       switch(command.type) {
+        case 'kitchenAction':case 'kitchenTick':{
+          if(supportsCooperativeKitchen!==true)fail('COOPERATIVE_KITCHEN_NOT_READY','此版本暂不支持合作厨房，原存档已保留。');
+          if(!integer(expectedRevision)||expectedRevision!==state.revision)fail('REVISION_CONFLICT','请重新读取农场厨房存档。');
+          const next=applyCooperativeKitchen(state.kitchen,state.inventory,state.dishes,command,{expectedRevision:expectedKitchenRevision,context:kitchenContext});
+          state.kitchen=next.kitchen;state.inventory=next.inventory;state.dishes=next.dishes;break;
+        }
         case 'upgradeTool': {
           if (!exact(command,['type','tool'])) fail('INVALID_COMMAND','工具升级参数无效。');
           // Never charge until each upgrade has an observable gameplay effect.

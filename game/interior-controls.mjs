@@ -3,22 +3,24 @@
  * Inventory and materials are replaced only by validated callback snapshots.
  */
 import {INTERIOR_CATALOG,INTERIOR_WALL_FINISHES,INTERIOR_FLOOR_FINISHES,applyInteriorLayout,validateInteriorLayout} from './interior-layout.mjs';
+import {createKitchenIcon} from './cooperative-kitchen-art.mjs';
+import {KITCHEN_STATIONS} from './interior-kitchen-stations.mjs';
 import {INTERIOR_RECIPES} from './building-store.mjs';
 import {INTERIOR_DECORATIONS,INTERIOR_DECORATION_RECIPES,getInteriorSurfaceSlots} from './interior-decorations.mjs';
 import {createDecorationIcon} from './interior-decoration-art.mjs';
 import atlasUrl from '../assets/2d/interiors/cottage-furniture-atlas-v1.webp';
 import './interior-controls.css';
 
-const names={bench:'木长椅',chair:'木椅',table:'餐桌',bed:'双人床',planter:'花箱',lantern:'小台灯',rug:'编织地毯'};
+const names={bench:'木长椅',chair:'木椅',table:'餐桌',bed:'双人床',planter:'花箱',lantern:'小台灯',rug:'编织地毯',...Object.fromEntries(Object.entries(KITCHEN_STATIONS).map(([kind,spec])=>[kind,spec.name]))};
 const decorationNames=Object.fromEntries(Object.entries(INTERIOR_DECORATIONS).map(([kind,item])=>[kind,item.name]));
 const surfacePositions=['左上角','右上角','左下角','右下角'];
 const walls={cream:'奶油白',sage:'鼠尾草绿',blush:'蔷薇粉'},floors={oak:'暖橡木',maple:'浅枫木',stone:'石砖'};
 const atlasCells={bench:[0,0],chair:[1,0],table:[2,0],bed:[3,0],planter:[0,1],lantern:[1,1],rug:[2,1]};
-const messages={REVISION_CONFLICT:'住所或材料已经更新，请重新选择。',INVALID_STATE:'房间记录无法读取，原存档已保留。',HOME_MISMATCH:'住所已变化，请退出后重新进入。',INVALID_ACTORS:'暂时无法确认人物位置，请站到空闲地面。',ITEM_UNAVAILABLE:'先用材料制作这件家具。',OUT_OF_BOUNDS:'家具超出房间，请换个位置或旋转。',DOORWAY_BLOCKED:'这里是入口，请留出通路。',OVERLAP:'这里已有家具，请选择空闲位置。',ROOM_PARTITIONED:'这样会隔断房间，请留出相通的道路。',ACTOR_BLOCKED:'人物站在这里，请先退出装修并走开。',INVENTORY_LIMIT:'收纳数量已达上限。',NOT_FOUND:'家具已变化，请重新选择。',INVALID_COMMAND:'这项操作暂不可用。',ITEM_LIMIT:'房间的家具数量已达上限。',REVISION_LIMIT:'存档版本已达上限。',TOO_FAR:'请先走到这张餐桌旁。',OCCUPIED:'这里已经摆着物品，请先取回。',SLOT_OCCUPIED:'这里已经摆着物品，请先取回。',SURFACE_OCCUPIED:'这里已经摆着物品，请先取回。',SURFACE_UNAVAILABLE:'请先走到这张餐桌旁。',INSUFFICIENT_MATERIALS:'农场材料不足，先去收集一些吧。'};
+const messages={REVISION_CONFLICT:'住所或材料已经更新，请重新选择。',INVALID_STATE:'房间记录无法读取，原存档已保留。',HOME_MISMATCH:'住所已变化，请退出后重新进入。',INVALID_ACTORS:'暂时无法确认人物位置，请站到空闲地面。',ITEM_UNAVAILABLE:'先用材料制作这件家具。',OUT_OF_BOUNDS:'家具超出房间，请换个位置或旋转。',DOORWAY_BLOCKED:'这里是入口，请留出通路。',OVERLAP:'这里已有家具，请选择空闲位置。',ROOM_PARTITIONED:'这样会隔断房间，请留出相通的道路。',ACTOR_BLOCKED:'人物站在这里，请先退出装修并走开。',INVENTORY_LIMIT:'收纳数量已达上限。',NOT_FOUND:'家具已变化，请重新选择。',INVALID_COMMAND:'这项操作暂不可用。',ITEM_LIMIT:'房间的家具数量已达上限。',REVISION_LIMIT:'存档版本已达上限。',TOO_FAR:'请先走到这张餐桌旁。',OCCUPIED:'这里已经摆着物品，请先取回。',SLOT_OCCUPIED:'这里已经摆着物品，请先取回。',SURFACE_OCCUPIED:'这里已经摆着物品，请先取回。',SURFACE_UNAVAILABLE:'请先走到这张餐桌旁。',INVALID_KITCHEN_OCCUPANCY:'厨房状态正在读取，请稍后重试。',KITCHEN_OCCUPIED:'请先取走工位上的食物并结束料理，再移动或收回。',INSUFFICIENT_MATERIALS:'农场材料不足，先去收集一些吧。'};
 const element=(tag,className,text)=>{const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;};
 const button=(text,label)=>{const node=element('button','',text);node.type='button';if(label)node.setAttribute('aria-label',label);return node;};
 const uint=n=>Number.isSafeInteger(n)&&n>=0;
-function icon(kind){const node=element('span','cottage-ui-icon');node.setAttribute('aria-hidden','true');const [x,y]=atlasCells[kind];node.style.backgroundImage=`url("${atlasUrl}")`;node.style.backgroundPosition=`${x/3*100}% ${y*100}%`;return node;}
+function icon(kind){if(Object.hasOwn(KITCHEN_STATIONS,kind))return createKitchenIcon(kind,{size:36});const node=element('span','cottage-ui-icon');node.setAttribute('aria-hidden','true');const [x,y]=atlasCells[kind];node.style.backgroundImage=`url("${atlasUrl}")`;node.style.backgroundPosition=`${x/3*100}% ${y*100}%`;return node;}
 
 export function mountInteriorControls({scene,load,onCommand,onCraft,onCraftDecoration,onExit}={}){
  if(!scene||typeof load!=='function'||!['setEditing','getActors','renderRoom','showPreview'].every(name=>typeof scene[name]==='function')||!scene.events?.on||!scene.events?.off)throw new TypeError('Cottage scene and fresh room callbacks required');
@@ -56,7 +58,7 @@ export function mountInteriorControls({scene,load,onCommand,onCraft,onCraftDecor
  function resetSelection(){mode='inspect';selectedId=null;selectedKind=null;target=null;rotation=0;scene.showPreview(null,null);}
  function candidate(){if(!target)return null;if(mode==='place'&&selectedKind)return {type:'place',kind:selectedKind,x:target.x,y:target.y,rotation};if(mode==='move'&&selected())return {type:'move',id:selectedId,x:target.x,y:target.y};return null;}
  function assess(command){
-  try{const actors=scene.getActors();if(!Array.isArray(actors)||!actors.length)return {ok:false,code:'INVALID_ACTORS'};return applyInteriorLayout(view.room,command,{homeId:view.room.homeId,expectedRevision:view.room.revision,actors});}
+  try{const actors=scene.getActors();if(!Array.isArray(actors)||!actors.length)return {ok:false,code:'INVALID_ACTORS'};return applyInteriorLayout(view.room,command,{homeId:view.room.homeId,expectedRevision:view.room.revision,actors,kitchenOccupiedFurnitureIds:scene.getKitchenOccupiedFurnitureIds?.()});}
   catch{return {ok:false,code:'INVALID_ACTORS'};}
  }
  function renderSelection(){
@@ -97,7 +99,7 @@ export function mountInteriorControls({scene,load,onCommand,onCraft,onCraftDecor
   materials.textContent=`农场材料 · 木材 ${view.materials.wood} · 石材 ${view.materials.stone}`;
   inventory.replaceChildren();recipes.replaceChildren();wallChoices.replaceChildren();floorChoices.replaceChildren();
   for(const kind of Object.keys(INTERIOR_CATALOG)){
-   const count=view.room.inventory[kind],choice=button('',`选择${names[kind]}，库存${count}`);choice.className='cottage-ui-item';choice.dataset.interiorKind=kind;choice.append(icon(kind),element('span','',names[kind]),element('small','',`×${count}`));choice.disabled=busy||count<1;choice.setAttribute('aria-pressed',String(selectedKind===kind));
+   const count=view.room.inventory[kind]??0,choice=button('',`选择${names[kind]}，库存${count}`);choice.className='cottage-ui-item';choice.dataset.interiorKind=kind;choice.append(icon(kind),element('span','',names[kind]),element('small','',`×${count}`));choice.disabled=busy||count<1;choice.setAttribute('aria-pressed',String(selectedKind===kind));
    choice.onclick=()=>{if(busy||closed||!editing)return;resetSelection();selectedKind=kind;mode='place';activePanel=null;say('');render();};inventory.append(choice);
    const cost=INTERIOR_RECIPES[kind],row=element('div','cottage-ui-recipe'),craft=button('制作',`制作${names[kind]}`);craft.dataset.interiorCraft=kind;craft.disabled=busy||typeof onCraft!=='function'||view.materials.wood<cost.wood||view.materials.stone<cost.stone;
    craft.onclick=()=>{if(closed||busy||!editing||typeof onCraft!=='function')return;const revision=view.room.revision;perform(()=>onCraft(kind,revision),`${names[kind]}已制作，放入收纳。`);};

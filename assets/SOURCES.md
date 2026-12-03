@@ -174,3 +174,8 @@ Khronos validator 结果：两款 **0 errors，各 6 warnings**，报告已保�
 `2d/interiors/cottage-tabletop-atlas-v1.webp` 使用内置 imagegen，以本项目上述室内家具图集为画风参考生成：木杯、花瓶、装饰果盘与没有杯子的净餐桌。仅以 cwebp 质量 90 编码转换为 WebP，原 PNG 保留在本机 imagegen 输出；运行时通过 `game/interior-decoration-art.mjs` 中实际 alpha 包围框采样，不修改图像像素。HUD 和场景共用同一素材，桌面物独立于家具，可以取放和随家具移动。原始生成尺寸为 2172×724，实际对象并非严格等宽四格，不能直接均分裁切。净餐桌用于替换原图中画死杯子的桌子，避免将不可取走的装饰误认作物品。
 
 完整生成提示词在 `docs/art-direction/tabletop-atlas-v1-prompt.txt`。这些是生成的 2D 位图，不是 Lux3D 模型或 Blender 渲染，也不代表完整厨房、美术或动画目标已经完成。果盘是木制装饰，不产生或消耗真实食物。
+
+
+## 自由装修厨房工位及食材（2026-12-03）
+
+`2d/interiors/cottage-kitchen-atlas-v1.webp` 使用内置 imagegen，以本项目室内家具图集作为画风参考生成清洗台、备菜台、炉灶、装盘台、传菜台及四个食材阶段。原始 PNG 为 1283×1226，仅以 cwebp 质量 90 编码转换为 WebP；运行时通过 `game/cooperative-kitchen-art.mjs` 的实际透明包围框采样，各物品并非等宽九宫格。完整提示在 `docs/art-direction/kitchen-atlas-v1-prompt.txt`。原料沿用本项目已有胡萝卜图。没有使用《胡闹厨房》的代码或素材。这些为生成的 2D 位图，不是 Lux3D 模型、Blender 渲染或专属烹饪动画；视觉质量仍待用户验收。

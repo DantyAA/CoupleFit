@@ -13,6 +13,7 @@ import {cottageLayoutFromBuilding,prepareCottageBuildingMove} from './cottage-bu
 import {createInteriorLayout,applyInteriorLayout,validateInteriorLayout,validateInteriorActors} from './interior-layout.mjs';
 import {INTERIOR_DECORATION_RECIPES,upgradeInteriorDecorations} from './interior-decorations.mjs';
 export {INTERIOR_DECORATION_RECIPES} from './interior-decorations.mjs';
+import {KITCHEN_STATION_RECIPES,isKitchenStationKind,upgradeInteriorKitchenStations} from './interior-kitchen-stations.mjs';
 import {COTTAGE_LAYOUT} from './cottage-layout.mjs';
 
 export const BUILDING_SAVE_KEY = 'couplefit-building-v1';
@@ -28,7 +29,7 @@ export const INTERIOR_RECIPES=Object.freeze({
   bench:BUILDINGS.bench.cost,chair:Object.freeze({wood:2,stone:0}),
   table:Object.freeze({wood:6,stone:0}),bed:Object.freeze({wood:8,stone:2}),
   planter:BUILDINGS.planter.cost,lantern:BUILDINGS.lantern.cost,
-  rug:Object.freeze({wood:2,stone:0})
+  rug:Object.freeze({wood:2,stone:0}),...KITCHEN_STATION_RECIPES
 });
 // Fixed nodes persist their next available game day alongside material balances.
 // Positions are world coordinates; rendering and movement are handled by the scene.
@@ -106,13 +107,14 @@ export function checkBuildingPlacement(tileId,{kind,orientation,objects=[],occup
   try{if(farmFurnitureOverlap(occupiedPlots,[{id:'candidate',kind,tileId,orientation}]))return {ok:false,code:'FARM_OCCUPIED',message:'这里靠近农田或作物，请选择其他草地。'};}catch{return {ok:false,code:'INVALID_OCCUPANCY',message:'无法确认当前土地是否空闲。'};}
   return {ok:true,tile};
 }
-export function createBuildingStore({storage,supportsCottageLayout=false,supportsInteriorLayout=false,supportsInteriorDecorations=false}={}){
+export function createBuildingStore({storage,supportsCottageLayout=false,supportsInteriorLayout=false,supportsInteriorDecorations=false,supportsKitchenStations=false}={}){
   if(storage===undefined){try{storage=globalThis.localStorage;}catch(cause){throw new BuildingError('STORAGE_UNAVAILABLE','本机建造存档不可用。',cause);}}
   if(!storage||typeof storage.getItem!=='function'||typeof storage.setItem!=='function')fail('STORAGE_UNAVAILABLE','本机建造存档不可用。');
   const read=()=>{try{return storage.getItem(BUILDING_SAVE_KEY);}catch(cause){throw new BuildingError('STORAGE_READ','读取建造存档失败。',cause);}};
   const decode=raw=>{if(raw===null)return initial();let state;try{state=JSON.parse(raw);}catch(cause){throw new BuildingError('CORRUPT_SAVE','建造存档无法解析，原内容已保留。',cause);}return validate(state);};
   const requireCapabilities=state=>{
-    if(state.schemaVersion===7&&state.interiors[MAIN_COTTAGE_HOME_ID].schemaVersion===2&&supportsInteriorDecorations!==true)fail('INTERIOR_DECORATIONS_NOT_READY','此版本暂不支持桌面布置存档，原内容已保留。');
+    if(state.schemaVersion===7&&state.interiors[MAIN_COTTAGE_HOME_ID].schemaVersion===3&&supportsKitchenStations!==true)fail('KITCHEN_STATIONS_NOT_READY','此版本暂不支持厨房工作台存档，原内容已保留。');
+    if(state.schemaVersion===7&&state.interiors[MAIN_COTTAGE_HOME_ID].schemaVersion>=2&&supportsInteriorDecorations!==true)fail('INTERIOR_DECORATIONS_NOT_READY','此版本暂不支持桌面布置存档，原内容已保留。');
     if(state.schemaVersion===7&&supportsInteriorLayout!==true)fail('INTERIOR_LAYOUT_NOT_READY','此版本暂不支持室内装修存档，原内容已保留。');
     if(state.schemaVersion>=6&&supportsCottageLayout!==true)fail('COTTAGE_LAYOUT_NOT_READY','此版本暂不支持已移动主屋的农场，原存档已保留。');
   };
@@ -124,7 +126,7 @@ export function createBuildingStore({storage,supportsCottageLayout=false,support
     // both actors and cat, resources, and a complete prepared v5/v6/v7 buildings snapshot.
     // Interior furnishing actions additionally require fresh nonempty interiorActors
     // and expectedInteriorRevision under that same shared farm write lock.
-    commit(command,{expectedRevision,occupiedPlots,roadTiles,calendar,playerPosition,originalOccupied,playerPaths,cottageOccupancy,expectedInteriorRevision,interiorActors}={}){
+    commit(command,{expectedRevision,occupiedPlots,roadTiles,calendar,playerPosition,originalOccupied,playerPaths,cottageOccupancy,expectedInteriorRevision,interiorActors,kitchenOccupiedFurnitureIds}={}){
       const raw=read();let state=decode(raw);
       // Clients must opt in only when their scene and all farm writers understand
       // relocated-house geometry. Older clients cannot overwrite that layout.
@@ -151,18 +153,21 @@ export function createBuildingStore({storage,supportsCottageLayout=false,support
         if(craft){
           const recipes=decoration?INTERIOR_DECORATION_RECIPES:INTERIOR_RECIPES;
           if(typeof command.kind!=='string'||!Object.hasOwn(recipes,command.kind)||!integer(command.quantity)||command.quantity<1||command.quantity>99||decoration&&command.quantity!==1)fail('INVALID_COMMAND','家具配方或制作数量无效。');
-          if(decoration){if(!integer(expectedInteriorRevision)||expectedInteriorRevision!==room.revision)fail('REVISION_CONFLICT','室内存档已更新，请重新读取。');const actors=validateInteriorActors(room,interiorActors);if(!actors.ok)fail(actors.code,'请先确认室内所有角色的位置。');}
+          const workstation=!decoration&&isKitchenStationKind(command.kind);
+          if(workstation&&supportsKitchenStations!==true)fail('KITCHEN_STATIONS_NOT_READY','此版本暂不支持厨房工作台，原内容已保留。');
+          if(workstation&&supportsInteriorDecorations!==true)fail('INTERIOR_DECORATIONS_NOT_READY','厨房工作台需要完整桌面布置支持，原内容已保留。');
+          if(decoration||workstation){if(!integer(expectedInteriorRevision)||expectedInteriorRevision!==room.revision)fail('REVISION_CONFLICT','室内存档已更新，请重新读取。');const actors=validateInteriorActors(room,interiorActors);if(!actors.ok)fail(actors.code,'请先确认室内所有角色的位置。');}
           if(expectedInteriorRevision!==undefined&&(!integer(expectedInteriorRevision)||expectedInteriorRevision!==room.revision))fail('REVISION_CONFLICT','室内存档已更新，请重新读取。');
           if(room.revision===Number.MAX_SAFE_INTEGER)fail('REVISION_LIMIT','室内存档版本已达上限。');
           const currentInventory=decoration?(room.decorationInventory??{}):room.inventory;
           if((currentInventory[command.kind]??0)>999-command.quantity)fail('INVENTORY_LIMIT','室内家具数量已达上限。');
           const recipe=recipes[command.kind],wood=recipe.wood*command.quantity,stone=recipe.stone*command.quantity;
           if(state.materials.wood<wood||state.materials.stone<stone)fail('INSUFFICIENT_MATERIALS','制作家具的材料不足。');
-          state.materials.wood-=wood;state.materials.stone-=stone;room=decoration?upgradeInteriorDecorations(room):clone(room);(decoration?room.decorationInventory:room.inventory)[command.kind]+=command.quantity;room.revision++;
+          state.materials.wood-=wood;state.materials.stone-=stone;room=decoration?upgradeInteriorDecorations(room):workstation?upgradeInteriorKitchenStations(room):clone(room);(decoration?room.decorationInventory:room.inventory)[command.kind]+=command.quantity;room.revision++;
         }else{
           const furnishing=['place','move','rotate','reclaim','surfacePlace','surfaceTake'].includes(command.command?.type);
           if(furnishing&&(!Array.isArray(interiorActors)||interiorActors.length===0))fail('INVALID_ACTORS','请先确认室内所有角色的位置。');
-          const result=applyInteriorLayout(room,command.command,{homeId:MAIN_COTTAGE_HOME_ID,expectedRevision:expectedInteriorRevision,actors:interiorActors});
+          const result=applyInteriorLayout(room,command.command,{homeId:MAIN_COTTAGE_HOME_ID,expectedRevision:expectedInteriorRevision,actors:interiorActors,kitchenOccupiedFurnitureIds});
           if(!result.ok)fail(result.code,'室内操作无效：'+result.code);room=result.next;
         }
         state=prepareBuildingSnapshotForCottage(state);
