@@ -23,7 +23,7 @@ async function openGameMenuAction(page,id){
  const action=page.locator(id.startsWith('#')?id:`#${id}`);
  if(!await action.isVisible()){
   const menu=page.locator('.more-tools');
-  if(!await menu.evaluate(element=>element.open))await menu.locator('summary').click();
+  if(!await menu.evaluate(element=>element.open))await menu.locator(':scope > summary').click();
  }
  await action.click();
 }
