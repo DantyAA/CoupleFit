@@ -3,6 +3,7 @@
  * optimistic only. A shared authoritative calendar will need a server transaction.
  */
 export const CALENDAR_SAVE_KEY = 'couplefit-game-calendar-v1';
+import {advanceGameDate} from './ported/world-date.mjs';
 import {SEASON_NAMES} from './ported/farming/season.mjs';
 export const SEASONS = SEASON_NAMES;
 export const DAYS_PER_SEASON = 28;
@@ -61,16 +62,8 @@ export function createCalendarStore({storage} = {}) {
         fail('REVISION_CONFLICT', '游戏日历已更新，请重新读取。');
       }
       if (state.revision === Number.MAX_SAFE_INTEGER) fail('CALENDAR_LIMIT', '游戏日历已达到存档上限。');
-      if (state.day < DAYS_PER_SEASON) state.day++;
-      else {
-        const seasonIndex = SEASONS.indexOf(state.season);
-        if (seasonIndex === SEASONS.length - 1 && state.year === Number.MAX_SAFE_INTEGER) {
-          fail('CALENDAR_LIMIT', '游戏日历已达到年份上限。');
-        }
-        state.day = 1;
-        state.season = SEASONS[(seasonIndex + 1) % SEASONS.length];
-        if (seasonIndex === SEASONS.length - 1) state.year++;
-      }
+      try { Object.assign(state,advanceGameDate(state)); }
+      catch (cause) { if (!(cause instanceof RangeError)) throw cause; fail('CALENDAR_LIMIT', '游戏日历已达到年份上限。'); }
       state.revision++;
       validate(state);
       if (read() !== raw) fail('REVISION_CONFLICT', '游戏日历已更新，请重新读取。');

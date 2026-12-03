@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CoupleFit · 逐文件接入进度</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#293d36;background:#f5f3ec}body{max-width:1100px;margin:auto;padding:28px 18px}h1{font-size:26px;margin-bottom:8px}p{line-height:1.7;color:#60726a}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:24px 0}.stat{background:#fff;border:1px solid #dce4db;border-radius:16px;padding:18px}.stat strong{display:block;font-size:30px;color:#315e4c}.stat span{font-size:13px}input,select{font:inherit;padding:10px;border:1px solid #bacabd;border-radius:8px;background:#fff;max-width:100%}input{width:420px}label{display:inline-block;margin:0 8px 10px 0}.table{overflow:auto}table{width:100%;border-collapse:collapse;background:#fff}th,td{text-align:left;padding:14px 12px;border-bottom:1px solid #e4e9e2;vertical-align:top;font-size:14px}th{background:#eaf0e7}td:first-child{overflow-wrap:anywhere;min-width:230px}td p{margin:4px 0;font-size:13px}details{min-width:200px}summary{cursor:pointer}progress{width:100%;height:14px;accent-color:#4e8065}a{color:#315e4c}#error{color:#a04135}small{color:#60726a}
+</style></head><body>
+<a href="./game/">返回游戏</a><h1>逐文件解析与接入进度</h1>
+<p>以提交中的真实台账统计，每5秒重新读取。已分析、数据适配和独立试玩均不等于完整接入；素材制作也不计作源文件完成。</p>
+<div id="stats" class="stats"></div><progress id="completion" max="1078" value="0"></progress>
+<p id="updated" role="status">正在读取台账…</p><p id="error" role="alert"></p>
+<label>文件 <input id="search" placeholder="搜索源路径或方法/剩余事项"></label>
+<label>显示 <select id="filter"><option value="worked">已有处理记录</option><option value="all">全部文件</option><option value="pending">待解析</option><option value="complete">完整接入</option></select></label>
+<p id="count"></p><div class="table"><table><thead><tr><th>来源文件</th><th>状态</th><th>实际接入 / 验证 / 缺口</th></tr></thead><tbody id="files"></tbody></table></div>
+<script type="module">
+const $=id=>document.getElementById(id);
+const names={'pending-analysis':'待解析','partially-integrated':'部分接入','partially-adapted-gameplay':'部分玩法适配','integrated-enum-adapter':'枚举完整接入','data-adapted':'数据已适配，待接入','adapter-not-integrated':'适配模块未接入','standalone-preview-not-integrated':'独立试玩，未正式接入','source-changed-needs-review':'来源变更，需复核','fully-integrated':'完整接入'};
+const complete=f=>['integrated-enum-adapter','fully-integrated'].includes(f.status);
+let files=[],last='';
+function render(){
+ const query=$('search').value.toLowerCase(),filter=$('filter').value;
+ const shown=files.filter(f=>(filter==='all'||filter==='worked'&&f.status!=='pending-analysis'||filter==='pending'&&f.status==='pending-analysis'||filter==='complete'&&complete(f))&&JSON.stringify(f).toLowerCase().includes(query));
+ $('count').textContent=`显示 ${shown.length} 个文件`;
+ const fragment=document.createDocumentFragment();
+ for(const f of shown){const row=document.createElement('tr');for(const value of [f.path,names[f.status]??f.status]){const cell=document.createElement('td');cell.textContent=value;row.append(cell)}
+ const cell=document.createElement('td'),details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='查看目标、验证与剩余事项';details.append(summary);
+ for(const [label,values]of [['目标',f.destination],['验证',f.verification],['剩余',f.remaining]]){const p=document.createElement('p');p.textContent=label+'：'+(Array.isArray(values)&&values.length?values.join('；'):'尚未记录');details.append(p)}cell.append(details);row.append(cell);fragment.append(row)}
+ $('files').replaceChildren(fragment);
+}
+async function refresh(){try{const response=await fetch('./docs/integration/local-source-inventory.json',{cache:'no-store'});if(!response.ok)throw Error(`读取失败 ${response.status}`);const text=await response.text(),data=JSON.parse(text);if(!Array.isArray(data.files))throw Error('台账格式无效');
+ if(text!==last){last=text;files=data.files;const done=files.filter(complete).length,worked=files.filter(f=>f.status!=='pending-analysis').length;$('stats').replaceChildren();for(const[label,value]of [['源文件总数',files.length],['已有处理记录',worked],['完整接入',done],['待解析',files.length-worked]]){const card=document.createElement('div');card.className='stat';const number=document.createElement('strong');number.textContent=value;const name=document.createElement('span');name.textContent=label;card.append(number,name);$('stats').append(card)}$('completion').max=files.length;$('completion').value=done;render()}
+ $('updated').textContent='最近成功读取：'+new Date().toLocaleTimeString('zh-CN')+'。进度来自文件台账，并非后台任务活动计数。';$('error').textContent='';
+ }catch(error){$('error').textContent='台账更新失败，显示上次成功读取的结果：'+error.message}}
+ $('search').addEventListener('input',render);$('filter').addEventListener('change',render);refresh();setInterval(refresh,5000);
+</script></body></html>

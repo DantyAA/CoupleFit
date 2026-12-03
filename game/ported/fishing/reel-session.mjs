@@ -10,10 +10,9 @@ const unit = value => Math.min(1, Math.max(0, value));
 /** A local fishing attempt. Dispatch commands using one monotonic clock in milliseconds.
  * A caught result remains readable until reset. The host owns committing that result.
  */
-export function createFishingSession({random = Math.random, biteDelayMs:defaultBiteDelay = null} = {}) {
-  if (typeof random !== 'function' ||
-      (defaultBiteDelay !== null && (!Number.isFinite(defaultBiteDelay) || defaultBiteDelay < 0)))
-    throw new TypeError('Invalid fishing random source or bite delay');
+export function createFishingSession({random = Math.random, biteDelayMs = null} = {}) {
+  if (typeof random !== 'function' || biteDelayMs !== null && (!Number.isFinite(biteDelayMs) || biteDelayMs < 0)) throw new TypeError('Invalid fishing random source or bite delay');
+  const defaultBiteDelayMs = biteDelayMs;
   let snapshot = ready;
   let lastNow = 0;
   let biteAt = 0;
@@ -75,13 +74,10 @@ export function createFishingSession({random = Math.random, biteDelayMs:defaultB
     switch (type) {
       case 'cast':
         if (snapshot.phase === 'ready') {
-          let delay = biteDelayMs ?? defaultBiteDelay;
-          if (delay === null) {
-            const roll = random();
-            if (!Number.isFinite(roll) || roll < 0 || roll >= 1) throw new TypeError('Fishing random source must return [0, 1)');
-            delay = 1400 + roll * 2200;
-          }
-          biteAt = now + delay;
+          const delay = biteDelayMs ?? defaultBiteDelayMs;
+          const roll = delay === null ? random() : 0;
+          if (!Number.isFinite(roll) || roll < 0 || roll >= 1) throw new TypeError('Fishing random source must return [0, 1)');
+          biteAt = now + (delay ?? (1400 + roll * 2200));
           set({phase:'waiting'});
         }
         break;

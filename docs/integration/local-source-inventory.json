@@ -4063,11 +4063,27 @@
         "System",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partially-integrated",
+      "destination": [
+        "game/ported/world-date.mjs",
+        "game/calendar.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/weather.mjs",
+        "game/garden-rules.mjs",
+        "game/building-store.mjs"
+      ],
+      "verification": [
+        "38 focused calendar/weather/farm/garden/pond/date tests passed",
+        "50 building/interior/house/garden tests passed",
+        "npm run build passed with existing bundle-size warnings"
+      ],
       "bytes": 8409,
-      "sha256": "7930c95ad613570def8735c5310f56832e796e4b83d1cd6a8f451929fc089c6a"
+      "sha256": "7930c95ad613570def8735c5310f56832e796e4b83d1cd6a8f451929fc089c6a",
+      "remaining": [
+        "NetFields/INetObject multiplayer serialization not implemented",
+        "C# mutable properties/operator overloads replaced by pure date triple functions; XML and original localization not used",
+        "Fish pond date helper remains owned by second computer; shared helper integration pending"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Audio/AudioCategoryWrapper.cs",
@@ -12084,11 +12100,21 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "standalone-preview-not-integrated",
+      "destination": [
+        "game/ported/fishing/fish-tank-rules.mjs",
+        "game/ported/fishing/tank-view.mjs"
+      ],
+      "verification": [
+        "Second computer commit 3f6fcba merged; related Node tests passed in main integration checkout"
+      ],
       "bytes": 17964,
-      "sha256": "dd1af59d57bafedd68bed558d37dedae48b3a418a921b84e105c949344433194"
+      "sha256": "dd1af59d57bafedd68bed558d37dedae48b3a418a921b84e105c949344433194",
+      "remaining": [
+        "Current three-slot implementation is not the full source behavior",
+        "Category-specific capacities, deposit filtering, decoration placement, dynamic fish simulation and complete source method mapping pending",
+        "Formal interior furniture, permissions and atomic fish inventory transaction not connected"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Objects/Furniture.cs",
