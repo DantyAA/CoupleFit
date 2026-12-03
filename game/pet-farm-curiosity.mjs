@@ -1,5 +1,5 @@
 /** Optional farm-aware companion intent, in the same world-pixel coordinates as
- * companion-follow.mjs. This module never changes crops, furniture, inventory or rewards.
+ * companion-follow.mjs. This module never changes plants, furniture, inventory or rewards.
  * The scene must move the pet through its normal collision-aware navigator and
  * map the returned semantic pose to an available animation, if any.
  */
@@ -10,6 +10,7 @@ const observations = new Map([
   ['growing', {pose: 'sniff', seconds: 2.2}],
   ['watered', {pose: 'sniff', seconds: 2.6}],
   ['ready', {pose: 'look', seconds: 3}],
+  ['flower', {pose: 'look', seconds: 2.5}],
   ['bench', {pose: 'rest', seconds: 3.4}],
   ['planter', {pose: 'sniff', seconds: 2.5}],
   ['rug', {pose: 'rest', seconds: 3.8}],
@@ -17,13 +18,14 @@ const observations = new Map([
 ]);
 
 const isFurniture = kind => kind === 'bench' || kind === 'planter' || kind === 'rug' || kind === 'decorated-table';
+const isCrop = kind => !isFurniture(kind) && kind !== 'flower';
 const validInterest = item => validPoint(item) &&
   (typeof item.id === 'string' || typeof item.id === 'number') && observations.has(item.kind);
 const rugOwnerClearance = 24;
 const lookBack = (position, owner) => ({phase:'observe', goal:{...position}, lookAt:{...owner}, pose:'look'});
 // Furniture targets deliberately point into their solid footprints.
 const clearView = (navigator, position, interest) => isFurniture(interest.kind) ||
-  typeof navigator.segmentClear !== 'function' || navigator.segmentClear(position, interest);
+  (typeof navigator.segmentClear === 'function' ? navigator.segmentClear(position, interest) : isCrop(interest.kind));
 
 function goalNearOwner(kind, goal, owner, radius) {
   const separation = distance(goal, owner);
@@ -56,7 +58,7 @@ export function createPetFarmCuriosity({rng = Math.random, interval = 8, ownerRa
   const noticed = new Set();
   const stopVisit = () => { active = null; poseRemaining = 0; wait = interval; };
   const reset = () => { stopVisit(); noticed.clear(); noticeAge = 0; glanceRemaining = 0; };
-  const cropNearby = (item, position, owner) => validInterest(item) && !isFurniture(item.kind) &&
+  const plantNearby = (item, position, owner) => validInterest(item) && !isFurniture(item.kind) &&
     distance(item, position) <= searchRadius && distance(item, owner) <= ownerRadius + approachDistance;
 
   function trackCropChanges(interests, position, owner, elapsed) {
@@ -67,7 +69,7 @@ export function createPetFarmCuriosity({rng = Math.random, interval = 8, ownerRa
     cropSnapshot = interests;
     const nextKinds = new Map();
     for (const item of interests) {
-      if (!validInterest(item) || isFurniture(item.kind)) continue;
+      if (!validInterest(item) || !isCrop(item.kind)) continue;
       nextKinds.set(item.id, item.kind);
       const before = cropKinds?.get(item.id);
       if (before === item.kind) continue;
@@ -75,7 +77,7 @@ export function createPetFarmCuriosity({rng = Math.random, interval = 8, ownerRa
       noticed.delete(item.id);
       if (!cropKinds || noticeCooldown > 0 || item.id === active?.id ||
           (before !== undefined && item.kind !== 'watered' && item.kind !== 'ready') ||
-          !cropNearby(item, position, owner)) continue;
+          !plantNearby(item, position, owner)) continue;
       if (!noticed.size) noticeAge = 0;
       noticed.add(item.id);
     }
@@ -85,7 +87,7 @@ export function createPetFarmCuriosity({rng = Math.random, interval = 8, ownerRa
 
   return Object.freeze({
     reset,
-    /** interests: [{id, x, y, kind}], supplied from currently visible crops.
+    /** interests: [{id, x, y, kind}], from the current crop and lawn flower snapshots.
      * furnitureInterests come from the current navigator's furniture snapshot.
      * Returns {phase, goal, pose, interestId}, or null. dt is milliseconds.
      * A caller must cancel/reset when switching scene or overriding pet control.
@@ -105,8 +107,8 @@ export function createPetFarmCuriosity({rng = Math.random, interval = 8, ownerRa
         const furniture = isFurniture(active.kind);
         const source = furniture ? furnitureInterests : interests;
         const interest = source.find(item => validInterest(item) && item.id === active.id &&
-          (furniture ? item.kind === active.kind : !isFurniture(item.kind)));
-        if (!furniture && poseRemaining > 0 && !interest && !source.some(item => item?.id === active.id)) {
+          (item.kind === active.kind || (isCrop(active.kind) && isCrop(item.kind))));
+        if (isCrop(active.kind) && poseRemaining > 0 && !interest && !source.some(item => item?.id === active.id)) {
           stopVisit();
           glanceRemaining = .9;
           return lookBack(position, owner);
@@ -133,8 +135,8 @@ export function createPetFarmCuriosity({rng = Math.random, interval = 8, ownerRa
       wait -= elapsed;
       const regularVisitDue = wait <= 0;
       if (!regularVisitDue && (!noticed.size || noticeAge < 1.2)) return null;
-      const candidates = interests.filter(item => cropNearby(item, position, owner) &&
-        (regularVisitDue || noticed.has(item.id)));
+      const candidates = interests.filter(item => plantNearby(item, position, owner) &&
+        (regularVisitDue || (isCrop(item.kind) && noticed.has(item.id))));
       if (regularVisitDue) {
         wait = interval + sample() * interval;
         candidates.push(...furnitureInterests.filter(item => validInterest(item) && isFurniture(item.kind) &&
