@@ -35,6 +35,17 @@ def arguments():
     return args
 
 
+def renderable_meshes(layer_collection):
+    collection = layer_collection.collection
+    if layer_collection.exclude or collection.hide_render:
+        return
+    for obj in collection.objects:
+        if obj.type == 'MESH' and not obj.hide_render:
+            yield obj
+    for child in layer_collection.children:
+        yield from renderable_meshes(child)
+
+
 def main():
     args = arguments()
     source = Path(args.model).expanduser().resolve()
@@ -45,9 +56,11 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=str(source))
     scene = bpy.context.scene
-    meshes = [o for o in scene.objects if o.type == 'MESH']
+    # Importers may create hidden meshes for armature display. Frame only
+    # renderable objects, counting each mesh once if linked to several collections.
+    meshes = list(dict.fromkeys(renderable_meshes(bpy.context.view_layer.layer_collection)))
     if not meshes:
-        raise ValueError('model has no meshes')
+        raise ValueError('model has no renderable meshes')
     if args.action:
         action = bpy.data.actions.get(args.action)
         if action is None:
