@@ -54,13 +54,13 @@ const panel = createFishPondPanel({
   },
   async onManage(request) {
     const saved = await pondManagement.execute({...request, lifecycle:activeFacility.lifecycle});
-    return farmHost.projectPondPanel(saved);
+    return projectPondPanel(saved);
   },
 });
 panel.render(farmHost.readPondPanel(activeFacility.target));
 ```
 
-事务的 `read` 返回宿主核实的 `{facilityRevision,inventoryRevision,inventory,pond,calendar,pondCapacity,habitatRevision}` 或 `{facilityRevision,inventoryRevision,inventory,tank}`。容量或栖息地修订从正式状态得出，客户端传预期版本。启用管理时，首次面板读取以及两个回调的最终实存回读都提供 `{pond,inventory,facilityRevision,inventoryRevision,habitat,production}`，未启用的投影传 `null`。其中 `pond` 是 `fishPondView` 的投影，`habitat` 用 `pondHabitatView` 并附对应库存修订和物品名称，`production` 包含同塘 ID、产物修订、库存修订、待领条目及可领取状态。
+事务的 `read` 返回宿主核实的 `{facilityRevision,inventoryRevision,inventory,pond,calendar,pondCapacity,habitatRevision}` 或 `{facilityRevision,inventoryRevision,inventory,tank}`。容量或栖息地修订从正式状态得出，客户端传预期版本。启用管理时，`projectPondPanel` 将同一份实存记录投影成 `{pond,inventory,facilityRevision,inventoryRevision,habitat,production}`。它使用现有鱼塘、扩容和产物规则，按实际库存显示材料名称、数量及领取资格。未启用的功能传 `null`。产物已在塘里但库存满或登记暂不可用时，仍显示待领数量。 [面板投影](../../../game/ported/fishing/pond-panel-state.mjs)
 
 `onManage` 用 `request.command.type` 分发 `confirmUpgrade` 或 `collect`。两种回调在锁内检查信号、权限、稳定 ID 与预期修订。关闭面板时调用 `panel.close()`，由面板发出取消信号。锁应该在 `execute` 或已经持锁的正式提交路径进入一次。未确认保存时重新打开读取，避免自动重放有可能已落库的动作。 [正式转移命令](../../../game/ported/fishing/aquaculture-commands.mjs) · [鱼塘面板](../../../game/ported/fishing/pond-view.mjs) · [展示缸面板](../../../game/ported/fishing/tank-view.mjs)
 

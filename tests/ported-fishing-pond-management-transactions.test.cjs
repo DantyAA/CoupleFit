@@ -2,12 +2,13 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 
 let createPondManagementTransactions, createFishPond, applyFishPondCommand;
-let createPondHabitat, pondHabitatView, createPondProduction, advancePondProduction, FISH;
+let createPondHabitat, pondHabitatView, createPondProduction, advancePondProduction, projectPondPanel, FISH;
 test.before(async () => {
   ({createPondManagementTransactions} = await import('../game/ported/fishing/pond-management-transactions.mjs'));
   ({createFishPond, applyFishPondCommand} = await import('../game/ported/fishing/pond-rules.mjs'));
   ({createPondHabitat, pondHabitatView} = await import('../game/ported/fishing/pond-habitat.mjs'));
   ({createPondProduction, advancePondProduction} = await import('../game/ported/fishing/pond-production.mjs'));
+  ({projectPondPanel} = await import('../game/ported/fishing/pond-panel-state.mjs'));
   ({FISH} = await import('../game/fishing-store.mjs'));
 });
 
@@ -26,7 +27,8 @@ function fixture({commitMode = 'success', allowCollect = true} = {}) {
     state:createPondProduction({pondId}), pond, catalog, rollForDay:() => .1,
     rules:[{species:fish,minAdults:2,chance:.5,itemId:'pond_roe',minQuantity:1,maxQuantity:1}],
   }, {calendar,expectedRevision:0,expectedPondRevision:pond.revision});
-  let saved = {pond, production, calendar, facilityRevision:8, habitat:createPondHabitat({pondId}),
+  let saved = {pond, production, calendar, facilityRevision:8, inventory:fishStock.inventory,
+    inventoryRevision:fishStock.pond.revision, habitat:createPondHabitat({pondId}),
     habitatConfig:{upgrades:[{capacity:6,minAdults:4,itemId:'stone',quantity:2}]},
     materials:{catalog:{stone:{name:'石材'}},counts:{stone:7},revision:31},
     products:{catalog,counts:{pond_roe:2},revision:9}};
@@ -124,4 +126,21 @@ test('a queued cancel, full inventory and unconfirmed writes preserve the previo
     await assert.rejects(host.api.execute(host.request('collect')),{code});
     assert.deepEqual(host.saved(),before);
   }
+});
+
+test('a pond panel projects the verified rack, quote and visibly retained product without writes', async () => {
+  const host = fixture({allowCollect:false});
+  const saved = host.saved();
+  const before = structuredClone(saved);
+  const products = {...saved.products, canAdd:() => false};
+  const full = projectPondPanel({...saved, products});
+  assert.equal(full.pond.adults,4);
+  assert.equal(full.inventory[fish],0);
+  assert.equal(full.habitat.itemName,'石材');
+  assert.equal(full.habitat.nextRequest.owned,7);
+  assert.deepEqual(full.production.pending,{itemId:'pond_roe',itemName:'鱼卵',quantity:1});
+  assert.equal(full.production.canCollect,false);
+  assert.equal(projectPondPanel({...saved, products:{...products,canAdd:() => true}}).production.canCollect,true);
+  assert.deepEqual(saved,before);
+  assert.deepEqual(host.events,[]);
 });
