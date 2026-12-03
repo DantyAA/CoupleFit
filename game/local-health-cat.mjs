@@ -17,6 +17,6 @@ export function createLocalHealthCatView({storage}={}){
   if(!p||typeof p!=='object'||Array.isArray(p)||typeof p.name!=='string'||!p.name.trim()||[...p.name].length>24||/[\x00-\x1f\x7f]/.test(p.name)||!Number.isSafeInteger(p.xp)||p.xp<0)fail('INVALID_SOURCE','健康手帐的猫咪资料异常，原内容已保留。');
   return {name:p.name,xp:p.xp,level:1+Math.floor(p.xp/30)};
  }
- return Object.freeze({readEnabled:preference,read(){const enabled=preference();const profile=cat();return {enabled,profile}},setEnabled(enabled){if(typeof enabled!=='boolean')fail('INVALID_REQUEST','成长显示设置无效。');preference();const profile=enabled?cat():null;if(enabled&&!profile)fail('MISSING_CAT','请先在本机健康手帐领养小猫。');
+ return Object.freeze({readEnabled:preference,read(){const enabled=preference();return {enabled,profile:enabled?cat():null}},setEnabled(enabled){if(typeof enabled!=='boolean')fail('INVALID_REQUEST','成长显示设置无效。');preference();const profile=enabled?cat():null;if(enabled&&!profile)fail('MISSING_CAT','请先在本机健康手帐领养小猫。');
   try{storage.setItem(LOCAL_HEALTH_CAT_LINK_KEY,JSON.stringify({schemaVersion:1,enabled}))}catch(cause){fail('STORAGE_WRITE','成长显示设置未保存。',cause)}return {enabled,profile};}});
 }

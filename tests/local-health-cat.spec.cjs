@@ -20,6 +20,10 @@ test('broken diary can be hidden and basic care remains usable',async({page})=>{
  await page.addInitScript(({sourceKey,preferenceKey})=>{localStorage.setItem(sourceKey,'{bad');localStorage.setItem(preferenceKey,JSON.stringify({schemaVersion:1,enabled:true}))},{sourceKey,preferenceKey});
  await page.goto(url);await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);await page.locator('#pet-room').click();
  const section=page.getByRole('region',{name:'健康手帐的猫咪成长'});await expect(section).toContainText('原内容已保留');await section.getByRole('button',{name:'隐藏手帐成长'}).click();
+ await expect(section.getByRole('status')).toHaveText('选择显示后，才会读取本机手帐的小猫资料。');
+ const show=section.getByRole('button',{name:'显示手帐成长'});
+ await expect(show).toBeEnabled();await show.click();
+ await expect(section.getByRole('status')).toContainText('原内容已保留');
  expect(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).enabled,preferenceKey)).toBe(false);expect(await page.evaluate(key=>localStorage.getItem(key),sourceKey)).toBe('{bad');
  await page.getByRole('button',{name:'轻轻摸摸'}).click();await expect(page.getByRole('status').filter({hasText:'团团收到了你的温柔抚摸'})).toBeVisible();
 });
