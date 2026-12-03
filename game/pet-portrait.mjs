@@ -3,6 +3,15 @@ import cottageArt from '../assets/2d/pet-room-cottage-v1.webp';
 
 const WIDTH = 720;
 const HEIGHT = 480;
+const CAT_SHEET_FRAMES = 4;
+
+export function readPetPortraitFrame(sprite) {
+  if (!sprite) return 0;
+  const position = getComputedStyle(sprite).backgroundPositionX;
+  if (!position.endsWith('%')) return 0;
+  const offset = Number(position.slice(0,-1));
+  return offset >= 0 && offset <= 100 ? Math.round(offset*(CAT_SHEET_FRAMES-1)/100) : 0;
+}
 
 function loadPortraitImage(url) {
   const image = new Image();
@@ -13,7 +22,7 @@ function loadPortraitImage(url) {
   });
 }
 
-async function renderPortrait({catUrl,catSheetUrl,giftArt}) {
+async function renderPortrait({catUrl,catSheetUrl,catFrame,giftArt}) {
   const [cottage, cat, gift] = await Promise.all([
     loadPortraitImage(cottageArt),
     loadPortraitImage(catSheetUrl || catUrl),
@@ -29,7 +38,9 @@ async function renderPortrait({catUrl,catSheetUrl,giftArt}) {
   const backgroundHeight = cottage.naturalHeight * backgroundScale;
   ctx.drawImage(cottage, (WIDTH-backgroundWidth)/2, (HEIGHT-backgroundHeight)*0.52, backgroundWidth, backgroundHeight);
 
-  const sourceWidth = cat.naturalWidth / (catSheetUrl ? 4 : 1);
+  const sourceWidth = cat.naturalWidth / (catSheetUrl ? CAT_SHEET_FRAMES : 1);
+  const sourceX = catSheetUrl && Number.isInteger(catFrame) && catFrame >= 0 && catFrame < CAT_SHEET_FRAMES
+    ? catFrame*sourceWidth : 0;
   const catScale = Math.min(WIDTH*0.62/sourceWidth, HEIGHT*0.96/cat.naturalHeight);
   const catWidth = sourceWidth * catScale;
   const catHeight = cat.naturalHeight * catScale;
@@ -37,7 +48,7 @@ async function renderPortrait({catUrl,catSheetUrl,giftArt}) {
   ctx.beginPath();
   ctx.ellipse(WIDTH/2, HEIGHT*0.87, WIDTH*0.15, HEIGHT*0.03, 0, 0, 2*Math.PI);
   ctx.fill();
-  ctx.drawImage(cat, 0, 0, sourceWidth, cat.naturalHeight, (WIDTH-catWidth)/2, HEIGHT*0.98-catHeight, catWidth, catHeight);
+  ctx.drawImage(cat, sourceX, 0, sourceWidth, cat.naturalHeight, (WIDTH-catWidth)/2, HEIGHT*0.98-catHeight, catWidth, catHeight);
 
   if (gift) {
     const giftScale = 112 / Math.max(gift.naturalWidth,gift.naturalHeight);
@@ -48,7 +59,7 @@ async function renderPortrait({catUrl,catSheetUrl,giftArt}) {
   return canvas.toDataURL('image/png');
 }
 
-export function createPetPortrait({catUrl,catSheetUrl,getGiftArt}) {
+export function createPetPortrait({catUrl,catSheetUrl,getCatFrame,getGiftArt}) {
   const section = document.createElement('section');
   section.className = 'pet-room-photo';
   section.setAttribute('aria-label','团团留影');
@@ -78,7 +89,9 @@ export function createPetPortrait({catUrl,catSheetUrl,getGiftArt}) {
     save.disabled = true;
     status.textContent = '正在生成留影…';
     try {
-      const image = await renderPortrait({catUrl,catSheetUrl,giftArt:getGiftArt()});
+      const catFrame = getCatFrame?.() ?? 0;
+      const giftArt = getGiftArt();
+      const image = await renderPortrait({catUrl,catSheetUrl,catFrame,giftArt});
       if (!section.isConnected) return;
       capture = image;
       preview.src = image;

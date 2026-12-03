@@ -2,10 +2,20 @@ const {test,expect}=require('@playwright/test');
 const {readyGame}=require('./helpers/game-world-point.cjs');
 
 const gameUrl=process.env.CF_GAME_TEST_URL || 'http://127.0.0.1:5173/game/';
-const listPhotos=page=>page.evaluate(async()=>{
-  const {createIslandAlbum}=await import('/game/island-album.mjs');
-  return (await createIslandAlbum().list()).length;
-});
+const listPhotos=page=>page.evaluate(()=>new Promise((resolve,reject)=>{
+  const request=indexedDB.open('couplefit-island-album-v1',1);
+  request.onupgradeneeded=()=>{
+    request.transaction.abort();
+    resolve(0);
+  };
+  request.onerror=()=>reject(request.error);
+  request.onsuccess=()=>{
+    const db=request.result;
+    const count=db.transaction('photos','readonly').objectStore('photos').count();
+    count.onsuccess=()=>{db.close();resolve(count.result);};
+    count.onerror=()=>{db.close();reject(count.error);};
+  };
+}));
 
 test('a saved gift can be kept in a voluntary portrait without spending again',async({page})=>{
   await page.addInitScript(()=>{
@@ -61,4 +71,39 @@ test('a journal guide leads to a real free interaction and a saved keepsake',asy
   await readyGame(page);
   await page.locator('#pet-room').click();
   await expect(journal.getByText('你与团团有了第一次相伴，小岛添了一份温柔。')).toBeVisible();
+});
+
+test('the shutter keeps Tuantuan’s visible blink frame from the original sheet',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.addInitScript(()=>{
+    window.petPhotoFrames=[];
+    const draw=CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage=function(source,...args){
+      if(this.canvas.width===720&&this.canvas.height===480&&args.length===8&&
+        (source.currentSrc||source.src||'').includes('silver-cat-blink')){
+        window.petPhotoFrames.push({offset:args[0],frameWidth:args[2]});
+      }
+      return draw.call(this,source,...args);
+    };
+  });
+  await page.goto(gameUrl);
+  await readyGame(page);
+  await page.locator('#pet-room').click();
+  await page.getByRole('button',{name:'抚摸团团'}).click();
+  const sprite=page.locator('.pet-room-cat-sprite');
+  await expect(sprite).toHaveAttribute('data-reaction','pet');
+  const atShutter=await sprite.evaluate(async node=>{
+    const blink=node.getAnimations().find(animation=>animation.animationName==='cat-care-pet');
+    blink.pause();
+    await blink.ready;
+    blink.currentTime=560;
+    await new Promise(resolve=>requestAnimationFrame(resolve));
+    const position=getComputedStyle(node).backgroundPositionX;
+    document.querySelector('.pet-room-photo-button').click();
+    blink.currentTime=0;
+    return position;
+  });
+  expect(parseFloat(atShutter)).toBeCloseTo(66.6667);
+  await expect(page.getByRole('img',{name:'团团的小屋留影'})).toBeVisible();
+  expect(await page.evaluate(()=>window.petPhotoFrames)).toEqual([{offset:1086,frameWidth:543}]);
 });

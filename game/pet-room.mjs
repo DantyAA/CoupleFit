@@ -1,7 +1,7 @@
 import {getPetGardenActivities, getPetFarmGifts} from './pet-adventures.mjs';
 import {ISLAND_MEMORIES_KEY,ISLAND_MEMORY_EVENTS_KEY,MEMORIES,availableMemories} from './island-memories.mjs';
 import {createPetOutingPreference,PET_OUTING_DESTINATIONS,PET_OUTING_PREFERENCE_KEY} from './pet-outing-preference.mjs';
-import {createPetPortrait} from './pet-portrait.mjs';
+import {createPetPortrait,readPetPortraitFrame} from './pet-portrait.mjs';
 import {createPetSound} from './pet-sound.mjs';
 import {enablePetStroke} from './pet-stroke.mjs';
 import {createAccountGrowthView} from './pet-account-growth-view.mjs';
@@ -83,7 +83,8 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, healthPe
   portraitStage.append(portrait,playBall);
   const reducePlayMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let placedGiftArt = null;
-  const photo = createPetPortrait({catUrl:catUrl || catPortraitArt,catSheetUrl,getGiftArt:()=>placedGiftArt});
+  const photo = createPetPortrait({catUrl:catUrl || catPortraitArt,catSheetUrl,
+    getCatFrame:()=>readPetPortraitFrame(catSprite),getGiftArt:()=>placedGiftArt});
   const purr = createPetSound();
   photo.firstElementChild.after(purr.button);
   photo.append(purr.status);
