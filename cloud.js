@@ -6,7 +6,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
  let gameReadVersion=0, gameAccountVersion=0, gameSnapshot=null, gameBusy=false;
  const gameNames={'1f430':'兔兔','1f431':'猫咪','1f436':'小狗','1f43b':'小熊','1f43c':'熊猫','1f98a':'狐狸','1f427':'企鹅','1f439':'仓鼠','1f9a6':'水獭'};
  function clearGamePreview(message,canRefresh=false){
-   gameSnapshot=null;$('cloudAdoptForm').hidden=true;$('cloudPetData').hidden=true;$('cloudPetWallet').textContent='';
+   gameSnapshot=null;$('cloudStageForm').hidden=true;$('cloudStageSummary').textContent='';$('cloudAdoptForm').hidden=true;$('cloudPetData').hidden=true;$('cloudPetWallet').textContent='';
    $('cloudPetList').replaceChildren();$('cloudCreditForm').hidden=true;$('cloudCareProgress').textContent='';$('cloudDailyCredits').replaceChildren();$('cloudClaimCare').disabled=true;$('cloudClaimCare').dataset.locked='true';$('cloudPetStatus').textContent=message;
    $('cloudPetRefresh').disabled=!canRefresh;
  }
@@ -36,6 +36,40 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
      list.append(li);
    }
  }
+ const stageModes={observe:'观察与均衡习惯',maintain:'维持与稳定',recover:'主动恢复'};
+ function validStageGoal(s){
+   const g=s.stage_goal, start=Date.parse(g?.stage_start),end=Date.parse(g?.stage_end),day=Date.parse(s.server_day),anchor=Date.parse('2026-12-02'),ms=86400000;
+   return !!g&&/^\d{4}-\d{2}-\d{2}$/.test(g.stage_start)&&/^\d{4}-\d{2}-\d{2}$/.test(g.stage_end)&&start>=anchor&&(start-anchor)%(14*ms)===0&&end-start===13*ms&&day>=start&&day<=end&&validCount(g.version)&&Object.hasOwn(stageModes,g.mode)&&Number.isInteger(g.target)&&g.target>=1&&g.target<=14;
+ }
+ function renderStageGoal(s){
+   const form=$('cloudStageForm'),summary=$('cloudStageSummary'),movement=$('cloudCreditKind').querySelector('[value="movement"]');
+   form.hidden=!validStageGoal(s);
+   movement.disabled=!form.hidden&&s.stage_goal.mode==='recover';
+   if(form.hidden){summary.textContent='云端阶段安排暂不可用；请勿将本机安排视为已同步。';return;}
+   const g=s.stage_goal;
+   summary.textContent=g.stage_start+' 至 '+g.stage_end+' · '+stageModes[g.mode]+' · 自主目标 '+g.target+' 天'+(g.version?' · 版本 '+g.version:' · 尚未保存个人安排');
+   $('cloudStageMode').value=g.mode;$('cloudStageTarget').value=g.target;
+ }
+ $('cloudStageForm').onsubmit=async e=>{
+   e.preventDefault();
+   const s=gameSnapshot, mode=$('cloudStageMode').value,target=Number($('cloudStageTarget').value);
+   if(gameBusy||!s||!validStageGoal(s)||!user||!member||!Object.hasOwn(stageModes,mode)||!Number.isInteger(target)||target<1||target>14)return;
+   const g=s.stage_goal, account=gameAccountVersion,owner=user.id;
+   const current=()=>account===gameAccountVersion&&user?.id===owner&&!!member;
+   setGameBusy(true);$('cloudPetActionStatus').textContent='正在保存本人云端安排…';
+   try{
+     const {data,error}=await sb.rpc('cf_save_current_stage_goal',{p_stage:g.stage_start,p_version:g.version,p_mode:mode,p_target:target});
+     if(!current())return;
+     if(error)throw error;
+     if(data?.user_id!==owner||data.stage_start!==g.stage_start||data.mode!==mode||data.target!==target||!validCount(data.version)||data.version<Math.max(1,g.version))throw Error('unexpected goal response');
+     $('cloudPetActionStatus').textContent='本人云端安排已确认；历史奖励保持不变。';
+   }catch(error){
+     if(!current())return;
+     $('cloudPetActionStatus').textContent=error?.code==='40001'?'阶段或另一设备的安排已变化；正在刷新，请核对后自行修改。':'未能确认安排保存结果，已请求刷新；不会自动重试。';
+   }finally{
+     if(current()){try{await refreshGamePreview()}finally{if(current())setGameBusy(false)}}
+   }
+ };
  async function refreshGamePreview(){
    const version=++gameReadVersion, owner=user?.id;
    if(!owner||!member){clearGamePreview('登录并绑定账号后可查看云端档案。');return;}
@@ -82,6 +116,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
      for(const p of data.pets){const o=document.createElement('option');o.value=p.species;o.textContent=p.display_name||names[p.species];cp.append(o);}
      $('cloudCreditKind').value='';$('cloudCreditForm').hidden=!data.pets.length;
      renderDailyCredits(data);
+     renderStageGoal(data);
      const days=data.care.care_days;
      $('cloudCareProgress').textContent=validCount(days)?'累计有效健康日 '+days+' 天 · 每7天可获1枚星徽；不限连续或领取期限。':'累计健康日暂不可用。';
      const available=validCount(data.care_available)&&validCount(days)&&data.care_available<=Math.floor(days/7)?data.care_available:null;
@@ -212,6 +247,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
    e.preventDefault();
    const s=gameSnapshot, species=$('cloudCreditPet').value,kind=$('cloudCreditKind').value;
    if(gameBusy||!s||!user||!member||!creditKinds.includes(kind)||!s.pets.some(p=>p.species===species))return;
+   if(kind==='movement'&&validStageGoal(s)&&s.stage_goal.mode==='recover')return;
    const day=s.server_day,slot=['movement','rest'].includes(kind)?'activity':kind;
    const account=gameAccountVersion,owner=user.id;
    const current=()=>account===gameAccountVersion&&user?.id===owner&&!!member;

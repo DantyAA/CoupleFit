@@ -22,6 +22,12 @@ export function createClient(){
  if(item==='scarf')p.scarf=true;else p.trip_day=s.server_day;
  if(window.cfMockSpendLost)return {error:{code:'network'}};
  return {data:{inserted:true,spend}};
+ }if(name==='cf_save_current_stage_goal'){
+ const g=window.cfMockSnapshot.data.stage_goal;
+ if(args.p_stage!==g.stage_start||args.p_version!==g.version)return {error:{code:'40001'}};
+ if(!g.version||g.mode!==args.p_mode||g.target!==args.p_target){g.version++;g.mode=args.p_mode;g.target=args.p_target;}
+ if(window.cfMockStageLost)return {error:{code:'network'}};
+ return {data:{...g,user_id:user.id}};
  }if(name==='cf_claim_pet_credit'){
  const s=window.cfMockSnapshot.data;
  if(args.p_day!==s.server_day||window.cfMockCreditReject)return {error:{code:'22023'}};
@@ -519,4 +525,34 @@ test('cloud daily status distinguishes recovery, unassigned and unknown data wit
  expect(await page.evaluate(()=>window.cfMockRpcCalls)).toEqual(['cf_game_snapshot','cf_game_snapshot']);
  expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(localBefore);
  await page.screenshot({path:test.info().outputPath('cloud-daily-status.png'),fullPage:true});
+});
+
+test('cloud personal stage goal recovers ambiguous saves and protects other device edits',async({page})=>{
+ await mockSdk(page,true);
+ await page.addInitScript(()=>{window.cfMockSnapshot={data:{schema_version:1,server_day:'2026-12-03',coins:3,food:1,care:{tokens:2},stage_goal:{stage_start:'2026-12-02',stage_end:'2026-12-15',version:0,mode:'observe',target:7},pets:[{species:'1f430',display_name:'合成兔',profile_revision:0,xp:2,level:1,life_stage:'young',scarf:false,keepsake:false}]}}});
+ await page.goto('/');await page.locator('[data-destination=garden]').click();
+ const mode=page.locator('#cloudStageMode'),target=page.locator('#cloudStageTarget'),save=page.locator('#cloudStageForm button');
+ await expect(page.locator('#cloudStageSummary')).toContainText('尚未保存个人安排');
+ const localBefore=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await mode.selectOption('recover');await target.fill('5');await save.click();
+ await expect(page.locator('#cloudStageSummary')).toContainText('主动恢复 · 自主目标 5 天 · 版本 1');
+ await expect(page.locator('#cloudCreditKind option[value=movement]')).toBeDisabled();
+ await page.evaluate(()=>{const g=window.cfMockSnapshot.data.stage_goal;g.version++;g.mode='maintain';g.target=6});
+ await target.fill('8');await save.click();
+ await expect(page.locator('#cloudPetActionStatus')).toContainText('另一设备的安排已变化');
+ await expect(target).toHaveValue('6');
+ await expect(mode).toHaveValue('maintain');
+ await expect(page.locator('#cloudCreditKind option[value=movement]')).toBeEnabled();
+ await page.evaluate(()=>{window.cfMockStageLost=true});
+ await mode.selectOption('recover');await save.click();
+ await expect(page.locator('#cloudPetActionStatus')).toContainText('不会自动重试');
+ await expect(page.locator('#cloudStageSummary')).toContainText('版本 3');
+ await expect(page.locator('#cloudPetWallet')).toHaveText('星星 3 · 零食 1 · 星徽 2');
+ await page.evaluate(()=>{delete window.cfMockSnapshot.data.stage_goal});
+ await page.locator('#cloudPetRefresh').click();
+ await expect(page.locator('#cloudStageForm')).toBeHidden();
+ await expect(page.locator('#cloudStageSummary')).toContainText('暂不可用');
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(localBefore);
+ expect(await page.evaluate(()=>window.cfMockRpcCalls)).toEqual(['cf_game_snapshot','cf_save_current_stage_goal','cf_game_snapshot','cf_save_current_stage_goal','cf_game_snapshot','cf_save_current_stage_goal','cf_game_snapshot','cf_game_snapshot']);
+ await page.screenshot({path:test.info().outputPath('cloud-stage-goal.png'),fullPage:true});
 });
