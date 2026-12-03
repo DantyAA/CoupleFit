@@ -52,7 +52,7 @@ export function previewBuildPlacement({command,buildings,occupiedPlots,actors,re
   }
   if(!validFurnitureOrientation(kind,orientation))return fail('INVALID_COMMAND','家具方向无效。');
   let cottageLayout;
-  try { if(buildings.schemaVersion===6)cottageLayout=cottageLayoutFromBuilding(buildings); }
+  try { if(buildings.schemaVersion>=6)cottageLayout=cottageLayoutFromBuilding(buildings); }
   catch { return fail('INVALID_OCCUPANCY','无法确认主屋位置。'); }
   const placement=checkBuildingPlacement(tileId,{kind,orientation,objects,occupiedPlots,ignoreId,originalTrees:buildings.originalTrees,removedOriginalTiles,cottageLayout});
   if(!placement.ok)return placement;

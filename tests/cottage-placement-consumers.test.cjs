@@ -18,10 +18,12 @@ const memoryStorage=()=>{
 
 test('furniture preview reserves the relocated cottage, including protruding furniture feet',async()=>{
   assert.equal((await preview('tile-58-23')).ok,true,'remote grass is otherwise usable');
-  const moved={schemaVersion:6,cottage:{x:2830,y:1222}};
-  assert.equal((await preview('tile-58-23',moved)).code,'INVALID_GROUND');
-  assert.equal((await preview('tile-65-23',moved)).ok,true,'narrow lantern stays clear');
-  assert.equal((await preview('tile-65-23',moved,'bench')).code,'INVALID_GROUND','bench feet protrude into cottage clearance');
+  for(const schemaVersion of [6,7]){
+    const moved={schemaVersion,cottage:{x:2830,y:1222}};
+    assert.equal((await preview('tile-58-23',moved)).code,'INVALID_GROUND');
+    assert.equal((await preview('tile-65-23',moved)).ok,true,'narrow lantern stays clear');
+    assert.equal((await preview('tile-65-23',moved,'bench')).code,'INVALID_GROUND','bench feet protrude into cottage clearance');
+  }
 });
 
 test('old snapshots and schema-less preview fixtures retain the original cottage rules',async()=>{
@@ -29,7 +31,12 @@ test('old snapshots and schema-less preview fixtures retain the original cottage
     assert.equal((await preview('tile-58-23',extra)).ok,true);
     assert.equal((await preview('tile-13-8',extra)).code,'INVALID_GROUND');
   }
-  assert.equal((await preview('tile-58-23',{schemaVersion:6})).code,'INVALID_OCCUPANCY','missing relocated anchor cannot silently use default');
+  for(const schemaVersion of [6,7]){
+    for(const cottage of [undefined,{x:2830},{x:2830,y:'1222'},{x:0,y:0}]){
+      assert.equal((await preview('tile-58-23',{schemaVersion,...(cottage===undefined?{}:{cottage})})).code,'INVALID_OCCUPANCY','missing or invalid relocated anchor cannot silently use default');
+    }
+  }
+  assert.equal((await preview('tile-58-23',{schemaVersion:8,cottage:{x:2830,y:1222}})).code,'INVALID_OCCUPANCY','unsupported future layouts fail closed');
 });
 
 test('road commits forward cottage layout and leave storage unchanged on rejection',async()=>{
@@ -50,7 +57,7 @@ test('cottage entrance stays clear for people while allowing walkable paving',as
  const [,{createPlayerPathStore},{cottageLayoutAt}]=await modules;
  const cottageLayout=cottageLayoutAt(2808,1222),tile=tileFromId('tile-58-26');
  assert.equal(canTill(tile,undefined,[],cottageLayout),false,'kitchen corridor cannot become soil');
- assert.equal((await preview(tile.id,{schemaVersion:6,cottage:{x:2808,y:1222}})).code,'INVALID_GROUND');
+ for(const schemaVersion of [6,7])assert.equal((await preview(tile.id,{schemaVersion,cottage:{x:2808,y:1222}})).code,'INVALID_GROUND');
  const store=createPlayerPathStore({storage:memoryStorage()});
  const result=store.commit({type:'place',tileId:tile.id,style:'stone'},
   {plots:[],furniture:[],obstacles:[],removedOriginalTiles:[],cottageLayout});
