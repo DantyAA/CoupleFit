@@ -20,7 +20,7 @@ begin
  perform public.cf_save_management_evidence(d,0,'{"nutrition":"met","activity":"met","sleep":"met","adaptation":"met"}');
  perform public.cf_set_management_share(d,0,1,'00000000-0000-4000-8000-000000000001');
  r:=public.cf_management_confirmation_preview(d); k:=r->'pair_key';
- if r#>>'{scores,00000000-0000-4000-8000-000000000001}' is distinct from '87.5' or (r#>>'{scores,00000000-0000-4000-8000-000000000002}')::numeric is distinct from 100 then raise exception 'pair scores %',r; end if;
+ if (r#>>'{scores,00000000-0000-4000-8000-000000000001}')::numeric is distinct from 87.5 or (r#>>'{scores,00000000-0000-4000-8000-000000000002}')::numeric is distinct from 100 then raise exception 'pair scores %',r; end if;
  perform set_config('cf_test.pair',k::text,true);
  r:=public.cf_set_management_confirmation(d,0,k);
  if r->>'version' is distinct from '1' or r->>'own_confirmed' is distinct from 'true' or r->>'both_confirmed' is distinct from 'false' then raise exception 'first confirm %',r; end if;
