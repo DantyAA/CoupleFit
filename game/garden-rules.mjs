@@ -6,7 +6,7 @@ import {weatherForDay} from './weather.mjs';
 import {tileFromId} from './farm-grid.mjs';
 import {checkTreePlacement,treeObstacles} from './tree-planting.mjs';
 import {furnitureObstacles} from './furniture-collision.mjs';
-export const GARDEN_SPECIES=Object.freeze({gazania:Object.freeze({name:'勋章菊',seed:'gazaniaSeed',growDays:3}),heliophila:Object.freeze({name:'蓝花',seed:'heliophilaSeed',growDays:4})});
+export const GARDEN_SPECIES=Object.freeze({gazania:Object.freeze({name:'勋章菊',seed:'gazaniaSeed',growDays:3}),heliophila:Object.freeze({name:'白野花',seed:'heliophilaSeed',growDays:4})});
 export const GARDEN_SEED_SOURCE=Object.freeze({x:1000,y:1180,radius:100,cooldownDays:3,amount:2});
 export const gardenReservedPlots=()=>[{id:'garden-seed-source',x:GARDEN_SEED_SOURCE.x,y:GARDEN_SEED_SOURCE.y}];
 const keys=['gazaniaSeed','heliophilaSeed','gazania','heliophila','bouquet'],exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).sort().join(',')===[...k].sort().join(','),integer=n=>Number.isSafeInteger(n)&&n>=0,clone=o=>JSON.parse(JSON.stringify(o));
@@ -47,7 +47,7 @@ export function applyGardenCommand(garden,command,{calendar,playerPosition,build
   if(command.type==='harvest'){if(!view.ready)return error('NOT_READY','花还没有盛开。');if(next.inventory[p.kind]===Number.MAX_SAFE_INTEGER)return error('INVENTORY_LIMIT','鲜花数量已达上限。');next.inventory[p.kind]++;p.growth=0;p.wateredDay=-1;}
   if(command.type==='clear')next.plants.splice(next.plants.indexOf(p),1);
  }else if(command?.type==='craftBouquet'){
-  if(!exact(command,['type']))return error('INVALID_COMMAND','花束参数无效。');if(next.inventory.gazania<2||next.inventory.heliophila<1)return error('INSUFFICIENT_FLOWERS','花束需要两枝勋章菊和一枝蓝花。');if(next.inventory.bouquet===Number.MAX_SAFE_INTEGER)return error('INVENTORY_LIMIT','花束数量已达上限。');next.inventory.gazania-=2;next.inventory.heliophila--;next.inventory.bouquet++;
+  if(!exact(command,['type']))return error('INVALID_COMMAND','花束参数无效。');if(next.inventory.gazania<2||next.inventory.heliophila<1)return error('INSUFFICIENT_FLOWERS','花束需要两枝勋章菊和一枝白野花。');if(next.inventory.bouquet===Number.MAX_SAFE_INTEGER)return error('INVENTORY_LIMIT','花束数量已达上限。');next.inventory.gazania-=2;next.inventory.heliophila--;next.inventory.bouquet++;
  }else return error('INVALID_COMMAND','未知园艺操作。');
  next.revision++;return {ok:true,next};
 }
