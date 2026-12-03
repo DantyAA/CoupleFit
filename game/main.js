@@ -36,6 +36,7 @@ import {withFarmWriteLock} from './farm-write-lock.mjs';
 import {createKitchenView} from './kitchen-view.mjs';
 import {openPetRoom} from './pet-room.mjs';
 import {openInteriorWorld} from './interior-scene.mjs';
+import {getKitchenOccupiedFurnitureIds} from './cooperative-kitchen.mjs';
 import {createInteriorLayout} from './interior-layout.mjs';
 import {createCottageDoorway} from './cottage-doorway.mjs';
 import {createCottageDoorAnimation,cottageDoorBounds} from './cottage-door-animation.mjs';
@@ -111,7 +112,7 @@ import planterUrl from '../assets/2d/garden-planter.webp';
 if(import.meta.env.PROD && 'serviceWorker' in navigator)
  navigator.serviceWorker.register(new URL('../sw.js',location.href)).catch(()=>{});
 
-const $=id=>document.getElementById(id), bodyProfiles=createBodyProfiles(), weightLinks=createWeightLinks(), store=createFarmCalendarStore(), terrainStore=createFarmTerrainStore(), legacySoilStore=createLegacySoilStore(), buildingStore=createBuildingStore({supportsCottageLayout:true,supportsInteriorLayout:true,supportsInteriorDecorations:true}), pathStore=createPlayerPathStore();
+const $=id=>document.getElementById(id), bodyProfiles=createBodyProfiles(), weightLinks=createWeightLinks(), store=createFarmCalendarStore({supportsCooperativeKitchen:true}), terrainStore=createFarmTerrainStore(), legacySoilStore=createLegacySoilStore(), buildingStore=createBuildingStore({supportsCottageLayout:true,supportsInteriorLayout:true,supportsInteriorDecorations:true,supportsKitchenStations:true}), pathStore=createPlayerPathStore();
 let profiles=null, profileEditorOpen=false, save, terrain, legacySoil, buildings, paths, world, target=null, destination=null, route=[], toastTimer, currentCrop='carrot', room=null, selectedPlot=null, pendingFarmAction=null, pendingFarmWrite=null, movingFurniture=null, pendingExploration=null, localStateUnavailable=false, farmBatchMode=false, cottagePreview=false;
 const ACTOR_NAV_RADIUS=20;
 const cottageDoorway=createCottageDoorway();
@@ -826,16 +827,53 @@ function enterHomeInterior(){
    if(current.revision!==expectedRevision)throw Error('住所或材料已变化，请重新打开装修。');
    if(command.type==='interiorAction'&&['surfacePlace','surfaceTake'].includes(command.command?.type)&&!activeRoom.canInteractWithFurniture?.(command.command.furnitureId))throw Error('请先走近餐桌，再操作桌面物品。');
    if(!nearHome())throw Error('请先回到主屋门前。');
-   buildings=buildingStore.commit(command,{expectedRevision,expectedInteriorRevision:expectedRoomRevision,interiorActors:activeRoom.getActors()});
+   buildings=buildingStore.commit(command,{expectedRevision,expectedInteriorRevision:expectedRoomRevision,interiorActors:activeRoom.getActors(),kitchenOccupiedFurnitureIds:getKitchenOccupiedFurnitureIds(store.load().kitchen)});
    syncAfterSave();return readInterior();
   });
  };
- try{room=openInteriorWorld({game,farmScene:world,load:readInterior,
+ let kitchenElapsed=0,kitchenTickPending=false,kitchenActionPending=false;
+ const resetKitchenElapsed=()=>{kitchenElapsed=0;};
+ window.addEventListener('blur',resetKitchenElapsed);document.addEventListener('visibilitychange',resetKitchenElapsed);
+ const releaseKitchenClock=()=>{resetKitchenElapsed();window.removeEventListener('blur',resetKitchenElapsed);document.removeEventListener('visibilitychange',resetKitchenElapsed);};
+ const readKitchen=()=>{
+  const farm=store.load(),current=buildingStore.load();
+  return {kitchen:farm.kitchen??null,inventory:farm.inventory,dishes:farm.dishes,room:current.interiors?.[MAIN_COTTAGE_HOME_ID]??createInteriorLayout({homeId:MAIN_COTTAGE_HOME_ID}),farmRevision:farm.revision,kitchenRevision:farm.kitchen?.revision??0,actorId:'local-editor'};
+ };
+ const publishKitchen=()=>{const view=readKitchen();room?.renderKitchen?.(view);game.scene.getScene('cottage-interior')?.events.emit('interior-kitchen-state',view);return view;};
+ const assertKitchenActive=(active,generation)=>{
+  const interior=game.scene.getScene('cottage-interior');
+  if(!active||room!==active||active.isClosing?.()||document.hidden||!document.hasFocus()||localStateUnavailable||generation!==modalWriteGeneration||interior?.editing||!nearHome())throw Error('厨房操作已取消，请回到工作台。');
+ };
+ const kitchenContext=active=>({room:buildingStore.load().interiors?.[MAIN_COTTAGE_HOME_ID]??createInteriorLayout({homeId:MAIN_COTTAGE_HOME_ID}),actors:active.getActors(),actorId:'local-editor'});
+ const writeKitchen=async(command,expected)=>{
+  const active=room,generation=modalWriteGeneration;kitchenActionPending=true;
+  try{return await withFarmWriteLock(()=>{
+   assertKitchenActive(active,generation);
+   if(command.furnitureId&&!active.canInteractWithFurniture(command.furnitureId))throw Error('请先走近工作台。');
+   save=store.commit({type:'kitchenAction',...command},{expectedRevision:expected.farmRevision,expectedKitchenRevision:expected.kitchenRevision,kitchenContext:kitchenContext(active)});
+   syncAfterSave();return publishKitchen();
+  });}finally{kitchenActionPending=false;}
+ };
+ const tickKitchen=delta=>{
+  if(!save.kitchen?.jobs.length){kitchenElapsed=0;return;}
+  if(kitchenActionPending)return;
+  // Frame time only: discard long gaps rather than catching up background time.
+  if(!Number.isFinite(delta)||delta<=0||delta>250){kitchenElapsed=0;return;}
+  kitchenElapsed=Math.min(1000,kitchenElapsed+delta);
+  if(kitchenTickPending||kitchenElapsed<500)return;
+  const active=room,generation=modalWriteGeneration,milliseconds=Math.floor(kitchenElapsed);kitchenElapsed-=milliseconds;kitchenTickPending=true;
+  return withFarmWriteLock(()=>{
+   assertKitchenActive(active,generation);const current=store.load();if(!current.kitchen?.jobs.length)return;
+   save=store.commit({type:'kitchenTick',milliseconds},{expectedRevision:current.revision,expectedKitchenRevision:current.kitchen.revision,kitchenContext:kitchenContext(active)});
+   syncAfterSave();publishKitchen();
+  }).catch(()=>{kitchenElapsed=0;}).finally(()=>{kitchenTickPending=false;});
+ };
+ try{room=openInteriorWorld({game,farmScene:world,load:readInterior,loadKitchen:readKitchen,onKitchenAction:writeKitchen,onKitchenTick:tickKitchen,
   onCommand:(command,revision)=>writeInterior({type:'interiorAction',homeId:MAIN_COTTAGE_HOME_ID,command},revision),
   onCraft:(kind,revision)=>writeInterior({type:'craftInterior',homeId:MAIN_COTTAGE_HOME_ID,kind,quantity:1},revision),
   onCraftDecoration:(kind,revision)=>writeInterior({type:'craftInteriorDecoration',homeId:MAIN_COTTAGE_HOME_ID,kind,quantity:1},revision),
-  onClose:()=>{room=null;modalWriteGeneration++;suspendControls();cottageDoorway.latch();const exit=currentCottage().approach;world.player.setPosition(exit.x,exit.y);world.player.body.reset(exit.x,exit.y)}});
- }catch(e){room=null;toast(e.message)}
+  onClose:()=>{releaseKitchenClock();room=null;modalWriteGeneration++;suspendControls();cottageDoorway.latch();const exit=currentCottage().approach;world.player.setPosition(exit.x,exit.y);world.player.body.reset(exit.x,exit.y)}});
+ }catch(e){releaseKitchenClock();room=null;toast(e.message)}
 };
 $('body-profile').onclick=()=>{if(pendingFarmWrite)pendingFarmWrite.cancelled=true;world?.stopFarmAction();world?.stopCompanionWalk();cancelNavigation();profileEditorOpen=true;try{openBodyProfileDialog({repository:bodyProfiles,weightLinks,readLatestWeight:readLatestLocalWeight,onChange:()=>reloadBodyProfiles(),onLinkChange:()=>reloadBodyProfiles(),onClose:()=>{profileEditorOpen=false}})}catch(e){profileEditorOpen=false;toast('人物资料暂时无法打开。')}};
 // The identity of the opened dialog and its anchor are checked after the
