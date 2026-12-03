@@ -53,6 +53,29 @@ function checkContext({state, pond}, {calendar, expectedRevision, expectedPondRe
   return day;
 }
 
+function countItem(inventory, itemId) {
+  const owned = Object.hasOwn(inventory, itemId) ? inventory[itemId] : 0;
+  if (!isCount(owned)) fail('INVALID_INVENTORY', '鱼塘产物的库存数量无效。');
+  return owned;
+}
+
+/** Project actual saved produce for the facility panel without processing a day or collecting. */
+export function pondProductionView({state, pond, catalog, inventory, inventoryRevision, canAdd} = {}, {calendar} = {}) {
+  checkContext({state, pond}, {calendar, expectedRevision: state?.revision, expectedPondRevision: pond?.revision});
+  if (!isRecord(inventory) || !isCount(inventoryRevision)) fail('INVALID_INVENTORY', '物品库存或校验修订无效。');
+  const {pending} = state;
+  const view = {pondId:state.pondId, revision:state.revision, inventoryRevision, pending:null, canCollect:false};
+  if (!pending) return view;
+
+  const {itemId, quantity} = pending;
+  const entry = isRecord(catalog) && Object.hasOwn(catalog, itemId) ? catalog[itemId] : null;
+  const itemName = isId(entry?.name) ? entry.name : itemId;
+  const owned = countItem(inventory, itemId);
+  return {...view, pending:{itemId,itemName,quantity}, canCollect: Boolean(entry && typeof canAdd === 'function'
+    && isCount(owned + quantity) && state.revision < Number.MAX_SAFE_INTEGER && inventoryRevision < Number.MAX_SAFE_INTEGER
+    && canAdd(itemId, quantity, Object.freeze({...inventory})) === true)};
+}
+
 function ruleFor(pond, rules, catalog) {
   if (!Array.isArray(rules)) fail('INVALID_RULES', '鱼塘产物配置无效。');
   const thresholds = new Set();
@@ -117,8 +140,7 @@ export function applyPondProductionCommand(
   if (state.pending === null) fail('NO_PRODUCE', '鱼塘没有可领取的产物。');
   const {itemId, quantity} = state.pending;
   requireItem(catalog, itemId);
-  const owned = Object.hasOwn(inventory, itemId) ? inventory[itemId] : 0;
-  if (!isCount(owned)) fail('INVALID_INVENTORY', '鱼塘产物的库存数量无效。');
+  const owned = countItem(inventory, itemId);
   if (!isCount(owned + quantity) || canAdd(itemId, quantity, inventory) !== true)
     fail('INVENTORY_LIMIT', '库存没有足够空间，产物仍留在鱼塘。');
 

@@ -30,16 +30,16 @@
 - [FishPond](methods/fish-pond.md)、[FishPondData](methods/fish-pond-data.md) 与 [FishPondReward](methods/fish-pond-reward.md) 记录现有养殖规则和人口分段、请求、每日产物及正式事务缺口。
 - [FishTankFurniture](methods/fish-tank-furniture.md) 记录现有槽位和正式家具、分组容量、装饰、水中行为及同步缺口。
 
-整合端可从这些记录审阅更新项目 [总台账](../local-source-inventory.json)。正式设施接线使用 [鱼塘、展示缸与鱼篓事务契约](aquaculture-host.md) 和 [Phaser 场景挂点](aquaculture-scene-mount.md)。
+整合端可从这些记录审阅更新项目 [总台账](../local-source-inventory.json)。首轮正式操作需要[设施登记与摆放](first-facility-registration.md)、[鱼篓与设施的单次保存补丁](first-live-transfers.patch.md)和[场景挂点](aquaculture-scene-mount.md)。扩容与独立产物沿[管理事务](aquaculture-persistence-plan.md)继续接入。
 
 | 来源路径 | SHA-256 | 当前处理结果 |
 | --- | --- | --- |
-| `Stardew Valley/StardewValley.Tools/FishingRod.cs` | `497b255f3ae19de01800ea5c48786f2554273e22234c768cff4ff526d0398c98` | 抛、等、提、收、取消由 `reel-session.mjs` 提供，已接到 `preview.mjs`。生产鱼获事务待整合。 |
-| `Stardew Valley/StardewValley.Menus/BobberBar.cs` | `28686b3a5bcb639bc3bfc6ca77c9e152d434a025b1f5e569c41f46825043add0` | CoupleFit 采用自己的张力和收线进度交互，预览使用原生量表。 |
-| `Stardew Valley/StardewValley.Buildings/FishPond.cs` | `317fbc181deabe5aa1ea39a7fa9e194a84dad4f48022faee8c9ed078699be6d9` | `pond-rules.mjs` 和 `pond-view.mjs` 已接通投放、容量、成长、取回和领取的独立试玩。正式设施建造和库存归整合端。 |
-| `Stardew Valley/StardewValley.Objects/FishTankFurniture.cs` | `dd1af59d57bafedd68bed558d37dedae48b3a418a921b84e105c949344433194` | `fish-tank-rules.mjs` 和 `tank-view.mjs` 已接通三格混养、精确取回与独立试玩。正式住宅目录和鱼篓接线待做。 |
-| `StardewValley.GameData/StardewValley.GameData.FishPonds/FishPondData.cs` | `625496deead08e4907407848ae59da0ea6be5fc2d3948ae4c1e821e83405fd67` | `pond-rules.mjs` 使用项目六种鱼和游戏季节，见 [鱼塘规则](pond-contract.md)。 |
-| `StardewValley.GameData/StardewValley.GameData.FishPonds/FishPondReward.cs` | `e048f45789c1d8888d960345877dfd84ac62536e402f5148cc049cf457376775` | 试玩支持一次成熟得到一条同种幼鱼，进入试玩鱼篓。正式鱼篓与其他产物待接线。 |
+| `Stardew Valley/StardewValley.Tools/FishingRod.cs` | `497b255f3ae19de01800ea5c48786f2554273e22234c768cff4ff526d0398c98` | 正式南岸已有抛、等、提、收、取消及实际鱼获写入。蓄力、水面落点和世界抛竿演出已有规则及挂点，正式待接。 |
+| `Stardew Valley/StardewValley.Menus/BobberBar.cs` | `28686b3a5bcb639bc3bfc6ca77c9e152d434a025b1f5e569c41f46825043add0` | 原生张力和收线量表正式可操作，六鱼种原创拉力已备，正式鱼种绑定待接。 |
+| `Stardew Valley/StardewValley.Buildings/FishPond.cs` | `317fbc181deabe5aa1ea39a7fa9e194a84dad4f48022faee8c9ed078699be6d9` | 投放、容量、成长、取回、幼鱼、扩容和独立产物已有规则与面板。正式设施建造和真实库存待接。 |
+| `Stardew Valley/StardewValley.Objects/FishTankFurniture.cs` | `dd1af59d57bafedd68bed558d37dedae48b3a418a921b84e105c949344433194` | 已有三格混养、精确取回、分类底部槽和游鱼图层。正式住宅目录、物品库存与鱼篓接线待做。 |
+| `StardewValley.GameData/StardewValley.GameData.FishPonds/FishPondData.cs` | `625496deead08e4907407848ae59da0ea6be5fc2d3948ae4c1e821e83405fd67` | 使用六鱼种、游戏日期、配置优先级与扩容阶段。正式鱼塘的目录和日切待接。 |
+| `StardewValley.GameData/StardewValley.GameData.FishPonds/FishPondReward.cs` | `e048f45789c1d8888d960345877dfd84ac62536e402f5148cc049cf457376775` | 原创鱼卵是独立待领产物，有实际素材和合成入库规则。正式物品登记、日产物和真实入库待接。 |
 
 ## 开源复用
 

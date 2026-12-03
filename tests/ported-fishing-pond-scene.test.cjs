@@ -152,3 +152,51 @@ test('six-slot projections reuse real fish through expansion and withdraw withou
   layer.destroy();
   assert.ok(sprites.every(sprite => sprite.destroyed === 1));
 });
+
+test('a saved collectible roe marker follows its own pond and disappears independently of a ready fry', async t => {
+  const {createFishPondSceneLayer,preloadFishPondSceneAssets} = await import('../game/ported/fishing/fish-pond-scene-layer.mjs');
+  const {pondProductionView} = await import('../game/ported/fishing/pond-production.mjs');
+  const {scene,assets,visible} = makeScene();
+  const media = {matches:false};
+  const previous = Object.getOwnPropertyDescriptor(globalThis,'matchMedia');
+  Object.defineProperty(globalThis,'matchMedia',{value:() => media,configurable:true});
+  t.after(() => previous ? Object.defineProperty(globalThis,'matchMedia',previous) : delete globalThis.matchMedia);
+  preloadFishPondSceneAssets(scene);
+  assert.ok(assets.get('fish-pond-roe-ready').endsWith('/pond-roe.webp'));
+  const layer = createFishPondSceneLayer(scene);
+  const pond = {id:'north',revision:3,species:'silverMinnow',adults:2,capacity:4,readyFish:'silverMinnow'};
+  const water = {x:60,y:80,width:60,height:35};
+  const ready = {schemaVersion:1,pondId:'north',revision:1,lastDay:0,pending:{itemId:'pond_roe',quantity:2,producedDay:0}};
+  const project = (state,canAdd) => pondProductionView({state,pond,catalog:{pond_roe:{name:'鱼卵'}},
+    inventory:{},inventoryRevision:1,canAdd},{calendar:{year:1,season:'spring',day:1}});
+  const render = (production,area=water) => layer.render([{pond,water:area,production,depth:21}]);
+
+  render(project(ready,() => false));
+  const fish = visible();
+  assert.equal(fish.length,3);
+  const production = project(ready,() => true);
+  render({...production,pondId:'other'});
+  assert.deepEqual(visible(),fish);
+  render(production);
+  const marker = visible()[3];
+  assert.equal(marker.key,'fish-pond-roe-ready');
+  assert.equal(marker.displayWidth,28);
+  assert.equal(marker.originY,1);
+  assert.ok(marker.y < water.y && marker.depth > fish[2].depth);
+
+  layer.update(100);
+  assert.notEqual(marker.y,water.y-4);
+  media.matches = true;
+  const moved = {...water,x:120,y:110};
+  render(production,moved);
+  assert.equal(visible()[3],marker);
+  assert.equal(marker.x,166);
+  layer.update(100);
+  assert.equal(marker.y,106);
+  render(project({...ready,revision:2,pending:null},() => true),moved);
+  assert.deepEqual(visible(),fish);
+  assert.equal(marker.destroyed,1);
+  render(production,moved);
+  scene.events.emit('shutdown');
+  assert.equal(visible().length,0);
+});

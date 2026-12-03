@@ -1,8 +1,9 @@
+import {fishFightProfile} from './fish-fight-profile.mjs';
+
 const biteWindow = 1150;
 const fightLimit = 24000;
 const interruptionLimit = 600;
 const maxStep = 100;
-const pullFrequency = 2 * Math.PI / 2.2;
 const ready = Object.freeze({phase:'ready', tension:0, progress:0, reeling:false});
 const terminal = new Set(['caught', 'escaped', 'cancelled']);
 const commands = new Set(['cast', 'tick', 'hook', 'reel-start', 'reel-stop', 'cancel', 'reset']);
@@ -10,9 +11,11 @@ const unit = value => Math.min(1, Math.max(0, value));
 
 /** A local fishing attempt. Dispatch commands using one monotonic clock in milliseconds.
  * A caught result remains readable until reset. The host owns committing that result.
+ * An optional registered fish ID adjusts reeling only; it does not change selection or bite timing.
  */
-export function createFishingSession({random = Math.random, biteDelayMs = null} = {}) {
+export function createFishingSession({random = Math.random, biteDelayMs = null, fish} = {}) {
   if (typeof random !== 'function' || biteDelayMs !== null && (!Number.isFinite(biteDelayMs) || biteDelayMs < 0)) throw new TypeError('Invalid fishing random source or bite delay');
+  const profile = fishFightProfile(fish);
   const defaultBiteDelayMs = biteDelayMs;
   let snapshot = ready;
   let lastNow = 0;
@@ -44,14 +47,15 @@ export function createFishingSession({random = Math.random, biteDelayMs = null} 
     const dt = step / 1000;
     const end = (now - hookedAt) / 1000;
     // Integrate the fish's pull over this frame so extra samples cannot change a pull.
-    const surge = 0.12 * (Math.cos((end - dt) * pullFrequency) - Math.cos(end * pullFrequency)) / pullFrequency;
-    const nextTension = unit(tension + surge + dt * (0.15 + (reeling ? 0.38 : -0.54)));
+    const {frequency,phase:pulsePhase} = profile;
+    const surge = profile.surge * (Math.cos((end - dt) * frequency + pulsePhase) - Math.cos(end * frequency + pulsePhase)) / frequency;
+    const nextTension = unit(tension + surge + dt * (profile.pull + (reeling ? 0.38 : -0.54)));
     if (nextTension >= 1) {
       set({tension:1});
       finish('escaped', 'line-snapped');
       return;
     }
-    const nextProgress = unit(progress + dt * (reeling ? 0.37 : -0.045));
+    const nextProgress = unit(progress + dt * (reeling ? profile.retrieve : -0.045));
     set({tension:nextTension, progress:nextProgress});
     if (nextProgress >= 1) finish('caught');
   }

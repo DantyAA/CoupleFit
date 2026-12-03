@@ -19,6 +19,8 @@
 2. `createFarmCalendarStore` 的版本和能力检查中增加宿主认可的产物字段，例如 `pondProductionById`。它只保存各塘 `{schemaVersion,pondId,revision,lastDay,pending}`，按稳定塘 ID 关联当前已建造设施。实际成鱼、幼鱼和鱼篓继续从批准的水产存档读。增加同一个写锁下的拆除检查，待领产物仍在时先让玩家领取或走已有明确处理流程，避免拆除后无归属的待领记录。移动或跨页刷新不能用新塘 ID 覆盖旧塘。
 3. 在 `farm-calendar-store.mjs` 的 `case 'advanceDay'` 完成日期推进之后、最终 `validate(state)` 和唯一 `setItem` 之前调用纯产物规则。首版只允许产物入库到**同一农场快照内**现有的正式物品库存。为收取添加 `store.commit({type:'collectPondProduce',pondId}, {expectedRevision, expectedPondRevision, expectedProductionRevision, expectedInventoryRevision, pondProductionContext})` 的明确宿主命令。实现前先选定库存投影。若批准的产物只能入另一个存档键，暂停这一配置，待整合端提供一个真实的合并写入接口。
 
+同一农场有多个养殖塘时，`advancePondProductionBatch({entries,previousCalendar,nextCalendar,catalog,rollForDay})` 直接返回当次需保存的 `[{pondId,state}]`。`entries` 来自设施权威清单，逐项传 `{pond,authorized,state,rules}`。传入原先已保存日期和本次将保存的下一日期。它拒绝重复或跨塘状态，明确无权限的设施不抽签，同一日期重试没有新增提案。新塘传 `{initialize:true,state:null}` 只建立空待领基线，下一次正常日切才可生产。宿主把返回状态和新农场日历一次保存。跨年、同日重试及显式初始化已有一条定向检查。 [批处理实现](../../../game/ported/fishing/pond-production-batch.mjs)
+
 现有 `farm-calendar-store` 的验证器有快照字段范围检查。产物按新规则确定字段和能力范围。批准启用之日若需建立无追补起点，由一次明确的写事务用 `rules:[]`、当天日期和 `createPondProduction({pondId})` 调 `advancePondProduction`，写入无产物的新日标记。从随后正常的日推进开始生产。现有待领记录无法验证时暂停对应设施操作，保留原内容。 [当前快照字段验证](../../../game/farm-calendar-store.mjs#L53)
 
 ## 同一日序与稳定随机
@@ -65,6 +67,8 @@ const nextProduction = advancePondProduction({
 均产出 `pond_roe`。规则在同鱼种选达到的最高门槛，命中后由同一次稳定随机值确定数量。已有产物时保留待领槽。其它鱼种当前没有产物配置。 [候选数据](../../../game/ported/fishing/pond-production-data.mjs) [分配规则](../../../game/ported/fishing/pond-production.mjs)
 
 鱼卵图标用内置 ImageGen，以 CoupleFit 自有的金斑鲤和花溪鲮鱼图参考暖色水彩笔触。提示指定单个宽扇贝壳托浅琥珀小鱼卵、透明背景、无角色和文字。原图为 1254 × 1254，SHA-256 `c2e86ea11986ad7ff8955838661f61d55ca8f005ee0a90482d19ac5434caa42a`。用 libwebp 1.6.0 的 `cwebp -lossless -z 9 -crop 17 252 1220 740 -resize 144 0` 输出 144 × 88 的透明无损 WebP，17,128 字节，SHA-256 `d635afd8fff735972ca2d1d580526db34ba5eafe664db5877a3e366b32a35753`。浏览器以 28 CSS 像素在奶油、浅绿、深绿底色查看，贝壳及鱼卵仍可辨，四角 alpha 为 0。该验收针对素材，小图尚未在正式背包中接入。 [鱼卵图标](../../../assets/2d/fishing/pond-roe.webp)
+
+正式鱼塘图层可在 `entry.production` 接同一塘已保存产物的 `pondProductionView`。只有真正可领取的鱼卵才在池边显示小图标。场景恢复、移动、领取或离开时按已保存结果同步，保留水中的幼鱼显示。图层不接收点击或写入，玩家仍从正式鱼塘上下文进入领取面板。 [场景挂点](aquaculture-scene-mount.md)
 
 ## 正式验收与当前证据
 

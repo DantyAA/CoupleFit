@@ -129,7 +129,7 @@ export function createAquacultureCommands({
         Object.freeze(next.inventory);
         Object.freeze(next);
         ensureCurrent(target, lifecycle, signal);
-        if (commit({target, before, next}) !== true) {
+        if (commit({target, before, next, command: requestedCommand}) !== true) {
           fail('WRITE_UNCONFIRMED', '无法确认本次操作已保存，请重新打开设施核对。');
         }
 

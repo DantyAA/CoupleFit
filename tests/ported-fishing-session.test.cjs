@@ -2,8 +2,10 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 
 let createFishingSession;
+let FISH;
 test.before(async () => {
   ({createFishingSession} = await import('../game/ported/fishing/reel-session.mjs'));
+  ({FISH} = await import('../game/fishing-store.mjs'));
 });
 
 function hook(session, start = 0) {
@@ -106,9 +108,9 @@ test('a cancelled attempt and a player who never reels produce no result', () =>
   assert.throws(() => session.dispatch({type:'tick',now:now - 1}),TypeError);
 });
 
-test('the same hold and release have the same pull at different frame intervals', () => {
-  function sample(frameLengths) {
-    const session = createFishingSession({random:() => 0});
+test('the same hold and release have the same pull at different frame intervals for each species', () => {
+  function sample(frameLengths,fish) {
+    const session = createFishingSession({random:() => 0,fish});
     let now = hook(session);
     session.dispatch({type:'reel-start',now});
     for (const elapsed of frameLengths) session.dispatch({type:'tick',now:now += elapsed});
@@ -117,14 +119,61 @@ test('the same hold and release have the same pull at different frame intervals'
     return [held,session.state()];
   }
 
-  const coarse = sample([100]);
-  const fine = sample([16,17,27,40]);
-  assert.ok(coarse[0].tension > 0.24 && coarse[0].progress > 0);
-  assert.ok(coarse[1].tension < coarse[0].tension && coarse[1].progress < coarse[0].progress);
-  for (const [index, frame] of coarse.entries()) {
-    assert.equal(frame.phase,'reeling');
-    assert.equal(fine[index].phase,'reeling');
-    assert.ok(Math.abs(frame.tension - fine[index].tension) < 1e-12);
-    assert.ok(Math.abs(frame.progress - fine[index].progress) < 1e-12);
+  for (const fish of [undefined,...Object.keys(FISH)]) {
+    const coarse = sample([100],fish);
+    const fine = sample([16,17,27,40],fish);
+    assert.ok(coarse[0].tension > 0.24 && coarse[0].progress > 0);
+    assert.ok(coarse[1].tension < coarse[0].tension && coarse[1].progress < coarse[0].progress);
+    if (fish === undefined) {
+      assert.deepEqual(coarse.map(({tension,progress}) => [tension,progress]),[
+        [0.29470197987851054,0.037], [0.26067003522634935,0.0325]
+      ]);
+    }
+    for (const [index, frame] of coarse.entries()) {
+      assert.equal(frame.phase,'reeling');
+      assert.equal(fine[index].phase,'reeling');
+      assert.ok(Math.abs(frame.tension - fine[index].tension) < 1e-12,fish);
+      assert.ok(Math.abs(frame.progress - fine[index].progress) < 1e-12,fish);
+    }
   }
+});
+
+test('each registered species has a distinct duel and can be caught by alternating holds and releases', () => {
+  const pulls = new Set();
+  const rates = new Set();
+  for (const fish of Object.keys(FISH)) {
+    const session = createFishingSession({fish,biteDelayMs:1400,random:() => assert.fail('a prepared cast must not reroll')});
+    let now = hook(session);
+    session.dispatch({type:'reel-start',now});
+    const firstPulse = session.dispatch({type:'tick',now:now += 100});
+    pulls.add(firstPulse.tension.toFixed(10));
+    rates.add(firstPulse.progress.toFixed(10));
+    let releases = 0;
+    for (let i = 0; i < 300 && session.state().phase === 'reeling'; i++) {
+      const state = session.state();
+      if (state.reeling && state.tension >= .65) {
+        session.dispatch({type:'reel-stop',now});
+        releases++;
+      } else if (!state.reeling && state.tension <= .24) session.dispatch({type:'reel-start',now});
+      session.dispatch({type:'tick',now:now += 50});
+    }
+    assert.ok(releases > 0,fish);
+    assert.equal(session.state().phase,'caught',fish);
+    assert.deepEqual(session.state().result,{kind:'caught'});
+    assert.equal(Object.hasOwn(session.state(),'fish'),false);
+  }
+  assert.equal(pulls.size,Object.keys(FISH).length);
+  assert.equal(rates.size,Object.keys(FISH).length);
+});
+
+test('species are validated on construction without accessing persistent data', t => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,get() { assert.fail('fishing session must not read storage'); }});
+  t.after(() => previous ? Object.defineProperty(globalThis,'localStorage',previous) : delete globalThis.localStorage);
+  for (const fish of ['unknown','constructor',null]) assert.throws(() => createFishingSession({fish}),/Unknown fishing species/);
+  const session = createFishingSession({fish:'starlightEel',random:() => 0});
+  assert.deepEqual(session.state(),{phase:'ready',tension:0,progress:0,reeling:false});
+  const now = hook(session);
+  session.dispatch({type:'reel-start',now});
+  assert.equal(session.dispatch({type:'tick',now:now+601}).reason,'interrupted');
 });

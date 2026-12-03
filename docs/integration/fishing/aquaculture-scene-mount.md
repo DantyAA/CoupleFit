@@ -35,12 +35,14 @@ this.tankLayer.update(delta, {active: this.sys.isActive() && !this.exiting && !t
 
 | 现有挂点 | 建议接线 |
 | --- | --- |
-| `game/main.js` 的 `FarmScene.preload()` | 在 `preloadGardenAssets(this)` 附近调用 `preloadFishPondSceneAssets(this)`。它复用展示缸预载器与纹理键，也会缓存缸图。两类图层同处一场景时只需调用其中一个预载器。 |
+| `game/main.js` 的 `FarmScene.preload()` | 在 `preloadGardenAssets(this)` 附近调用 `preloadFishPondSceneAssets(this)`。它包含展示缸的预载内容，并额外缓存鱼卵。两类图层同处一场景时调用鱼塘预载器。 |
 | `FarmScene.create()` | 参考已有独立渲染层，在末尾 `sync()` 前构建 `createFishPondSceneLayer(this)`。鱼层不画塘体或碰撞。 |
 | `drawBuildings()` 与 `sync()` | 整合端先从已保存的鱼塘设施登记生成塘体、岸边交互和真实水域位置。`sync()` 在建筑或布局、鱼篓或持有鱼、已保存日期变化时导出全量鱼塘视图，供独立鱼层渲染方法调用。日期成熟计算读取 `save.calendar`，不能用 `tickClock(delta)` 或系统时间代替。 |
 | `FarmScene.update(time, delta)` 与现有 `shutdown` | 传入 `delta`，参考 `outdoorLife` 暂停条件处理弹层和离开农场；进屋时 `openInteriorWorld` 会让农场睡眠。图层自行处理后台和减少动态效果，并在 `shutdown` 或 `destroy` 清理。醒来后以最新已保存快照重新同步水域。 |
 
 每条 `{pond, water, clip?, center?, depth}` 使用当前真实建造设施的 ID，`pond.id` 必须等于该设施的稳定编号。`pond` 来自 `fishPondView(state, {calendar: save.calendar, capacity: habitat.capacity})`，容量取同一塘当前确认的栖息地。若正式宿主允许空设施首次操作时才建鱼塘记录，可投影同 ID 的纯空快照，读取时不入账。移动设施使用旧 ID 和新像素位置。
+
+场景记录可另传 `production`，使用宿主同一塘的 `pondProductionView` 只读投影。已登记且可领取的鱼卵会在岸边显示。该图标和水中的同种幼鱼分别刷新。正式领取或库存满后移除标记，退出或拆除时清理。合成场景用例通过，正式入口仍待接。
 
 `water` 与可选 `clip` 都是左上角世界像素矩形。整合端从正式鱼塘显示用美术的实际可绘制水面标注，按该设施位置、缩放和朝向映射到场景像素。若水面为不规则形状，选完全落在水内的矩形或由更窄 `clip` 限制，矩形要避开岸、栈桥和会盖住鱼的装饰。`center` 可选，省略时取有效矩形中心。`depth` 由整合端按塘体与岸边前景层级指定。图层使用 `water` 与 `clip` 的交集约束整张鱼图，范围空或缺失则不画鱼。
 
