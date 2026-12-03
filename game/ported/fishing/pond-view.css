@@ -1,0 +1,94 @@
+.fish-pond-preview-page {
+  min-height: 100svh;
+  margin: 0;
+  color: #253d32;
+  background: radial-gradient(ellipse at 15% 0%, #f8f6e5, #efead6 65%);
+  font-family: system-ui, "Microsoft YaHei", sans-serif;
+}
+.fish-pond-preview {
+  box-sizing: border-box;
+  width: min(100% - 32px, 680px);
+  margin: auto;
+  padding: clamp(24px, 5vw, 45px) 0 24px;
+}
+.fish-pond-preview header, .fish-pond-preview-date {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.fish-pond-preview h1 { margin: 0 0 4px; font-size: clamp(27px, 6.5vw, 39px); line-height: 1.15; }
+.fish-pond-preview header p, .fish-pond-preview-note { margin: 0; color: #56634c; font-size: 13px; }
+.fish-pond-preview header a { display: inline-grid; place-content: center; min-height: 44px; color: #385745; text-underline-offset: 3px; }
+.fish-pond-preview-date { margin: 14px 0 12px; }
+.fish-pond-preview-date p { margin: 0; font-size: 14px; }
+.fish-pond-preview-note { margin-top: 12px; }
+
+.fish-pond-panel {
+  overflow: hidden;
+  border: 1px solid #b9b89d;
+  border-radius: 16px;
+  color: #253d32;
+  background: #fdfbef;
+  box-shadow: 0 12px 24px #473f2017;
+}
+.fish-pond-panel [hidden] { display: none; }
+.fish-pond-scene { position: relative; aspect-ratio: 2; background: #648d78; }
+.fish-pond-art { display: block; width: 100%; height: 100%; object-fit: cover; }
+.fish-pond-identification {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 5px;
+  border: 1px solid #fffce8;
+  border-radius: 9px;
+  color: #263d33;
+  background: #fff5de;
+  font-size: 13px;
+  box-shadow: 0 2px 8px #1f403957;
+}
+.fish-pond-identification img { display: block; width: 25px; height: 25px; object-fit: contain; }
+.fish-pond-body { display: grid; gap: 13px; padding: clamp(12px, 3vw, 22px); }
+.fish-pond-capacity { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.fish-pond-capacity h2 { margin: 0; font-size: 20px; }
+.fish-pond-capacity span { color: #4a5b45; font-size: 13px; }
+.fish-pond-growth {
+  display: grid;
+  gap: 8px;
+  min-height: 32px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: #eaf0df;
+  font-size: 14px;
+}
+.fish-pond-growth p { margin: 0; line-height: 1.45; }
+.fish-pond-growth label, .fish-pond-stock label { display: grid; min-width: 0; gap: 4px; font-size: 13px; }
+.fish-pond-growth progress { width: 100%; height: 10px; accent-color: #317855; }
+.fish-pond-stock { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
+.fish-pond-transfers { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.fish-pond-preview-date button,
+.fish-pond-panel button,
+.fish-pond-panel select {
+  box-sizing: border-box;
+  min-height: 44px;
+  border: 1px solid #a8ae96;
+  border-radius: 10px;
+  padding: 6px 10px;
+  color: #2c4739;
+  background: #f8f5e7;
+  font: inherit;
+  font-size: 14px;
+}
+.fish-pond-panel select { width: 100%; font-size: 16px; }
+.fish-pond-panel button, .fish-pond-preview-date button { font-weight: 650; cursor: pointer; }
+.fish-pond-panel button:focus-visible, .fish-pond-panel select:focus-visible,
+.fish-pond-preview :is(button,a):focus-visible { outline: 3px solid #98551e; outline-offset: 2px; }
+.fish-pond-panel button[data-pond-action="stock"],
+.fish-pond-panel button[data-pond-action="collect"] { border-color: #24553e; color: #fffdf2; background: #2f6550; }
+.fish-pond-panel button[aria-disabled="true"] { border-color: #c3c7b2; color: #526451; background: #eceee3; cursor: default; }
+.fish-pond-feedback { margin: 0; color: #415c46; font-size: 13px; line-height: 1.4; }
+.fish-pond-feedback:empty { display: none; }
