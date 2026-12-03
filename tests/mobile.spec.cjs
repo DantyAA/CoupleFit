@@ -41,6 +41,16 @@ export function createClient(){
  if(!p.revision||p.action!==args.p_action){p.revision++;p.action=args.p_action;}
  if(window.cfMockReviewLost)return {error:{code:'network'}};
  return {data:{new_tokens,review:{user_id:user.id,stage_start:args.p_start,action:p.action,revision:p.revision}}};
+ }if(name==='cf_management_confirmation_preview'||name==='cf_set_management_confirmation'){
+ const p=window.cfMockConfirmations?.[args.p_day]||{day:args.p_day,version:0,pair_key:null,scores:null,own_confirmed:false,partner_confirmed:false,both_confirmed:false};
+ if(window.cfMockConfirmationUnavailable)return {error:{code:'PGRST202'}};
+ if(name==='cf_set_management_confirmation'){
+ (window.cfMockConfirmationArgs||=[]).push(structuredClone(args));
+ if(args.p_version!==p.version||args.p_pair_key!==null&&JSON.stringify(args.p_pair_key)!==JSON.stringify(p.pair_key))return {error:{code:'40001'}};
+ p.version++;p.own_confirmed=args.p_pair_key!==null;p.both_confirmed=p.own_confirmed&&p.partner_confirmed;
+ if(window.cfMockConfirmationLost)return {error:{code:'network'}};
+ }
+ return {data:structuredClone(p)};
  }if(name==='cf_management_share_preview'||name==='cf_set_management_share'){
  const day=args.p_day,rows=(window.cfMockShares||={}),row=window.cfMockManagement?.[day],partner=window.cfMockPartnerId===undefined?'00000000-0000-4000-8000-000000000002':window.cfMockPartnerId;
  if(window.cfMockShareUnavailable)return {error:{code:'PGRST202'}};
@@ -921,4 +931,43 @@ test('daily score consent requires an explicit read, saved revision and recipien
  await read.click();await expect(partner).toContainText('87.5/100');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  await page.screenshot({path:test.info().outputPath('daily-score-consent.png'),fullPage:true});
+});
+
+
+test('mutual evidence confirmation displays exact revisions, is explicit and recovers from conflicts without retry',async({page})=>{
+ await mockSdk(page,true);
+ await page.clock.setFixedTime(new Date('2026-12-06T12:00:00Z'));
+ await page.goto('/');await page.locator('[data-tab=race]').click();
+ const day='2026-12-06',own='00000000-0000-4000-8000-000000000001',partner='00000000-0000-4000-8000-000000000002';
+ const read=page.locator('#cloudConfirmationRead'),accept=page.locator('#cloudConfirmationAccept'),revoke=page.locator('#cloudConfirmationRevoke');
+ const details=page.locator('#cloudConfirmationDetails'),status=page.locator('#cloudConfirmationStatus'),result=page.locator('#cloudConfirmationResult');
+ const before=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ const key={day,rule:1,members:{[own]:{revision:1,consent_version:2},[partner]:{revision:3,consent_version:4}}};
+ await expect(read).toBeEnabled();expect(await page.evaluate(()=>window.cfMockRpcCalls.filter(n=>n.includes('confirmation')))).toEqual([]);
+ await read.click();await expect(status).toContainText('暂无可确认报告');await expect(details).toBeHidden();
+ await page.evaluate(({day,key,own,partner})=>{window.cfMockConfirmations={[day]:{day,version:0,pair_key:key,scores:{[own]:100,[partner]:87.5},own_confirmed:false,partner_confirmed:true,both_confirmed:false}}},{day,key,own,partner});
+ await read.click();await expect(accept).toBeEnabled();await expect(revoke).toBeDisabled();
+ await expect(page.locator('#cloudConfirmationPartner')).toContainText('87.5/100 · 评价版本 3 · 授权版本 4 · 已确认');
+ await accept.click();await expect(result).toContainText('双方已确认同一版本');await expect(accept).toBeDisabled();await expect(revoke).toBeEnabled();
+ expect(await page.evaluate(()=>window.cfMockConfirmationArgs[0])).toEqual({p_day:day,p_version:0,p_pair_key:key});
+ await revoke.click();await expect(status).toContainText('已撤回');await expect(result).toContainText('尚未完成');
+ await page.evaluate(({day,partner})=>{const p=window.cfMockConfirmations[day];p.pair_key.members[partner].revision++;p.partner_confirmed=false;},{day,partner});
+ await accept.click();await expect(status).toContainText('版本已变化');await expect(page.locator('#cloudConfirmationPartner')).toContainText('评价版本 4');
+ await page.evaluate(()=>{window.cfMockConfirmationLost=true;});
+ await accept.click();await expect(status).toContainText('不会自动重试');await expect(revoke).toBeEnabled();
+ expect(await page.evaluate(()=>window.cfMockConfirmationArgs.length)).toBe(4);
+ await page.locator('#cloudShareRead').click();await expect(details).toBeHidden();
+ await page.locator('#cloudManagementDay').fill('2026-12-05');await expect(details).toBeHidden();
+ await read.click();await expect(status).toContainText('暂无可确认报告');
+ await page.locator('#cloudManagementDay').fill(day);
+ await page.evaluate(({day,partner})=>{window.cfMockConfirmations[day].scores[partner]=999;},{day,partner});
+ await read.click();await expect(status).toContainText('暂不可用');await expect(details).toBeHidden();
+ await page.evaluate(()=>{window.cfMockConfirmationUnavailable=true;});
+ await read.click();await expect(status).toContainText('尚未部署');
+ await page.evaluate(({day,partner})=>{window.cfMockConfirmationUnavailable=false;window.cfMockConfirmations[day].scores[partner]=87.5;},{day,partner});
+ await read.click();await expect(details).toBeVisible();
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(before);
+ await expect(page.locator('#dailyJudgeVerdict')).toContainText('综合胜负待评');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.screenshot({path:test.info().outputPath('mutual-evidence-confirmation.png'),fullPage:true});
 });
