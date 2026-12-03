@@ -1,3 +1,4 @@
+const {openGameMenuAction}=require('./helpers/game-world-point.cjs');
 const {test,expect}=require('@playwright/test');test.use({baseURL:'http://127.0.0.1:5173'});
 const old={schemaVersion:2,revision:4,inventory:{carrotSeed:6,strawberrySeed:3,pumpkinSeed:2,carrot:2,strawberry:2,pumpkin:0},plots:{},pet:{affection:0,interactions:0,lastAction:null},calendar:{year:1,season:'spring',day:1}};
 test('save produce for seeds in the bag and retain it on reload',async({page})=>{
@@ -15,7 +16,7 @@ test('save produce for seeds in the bag and retain it on reload',async({page})=>
 test('cook farm produce and persist dishes without changing the legacy save',async({page})=>{
  await page.addInitScript(v=>localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify(v)),old);
  await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();
- await expect(page.locator('#kitchen')).toBeVisible();await page.locator('#kitchen').click();
+ await page.getByLabel('打开更多功能').click();await expect(page.locator('#kitchen')).toBeVisible();await openGameMenuAction(page,'kitchen');
  await page.getByRole('button',{name:'制作胡萝卜汤'}).click();await expect(page.getByRole('status').filter({hasText:'胡萝卜汤做好了'})).toBeVisible();
  await expect(page.getByRole('button',{name:'制作胡萝卜汤'})).toBeDisabled();
  await page.getByRole('button',{name:'制作草莓果酱'}).click();
@@ -25,7 +26,7 @@ test('cook farm produce and persist dishes without changing the legacy save',asy
  await page.locator('#bag').click();await expect(page.getByRole('heading',{name:'料理'})).toBeVisible();await expect(page.getByLabel('胡萝卜汤，1 份')).toBeVisible();
 });
 test('old tab changes are detected without overwriting either version',async({context})=>{
- const a=await context.newPage();await a.addInitScript(v=>localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify(v)),old);await a.goto('/game/');await expect.poll(()=>a.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();await a.locator('#kitchen').click();await a.getByRole('button',{name:'制作胡萝卜汤'}).click();await a.locator('#close').click();
+ const a=await context.newPage();await a.addInitScript(v=>localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify(v)),old);await a.goto('/game/');await expect.poll(()=>a.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();await openGameMenuAction(a,'kitchen');await a.getByRole('button',{name:'制作胡萝卜汤'}).click();await a.locator('#close').click();
  const b=await context.newPage();await b.goto('/game/');await b.evaluate(()=>{const k='couplefit-farm-calendar-v2';const v=JSON.parse(localStorage.getItem(k));v.inventory.carrot=7;v.revision++;localStorage.setItem(k,JSON.stringify(v))});
  await expect(a.locator('#notice')).toContainText('本机存档无法读取');
  expect(await a.evaluate(()=>JSON.parse(localStorage.getItem('couplefit-farm-calendar-v3')).dishes.carrot_soup)).toBe(1);
@@ -35,7 +36,7 @@ test('old tab changes are detected without overwriting either version',async({co
 
 test('cooking leads to an optional pet picnic without consuming food until confirmed',async({page})=>{
  await page.addInitScript(v=>localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify(v)),old);
- await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();await page.locator('#kitchen').click();
+ await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();await openGameMenuAction(page,'kitchen');
  const picnic=page.getByRole('button',{name:'带料理去陪团团'});await expect(picnic).toBeDisabled();
  await page.getByRole('button',{name:'制作胡萝卜汤'}).click();await expect(picnic).toBeEnabled();await page.screenshot({path:test.info().outputPath('kitchen-picnic.png')});await picnic.click();
  await expect(page.locator('.pet-room')).toBeVisible();expect((await page.evaluate(()=>window.CoupleFit2D.getState().save)).dishes.carrot_soup).toBe(1);

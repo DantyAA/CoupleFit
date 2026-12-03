@@ -1,3 +1,4 @@
+const {openGameMenuAction}=require('./helpers/game-world-point.cjs');
 const {test,expect}=require('@playwright/test');
 test.use({baseURL:'http://127.0.0.1:5173'});
 async function setup(page){
@@ -9,7 +10,7 @@ async function setup(page){
  const point=await page.evaluate(()=>{const c=window.CoupleFit2D.game.scene.getScene('farm').cameras.main;return{x:504-c.scrollX,y:744-c.scrollY}});
  await page.mouse.click(point.x,point.y);await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().selectedPlot)).toBe('tile-10-15');
  await expect.poll(()=>page.evaluate(()=>{const p=window.CoupleFit2D.getState().player;return Math.min(Math.hypot(p.x-446,p.y-744),Math.hypot(p.x-562,p.y-744))}),{timeout:10000}).toBeLessThan(16);
- await page.locator('#toggle-build').click();await expect(page.locator('#clear-crop')).toBeVisible();
+ await openGameMenuAction(page,'toggle-build');await expect(page.locator('#clear-crop')).toBeVisible();
 }
 test('clearing a crop requires confirmation and keeps cultivated land',async({page})=>{
  await setup(page);page.once('dialog',dialog=>dialog.dismiss());await page.locator('#clear-crop').click();

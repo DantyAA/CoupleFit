@@ -1,3 +1,4 @@
+const {openGameMenuAction}=require('./helpers/game-world-point.cjs');
 const {test,expect}=require('@playwright/test');
 test.use({baseURL:'http://127.0.0.1:5173'});
 test('a player in a furniture clearance margin can click a safe route out',async({page})=>{
@@ -40,7 +41,7 @@ test('placing furniture cannot cover either companion or cat',async({page})=>{
  await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().player)).not.toBeNull();
  const point=await page.evaluate(()=>{const c=window.CoupleFit2D.game.scene.getScene('farm').cameras.main;return{x:504-c.scrollX,y:744-c.scrollY}});await page.mouse.click(point.x,point.y);
  await expect.poll(()=>page.evaluate(()=>{const p=window.CoupleFit2D.getState().player;return Math.hypot(p.x-504,p.y-744)}),{timeout:10000}).toBeLessThan(90);
- await page.locator('#toggle-build').click();
+ await openGameMenuAction(page,'toggle-build');
  for(const actor of ['partner','cat']){
   await page.evaluate(actor=>{const s=window.CoupleFit2D.game.scene.getScene('farm');s.partner.setPosition(800,800);s.cat.setPosition(800,800);s[actor].setPosition(504,724);document.querySelector('#build-place').click()},actor);
   await expect(page.locator('#notice')).toContainText('离开家具位置');

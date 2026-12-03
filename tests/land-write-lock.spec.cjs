@@ -1,3 +1,4 @@
+const {openGameMenuAction}=require('./helpers/game-world-point.cjs');
 const {test, expect} = require('@playwright/test');
 const gameUrl = process.env.CF_GAME_TEST_URL || 'http://127.0.0.1:5173/game/';
 const lockName = 'couplefit.local-farm.write.v1';
@@ -16,7 +17,7 @@ async function setup(page, crop, noLocks = false) {
   await page.mouse.click(point.x,point.y);
   await expect.poll(() => page.evaluate(() => window.CoupleFit2D.getState().selectedPlot)).toBe(plot);
   await expect.poll(() => page.evaluate(() => {const p=window.CoupleFit2D.getState().player;return Math.min(Math.hypot(p.x-446,p.y-744),Math.hypot(p.x-562,p.y-744));}), {timeout:10000}).toBeLessThan(16);
-  await page.locator('#toggle-build').click();
+  await openGameMenuAction(page,'toggle-build');
   await expect(page.locator(crop ? '#clear-crop' : '#reclaim-soil')).toBeVisible();
 }
 async function snapshot(page) { return page.evaluate(keys => keys.map(key => localStorage.getItem(key)), keys); }
@@ -59,7 +60,7 @@ for (const crop of [true, false]) {
       await setup(page,crop); const holder=await hold(context,page);
       try {
         const before=await snapshot(page); await action(page,crop); await pending(page);
-        if (cancel === 'closing the build panel') await page.locator('#toggle-build').click();
+        if (cancel === 'closing the build panel') await openGameMenuAction(page,'toggle-build');
         else { await page.keyboard.down('ArrowRight'); await page.waitForTimeout(150); await page.keyboard.up('ArrowRight'); }
         await drain(holder);
         expect(await snapshot(page)).toEqual(before);

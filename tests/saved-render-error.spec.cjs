@@ -1,3 +1,4 @@
+const {openGameMenuAction}=require('./helpers/game-world-point.cjs');
 const {test,expect}=require('@playwright/test');
 test.use({baseURL:'http://127.0.0.1:5173'});
 test('a pet action remains successful when the subsequent scene refresh throws',async({page})=>{
@@ -16,7 +17,7 @@ test('a cooked dish remains successful when the subsequent scene refresh throws'
  const old={schemaVersion:2,revision:4,inventory:{carrotSeed:6,strawberrySeed:3,pumpkinSeed:2,carrot:2,strawberry:0,pumpkin:0},plots:{},pet:{affection:0,interactions:0,lastAction:null},calendar:{year:1,season:'spring',day:1}};
  await page.addInitScript(v=>localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify(v)),old);
  await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
- await page.locator('#kitchen').click();
+ await openGameMenuAction(page,'kitchen');
  await page.evaluate(()=>{const scene=window.CoupleFit2D.game.scene.getScene('farm');scene.originalDrawPlots=scene.drawPlots;scene.drawPlots=()=>{throw Error('synthetic rendering failure')}});
  try{
   await page.getByRole('button',{name:'制作胡萝卜汤'}).click();

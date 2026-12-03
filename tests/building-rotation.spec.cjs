@@ -1,10 +1,10 @@
 const {test,expect}=require('@playwright/test');
-const {readyGame,clickGameWorld,openBuildCategory}=require('./helpers/game-world-point.cjs');test.use({baseURL:'http://127.0.0.1:5173'});
+const {readyGame,clickGameWorld,openBuildCategory,openGameMenuAction}=require('./helpers/game-world-point.cjs');test.use({baseURL:'http://127.0.0.1:5173'});
 test('interrupting a rotation keeps the original bench direction',async({page})=>{
  await page.addInitScript(()=>localStorage.setItem('couplefit-building-v1',JSON.stringify({schemaVersion:1,revision:1,nextId:2,materials:{wood:8,stone:8},objects:[{id:'object-1',kind:'bench',tileId:'tile-10-15'}]})));
  await page.goto('/game/');await readyGame(page);
  await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');s.player.body.reset(562,744);s.partner.setPosition(750,700);s.cat.setPosition(750,700)});
- await page.locator('#toggle-build').click();
+ await openGameMenuAction(page,'toggle-build');
  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));await clickGameWorld(page,504,744);
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().selectedPlot)).toBe('tile-10-15');
  await openBuildCategory(page,'调整家具');await page.locator('#build-rotate').click();
@@ -18,7 +18,7 @@ test('rotate an existing bench, preserve it on reload and move its collision foo
  await page.addInitScript(()=>{if(!localStorage.getItem('couplefit-building-v1'))localStorage.setItem('couplefit-building-v1',JSON.stringify({schemaVersion:1,revision:1,nextId:2,materials:{wood:8,stone:8},objects:[{id:'object-1',kind:'bench',tileId:'tile-10-15'}]}))});
  await page.goto('/game/');await readyGame(page);
  await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');s.player.body.reset(562,744);s.partner.setPosition(750,700);s.cat.setPosition(750,700)});
- await page.locator('#toggle-build').click();
+ await openGameMenuAction(page,'toggle-build');
  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));await clickGameWorld(page,504,744);
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().selectedPlot)).toBe('tile-10-15');
  await expect(page.locator('#build-preview-info')).toContainText('已选中长椅');await openBuildCategory(page,'调整家具');await page.locator('#build-rotate').click();

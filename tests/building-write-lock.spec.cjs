@@ -1,4 +1,4 @@
-const {clickGameWorld,readyGame,openBuildCategory}=require('./helpers/game-world-point.cjs');
+const {clickGameWorld,readyGame,openBuildCategory,openGameMenuAction}=require('./helpers/game-world-point.cjs');
 const {test, expect} = require('@playwright/test');
 const gameUrl = process.env.CF_GAME_TEST_URL || 'http://127.0.0.1:5173/game/';
 const lockName = 'couplefit.local-farm.write.v1';
@@ -13,7 +13,7 @@ async function setup(page, operation, noLocks = false) {
   await readyGame(page);
   if (operation === 'gather') {
     await page.evaluate(() => {const s=window.CoupleFit2D.game.scene.getScene('farm');s.player.setPosition(300,720);s.player.body.reset(300,720)});
-    await page.locator('#toggle-build').click();
+    await openGameMenuAction(page,'toggle-build');
     await openBuildCategory(page,'整理土地');
     await expect(page.locator('#gather-info')).toContainText('可以拾取');
     return;
@@ -22,7 +22,7 @@ async function setup(page, operation, noLocks = false) {
   // while a second page starts and holds the lock. Select land in build mode
   // so a normal grass tap does not walk the player into the candidate.
   await page.evaluate(() => {const s=window.CoupleFit2D.game.scene.getScene('farm');s.player.setPosition(562,744);s.player.body.reset(562,744);s.partner.setPosition(800,1000);s.cat.setPosition(850,1000);s.catFollow={update:({position})=>({position,moving:false})};s.cameras.main.stopFollow();s.cameras.main.centerOn(562,899)});
-  await page.locator('#toggle-build').click();
+  await openGameMenuAction(page,'toggle-build');
   await clickGameWorld(page,504,744);
   await expect.poll(() => page.evaluate(() => window.CoupleFit2D.getState().selectedPlot)).toBe('tile-10-15');
   await openBuildCategory(page,operation==='place'?'摆放家具':'调整家具');
@@ -63,7 +63,7 @@ for (const operation of ['place','remove','move','gather']) {
   });
   test(`${operation} is cancelled when the panel closes while waiting`,async({page,context})=>{
     await setup(page,operation);const holder=await hold(context,page);
-    try {const before=await snapshot(page);await action(page,operation);await pending(page);await page.locator('#toggle-build').click();await drain(holder);expect(await snapshot(page)).toEqual(before)}
+    try {const before=await snapshot(page);await action(page,operation);await pending(page);await openGameMenuAction(page,'toggle-build');await drain(holder);expect(await snapshot(page)).toEqual(before)}
     finally {await holder.evaluate(()=>window.release?.()).catch(()=>{});await holder.close()}
   });
   test(`${operation} fails closed without Web Locks`,async({page})=>{
