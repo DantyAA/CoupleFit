@@ -1,0 +1,4 @@
+import {normalizeGenericSpawnItemDataWithCondition} from '../wild-trees/generic-spawn-item-data.mjs';
+import {shape} from './schema-helpers.mjs';
+export const MACHINE_ITEM_OUTPUT_DEFAULTS=Object.freeze({CustomData:null,OutputMethod:null,CopyColor:false,CopyPrice:false,CopyQuality:false,PreserveType:null,PreserveId:null,IncrementMachineParentSheetIndex:0,PriceModifiers:null,PriceModifierMode:0});
+export function normalizeMachineItemOutput(v={}){const d=normalizeGenericSpawnItemDataWithCondition({...MACHINE_ITEM_OUTPUT_DEFAULTS,...v},{extraFields:Object.keys(MACHINE_ITEM_OUTPUT_DEFAULTS)});return shape(d,d,{CustomData:'map',OutputMethod:'string',CopyColor:'bool',CopyPrice:'bool',CopyQuality:'bool',PreserveType:'string',PreserveId:'string',IncrementMachineParentSheetIndex:'int',PriceModifiers:'modifiers',PriceModifierMode:'mode'});}

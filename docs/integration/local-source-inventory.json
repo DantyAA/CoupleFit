@@ -6471,11 +6471,24 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/items/item-query-models.mjs",
+        "game/ported/items/domain-query-resolvers.mjs"
+      ],
+      "verification": [
+        "Full class read and source hash verified; executable constructors/context inheritance or result metadata",
+        "Single synthetic domain-query/context chain preserved stock and actual sync reference with no writes"
+      ],
       "bytes": 2307,
-      "sha256": "8e43c619f90240edad14be0193920d7a8170263917ce831e3209259423b1c0c8"
+      "sha256": "8e43c619f90240edad14be0193920d7a8170263917ce831e3209259423b1c0c8",
+      "methodMap": {
+        "path": "docs/integration/ITEM_QUERY_BATCH_03.md",
+        "reviewedMembers": 9
+      },
+      "remaining": [
+        "Formal world contexts and shop purchase transactions must consume result wrappers; domain adapters are not formal game systems"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Internal/ItemQueryResolver.cs",
@@ -6504,37 +6517,53 @@
         "game/tree-growth-host.mjs",
         "game/fruit-tree-host.mjs",
         "game/ported/items/item-query-string.mjs",
-        "game/ported/items/catalog-query-resolvers.mjs"
+        "game/ported/items/catalog-query-resolvers.mjs",
+        "game/ported/items/domain-query-resolvers.mjs",
+        "game/ported/items/item-query-models.mjs"
       ],
       "verification": [
         "Source SHA verified; full data source or explicitly scoped engine methods read as documented",
         "Shared executable spawn evaluator now called by formal tree and fruit-tree hosts",
         "Single synthetic quantity/random/quality/drop conservation chains passed; no persistent writes in checks",
         "Full 964-line source read; Register, string query resolution, four search modes and two catalog query handlers executable",
-        "Formal default tree query RANDOM_ITEMS range92..92 returned sap count2; formal default fruit ALL_ITEMS returned cherry stack3 without writes"
+        "Formal default tree query RANDOM_ITEMS range92..92 returned sap count2; formal default fruit ALL_ITEMS returned cherry stack3 without writes",
+        "Remaining14 default domain query functions now executable through required real-world dependency providers; no fabricated world state"
       ],
       "bytes": 43633,
       "sha256": "7280a10834955f3c3bc56c792ddd586e9bc8d1dc2909ee1d6e435f8b24803286",
       "methodMap": {
-        "path": "docs/integration/ITEM_QUERY_BATCH_02.md",
+        "path": "docs/integration/ITEM_QUERY_BATCH_03.md",
         "reviewedMembers": 24
       },
       "remaining": [
         "ItemQueryResolver whole built-in query library and general Item/Utility engine methods are not complete",
         "Recipes, tools, names and ModData require instance inventory integration; current hosts reject unsupported variants",
         "Tree resource counter does not persist quality-separated stacks; fruit tree bank does",
-        "14 of 16 built-in query handlers still need real feature dependencies; source flags need price/sale/furniture adapters"
+        "14 domain query adapters still need formal real-world providers; no shop/quest/pet/movie feature completion claimed"
       ]
     },
     {
       "path": "Stardew Valley/StardewValley.Internal/ItemQueryResult.cs",
       "namespace": "StardewValley.Internal",
       "imports": [],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/items/item-query-models.mjs",
+        "game/ported/items/domain-query-resolvers.mjs"
+      ],
+      "verification": [
+        "Full class read and source hash verified; executable constructors/context inheritance or result metadata",
+        "Single synthetic domain-query/context chain preserved stock and actual sync reference with no writes"
+      ],
       "bytes": 1596,
-      "sha256": "d604bb22fdea8eb5bc5ca3a2376c2a5e708aed59cea952b20431c8ce4d6d0afc"
+      "sha256": "d604bb22fdea8eb5bc5ca3a2376c2a5e708aed59cea952b20431c8ce4d6d0afc",
+      "methodMap": {
+        "path": "docs/integration/ITEM_QUERY_BATCH_03.md",
+        "reviewedMembers": 8
+      },
+      "remaining": [
+        "Formal world contexts and shop purchase transactions must consume result wrappers; domain adapters are not formal game systems"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Internal/ItemQuerySearchMode.cs",
@@ -16264,11 +16293,26 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/data/machines/machine-data.mjs",
+        "game/machine-runtime.mjs"
+      ],
+      "verification": [
+        "Whole source class or enum read; source SHA verified",
+        "Executable defaults/nullable/inheritance schema consumed by machine runtime with actual existing WORKSHOP_RECIPES",
+        "One real-recipe synthetic transaction chain passed:2 strawberry input->2 game days->1 product; repeat collection rejected and input unchanged"
+      ],
       "bytes": 7832,
-      "sha256": "4f3a2ae9cbea9441f98d3814bc8bd88bd23dea10894fb31601d501d4a9a5d8b4"
+      "sha256": "4f3a2ae9cbea9441f98d3814bc8bd88bd23dea10894fb31601d501d4a9a5d8b4",
+      "methodMap": {
+        "path": "docs/integration/MACHINE_DATA_BATCH_01.md",
+        "reviewedMembers": 27
+      },
+      "remaining": [
+        "Formal workshop saved job migration and single-farm transaction binding currently in progress",
+        "Advanced method factories, flavor/color/price/instance metadata and machine effects need real providers; not whole-machine completion"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Machines/MachineEffects.cs",
@@ -16277,11 +16321,26 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/data/machines/machine-effects.mjs",
+        "game/machine-runtime.mjs"
+      ],
+      "verification": [
+        "Whole source class or enum read; source SHA verified",
+        "Executable defaults/nullable/inheritance schema consumed by machine runtime with actual existing WORKSHOP_RECIPES",
+        "One real-recipe synthetic transaction chain passed:2 strawberry input->2 game days->1 product; repeat collection rejected and input unchanged"
+      ],
       "bytes": 1518,
-      "sha256": "f3ac174839dce31e6aba7f020713daf79948f19748d68336cda8ad4650c29dcd"
+      "sha256": "f3ac174839dce31e6aba7f020713daf79948f19748d68336cda8ad4650c29dcd",
+      "methodMap": {
+        "path": "docs/integration/MACHINE_DATA_BATCH_01.md",
+        "reviewedMembers": 7
+      },
+      "remaining": [
+        "Formal workshop saved job migration and single-farm transaction binding currently in progress",
+        "Advanced method factories, flavor/color/price/instance metadata and machine effects need real providers; not whole-machine completion"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Machines/MachineItemAdditionalConsumedItems.cs",
@@ -16289,11 +16348,26 @@
       "imports": [
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/data/machines/machine-item-additional-consumed-items.mjs",
+        "game/machine-runtime.mjs"
+      ],
+      "verification": [
+        "Whole source class or enum read; source SHA verified",
+        "Executable defaults/nullable/inheritance schema consumed by machine runtime with actual existing WORKSHOP_RECIPES",
+        "One real-recipe synthetic transaction chain passed:2 strawberry input->2 game days->1 product; repeat collection rejected and input unchanged"
+      ],
       "bytes": 803,
-      "sha256": "5df61c0a002cf59530a8e7020f08a6862f09ce2bff32ccce47feea862ca00a55"
+      "sha256": "5df61c0a002cf59530a8e7020f08a6862f09ce2bff32ccce47feea862ca00a55",
+      "methodMap": {
+        "path": "docs/integration/MACHINE_DATA_BATCH_01.md",
+        "reviewedMembers": 3
+      },
+      "remaining": [
+        "Formal workshop saved job migration and single-farm transaction binding currently in progress",
+        "Advanced method factories, flavor/color/price/instance metadata and machine effects need real providers; not whole-machine completion"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Machines/MachineItemOutput.cs",
@@ -16302,11 +16376,26 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/data/machines/machine-item-output.mjs",
+        "game/machine-runtime.mjs"
+      ],
+      "verification": [
+        "Whole source class or enum read; source SHA verified",
+        "Executable defaults/nullable/inheritance schema consumed by machine runtime with actual existing WORKSHOP_RECIPES",
+        "One real-recipe synthetic transaction chain passed:2 strawberry input->2 game days->1 product; repeat collection rejected and input unchanged"
+      ],
       "bytes": 4049,
-      "sha256": "abfe9d08495c222728c6bd6e8541d51c5fc91e45a2e4dea62b83bbcf1e76f6b0"
+      "sha256": "abfe9d08495c222728c6bd6e8541d51c5fc91e45a2e4dea62b83bbcf1e76f6b0",
+      "methodMap": {
+        "path": "docs/integration/MACHINE_DATA_BATCH_01.md",
+        "reviewedMembers": 10
+      },
+      "remaining": [
+        "Formal workshop saved job migration and single-farm transaction binding currently in progress",
+        "Advanced method factories, flavor/color/price/instance metadata and machine effects need real providers; not whole-machine completion"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Machines/MachineLight.cs",
@@ -16314,11 +16403,26 @@
       "imports": [
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/data/machines/machine-light.mjs",
+        "game/machine-runtime.mjs"
+      ],
+      "verification": [
+        "Whole source class or enum read; source SHA verified",
+        "Executable defaults/nullable/inheritance schema consumed by machine runtime with actual existing WORKSHOP_RECIPES",
+        "One real-recipe synthetic transaction chain passed:2 strawberry input->2 game days->1 product; repeat collection rejected and input unchanged"
+      ],
       "bytes": 671,
-      "sha256": "6a8ea1b91aa4158079e6f1359040877fbf6a1ab3840dced8030af32deab9e1d1"
+      "sha256": "6a8ea1b91aa4158079e6f1359040877fbf6a1ab3840dced8030af32deab9e1d1",
+      "methodMap": {
+        "path": "docs/integration/MACHINE_DATA_BATCH_01.md",
+        "reviewedMembers": 2
+      },
+      "remaining": [
+        "Formal workshop saved job migration and single-farm transaction binding currently in progress",
+        "Advanced method factories, flavor/color/price/instance metadata and machine effects need real providers; not whole-machine completion"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Machines/MachineOutputRule.cs",
@@ -16327,11 +16431,26 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/data/machines/machine-output-rule.mjs",
+        "game/machine-runtime.mjs"
+      ],
+      "verification": [
+        "Whole source class or enum read; source SHA verified",
+        "Executable defaults/nullable/inheritance schema consumed by machine runtime with actual existing WORKSHOP_RECIPES",
+        "One real-recipe synthetic transaction chain passed:2 strawberry input->2 game days->1 product; repeat collection rejected and input unchanged"
+      ],
       "bytes": 2437,
-      "sha256": "3545d6835f64929d6cbb50887496908fdf98c8cd57d64cf9655fe5b949868e74"
+      "sha256": "3545d6835f64929d6cbb50887496908fdf98c8cd57d64cf9655fe5b949868e74",
+      "methodMap": {
+        "path": "docs/integration/MACHINE_DATA_BATCH_01.md",
+        "reviewedMembers": 8
+      },
+      "remaining": [
+        "Formal workshop saved job migration and single-farm transaction binding currently in progress",
+        "Advanced method factories, flavor/color/price/instance metadata and machine effects need real providers; not whole-machine completion"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Machines/MachineOutputTrigger.cs",
@@ -16339,11 +16458,26 @@
       "imports": [
         "System"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/data/machines/machine-output-trigger.mjs",
+        "game/machine-runtime.mjs"
+      ],
+      "verification": [
+        "Whole source class or enum read; source SHA verified",
+        "Executable defaults/nullable/inheritance schema consumed by machine runtime with actual existing WORKSHOP_RECIPES",
+        "One real-recipe synthetic transaction chain passed:2 strawberry input->2 game days->1 product; repeat collection rejected and input unchanged"
+      ],
       "bytes": 990,
-      "sha256": "c6481723b5ad1ede4a910d83400c224facfb8254f300c6c84ab5370ce8d15746"
+      "sha256": "c6481723b5ad1ede4a910d83400c224facfb8254f300c6c84ab5370ce8d15746",
+      "methodMap": {
+        "path": "docs/integration/MACHINE_DATA_BATCH_01.md",
+        "reviewedMembers": 0
+      },
+      "remaining": [
+        "Formal workshop saved job migration and single-farm transaction binding currently in progress",
+        "Advanced method factories, flavor/color/price/instance metadata and machine effects need real providers; not whole-machine completion"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Machines/MachineOutputTriggerRule.cs",
@@ -16352,11 +16486,26 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/data/machines/machine-output-trigger-rule.mjs",
+        "game/machine-runtime.mjs"
+      ],
+      "verification": [
+        "Whole source class or enum read; source SHA verified",
+        "Executable defaults/nullable/inheritance schema consumed by machine runtime with actual existing WORKSHOP_RECIPES",
+        "One real-recipe synthetic transaction chain passed:2 strawberry input->2 game days->1 product; repeat collection rejected and input unchanged"
+      ],
       "bytes": 3371,
-      "sha256": "9efa1fdf2bbd0e900ea67e103d4a940fd51b602688a6336c45fd814af8702a14"
+      "sha256": "9efa1fdf2bbd0e900ea67e103d4a940fd51b602688a6336c45fd814af8702a14",
+      "methodMap": {
+        "path": "docs/integration/MACHINE_DATA_BATCH_01.md",
+        "reviewedMembers": 6
+      },
+      "remaining": [
+        "Formal workshop saved job migration and single-farm transaction binding currently in progress",
+        "Advanced method factories, flavor/color/price/instance metadata and machine effects need real providers; not whole-machine completion"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Machines/MachineSoundData.cs",
@@ -16364,21 +16513,51 @@
       "imports": [
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/data/machines/machine-sound-data.mjs",
+        "game/machine-runtime.mjs"
+      ],
+      "verification": [
+        "Whole source class or enum read; source SHA verified",
+        "Executable defaults/nullable/inheritance schema consumed by machine runtime with actual existing WORKSHOP_RECIPES",
+        "One real-recipe synthetic transaction chain passed:2 strawberry input->2 game days->1 product; repeat collection rejected and input unchanged"
+      ],
       "bytes": 443,
-      "sha256": "556488f90366d64e73eef875857977b02b65c571bc40f3d4f1988c3b4e8702a0"
+      "sha256": "556488f90366d64e73eef875857977b02b65c571bc40f3d4f1988c3b4e8702a0",
+      "methodMap": {
+        "path": "docs/integration/MACHINE_DATA_BATCH_01.md",
+        "reviewedMembers": 2
+      },
+      "remaining": [
+        "Formal workshop saved job migration and single-farm transaction binding currently in progress",
+        "Advanced method factories, flavor/color/price/instance metadata and machine effects need real providers; not whole-machine completion"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Machines/MachineTimeBlockers.cs",
       "namespace": "StardewValley.GameData.Machines",
       "imports": [],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/data/machines/machine-time-blockers.mjs",
+        "game/machine-runtime.mjs"
+      ],
+      "verification": [
+        "Whole source class or enum read; source SHA verified",
+        "Executable defaults/nullable/inheritance schema consumed by machine runtime with actual existing WORKSHOP_RECIPES",
+        "One real-recipe synthetic transaction chain passed:2 strawberry input->2 game days->1 product; repeat collection rejected and input unchanged"
+      ],
       "bytes": 826,
-      "sha256": "b904788bce2d0fc41685c24a9da18acc3561454ebeb50bea47a2df55d27c95c8"
+      "sha256": "b904788bce2d0fc41685c24a9da18acc3561454ebeb50bea47a2df55d27c95c8",
+      "methodMap": {
+        "path": "docs/integration/MACHINE_DATA_BATCH_01.md",
+        "reviewedMembers": 0
+      },
+      "remaining": [
+        "Formal workshop saved job migration and single-farm transaction binding currently in progress",
+        "Advanced method factories, flavor/color/price/instance metadata and machine effects need real providers; not whole-machine completion"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.MakeoverOutfits/MakeoverItem.cs",

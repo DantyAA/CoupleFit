@@ -1,0 +1,3 @@
+export const MachineOutputTrigger=Object.freeze({None:0,ItemPlacedInMachine:1,OutputCollected:2,MachinePutDown:4,DayUpdate:8});
+export function normalizeMachineOutputTrigger(v){if(typeof v==='string'){const names=v.split(',').map(x=>x.trim());if(names.some(x=>!Object.hasOwn(MachineOutputTrigger,x)))throw TypeError('Invalid MachineOutputTrigger');v=names.reduce((n,k)=>n|MachineOutputTrigger[k],0);}if(!Number.isInteger(v)||v<0||v>15)throw TypeError('Invalid MachineOutputTrigger');return v;}
+export function machineOutputTriggerName(value){const v=normalizeMachineOutputTrigger(value);return v===0?'None':Object.entries(MachineOutputTrigger).filter(([,n])=>n>0&&(v&n)===n).map(([name])=>name).join(', ');}
