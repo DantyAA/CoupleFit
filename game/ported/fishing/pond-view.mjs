@@ -106,13 +106,13 @@ export function createFishPondPanel({onAction, onManage}) {
     const name = FISH[pond.species]?.name;
     identification.textContent = name ? `${name} · ${pond.adults} 条成鱼` : '鱼塘还没有鱼';
     capacity.textContent = `已用 ${pond.usedSlots} / ${pond.capacity} 格`;
-    growthLabel.hidden = Boolean(pond.readyFish) || pond.adults < 2 || pond.availableSlots === 0;
+    growthLabel.hidden = pond.sourceLifecycle || Boolean(pond.readyFish) || pond.adults < (pond.sourceLifecycle?1:2) || pond.availableSlots === 0;
     growthProgress.max = pond.growthRequired;
     growthProgress.value = pond.growthPoints;
-    let guidance = '幼鱼随游戏日期成长。';
+    let guidance = pond.sourceLifecycle?'一条成鱼即可繁殖，每3个游戏日直接增加一条成鱼。未领取产物可能在次日被新产物替换。':'幼鱼随游戏日期成长。';
     if (pond.readyFish) guidance = `一条${FISH[pond.readyFish].name}幼鱼已可领取。`;
     else if (pond.availableSlots === 0) guidance = '鱼塘已满。取回一条成鱼可腾出位置。';
-    else if (pond.adults < 2) guidance = '至少两条同种成鱼、并留有空位，才能繁育幼鱼。';
+    else if (pond.adults < (pond.sourceLifecycle?1:2)) guidance = pond.sourceLifecycle?'放入一条成鱼并留有空位，即可自行繁殖。':'至少两条同种成鱼、并留有空位，才能繁育幼鱼。';
     if (growthHint.textContent !== guidance) growthHint.textContent = guidance;
     if (hasManagement) {
       if (!management) {

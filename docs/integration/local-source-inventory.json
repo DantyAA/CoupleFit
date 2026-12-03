@@ -2680,11 +2680,21 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/home-renovation-data-host.mjs"
+      ],
+      "verification": [
+        "491 lines read; only Value/Mail requirements and action plans translated with explicit adapter failures"
+      ],
       "bytes": 11528,
-      "sha256": "8f47bd8c06c0fa7522c377843b460f50cdd6a0aeb79fafb26caa7fc306130be1"
+      "sha256": "8f47bd8c06c0fa7522c377843b460f50cdd6a0aeb79fafb26caa7fc306130be1",
+      "methodMap": {
+        "path": "docs/integration/HOME_RENOVATION_DATA_BATCH_01.md"
+      },
+      "remaining": [
+        "Actual renovation shop, condition world providers and action transaction, room changes, animation, refunds and full engine remain unconnected"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley/IAnimalLocation.cs",
@@ -5027,13 +5037,13 @@
         "One persisted pond chain: real material construction, inventory2->put1->nonempty demolition refused->take1->empty demolition refunds, changed legacy input rejected",
         "One actual mobile pond build/put/take/reload chain passed with health sentinel unchanged and pageerrors0; indoor tank rule chain passed, full indoor browser chain still pending",
         "Formal capacity4/6/8 with real carrot/pumpkin debit, roe -> actual machine -> aged roe ->40 game coins; legacy/health unchanged",
-        "Entire1159-line source read;43 callable members mapped; actual per-item requests consume one at a time, expand only on completion, reset growth start and award game fishing experience70 in chain"
+        "Entire1159-line source read;43 callable members mapped; actual per-item requests consume one at a time, expand only on completion, reset growth start and award game fishing experience70 in chain",
+        "Formal source day now: one fish directly breeds every3 configured days, sequential probability/ItemQuery/roe rolls, old output replacement, capacity10, one-time old juvenile conservation migration"
       ],
       "bytes": 41346,
       "sha256": "317fbc181deabe5aa1ea39a7fa9e194a84dad4f48022faee8c9ed078699be6d9",
       "remaining": [
-        "Full source daily flow/SpawnTime/direct adult spawning/item-instance production remain unconnected",
-        "Source sign/cracker/clear and animations are executable plans only; network events not implemented"
+        "Source flavored812 instance, obtainable cracker/sign/clear/catch-last-species differences, special fish colors/mail, network Mutex and animation events remain"
       ],
       "methodMap": {
         "path": "docs/integration/fishing/FISH_POND_SOURCE_METHOD_MAP.md",
@@ -14640,11 +14650,30 @@
         "System.Collections.Generic",
         "xTile.Dimensions"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/tools/hoe.mjs",
+        "game/ported/tools/charged-soil-tool.mjs",
+        "game/source-soil-tool-host.mjs",
+        "game/source-soil-world.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/main.js"
+      ],
+      "verification": [
+        "Source read in full; source hash verified",
+        "Formal farm chain: real till -> one tile watered and40to39 -> actual pond refill40; direct bypass and old writer rejected, health sentinel unchanged",
+        "Vite bundle passed; dedicated charge input bridge is not yet enabled in UI"
+      ],
       "bytes": 3887,
-      "sha256": "f20424cd8d572b644250a1ec85764e213a5e7e06857e97c4409cfa120a54c40b"
+      "sha256": "f20424cd8d572b644250a1ec85764e213a5e7e06857e97c4409cfa120a54c40b",
+      "methodMap": {
+        "path": "docs/integration/HOE_WATERING_CAN_BATCH_01.md",
+        "reviewedMembers": 4
+      },
+      "remaining": [
+        "Visible charge/release wiring, upgraded tools acquisition and complete avatar animations still pending",
+        "Diggable item tables, generic terrain/object actions and full network/base Tool engine remain unconnected"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Tools/Lantern.cs",
@@ -14850,11 +14879,30 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/tools/watering-can.mjs",
+        "game/ported/tools/charged-soil-tool.mjs",
+        "game/source-soil-tool-host.mjs",
+        "game/source-soil-world.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/main.js"
+      ],
+      "verification": [
+        "Source read in full; source hash verified",
+        "Formal farm chain: real till -> one tile watered and40to39 -> actual pond refill40; direct bypass and old writer rejected, health sentinel unchanged",
+        "Vite bundle passed; dedicated charge input bridge is not yet enabled in UI"
+      ],
       "bytes": 6723,
-      "sha256": "6a9c47ae4c248ffad66581001e0ff6fc12787904204bd1f4662b54ed47a5a0f9"
+      "sha256": "6a9c47ae4c248ffad66581001e0ff6fc12787904204bd1f4662b54ed47a5a0f9",
+      "methodMap": {
+        "path": "docs/integration/HOE_WATERING_CAN_BATCH_01.md",
+        "reviewedMembers": 13
+      },
+      "remaining": [
+        "Visible charge/release wiring, upgraded tools acquisition and complete avatar animations still pending",
+        "Diggable item tables, generic terrain/object actions and full network/base Tool engine remain unconnected"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Triggers/CachedAction.cs",
@@ -16616,21 +16664,47 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/home-renovations/home-renovation.mjs",
+        "game/home-renovation-data-host.mjs",
+        "game/house-design.mjs"
+      ],
+      "verification": [
+        "All four data files read in full; defaults/null/field types preserved",
+        "Actual house construction area consumes normalized rectangles and existing material formula remains equivalent"
+      ],
       "bytes": 2367,
-      "sha256": "62586011f2a0040b80e50b7b65583dbc0f4cd859e678559707ead7c3a4126bcb"
+      "sha256": "62586011f2a0040b80e50b7b65583dbc0f4cd859e678559707ead7c3a4126bcb",
+      "methodMap": {
+        "path": "docs/integration/HOME_RENOVATION_DATA_BATCH_01.md"
+      },
+      "remaining": [
+        "Renovation shop/conditions/mail/value mutations/obstruction engine/animations not fully connected"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.HomeRenovations/Rect.cs",
       "namespace": "StardewValley.GameData.HomeRenovations",
       "imports": [],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/home-renovations/rect.mjs",
+        "game/home-renovation-data-host.mjs",
+        "game/house-design.mjs"
+      ],
+      "verification": [
+        "All four data files read in full; defaults/null/field types preserved",
+        "Actual house construction area consumes normalized rectangles and existing material formula remains equivalent"
+      ],
       "bytes": 487,
-      "sha256": "0df25784d7c2dd9cb849815d4a4dabf8ebc65c9c18582e9bb8936c64ddf68c7e"
+      "sha256": "0df25784d7c2dd9cb849815d4a4dabf8ebc65c9c18582e9bb8936c64ddf68c7e",
+      "methodMap": {
+        "path": "docs/integration/HOME_RENOVATION_DATA_BATCH_01.md"
+      },
+      "remaining": [
+        "Renovation shop/conditions/mail/value mutations/obstruction engine/animations not fully connected"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.HomeRenovations/RectGroup.cs",
@@ -16638,21 +16712,47 @@
       "imports": [
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/home-renovations/rect-group.mjs",
+        "game/home-renovation-data-host.mjs",
+        "game/house-design.mjs"
+      ],
+      "verification": [
+        "All four data files read in full; defaults/null/field types preserved",
+        "Actual house construction area consumes normalized rectangles and existing material formula remains equivalent"
+      ],
       "bytes": 397,
-      "sha256": "0fd9741724915d61c40b844538cd7b54eaed1c0b4259758d9b7377d5f6712c64"
+      "sha256": "0fd9741724915d61c40b844538cd7b54eaed1c0b4259758d9b7377d5f6712c64",
+      "methodMap": {
+        "path": "docs/integration/HOME_RENOVATION_DATA_BATCH_01.md"
+      },
+      "remaining": [
+        "Renovation shop/conditions/mail/value mutations/obstruction engine/animations not fully connected"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.HomeRenovations/RenovationValue.cs",
       "namespace": "StardewValley.GameData.HomeRenovations",
       "imports": [],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-adapted",
+      "destination": [
+        "game/ported/data/home-renovations/renovation-value.mjs",
+        "game/home-renovation-data-host.mjs",
+        "game/house-design.mjs"
+      ],
+      "verification": [
+        "All four data files read in full; defaults/null/field types preserved",
+        "Actual house construction area consumes normalized rectangles and existing material formula remains equivalent"
+      ],
       "bytes": 2425,
-      "sha256": "9f29a5cb7059d9db8dc7ecfca130813e0d8c42745c6c8c96bc3a7d77391fbb5d"
+      "sha256": "9f29a5cb7059d9db8dc7ecfca130813e0d8c42745c6c8c96bc3a7d77391fbb5d",
+      "methodMap": {
+        "path": "docs/integration/HOME_RENOVATION_DATA_BATCH_01.md"
+      },
+      "remaining": [
+        "Renovation shop/conditions/mail/value mutations/obstruction engine/animations not fully connected"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.LocationContexts/LocationContextData.cs",

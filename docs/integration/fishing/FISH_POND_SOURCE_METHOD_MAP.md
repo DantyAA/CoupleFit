@@ -4,17 +4,17 @@
 
 | 行 | 成员 | 本批实现/映射与剩余 |
 | --- | --- | --- |
-| 94 | FishCount | 现host pond.adults/peer view投影；源currentOccupants不含独立待领幼鱼，仍有差异 |
+| 94 | FishCount | 现host pond.adults/peer view投影；内部schema4已按源仅计直接成鱼，旧待领幼鱼守恒迁入成鱼/鱼篓 |
 | 96 | FishPond(tileLocation) | 现building稳定ID/真实占地替代；source初始化网络字段与Reseed未整体移入 |
 | 104 | FishPond() | 同上，未新增第二个空设施入口 |
 | 109 | initNetFields() | 同一farm文档字段替代本机NetFields；Mutex/Event真正跨设备实现未接 |
 | 129 | OnFishTypeChanged(...) | 现scene全量render按ID重建鱼图；源缓存清理由现资源生命周期替代 |
 | 136 | Reseed() | pure clear返回reseed意图；实际稳定日随机沿现seed，不伪造Utc毫秒网络种子 |
 | 141 | GetFishSilhouettes() | 现fish-pond-scene-layer内部鱼图；非原silhouette类 |
-| 146 | UpdateMaximumOccupancy() | pure sourcePondMaximum逐1–10 gate；现正式4→6→8是自有配置 |
+| 146 | UpdateMaximumOccupancy() | pure sourcePondMaximum逐1–10 gate；现正式4→6→8→10是自有材料gate配置，最终上限10 |
 | 169 | GetFishPondData() | pure sourcePondSpawnTime真实price阈值推断；现自有profiles明确3天，未捏造鱼基础价格 |
 | 206 | GetRawData(itemId) | 正式selectFishPondData+peer wrapper；最小优先/同值首项，ignore tag拒绝 |
-| 228 | GetFishProduce(random) | pure sourcePondProduce按原顺序、独立概率/数量、共用ItemQuery、显式风味Roe适配；现每日产物尚沿上一批自有规则 |
+| 228 | GetFishProduce(random) | pure sourcePondProduce按原顺序、独立概率/数量、共用ItemQuery、显式风味Roe适配；正式日循环已消费sourcePondDay→sourcePondProduce；真实项目鱼卵条目通过注入的实际目录解析，不伪造812风味实例 |
 | 250 | CreateFishInstance() | 现6鱼种计数库存；pure catch/clear注入createFish实例，不硬造实例目录 |
 | 255 | doAction(tile,who) | 正式面板分发投鱼/收鱼/领物与逐件贡献；原Category/右键/背包满/特殊语音分支未全映射 |
 | 388 | AnimateHappyFish() | pure完成贡献发happy-fish意图；现世界跳鱼队列待接 |
@@ -26,17 +26,17 @@
 | 439 | isLegalFishForPonds(itemId) | 现真实FISH目录及source data选择限制；无原版鱼条目伪装 |
 | 444 | showObjectThrownIntoPondAnimation(...) | pure toss-item效果意图；原按方向弹道、落水/回调广播未正式复刻 |
 | 572 | addFishToPond(who,fish) | 正式peer统一事务扣鱼+增成鱼；更换首鱼重设源门槛/动画仍分步适配 |
-| 586 | dayUpdate(day) | pure sourcePondDay已覆盖外层人口概率、覆盖旧output、Roe追加、cracker×2、SpawnTime、请求、直接繁殖、特殊信件；尚未替换正式peer日循环 |
+| 586 | dayUpdate(day) | pure sourcePondDay已覆盖外层人口概率、覆盖旧output、Roe追加、cracker×2、SpawnTime、请求、直接繁殖、特殊信件；schema4正式已替换peer日循环，见下批说明；cracker可获得道具/特殊源鱼ID仍未正式开放 |
 | 650 | doFishSpecificWaterColoring() | pure sourcePondWaterColor保留4个真实源ID分支；自有6鱼种不擅自冒用 |
 | 672 | GetWaterColor(tile) | pure颜色或null；真实世界层调用尚未接 |
 | 681 | JumpFish() | 现scene游动；原silhouette→jumpingfish→归队未接 |
-| 693 | SpawnFish() | pure spawnSourcePondFish源一条即可直接增成鱼；正式两条繁育+待领幼鱼仍是既有改造，切换需明确迁移 |
+| 693 | SpawnFish() | pure spawnSourcePondFish源一条即可直接增成鱼；schema4正式单成鱼3日直接增成鱼，已移除两条繁育和待领幼鱼限制 |
 | 707 | performActiveObjectDropInAction(who,probe) | pure dropIntoSourcePond保留sign替换/probe/金饼干条件；正式可获得道具和落水确认未接 |
 | 742 | performToolAction(tool,x,y) | pure toolSourcePondSign返sign/清sign/委托base意图；正式工具入口待接 |
 | 757 | performActionOnConstruction(location,who) | pure geometry.nettingStyle公式，base建造来自现building；源网格素材未用 |
 | 764 | performActionOnBuildingPlacement() | 同上；现移动稳定ID已保持 |
 | 770 | HasUnresolvedNeeds() | 正式partial requests与full人口限制；pure请求贡献检查；源完整query尚未作为单一属性接入 |
-| 779 | TryGetNeededItemData(out id,out count) | pure sourcePondRequest查max+1、稳定选择/数量区间；正式当前请求仍用自有唯一候选，不在交物时重roll |
+| 779 | TryGetNeededItemData(out id,out count) | pure sourcePondRequest查max+1、稳定选择/数量区间；正式由sourcePondDay达到繁殖日后生成，当前自有每gate唯一候选；交物不重roll |
 | 816 | ClearPond() | pure clearSourcePond返全部成鱼并清需求/门槛/cracker/颜色、保留源未清output/sign；正式清塘命令未接 |
 | 856 | CatchFish() | pure catchSourcePondFish，正式withdraw已同key守恒；源不清最后fishType与peer行为有差异 |
 | 866 | GetFishObject() | 真实注册目录/注入createFish替代；源对象缓存由宿主负责 |
@@ -58,3 +58,22 @@
 ## 必要证明
 
 `/tmp/couplefit-pond-contribution-proof.log`：完整同farm链3次胡萝卜逐件扣→扩6、2次南瓜逐件扣→扩8，fishingExperience70；继续真实日切鱼卵→收取→机器加工2日→卖出40币，旧鱼/健康字节未改。Vite构建4.04秒通过，日志 `/tmp/couplefit-pond-source-flow-build.log`。没有新增浏览器矩阵。
+
+
+## 正式第二批：源日循环与直接繁殖（内部schema4）
+
+正式 `advanceFarmFishery` 已消费 `sourcePondDay`，替换旧 `advancePondProductionBatch`。同一个farm写事务保存每塘 `sourcePonds` 的日期、繁殖计时、已解gate、需求、完成标记、饼干标记。新塘首个投鱼事务也进入源状态；一条成鱼就能在3个游戏日后直接多一条成鱼，不再依赖两条亲鱼、季节点数或点按钮领幼鱼。满塘达到繁殖日后才生成需求，未生成不能提前交材料；最后一件交完重置繁殖计时。自有材料gate为5胡萝卜3、7南瓜2、9胡萝卜5，对应容量4→6→8→10。
+
+日随机由已有稳定seed、塘ID、游戏日派生连续流；概率、数量、Roe追加用独立顺序draw，不重用一次roll反推数量。产物遵守源的外层人口概率与ProducedItems表序：新结果会覆盖未领取旧产物，包括产生null的情况；若外层失败，旧产物保留但仍执行源Roe追加。本项目真实鱼卵名称内部采用Roe识别，实际库存ID仍pond_roe。界面提示次日产物可能替换，源模式不显示旧幼鱼进度条。
+
+### 一次性守恒迁移
+
+读取旧档不写入。首次成功水产命令或正式日切把旧塘转 `pond.schemaVersion=2`，关闭 `pendingFry/cycleStartedDay` 旧派生行为。旧 `readyFish`（包含已存pending或按旧日期已成熟者）恰好转入塘内成鱼一次；若旧容量无空位则同farm事务进鱼篓。原已有成鱼、鱼篓、产物、材料、贡献、经验均保留。迁移后重复调用不会再生一条旧幼鱼。计时从迁移游戏日0开始；不推测旧季节点数应折算成几个源繁殖日，也不反复roll旧产物。旧鱼key仍只读指纹输入；健康/减脂存储完全不访问。
+
+### 仍未完成
+
+现自有profile明确SpawnTime3；价格推断纯函数已有，但六种自有鱼基础价格不存在，未假造。源风味鱼卵、金饼干取得与动画落地激活、sign、清塘、钓鱼捕塘、跨设备needsMutex、源特殊鱼色/邮件、跳鱼队列、原版鱼对象实例和产物品质尚待正式串联。现withdraw取走最后成鱼仍清species，与源CatchFish保留fishType的差异未假称消除；本批没有将整个FishPond标为完成。
+
+### 必要证明
+
+唯一同farm链日志 `/tmp/couplefit-pond-source-day-proof.log`：单成鱼3日自动变2，逐件请求最终扩10并生到10、真实鱼卵入库存；旧待领幼鱼迁入成鱼且重复迁移不增加，健康哨兵/旧鱼key不变。没有追加浏览器矩阵。

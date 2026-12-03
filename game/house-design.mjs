@@ -1,3 +1,4 @@
+import {houseRenovationArea} from './home-renovation-data-host.mjs';
 /** Pure house plans. Existing homes use the legacy plan without a read migration.
  * Material costs are local construction resources, never health points. */
 export const HOUSE_ROOFS=Object.freeze(['terracotta','sage','slate']);
@@ -16,7 +17,7 @@ export function validateHouseDesign(design){
  */
 export function houseConstructionCost(previous,next){
  if(!validateHouseDesign(next)||previous!==null&&!validateHouseDesign(previous))throw new TypeError('Invalid house design');
- const delta=Math.max(0,next.width*next.depth-(previous?previous.width*previous.depth:0));
+ const delta=Math.max(0,houseRenovationArea(next)-(previous?houseRenovationArea(previous):0));
  const roof=previous!==null&&previous.roof!==next.roof,wall=previous!==null&&previous.wall!==next.wall;
  return {wood:Math.ceil(delta/4)+(roof?3:0)+(wall?2:0),stone:Math.ceil(delta/8)+(roof?2:0)+(wall?1:0)};
 }

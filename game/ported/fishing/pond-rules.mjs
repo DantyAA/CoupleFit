@@ -34,16 +34,17 @@ function hasFields(record, fields) {
 }
 
 function validatePond(pond, capacity) {
-  if (!hasFields(pond, POND_FIELDS) || pond.schemaVersion !== 1 || !isId(pond.id)
+  if (!hasFields(pond, POND_FIELDS) || ![1,2].includes(pond.schemaVersion) || !isId(pond.id)
       || !isCount(pond.revision) || !isCount(pond.adults) || typeof pond.pendingFry !== 'boolean') {
     fail('INVALID_POND', '鱼塘记录无效。');
   }
   const occupied = pond.adults + Number(pond.pendingFry);
-  const hasCycle = !pond.pendingFry && canBreed(pond.adults, capacity);
+  const source = pond.schemaVersion === 2;
+  const hasCycle = !source && !pond.pendingFry && canBreed(pond.adults, capacity);
   const invalidCycle = hasCycle
     ? !isCount(pond.cycleStartedDay) || pond.cycleStartedDay > pond.lastCommandDay
     : pond.cycleStartedDay !== null;
-  if (occupied > capacity || (occupied ? !isFish(pond.species) : pond.species !== null)
+  if ((source && pond.pendingFry) || occupied > capacity || (occupied ? !isFish(pond.species) : pond.species !== null)
       || (pond.revision === 0 ? occupied !== 0 || pond.lastCommandDay !== null : !isCount(pond.lastCommandDay))
       || invalidCycle) {
     fail('INVALID_POND', '鱼塘记录无效。');
@@ -62,6 +63,7 @@ function absoluteDay(calendar) {
 }
 
 function progressAt(pond, day) {
+  if (pond.schemaVersion === 2) return 0;
   if (pond.pendingFry) return GROWTH_REQUIRED;
   if (pond.cycleStartedDay === null) return 0;
   let progress = 0;
@@ -104,6 +106,7 @@ export function createFishPond({id} = {}) {
 export function fishPondView(pond, {calendar, capacity = POND_CAPACITY} = {}) {
   const {growthPoints, ready, usedSlots} = readPond(pond, calendar, capacity);
   return {
+    sourceLifecycle: pond.schemaVersion === 2,
     id: pond.id,
     revision: pond.revision,
     species: pond.species,
@@ -126,7 +129,7 @@ export function expandFishPondCapacity(pond, {calendar, capacity, nextCapacity} 
     ...pond,
     revision: pond.revision + 1,
     pendingFry: ready,
-    cycleStartedDay: ready || !canBreed(pond.adults, nextCapacity) ? null : (pond.cycleStartedDay ?? day),
+    cycleStartedDay: pond.schemaVersion === 2 || ready || !canBreed(pond.adults, nextCapacity) ? null : (pond.cycleStartedDay ?? day),
     lastCommandDay: day,
   };
 }
@@ -177,7 +180,7 @@ export function applyFishPondCommand(
       revision: pond.revision + 1,
       species: adults || pendingFry ? species : null,
       adults,
-      cycleStartedDay: pendingFry || !canBreed(adults, capacity) ? null : (cycleStartedDay ?? day),
+      cycleStartedDay: pond.schemaVersion === 2 || pendingFry || !canBreed(adults, capacity) ? null : (cycleStartedDay ?? day),
       pendingFry,
       lastCommandDay: day,
     },

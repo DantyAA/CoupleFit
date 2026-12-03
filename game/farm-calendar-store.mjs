@@ -1,3 +1,5 @@
+import {initialSourceSoilTools,validateSourceSoilTools,planSourceSoilTool} from './source-soil-tool-host.mjs';
+import {createSourceSoilWorld} from './source-soil-world.mjs';
 import {readFarmFishery,validateFarmFishery,assertFisheryLegacy,applyFarmFisheryCommand,advanceFarmFishery} from './fish-facility-host.mjs';
 import {createGiantCropLedger,validateGiantCropFarm,growGiantCropAtAnchor,strikeGiantCrop,giantCropOccupiedPlots} from './giant-crop-host.mjs';
 import {createGrassFarm,validateGrassFarm,applyGrassFarmCommand} from './grass-farm-bridge.mjs';
@@ -25,7 +27,7 @@ import {createExploration, validateExploration, applyExplorationCommand, EXPLORA
 import {createWorkshop, upgradeWorkshop, validateWorkshop, applyWorkshopCommand, useWorkshopProduct, WORKSHOP_RECIPES} from './life-workshop.mjs';
 import {createAnimalCare, validateAnimalCare, applyAnimalCareCommand, reconcileAnimalProduceTotals, assertAnimalProduceTotals} from './animal-care.mjs';
 import {validateEventMemories, participateInIslandEvent} from './island-events.mjs';
-import {validateTools} from './tool-rules.mjs';
+import {validateTools,createTools} from './tool-rules.mjs';
 import {applyIndoorPotHostCommand,validateIndoorPotLedger} from './indoor-pot-host.mjs';
 import {validateInteriorActors,validateInteriorLayout} from './interior-layout.mjs';
 import {validateCooperativeKitchen,applyCooperativeKitchen} from './cooperative-kitchen.mjs';
@@ -67,7 +69,7 @@ function validate(state, version = [4,5,6,7,8,9,10].includes(state?.schemaVersio
     fail('UNSUPPORTED_SCHEMA', '农场日历存档版本不支持，原内容已保留。');
   if (!state || typeof state !== 'object' || Array.isArray(state)) fail('CORRUPT_SAVE','农场日历存档格式异常，原内容已保留。');
   const v3keys=['schemaVersion','revision','inventory','plots','pet','calendar','dishes','legacy'];
-  if (!(version === 2 ? exact(state,['schemaVersion','revision','inventory','plots','pet','calendar']) : (v3keys.every(key=>Object.hasOwn(state,key)) && Object.keys(state).every(key=>[...v3keys,...(version>=5?['soil']:[]),...(version>=6?['indoorPots']:[]),...(version>=8?['grass']:[]),...(version>=9?['giantCrops']:[]),...(version>=10?['fishery']:[]),'coins','workshop','exploration','animalCare','eventMemories','tools','kitchen'].includes(key)))) || state.schemaVersion !== version
+  if (!(version === 2 ? exact(state,['schemaVersion','revision','inventory','plots','pet','calendar']) : (v3keys.every(key=>Object.hasOwn(state,key)) && Object.keys(state).every(key=>[...v3keys,...(version>=5?['soil']:[]),...(version>=6?['indoorPots']:[]),...(version>=8?['grass']:[]),...(version>=9?['giantCrops']:[]),...(version>=10?['fishery']:[]),'coins','workshop','exploration','animalCare','eventMemories','tools','kitchen','sourceTools'].includes(key)))) || state.schemaVersion !== version
       || (version >= 3 && (!exact(state.dishes,Object.keys(COOKING_RECIPES)) || !Object.values(state.dishes).every(integer)
         || (Object.hasOwn(state,'coins') && !integer(state.coins))
         || !exact(state.legacy,['farm','world','calendar']) || !Object.values(state.legacy).every(v => v === null || typeof v === 'string')))
@@ -83,6 +85,7 @@ function validate(state, version = [4,5,6,7,8,9,10].includes(state?.schemaVersio
     createCalendarStore({storage:mockStorage(CALENDAR_SAVE_KEY,{schemaVersion:1,revision:0,...state.calendar})}).load();
   } catch (cause) { throw new FarmCalendarError('CORRUPT_SAVE','农场日历存档格式异常，原内容已保留。',cause); }
   if(version>=4){try{for(const plot of Object.values(state.plots)){const data=currentCropData(plot.crop);validateCropLifecycle(plot.lifecycle,data);if(cropLifecycleProgress(plot.lifecycle,data)!==plot.watered)throw new TypeError('Crop progress disagrees with lifecycle');}}catch(cause){throw new FarmCalendarError('CORRUPT_SAVE','作物阶段存档格式异常，原内容已保留。',cause);}}
+  if(Object.hasOwn(state,'sourceTools')){if(version<5)fail('CORRUPT_SAVE','工具水量需要统一土地存档。');try{validateSourceSoilTools(state.sourceTools);}catch(cause){throw new FarmCalendarError('CORRUPT_SAVE','工具水量存档异常。',cause);}}
   if(version>=5){try{validateUnifiedSoil(state.soil,state.plots);}catch(cause){throw new FarmCalendarError('CORRUPT_SAVE','土地与作物水态存档异常，原内容已保留。',cause);}}
   if(version>=6){try{if(!state.indoorPots||typeof state.indoorPots!=='object'||Array.isArray(state.indoorPots)||Object.keys(state.indoorPots).length>32)throw Error('Invalid pot homes');for(const [homeId,ledger]of Object.entries(state.indoorPots)){validateIndoorPotLedger(ledger);if(homeId!==ledger.homeId||!validId(homeId))throw Error('Invalid pot home');}}catch(cause){throw new FarmCalendarError('CORRUPT_SAVE','室内种植存档异常，原内容已保留。',cause);}}
   if(version>=10){try{validateFarmFishery(state.fishery,state.calendar);}catch(cause){throw new FarmCalendarError('CORRUPT_SAVE','统一水产存档异常。',cause);}}
@@ -106,7 +109,7 @@ function validate(state, version = [4,5,6,7,8,9,10].includes(state?.schemaVersio
   if (version >= 3) { try { state.workshop=upgradeWorkshop(state.workshop); validateWorkshop(state.workshop); } catch (cause) { throw new FarmCalendarError('CORRUPT_SAVE','工坊存档格式异常，原内容已保留。',cause); } }
   return state;
 }
-export function createFarmCalendarStore({storage,supportsCooperativeKitchen=false,supportsCropLifecycle=false,supportsUnifiedSoil=false,supportsIndoorPots=false,supportsGrass=false,supportsGiantCrops=false,supportsFarmAnimalLifecycle=false,supportsAnimalHarvestTools=false,supportsAnimalBreeding=false,supportsFishery=false} = {}) {
+export function createFarmCalendarStore({storage,supportsCooperativeKitchen=false,supportsCropLifecycle=false,supportsUnifiedSoil=false,supportsIndoorPots=false,supportsGrass=false,supportsGiantCrops=false,supportsFarmAnimalLifecycle=false,supportsAnimalHarvestTools=false,supportsAnimalBreeding=false,supportsFishery=false,supportsSourceSoilTools=false} = {}) {
   if (storage === undefined) { try { storage=globalThis.localStorage; } catch (cause) { throw new FarmCalendarError('STORAGE_UNAVAILABLE','本机存档不可用。',cause); } }
   if (!storage || typeof storage.getItem !== 'function' || typeof storage.setItem !== 'function') fail('STORAGE_UNAVAILABLE','本机存档不可用。');
   const read = key => { try { return storage.getItem(key); } catch (cause) { throw new FarmCalendarError('STORAGE_READ','读取存档失败。',cause); } };
@@ -115,6 +118,7 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
     if (raw !== null) {
       let state; try { state = JSON.parse(raw); } catch(cause) { throw new FarmCalendarError('CORRUPT_SAVE','农场日历存档无法解析，原内容已保留。',cause); }
       validate(state);
+      if(Object.hasOwn(state,'sourceTools')&&!supportsSourceSoilTools)fail('SOURCE_SOIL_TOOLS_NOT_READY','此版本暂不支持工具水量和源农具流程。');
       if(state.schemaVersion>=10){if(!supportsFishery)fail('FISHERY_NOT_READY','此版本暂不支持统一水产存档。');assertFisheryLegacy(state.fishery,storage);}
       if(state.animalCare?.state.schemaVersion>=4&&!supportsAnimalBreeding)fail('ANIMAL_BREEDING_CAPABILITY_REQUIRED','此版本暂不支持孵化与繁育。');
       if(state.animalCare?.state.schemaVersion>=3&&!supportsAnimalHarvestTools)fail('ANIMAL_HARVEST_CAPABILITY_REQUIRED','此版本暂不支持家畜采收工具。');
@@ -163,16 +167,16 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
   return Object.freeze({
     load(){ return clone(readState().state); },
     soilView(){if(!supportsUnifiedSoil)fail('UNIFIED_SOIL_NOT_READY','未启用统一土壤。');const snapshot=readState();return {schemaVersion:snapshot.state.schemaVersion,revision:snapshot.state.revision,sourceRevisions:snapshot.sourceRevisions??null,soil:clone(snapshot.soilCandidate)};},
-    commit(command,{expectedRevision,expectedKitchenRevision,kitchenContext,expectedSoilSources,expectedPotRevision,indoorPotContext,indoorPotRooms,grassContext,fisheryContext}={}) {
+    commit(command,{expectedRevision,expectedKitchenRevision,kitchenContext,expectedSoilSources,expectedPotRevision,indoorPotContext,indoorPotRooms,grassContext,fisheryContext,sourceToolContext}={}) {
       const snapshot=readState(), state=snapshot.state;
       if (expectedRevision !== undefined && (!integer(expectedRevision) || expectedRevision !== state.revision)) fail('REVISION_CONFLICT','存档已更新，请重新读取。');
       if (!command || typeof command !== 'object' || Array.isArray(command)) fail('INVALID_COMMAND','未知操作。');
       if(expectedSoilSources!==undefined&&(!supportsUnifiedSoil||!exact(expectedSoilSources,['terrain','soil'])||expectedSoilSources.terrain!==snapshot.terrainRaw||expectedSoilSources.soil!==snapshot.soilRaw))fail('REVISION_CONFLICT','土地已变化，请重新读取。');
-      if(supportsCropLifecycle===true&&state.schemaVersion===3&&['plant','plantPlots','water','waterPlots','harvest','harvestPlots','advanceDay','clearCrop','tillSoil','reclaimSoil','indoorPotAction','grassAction'].includes(command.type)){
+      if(supportsCropLifecycle===true&&state.schemaVersion===3&&['plant','plantPlots','water','waterPlots','harvest','harvestPlots','advanceDay','clearCrop','tillSoil','reclaimSoil','indoorPotAction','grassAction','sourceSoilTool'].includes(command.type)){
         for(const plot of Object.values(state.plots))plot.lifecycle=createCropLifecycle(currentCropData(plot.crop),{completedDays:plot.watered});
         state.schemaVersion=4;
       }
-      if(supportsUnifiedSoil&&state.schemaVersion===4&&['plant','plantPlots','water','waterPlots','harvest','harvestPlots','advanceDay','clearCrop','tillSoil','reclaimSoil','indoorPotAction','grassAction'].includes(command.type)){
+      if(supportsUnifiedSoil&&state.schemaVersion===4&&['plant','plantPlots','water','waterPlots','harvest','harvestPlots','advanceDay','clearCrop','tillSoil','reclaimSoil','indoorPotAction','grassAction','sourceSoilTool'].includes(command.type)){
         state.soil=clone(snapshot.soilCandidate);state.schemaVersion=5;
       }
       if(command.type==='grassAction'){
@@ -193,12 +197,12 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
         const building=createBuildingStore({storage:storageView,supportsCottageLayout:true,supportsInteriorLayout:true,supportsInteriorDecorations:true,supportsKitchenStations:true,supportsHouseDesign:true,supportsGarden:true,supportsResourceClumps:true,supportsFences:true,supportsTreeLifecycle:true,supportsFruitTrees:true,supportsGrassFacilities:true,supportsFishFacilities:true}).load();
         if(building.revision!==context.buildingRevision||fisheryBuildingRaw!==undefined&&fisheryBuildingRaw!==raw)fail('FACILITY_REVISION_CONFLICT','水产设施已经变化。');fisheryBuildingRaw=raw;return building;
       }
-      function checkedGrassContext(){
-        if(!grassContext||!integer(grassContext.buildingRevision)||!integer(grassContext.pathRevision))fail('INVALID_GRASS_CONTEXT','请在农场锁内重新读取建筑和道路。');
+      function checkedGrassContext(context=grassContext){
+        if(!context||!integer(context.buildingRevision)||!integer(context.pathRevision))fail('INVALID_GRASS_CONTEXT','请在农场锁内重新读取建筑和道路。');
         const raw=read('couplefit-building-v1'),pathRaw=read(PLAYER_PATHS_SAVE_KEY),storageView={getItem:key=>read(key),setItem(){throw Error('read only');}};
         const buildings=createBuildingStore({storage:storageView,supportsCottageLayout:true,supportsInteriorLayout:true,supportsInteriorDecorations:true,supportsKitchenStations:true,supportsHouseDesign:true,supportsGarden:true,supportsResourceClumps:true,supportsFences:true,supportsTreeLifecycle:true,supportsFruitTrees:true,supportsGrassFacilities:true,supportsFishFacilities:true}).load();
-        const paths=createPlayerPathStore({storage:storageView}).load();if(buildings.revision!==grassContext.buildingRevision||paths.revision!==grassContext.pathRevision)fail('REVISION_CONFLICT','农场建筑或道路已变化。');
-        if(grassBuildingRaw!==undefined&&grassBuildingRaw!==raw||grassPathsRaw!==undefined&&grassPathsRaw!==pathRaw)fail('REVISION_CONFLICT','农场布局已变化。');grassBuildingRaw=raw;grassPathsRaw=pathRaw;return {...grassContext,supportsFarmAnimalLifecycle,supportsAnimalHarvestTools,supportsAnimalBreeding,buildings,roadTiles:paths.tiles.map(t=>t.tileId)};
+        const paths=createPlayerPathStore({storage:storageView}).load();if(buildings.revision!==context.buildingRevision||paths.revision!==context.pathRevision)fail('REVISION_CONFLICT','农场建筑或道路已变化。');
+        if(grassBuildingRaw!==undefined&&grassBuildingRaw!==raw||grassPathsRaw!==undefined&&grassPathsRaw!==pathRaw)fail('REVISION_CONFLICT','农场布局已变化。');grassBuildingRaw=raw;grassPathsRaw=pathRaw;return {...context,supportsFarmAnimalLifecycle,supportsAnimalHarvestTools,supportsAnimalBreeding,buildings,roadTiles:paths.tiles.map(t=>t.tileId)};
       }
 
       function checkedRoom(context,{actor=false}={}){
@@ -213,7 +217,20 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
         if(actor){if(!validateInteriorActors(context.room,context.actors).ok||typeof context.actorId!=='string'||!context.actors.some(a=>a.id===context.actorId))fail('INVALID_ACTORS','无法确认室内角色位置。');return{flowers,actorPosition:context.actors.find(a=>a.id===context.actorId)};}
         return{flowers};
       }
+      if(state.sourceTools&&['tillSoil','water','waterPlots'].includes(command.type))fail('SOURCE_TOOL_COMMAND_REQUIRED','请使用当前持有的农具完成操作。');
+      if(command.type==='sourceSoilTool'){
+        if(!supportsSourceSoilTools||!supportsUnifiedSoil||!supportsCropLifecycle)fail('SOURCE_SOIL_TOOLS_NOT_READY','请更新到支持源农具流程的客户端。');
+        if(!exact(command,['type','tool','tile','toolPower','facing'])||!integer(expectedRevision)||expectedRevision!==state.revision)fail('INVALID_COMMAND','农具操作参数无效。');
+        const context=checkedGrassContext(sourceToolContext);
+        state.tools??=createTools();state.sourceTools??=initialSourceSoilTools();
+        const world=createSourceSoilWorld(state,{buildings:context.buildings,roadTiles:context.roadTiles,playerPosition:context.playerPosition});
+        world.assertTarget(command.tile);
+        const result=planSourceSoilTool(state,command,{world,wateringCanState:state.sourceTools.wateringCan});
+        state.sourceTools.wateringCan=result.wateringCanState;
+        if(result.command)command=result.command;
+      }
       switch(command.type) {
+        case 'sourceSoilTool':break; // validated empty swing or refill, water state still saved
         case 'fisheryAction':{
           if(!exact(command,['type','command']))fail('INVALID_COMMAND','水产操作参数无效。');
           const buildings=command.command?.type==='fishing'?undefined:checkedFisheryBuildings();
