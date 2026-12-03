@@ -26,7 +26,11 @@ begin
  r:=public.cf_management_share_preview(d);
  if r->>'own_shared_revision' is not null or r#>>'{partner_score,revision}' is distinct from '2' or (r#>>'{partner_score,score}')::numeric is distinct from 87.5 or r->'partner_score' ? 'answers' then raise exception 'recipient summary %',r; end if;
  if public.cf_management_share_preview(d+1)->>'partner_score' is not null then raise exception 'wrong day leak'; end if;
- if exists(select 1 from public.cf_management_evidence) then raise exception 'raw evidence leaked'; end if;
+ perform public.cf_save_management_evidence(d,0,'{"nutrition":"met","activity":"met","sleep":"met","adaptation":"met"}');
+ r:=public.cf_set_management_share(d,0,null);
+ if r->>'consent_version' is distinct from '1' then raise exception 'initial revoke did not create version'; end if;
+ begin perform public.cf_set_management_share(d,0,1); raise exception 'delayed first grant accepted'; exception when serialization_failure then null; end;
+ if exists(select 1 from public.cf_management_evidence where user_id<>'00000000-0000-4000-8000-000000000002'::uuid) then raise exception 'raw evidence leaked'; end if;
 end $$;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
 do $$
