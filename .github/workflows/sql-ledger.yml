@@ -44,6 +44,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261203123000_management_sharing.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261203142500_management_confirmation.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261203200500_pet_companionship.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261203230000_wish_collection.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/daily_credits.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/pet_economy.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/care_milestones.sql
@@ -56,6 +57,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/management_sharing.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/management_confirmation.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/pet_companionship.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/sql/wish_collection.sql
       - name: Concurrent retries
         shell: bash
         run: |
@@ -128,3 +130,25 @@ jobs:
           test "$(( (ra == 0) + (rb == 0) ))" = 1
           grep -q 'insufficient care tokens' /tmp/keep1.log /tmp/keep2.log
           test "$(psql -X -At -c 'select count(*) from public.cf_care_keepsakes')" = 1
+
+      - name: Concurrent free wish selection
+        shell: bash
+        run: |
+          set -euo pipefail
+          auth="set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);"
+          day="(now() at time zone 'UTC')::date"
+          psql -X -v ON_ERROR_STOP=1 -c "$auth select public.cf_claim_wish_choice($day,'1f430');" > /tmp/wish1.log 2>&1 &
+          a=$!
+          psql -X -v ON_ERROR_STOP=1 -c "$auth select public.cf_claim_wish_choice($day,'1f431');" > /tmp/wish2.log 2>&1 &
+          b=$!
+          set +e
+          wait "$a"; ra=$?
+          wait "$b"; rb=$?
+          set -e
+          cat /tmp/wish1.log /tmp/wish2.log
+          test "$(( (ra == 0) + (rb == 0) ))" = 1
+          grep -q 'wish already selected' /tmp/wish1.log /tmp/wish2.log
+          test "$(psql -X -At -c "select count(*) from public.cf_wish_claims where earned_day=$day")" = 1
+          species="$(psql -X -At -c "select species from public.cf_wish_claims where earned_day=$day")"
+          psql -X -v ON_ERROR_STOP=1 -c "$auth select public.cf_claim_wish_choice($day,'$species');"
+          test "$(psql -X -At -c 'select count(*) from public.cf_wish_claims')" = 1
