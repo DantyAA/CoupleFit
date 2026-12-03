@@ -311,7 +311,7 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
           if (!(start ? exact(command,['type','id','recipe']) : exact(command,['type','id']))) fail('INVALID_COMMAND','工坊操作无效。');
           const source=start && Object.hasOwn(WORKSHOP_RECIPES,command.recipe) ? WORKSHOP_RECIPES[command.recipe].source : undefined;
           const inventory=source==='exploration'?state.exploration.inventory:source==='animal'?state.animalCare.inventory:state.inventory;
-          const result=applyWorkshopCommand(state.workshop,inventory,start?{type:'start',id:command.id,recipe:command.recipe}:{type:'collect',id:command.id});
+          const result=applyWorkshopCommand(state.workshop,inventory,start?{type:'start',id:command.id,recipe:command.recipe}:{type:'collect',id:command.id},{season:state.calendar.season,isOutdoors:false,raining:weatherForDay(state.calendar)==='rain',location:{id:'cottage-workshop'},player:{id:'self'}});
           state.workshop=result.workshop;
           if(source==='exploration') state.exploration.inventory=result.farmInventory;
           else if(source==='animal') state.animalCare.inventory=result.farmInventory;
@@ -385,7 +385,7 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
           const exploration=state.exploration;
           const advanced=applyExplorationCommand(exploration.state,exploration.inventory,{type:'advanceDay',day:exploration.state.day+1});
           state.exploration={state:advanced.state,inventory:advanced.inventory};
-          state.workshop=applyWorkshopCommand(state.workshop,state.inventory,{type:'advanceDay'}).workshop;
+          state.workshop=applyWorkshopCommand(state.workshop,state.inventory,{type:'advanceDay'},{season:cal.season,isOutdoors:false,raining:weatherForDay(cal)==='rain',location:{id:'cottage-workshop'},player:{id:'self'}}).workshop;
           const animals=applyAnimalCareCommand(state.animalCare.state,state.animalCare.inventory,{type:'advanceDay'});
           state.animalCare={state:animals.animalCare,inventory:animals.farmInventory};
           if(state.schemaVersion>=5){

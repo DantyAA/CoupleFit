@@ -7,134 +7,53 @@
  * An occupied station stores its output until collected. Time advances only
  * when the game explicitly advances a day; closing the game is never a penalty.
  */
-export const WORKSHOP_RECIPES = Object.freeze({
-  strawberry_preserve: Object.freeze({name:'草莓蜜饯', station:'preserving_jar', ingredient:'strawberry', amount:2, product:'strawberry_preserve', output:1, days:2}),
-  carrot_pickle: Object.freeze({name:'香脆胡萝卜', station:'preserving_jar', ingredient:'carrot', amount:2, product:'carrot_pickle', output:1, days:2}),
-  pumpkin_flour: Object.freeze({name:'南瓜粉', station:'mill', ingredient:'pumpkin', amount:1, product:'pumpkin_flour', output:2, days:1}),
-  wild_berry_preserve: Object.freeze({name:'野莓蜜饯', station:'preserving_jar', ingredient:'wildBerry', source:'exploration', amount:2, product:'wild_berry_preserve', output:1, days:2}),
-  egg_sauce: Object.freeze({name:'香浓蛋酱', station:'preserving_jar', ingredient:'egg', source:'animal', amount:1, product:'egg_sauce', output:1, days:1}),
-  fresh_cheese: Object.freeze({name:'鲜奶软酪', station:'preserving_jar', ingredient:'milk', source:'animal', amount:1, product:'fresh_cheese', output:1, days:1}),
-  wooden_charm: Object.freeze({name:'木雕小挂饰', station:'craft_bench', ingredient:'driftwood', source:'exploration', amount:4, product:'wooden_charm', output:1, days:1}),
-  woven_coaster: Object.freeze({name:'编织杯垫', station:'craft_bench', ingredient:'wildFiber', source:'exploration', amount:4, product:'woven_coaster', output:1, days:1}),
-  pebble_ornament: Object.freeze({name:'彩石摆件', station:'craft_bench', ingredient:'pebble', source:'exploration', amount:4, product:'pebble_ornament', output:1, days:1})
-});
-export const WORKSHOP_STATIONS = Object.freeze({
-  preserving_jar:Object.freeze({name:'腌制罐'}),
-  mill:Object.freeze({name:'小石磨'}),
-  craft_bench:Object.freeze({name:'手作台'})
-});
-// Prices are island operating coins, never health points. Processed foods are
-// picnic provisions for the couple; they are not food for the cat.
-export const WORKSHOP_PRODUCTS = Object.freeze({
-  strawberry_preserve:Object.freeze({name:'草莓蜜饯',sell:40,picnic:true}),
-  carrot_pickle:Object.freeze({name:'香脆胡萝卜',sell:28,picnic:true}),
-  pumpkin_flour:Object.freeze({name:'南瓜粉',sell:16,picnic:false}),
-  wild_berry_preserve:Object.freeze({name:'野莓蜜饯',sell:36,picnic:true}),
-  egg_sauce:Object.freeze({name:'香浓蛋酱',sell:32,picnic:true}),
-  fresh_cheese:Object.freeze({name:'鲜奶软酪',sell:48,picnic:true}),
-  wooden_charm:Object.freeze({name:'木雕小挂饰',sell:32,picnic:false}),
-  woven_coaster:Object.freeze({name:'编织杯垫',sell:30,picnic:false}),
-  pebble_ornament:Object.freeze({name:'彩石摆件',sell:28,picnic:false})
-});
+import {WORKSHOP_RECIPES,WORKSHOP_STATIONS,WORKSHOP_PRODUCTS} from './workshop-catalog.mjs';
+export {WORKSHOP_RECIPES,WORKSHOP_STATIONS,WORKSHOP_PRODUCTS} from './workshop-catalog.mjs';
+import {createMachineState,validateMachineState,applyMachineCommand,workshopMachineContext} from './machine-runtime.mjs';
+import {grassHostRandom} from './grass-host.mjs';
 const MAX_STATIONS=100;
-const validId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,40}$/.test(value) && !['__proto__','constructor','prototype'].includes(value);
-const integer = value => Number.isSafeInteger(value) && value>=0;
-const exact = (value,keys) => value && typeof value==='object' && !Array.isArray(value) && Object.keys(value).sort().join(',') === [...keys].sort().join(',');
-const copy = value => JSON.parse(JSON.stringify(value));
-const fail = (code,message) => { const error=new Error(message); error.code=code; throw error; };
-const products=[...new Set(Object.values(WORKSHOP_RECIPES).map(recipe=>recipe.product))];
-
-export function createWorkshop() {
-  return {schemaVersion:1, stations:{}, products:Object.fromEntries(products.map(product=>[product,0]))};
+const validId=value=>typeof value==='string'&&/^[a-zA-Z0-9_-]{1,40}$/.test(value)&&!['__proto__','constructor','prototype'].includes(value);
+const integer=value=>Number.isSafeInteger(value)&&value>=0;
+const exact=(value,keys)=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).sort().join(',')===[...keys].sort().join(',');
+const copy=value=>structuredClone(value);
+const fail=(code,message)=>{const error=new Error(message);error.code=code;throw error;};
+const products=Object.keys(WORKSHOP_PRODUCTS);
+const item=(itemId,count=1)=>({itemId,count,quality:0,objectType:true,maxStack:999});
+export function createWorkshop(){return {schemaVersion:2,stations:{},products:Object.fromEntries(products.map(id=>[id,0]))};}
+/** Read-only legacy migration. Fixed own recipes already paid their input; rebuild
+ * their held output without loading again, consuming again or rolling new loot. */
+export function upgradeWorkshop(input){
+ if(input?.schemaVersion!==1)return input;
+ const legacy=['strawberry_preserve','carrot_pickle','pumpkin_flour'],withBerry=[...legacy,'wild_berry_preserve'],beforeAnimal=[...withBerry,'wooden_charm','woven_coaster','pebble_ornament'];
+ if(!exact(input,['schemaVersion','stations','products'])||![legacy,withBerry,beforeAnimal,products].some(keys=>exact(input.products,keys))||!Object.values(input.products).every(integer)||!input.stations||typeof input.stations!=='object'||Array.isArray(input.stations)||Object.keys(input.stations).length>MAX_STATIONS)fail('INVALID_WORKSHOP','旧工坊存档无效。');
+ const state={schemaVersion:2,stations:{},products:{...Object.fromEntries(products.map(id=>[id,0])),...input.products}};
+ for(const [id,station]of Object.entries(input.stations)){
+  if(!validId(id)||!exact(station,['type','job'])||!Object.hasOwn(WORKSHOP_STATIONS,station.type))fail('INVALID_WORKSHOP','旧工坊设施无效。');const machine=createMachineState();
+  if(station.job!==null){const job=station.job,r=WORKSHOP_RECIPES[job?.recipe];if(!exact(job,['recipe','remainingDays'])||!r||r.station!==station.type||!integer(job.remainingDays)||job.remainingDays>r.days)fail('INVALID_WORKSHOP','旧加工任务无效。');machine.job={ruleId:job.recipe,item:item(r.product,r.output),remainingDays:job.remainingDays,remainingMinutes:0,ready:job.remainingDays===0,customData:null,spriteOffset:0};machine.lastInput=item(r.ingredient,r.amount);}
+  state.stations[id]={type:station.type,machine};
+ }
+ if(!Object.hasOwn(state.stations,'craft'))state.stations.craft={type:'craft_bench',machine:createMachineState()};return validateWorkshop(state);
 }
-
-/** Upgrade only the exact previous product set; reject unknown future fields. */
-export function upgradeWorkshop(state) {
-  const legacy=['strawberry_preserve','carrot_pickle','pumpkin_flour'];
-  const withBerry=[...legacy,'wild_berry_preserve'];
-  const beforeAnimal=[...withBerry,'wooden_charm','woven_coaster','pebble_ornament'];
-  if (!state || !(exact(state.products,legacy)||exact(state.products,withBerry)||exact(state.products,beforeAnimal)||exact(state.products,products))) return state;
-  const upgraded={...state,products:{...Object.fromEntries(products.map(id=>[id,0])),...state.products}};
-  if (state.stations && typeof state.stations==='object' && !Array.isArray(state.stations) && !Object.hasOwn(state.stations,'craft'))
-    upgraded.stations={...state.stations,craft:{type:'craft_bench',job:null}};
-  return upgraded;
+export function validateWorkshop(state){
+ if(!exact(state,['schemaVersion','stations','products'])||state.schemaVersion!==2||!state.stations||typeof state.stations!=='object'||Array.isArray(state.stations)||Object.keys(state.stations).length>MAX_STATIONS||!exact(state.products,products)||!Object.values(state.products).every(integer))fail('INVALID_WORKSHOP','工坊状态无效。');
+ for(const [id,station]of Object.entries(state.stations)){if(!validId(id)||!exact(station,['type','machine'])||!Object.hasOwn(WORKSHOP_STATIONS,station.type))fail('INVALID_WORKSHOP','工坊设施无效。');validateMachineState(station.machine);const job=station.machine.job;if(job){const r=WORKSHOP_RECIPES[job.ruleId];if(!r||r.station!==station.type||job.item.itemId!==r.product||job.item.count!==r.output||job.item.quality!==0||job.remainingDays>r.days||job.remainingMinutes!==0||job.ready!==(job.remainingDays===0))fail('INVALID_WORKSHOP','机器规则、持有产物与实际设施不匹配。');}}
+ return state;
 }
-
-/** Reject unknown or malformed data instead of overwriting a future save. */
-export function validateWorkshop(state) {
-  if (!exact(state,['schemaVersion','stations','products']) || state.schemaVersion!==1 ||
-      !state.stations || typeof state.stations!=='object' || Array.isArray(state.stations) ||
-      Object.keys(state.stations).length>MAX_STATIONS || !exact(state.products,products) ||
-      !Object.values(state.products).every(integer)) fail('INVALID_WORKSHOP','工坊状态无效。');
-  for (const [id,station] of Object.entries(state.stations)) {
-    if (!validId(id) || !exact(station,['type','job']) || !Object.hasOwn(WORKSHOP_STATIONS,station.type))
-      fail('INVALID_WORKSHOP','工坊设施无效。');
-    if (station.job!==null) {
-      if (!exact(station.job,['recipe','remainingDays']) || !Object.hasOwn(WORKSHOP_RECIPES,station.job.recipe))
-        fail('INVALID_WORKSHOP','加工任务无效。');
-      const recipe=WORKSHOP_RECIPES[station.job.recipe];
-      if (recipe.station!==station.type || !integer(station.job.remainingDays) || station.job.remainingDays>recipe.days)
-        fail('INVALID_WORKSHOP','加工任务无效。');
-    }
-  }
-  return state;
-}
-
-/**
- * Commands: addStation {id,stationType}; removeStation {id}; start {id,recipe};
- * advanceDay; collect {id}. addStation/removeStation do not charge/refund
- * construction materials: callers must handle those in the same transaction.
- * Returned farmInventory is a new snapshot, never mutate the caller's input.
- */
-export function applyWorkshopCommand(workshop, farmInventory, command) {
-  validateWorkshop(workshop);
-  if (!farmInventory || typeof farmInventory!=='object' || Array.isArray(farmInventory) ||
-      !Object.values(farmInventory).every(integer)) fail('INVALID_INVENTORY','农场库存无效。');
-  if (!command || typeof command!=='object' || Array.isArray(command)) fail('INVALID_COMMAND','工坊操作无效。');
-  const state=copy(workshop), inventory={...farmInventory};
-  switch(command.type) {
-    case 'addStation': {
-      if (!exact(command,['type','id','stationType']) || !validId(command.id) || !Object.hasOwn(WORKSHOP_STATIONS,command.stationType)) fail('INVALID_COMMAND','设施参数无效。');
-      if (Object.hasOwn(state.stations,command.id)) fail('STATION_EXISTS','这个位置已有设施。');
-      if (Object.keys(state.stations).length>=MAX_STATIONS) fail('STATION_LIMIT','工坊设施已满。');
-      state.stations[command.id]={type:command.stationType,job:null}; break;
-    }
-    case 'removeStation': {
-      if (!exact(command,['type','id']) || !validId(command.id)) fail('INVALID_COMMAND','设施参数无效。');
-      const station=Object.hasOwn(state.stations,command.id) && state.stations[command.id];
-      if (!station) fail('STATION_NOT_FOUND','找不到这个设施。');
-      if (station.job!==null) fail('STATION_BUSY','请先收取加工完成的物品。');
-      delete state.stations[command.id]; break;
-    }
-    case 'start': {
-      if (!exact(command,['type','id','recipe']) || !validId(command.id) || !Object.hasOwn(WORKSHOP_RECIPES,command.recipe)) fail('INVALID_COMMAND','加工参数无效。');
-      const station=Object.hasOwn(state.stations,command.id) && state.stations[command.id];
-      if (!station) fail('STATION_NOT_FOUND','找不到这个设施。');
-      const recipe=WORKSHOP_RECIPES[command.recipe];
-      if (station.type!==recipe.station) fail('WRONG_STATION','此设施无法加工这份配方。');
-      if (station.job!==null) fail('STATION_BUSY','这个设施正在使用。');
-      if (!integer(inventory[recipe.ingredient]) || inventory[recipe.ingredient]<recipe.amount) fail('INSUFFICIENT_INGREDIENTS','加工材料不足。');
-      inventory[recipe.ingredient]-=recipe.amount;
-      station.job={recipe:command.recipe,remainingDays:recipe.days}; break;
-    }
-    case 'advanceDay': {
-      if (!exact(command,['type'])) fail('INVALID_COMMAND','时间参数无效。');
-      for (const station of Object.values(state.stations)) if (station.job && station.job.remainingDays>0) station.job.remainingDays--;
-      break;
-    }
-    case 'collect': {
-      if (!exact(command,['type','id']) || !validId(command.id)) fail('INVALID_COMMAND','设施参数无效。');
-      const station=Object.hasOwn(state.stations,command.id) && state.stations[command.id];
-      if (!station) fail('STATION_NOT_FOUND','找不到这个设施。');
-      if (!station.job) fail('NO_JOB','设施里没有加工物品。');
-      if (station.job.remainingDays>0) fail('NOT_READY','物品还在加工中。');
-      const recipe=WORKSHOP_RECIPES[station.job.recipe];
-      if (state.products[recipe.product]>Number.MAX_SAFE_INTEGER-recipe.output) fail('INVENTORY_LIMIT','工坊库存已满。');
-      state.products[recipe.product]+=recipe.output; station.job=null; break;
-    }
-    default: fail('INVALID_COMMAND','未知工坊操作。');
-  }
-  return {workshop:state,farmInventory:inventory};
+/** UI-only compatibility projection: this job is never saved or advanced. */
+export function getWorkshopView(workshop){const state=upgradeWorkshop(workshop);validateWorkshop(state);return {...state,stations:Object.fromEntries(Object.entries(state.stations).map(([id,s])=>[id,{type:s.type,job:s.machine.job?{recipe:s.machine.job.ruleId,remainingDays:s.machine.job.ready?0:Math.max(s.machine.job.remainingDays,Math.ceil(s.machine.job.remainingMinutes/1440))}:null}]))};}
+export function applyWorkshopCommand(workshop,farmInventory,command,context={}){
+ const migrated=upgradeWorkshop(workshop);validateWorkshop(migrated);if(!farmInventory||typeof farmInventory!=='object'||Array.isArray(farmInventory)||!Object.values(farmInventory).every(integer))fail('INVALID_INVENTORY','农场库存无效。');if(!command||typeof command!=='object'||Array.isArray(command))fail('INVALID_COMMAND','工坊操作无效。');const state=copy(migrated);let inventory={...farmInventory};
+ const getStation=id=>{if(!validId(id)||!Object.hasOwn(state.stations,id))fail('STATION_NOT_FOUND','找不到这个设施。');return state.stations[id];};
+ function run(id,recipeId,operation){const station=getStation(id),machineContext=workshopMachineContext(recipeId,{...context,rng:grassHostRandom(`machine:${id}:${station.machine.revision}:${operation.type}`)});let result;try{result=applyMachineCommand(station.machine,inventory,state.products,operation,machineContext);}catch(e){const messages={MACHINE_BUSY:'这个设施正在使用。',MACHINE_NOT_READY:'物品还在加工，或已经收取。',MACHINE_INPUT_COUNT_REQUIRED:'加工材料不足。',MACHINE_ADDITIONAL_INPUT_REQUIRED:'额外加工材料不足。',MACHINE_INVENTORY_LIMIT:'工坊库存已满。'};if(messages[e.code])e.message=messages[e.code];throw e;}if(!result.handled)fail('MACHINE_RULE_NOT_MATCHED','当前机器没有匹配这份配方。');station.machine=result.state;inventory=result.farmInventory;state.products=result.workshopProducts;}
+ switch(command.type){
+ case'addStation':if(!exact(command,['type','id','stationType'])||!validId(command.id)||!Object.hasOwn(WORKSHOP_STATIONS,command.stationType))fail('INVALID_COMMAND','设施参数无效。');if(Object.hasOwn(state.stations,command.id))fail('STATION_EXISTS','这个位置已有设施。');if(Object.keys(state.stations).length>=MAX_STATIONS)fail('STATION_LIMIT','工坊设施已满。');state.stations[command.id]={type:command.stationType,machine:createMachineState()};break;
+ case'removeStation':{if(!exact(command,['type','id']))fail('INVALID_COMMAND','设施参数无效。');const station=getStation(command.id);if(station.machine.job)fail('STATION_BUSY','请先收取加工完成的物品。');delete state.stations[command.id];break;}
+ case'start':{if(!exact(command,['type','id','recipe'])||!Object.hasOwn(WORKSHOP_RECIPES,command.recipe))fail('INVALID_COMMAND','加工参数无效。');const station=getStation(command.id),r=WORKSHOP_RECIPES[command.recipe];if(station.type!==r.station)fail('WRONG_STATION','此设施无法加工这份配方。');if(!integer(inventory[r.ingredient])||inventory[r.ingredient]<r.amount)fail('INSUFFICIENT_INGREDIENTS','加工材料不足。');run(command.id,command.recipe,{type:'load',itemId:r.ingredient});break;}
+ case'advanceDay':if(!exact(command,['type']))fail('INVALID_COMMAND','时间参数无效。');for(const [id,s]of Object.entries(state.stations))if(s.machine.job)run(id,s.machine.job.ruleId,{type:'advance',minutes:0,days:1,overnight:true});break;
+ case'collect':{if(!exact(command,['type','id']))fail('INVALID_COMMAND','设施参数无效。');const station=getStation(command.id);if(!station.machine.job)fail('NO_JOB','设施里没有加工物品。');if(!station.machine.job.ready)fail('NOT_READY','物品还在加工中。');run(command.id,station.machine.job.ruleId,{type:'collect'});break;}
+ default:fail('INVALID_COMMAND','未知工坊操作。');
+ }
+ validateWorkshop(state);return {workshop:state,farmInventory:inventory};
 }
 
 /**
@@ -148,7 +67,7 @@ export function applyWorkshopCommand(workshop, farmInventory, command) {
  * picnic: {type:'picnic', product}.
  */
 export function useWorkshopProduct(workshop, farmCoins, command) {
-  validateWorkshop(workshop);
+  workshop=upgradeWorkshop(workshop);validateWorkshop(workshop);
   if (!integer(farmCoins)) fail('INVALID_COINS','经营币状态无效。');
   if (!command || typeof command!=='object' || Array.isArray(command) ||
       !Object.hasOwn(WORKSHOP_PRODUCTS,command.product)) fail('INVALID_COMMAND','加工品操作无效。');

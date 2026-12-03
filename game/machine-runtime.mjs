@@ -3,7 +3,7 @@
 import {normalizeMachineData,MachineOutputTrigger,MachineTimeBlockers} from './ported/data/machines/index.mjs';
 import {resolveSpawnItem,applySpawnItemFields} from './ported/items/item-query-resolver.mjs';
 import {applyQuantityModifiers} from './ported/data/wild-trees/quantity-modifier.mjs';
-import {WORKSHOP_RECIPES,WORKSHOP_PRODUCTS} from './life-workshop.mjs';
+import {WORKSHOP_RECIPES,WORKSHOP_PRODUCTS} from './workshop-catalog.mjs';
 const clone=x=>structuredClone(x),record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x),integer=x=>Number.isSafeInteger(x)&&x>=0;
 export class MachineRuntimeError extends Error{constructor(code){super(code);this.code=code;this.name='MachineRuntimeError';}}
 const fail=code=>{throw new MachineRuntimeError(code);};
@@ -13,6 +13,7 @@ const unqual=id=>typeof id==='string'?id.replace(/^\(O\)/,''):id;
 function matching(item,id,tags,c){if(id!==null&&(!item||unqual(item.itemId)!==unqual(id)))return false;if(tags?.length){const actual=typeof c.tagsForItem==='function'?c.tagsForItem(item):item?.tags;if(!Array.isArray(actual)||actual.some(t=>typeof t!=='string'))fail('MACHINE_ITEM_TAGS_REQUIRED');if(!tags.every(t=>t.startsWith('!')?!actual.includes(t.slice(1)):actual.includes(t)))return false;}return true;}
 function inputInventory(v){if(!record(v)||!Object.values(v).every(integer))fail('INVALID_MACHINE_INVENTORY');return{...v};}
 function validState(s){if(!record(s)||s.schemaVersion!==1||!integer(s.revision)||!(s.job===null||record(s.job)))fail('INVALID_MACHINE_STATE');if(s.job&&(!integer(s.job.remainingDays)||!integer(s.job.remainingMinutes)||typeof s.job.ready!=='boolean'||typeof s.job.ruleId!=='string'||!record(s.job.item)||!integer(s.job.item.count)||s.job.item.count<1))fail('INVALID_MACHINE_JOB');return s;}
+export function validateMachineState(state){return validState(state);}
 export function createMachineState(){return{schemaVersion:1,revision:0,job:null,lastInput:null};}
 export function machineCapabilities(raw){const d=normalizeMachineData(raw);return{hasInput:d.HasInput||(d.OutputRules??[]).some(r=>(r.Triggers??[]).some(t=>(t.Trigger&1)===1)),hasOutput:d.HasOutput||Boolean(d.OutputRules?.length)};}
 export function machineTimeBlocked(raw,c){const d=normalizeMachineData(raw);for(const b of d.PreventTimePass??[]){if(b===MachineTimeBlockers.Always)return true;if(b===0||b===1){if(typeof c.isOutdoors!=='boolean')fail('MACHINE_LOCATION_REQUIRED');if(c.isOutdoors===(b===0))return true;}else if(b>=2&&b<=5){if(!['spring','summer','autumn','winter'].includes(c.season))fail('MACHINE_SEASON_REQUIRED');if(c.season===['spring','summer','autumn','winter'][b-2])return true;}else if(b===6||b===7){if(typeof c.raining!=='boolean')fail('MACHINE_WEATHER_REQUIRED');if(c.raining===(b===7))return true;}}return false;}

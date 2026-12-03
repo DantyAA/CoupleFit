@@ -1,3 +1,4 @@
+import {getWorkshopView} from './life-workshop.mjs';
 import {giantCropOccupiedPlots,giantCropObstacles} from './giant-crop-host.mjs';
 import {createGiantCropScene,giantCropPoint,giantCropApproachPoints} from './giant-crop-scene.mjs';
 import {createGrassScene,ensureGrassTextures} from './grass-scene.mjs';
@@ -1240,22 +1241,22 @@ $('kitchen').onclick=()=>{
  show('小屋厨房','');let view,busy=false;view=createKitchenView({onCook:async recipe=>{
   if(busy)return;busy=true;const anchor=view.element,generation=modalWriteGeneration,revision=save.revision;
   for(const button of anchor.querySelectorAll('button'))button.disabled=true;
-  try{await modalFarmWrite(anchor,{type:'cook',recipe},revision,generation,()=>{if(Math.hypot(world.player.x-currentCottage().kitchen.x,world.player.y-currentCottage().kitchen.y)>115)throw Error('请先走近厨房。')});if(anchor.isConnected&&$('dialog').open&&generation===modalWriteGeneration)view.render(save,`${COOKING_RECIPES[recipe].name}做好了，已放进背包。`)}
-  catch(e){if(anchor.isConnected&&$('dialog').open&&generation===modalWriteGeneration){try{save=store.load();sync();view.render(save,e.message)}catch{$('dialog').close();refreshLocalState();toast(e.message)}}}
-  finally{busy=false;if(anchor.isConnected&&$('dialog').open&&generation!==modalWriteGeneration){try{save=store.load();sync();view.render(save,'操作已取消，请重试。')}catch{$('dialog').close();refreshLocalState()}}}
+  try{await modalFarmWrite(anchor,{type:'cook',recipe},revision,generation,()=>{if(Math.hypot(world.player.x-currentCottage().kitchen.x,world.player.y-currentCottage().kitchen.y)>115)throw Error('请先走近厨房。')});if(anchor.isConnected&&$('dialog').open&&generation===modalWriteGeneration)view.render(workshopViewSnapshot(save),`${COOKING_RECIPES[recipe].name}做好了，已放进背包。`)}
+  catch(e){if(anchor.isConnected&&$('dialog').open&&generation===modalWriteGeneration){try{save=store.load();sync();view.render(workshopViewSnapshot(save),e.message)}catch{$('dialog').close();refreshLocalState();toast(e.message)}}}
+  finally{busy=false;if(anchor.isConnected&&$('dialog').open&&generation!==modalWriteGeneration){try{save=store.load();sync();view.render(workshopViewSnapshot(save),'操作已取消，请重试。')}catch{$('dialog').close();refreshLocalState()}}}
  },onWorkshop:async(action,id,recipe)=>{
   if(busy||!['start','collect'].includes(action))return;busy=true;const anchor=view.element,generation=modalWriteGeneration,revision=save.revision;
   for(const button of anchor.querySelectorAll('button'))button.disabled=true;
-  try{await modalFarmWrite(anchor,action==='start'?{type:'workshopStart',id,recipe}:{type:'workshopCollect',id},revision,generation,()=>{if(!world||Math.hypot(world.player.x-currentCottage().kitchen.x,world.player.y-currentCottage().kitchen.y)>115)throw Error('请先走近厨房。')});if(anchor.isConnected&&$('dialog').open&&generation===modalWriteGeneration)view.render(save,action==='start'?'已开始加工，休息后进度会前进。':'加工品已收取，数量显示在工坊中。')}
-  catch(e){if(anchor.isConnected&&$('dialog').open&&generation===modalWriteGeneration){try{save=store.load();sync();view.render(save,e.message)}catch{$('dialog').close();refreshLocalState();toast(e.message)}}}
-  finally{busy=false;if(anchor.isConnected&&$('dialog').open&&generation!==modalWriteGeneration){try{save=store.load();sync();view.render(save,'操作已取消，请重试。')}catch{$('dialog').close();refreshLocalState()}}}
+  try{await modalFarmWrite(anchor,action==='start'?{type:'workshopStart',id,recipe}:{type:'workshopCollect',id},revision,generation,()=>{if(!world||Math.hypot(world.player.x-currentCottage().kitchen.x,world.player.y-currentCottage().kitchen.y)>115)throw Error('请先走近厨房。')});if(anchor.isConnected&&$('dialog').open&&generation===modalWriteGeneration)view.render(workshopViewSnapshot(save),action==='start'?'已开始加工，休息后进度会前进。':'加工品已收取，数量显示在工坊中。')}
+  catch(e){if(anchor.isConnected&&$('dialog').open&&generation===modalWriteGeneration){try{save=store.load();sync();view.render(workshopViewSnapshot(save),e.message)}catch{$('dialog').close();refreshLocalState();toast(e.message)}}}
+  finally{busy=false;if(anchor.isConnected&&$('dialog').open&&generation!==modalWriteGeneration){try{save=store.load();sync();view.render(workshopViewSnapshot(save),'操作已取消，请重试。')}catch{$('dialog').close();refreshLocalState()}}}
  },onProduct:async(side,product)=>{
   if(busy||side!=='sell')return;busy=true;const anchor=view.element,generation=modalWriteGeneration,revision=save.revision;
   for(const button of anchor.querySelectorAll('button'))button.disabled=true;
-  try{await modalFarmWrite(anchor,{type:'workshopSell',product,quantity:1},revision,generation,()=>{if(!world||Math.hypot(world.player.x-currentCottage().kitchen.x,world.player.y-currentCottage().kitchen.y)>115)throw Error('请先走近厨房。')});if(anchor.isConnected&&$('dialog').open&&generation===modalWriteGeneration)view.render(save,'加工品已出售，经营币已存入农场。')}
-  catch(e){if(anchor.isConnected&&$('dialog').open&&generation===modalWriteGeneration){try{save=store.load();sync();view.render(save,e.message)}catch{$('dialog').close();refreshLocalState();toast(e.message)}}}
-  finally{busy=false;if(anchor.isConnected&&$('dialog').open&&generation!==modalWriteGeneration){try{save=store.load();sync();view.render(save,'操作已取消，请重试。')}catch{$('dialog').close();refreshLocalState()}}}
- },onPicnic:()=>{if(busy)return;$('dialog').close();$('pet-room').click()}});$('dialog-content').append(view.element);view.render(save);
+  try{await modalFarmWrite(anchor,{type:'workshopSell',product,quantity:1},revision,generation,()=>{if(!world||Math.hypot(world.player.x-currentCottage().kitchen.x,world.player.y-currentCottage().kitchen.y)>115)throw Error('请先走近厨房。')});if(anchor.isConnected&&$('dialog').open&&generation===modalWriteGeneration)view.render(workshopViewSnapshot(save),'加工品已出售，经营币已存入农场。')}
+  catch(e){if(anchor.isConnected&&$('dialog').open&&generation===modalWriteGeneration){try{save=store.load();sync();view.render(workshopViewSnapshot(save),e.message)}catch{$('dialog').close();refreshLocalState();toast(e.message)}}}
+  finally{busy=false;if(anchor.isConnected&&$('dialog').open&&generation!==modalWriteGeneration){try{save=store.load();sync();view.render(workshopViewSnapshot(save),'操作已取消，请重试。')}catch{$('dialog').close();refreshLocalState()}}}
+ },onPicnic:()=>{if(busy)return;$('dialog').close();$('pet-room').click()}});$('dialog-content').append(view.element);view.render(workshopViewSnapshot(save));
 };
 $('fish').onclick=()=>{
  if(!world||Math.hypot(world.player.x-1480,world.player.y-630)>105)return;
@@ -1499,3 +1500,5 @@ function strikeMapGiantCrop(id){
 }
 
 function refreshGiantCropScene(){if(!world?.giantCropLayer)return;world.giantCropLayer.render(save.giantCrops);const geometry=JSON.stringify(giantCropObstacles(save.giantCrops));if(geometry!==world.giantCropGeometry){world.giantCropGeometry=geometry;if(world.player&&world.navigator)world.refreshFurnitureCollision();}}
+
+function workshopViewSnapshot(state){return {...state,workshop:getWorkshopView(state.workshop)};}

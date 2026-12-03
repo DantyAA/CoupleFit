@@ -4,15 +4,12 @@
  * values with the explicit game-day advance. Never use this as a health ledger.
  * Animals never lose care or health when a day is missed or the app is closed.
  */
+import {FARM_ANIMAL_CARE_CATALOG} from './farm-animal-data-host.mjs';
 export const ANIMAL_HOMES = Object.freeze({
   coop: Object.freeze({ name:'温暖鸡舍', capacity:4, species:Object.freeze(['hen']) }),
   barn: Object.freeze({ name:'舒适畜舍', capacity:4, species:Object.freeze(['cow','sheep']) })
 });
-export const ANIMAL_SPECIES = Object.freeze({
-  hen:Object.freeze({ name:'小母鸡', home:'coop', feed:'hay', product:'egg', days:1 }),
-  cow:Object.freeze({ name:'奶牛', home:'barn', feed:'hay', product:'milk', days:2 }),
-  sheep:Object.freeze({ name:'绵羊', home:'barn', feed:'hay', product:'wool', days:3 })
-});
+export const ANIMAL_SPECIES = FARM_ANIMAL_CARE_CATALOG;
 const MAX_HOMES=40, MAX_ANIMALS=160, MAX_STORED=99;
 const safeInt=n=>Number.isSafeInteger(n)&&n>=0;
 const id=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,40}$/.test(v)&&!['__proto__','prototype','constructor'].includes(v);
