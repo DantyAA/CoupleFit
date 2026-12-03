@@ -60,6 +60,14 @@ test('failed unified planting writes neither seeds nor terrain nor health data',
  assert.throws(()=>store.commit({type:'plant',plotId:'tile-10-15',crop:'carrot'}),{code:'STORAGE_WRITE'});
  assert.deepEqual([...storage.data],before);assert.deepEqual(attempts,[m.FARM_CALENDAR_SAVE_KEY]);
 });
+test('pre-cutover terrain revisions remain observable and map to the current farm revision',async()=>{
+ const {m,store,storage}=await setup(),{FARM_TERRAIN_SAVE_KEY}=await import('../game/farm-terrain.mjs'),{createUnifiedSoilStores}=await import('../game/unified-soil.mjs');
+ storage.setItem(FARM_TERRAIN_SAVE_KEY,JSON.stringify({schemaVersion:1,revision:7,tiles:['tile-10-15']}));
+ const facade=createUnifiedSoilStores({store});const expected=facade.terrain.load().revision;assert.equal(expected,7);
+ storage.setItem(FARM_TERRAIN_SAVE_KEY,JSON.stringify({schemaVersion:1,revision:8,tiles:['tile-10-15']}));
+ assert.throws(()=>facade.terrain.reclaim('tile-10-15',{expectedRevision:expected,occupiedPlotIds:[]}),{code:'REVISION_CONFLICT'});assert.equal(storage.getItem(m.FARM_CALENDAR_SAVE_KEY),null);
+ const done=facade.terrain.reclaim('tile-10-15',{expectedRevision:8,occupiedPlotIds:[]});assert.deepEqual(done.tiles,[]);assert.equal(done.revision,store.load().revision);
+});
 test('source moisture core separates wetness, growth need, paddy and retention',async()=>{
  const s=await import('../game/ported/farming/soil-water.mjs');assert.equal(s.isSoilWatered(1),true);assert.equal(s.isSoilWatered(2),false);
  assert.equal(s.soilNeedsWatering({hasCrop:false}),false);assert.equal(s.soilNeedsWatering({hasCrop:true,ready:true}),false);assert.equal(s.soilNeedsWatering({hasCrop:true,ready:true,regrows:true}),true);

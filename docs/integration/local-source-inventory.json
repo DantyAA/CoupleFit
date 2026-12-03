@@ -2200,11 +2200,22 @@
         "System.Xml.Serialization",
         "xTile.Dimensions"
       ],
-      "status": "pending-analysis",
+      "status": "analysed-not-integrated",
       "destination": null,
-      "verification": [],
+      "verification": [
+        "Full source read and member signature mapping by dedicated parallel agent; source SHA verified"
+      ],
       "bytes": 68482,
-      "sha256": "6517466e05d9d2bbf7377f98f1adc1d8d51d54a53e09df49ce537ebc01517054"
+      "sha256": "6517466e05d9d2bbf7377f98f1adc1d8d51d54a53e09df49ce537ebc01517054",
+      "methodMap": {
+        "path": "docs/integration/FARM_ANIMAL_SOURCE_METHOD_MAP.md",
+        "reviewedMembers": 73,
+        "explicitMethods": 68,
+        "behaviorProperties": 5
+      },
+      "remaining": [
+        "Formal runtime implementation and integration, full assets and verification pending"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley/Farmer.cs",
@@ -13794,11 +13805,22 @@
         "System",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
+      "status": "analysed-not-integrated",
       "destination": null,
-      "verification": [],
+      "verification": [
+        "Full source read and member signature mapping by dedicated parallel agent; source SHA verified"
+      ],
       "bytes": 20129,
-      "sha256": "9ba27a39333f9eadbdbe1bfc58c74ac794603efb3c9916b880145e15d0b70483"
+      "sha256": "9ba27a39333f9eadbdbe1bfc58c74ac794603efb3c9916b880145e15d0b70483",
+      "methodMap": {
+        "path": "docs/integration/BUSH_SOURCE_METHOD_MAP.md",
+        "reviewedMembers": 26,
+        "explicitMethods": 26,
+        "behaviorProperties": 0
+      },
+      "remaining": [
+        "Formal runtime implementation and integration, full assets and verification pending"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.TerrainFeatures/CosmeticPlant.cs",
@@ -13891,11 +13913,22 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
+      "status": "analysed-not-integrated",
       "destination": null,
-      "verification": [],
+      "verification": [
+        "Full source read and member signature mapping by dedicated parallel agent; source SHA verified"
+      ],
       "bytes": 12524,
-      "sha256": "0c4bb234f7f4577e98a365b6a1b44954187a41603a9cca5a355d9caf41598a50"
+      "sha256": "0c4bb234f7f4577e98a365b6a1b44954187a41603a9cca5a355d9caf41598a50",
+      "methodMap": {
+        "path": "docs/integration/GIANT_CROP_SOURCE_METHOD_MAP.md",
+        "reviewedMembers": 13,
+        "explicitMethods": 12,
+        "behaviorProperties": 1
+      },
+      "remaining": [
+        "Formal runtime implementation and integration, full assets and verification pending"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.TerrainFeatures/Grass.cs",
@@ -13958,7 +13991,7 @@
         "tests/world.spec.cjs: 6/6 mobile cases passed on iPhone WebKit and Android Chromium; existing live catalog only",
         "npm run build: passed; no original texture/content catalog integrated",
         "Complete source method audit: 42 methods, 5 constructors and 3 behavioral properties; runtime gaps retained",
-        "schema5 live soil membership/moisture and empty-soil watering integrated; 37 related Node cases passed; browser coverage recorded in SOIL_BATCH_01.md"
+        "schema5 live soil membership/moisture and empty-soil watering integrated; 38 related Node cases passed; browser coverage recorded in SOIL_BATCH_01.md"
       ],
       "bytes": 33871,
       "sha256": "8129291fc535ae207dff209880823b3406252211ec31f24739263ccdf2e9da1b",

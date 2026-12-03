@@ -134,16 +134,17 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
     const input={getItem:key=>key===FARM_TERRAIN_SAVE_KEY?terrainRaw:key===LEGACY_SOIL_SAVE_KEY?soilRaw:null,setItem(){throw Error('read only')}};
     const terrain=createFarmTerrainStore({storage:input}).load(),legacy=createLegacySoilStore({storage:input}).load();
     const soilCandidate=createUnifiedSoil({tiles:terrain.tiles,legacyPlots:legacy.plots,plots:snapshot.state.plots,terrainRaw,soilRaw});
-    return {...snapshot,soilCandidate,terrainRaw,soilRaw};
+    return {...snapshot,soilCandidate,terrainRaw,soilRaw,sourceRevisions:{terrain:terrain.revision,legacy:legacy.revision}};
   }
   if(supportsUnifiedSoil&&!supportsCropLifecycle)fail('INVALID_OPTIONS','统一土壤需要启用作物阶段。');
   return Object.freeze({
     load(){ return clone(readState().state); },
-    soilView(){if(!supportsUnifiedSoil)fail('UNIFIED_SOIL_NOT_READY','未启用统一土壤。');const snapshot=readState();return {revision:snapshot.state.revision,soil:clone(snapshot.soilCandidate)};},
-    commit(command,{expectedRevision,expectedKitchenRevision,kitchenContext}={}) {
+    soilView(){if(!supportsUnifiedSoil)fail('UNIFIED_SOIL_NOT_READY','未启用统一土壤。');const snapshot=readState();return {schemaVersion:snapshot.state.schemaVersion,revision:snapshot.state.revision,sourceRevisions:snapshot.sourceRevisions??null,soil:clone(snapshot.soilCandidate)};},
+    commit(command,{expectedRevision,expectedKitchenRevision,kitchenContext,expectedSoilSources}={}) {
       const snapshot=readState(), state=snapshot.state;
       if (expectedRevision !== undefined && (!integer(expectedRevision) || expectedRevision !== state.revision)) fail('REVISION_CONFLICT','存档已更新，请重新读取。');
       if (!command || typeof command !== 'object' || Array.isArray(command)) fail('INVALID_COMMAND','未知操作。');
+      if(expectedSoilSources!==undefined&&(!supportsUnifiedSoil||!exact(expectedSoilSources,['terrain','soil'])||expectedSoilSources.terrain!==snapshot.terrainRaw||expectedSoilSources.soil!==snapshot.soilRaw))fail('REVISION_CONFLICT','土地已变化，请重新读取。');
       if(supportsCropLifecycle===true&&state.schemaVersion===3&&['plant','plantPlots','water','waterPlots','harvest','harvestPlots','advanceDay','clearCrop','tillSoil','reclaimSoil'].includes(command.type)){
         for(const plot of Object.values(state.plots))plot.lifecycle=createCropLifecycle(currentCropData(plot.crop),{completedDays:plot.watered});
         state.schemaVersion=4;
