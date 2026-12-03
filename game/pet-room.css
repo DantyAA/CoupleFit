@@ -37,6 +37,7 @@
 .pet-room-bond{margin:10px 0 2px;padding:9px 12px;border:1px solid #dfcfb4;border-radius:12px;background:#fff9ec;color:#6b5843}.pet-room-bond-text{margin:0;font-size:13px;font-weight:700}.pet-room-bond meter{display:block;width:100%;height:10px;margin:5px 0;accent-color:#8fa774}.pet-room-bond small{display:block;color:#7b866e;font-size:11px;line-height:1.35}
 .pet-room-bond meter::-webkit-meter-bar{background:#e8e0cf;border:0;border-radius:999px;height:8px}.pet-room-bond meter::-webkit-meter-optimum-value{background:#8fa774;border-radius:999px}.pet-room-bond meter::-moz-meter-bar{background:#8fa774;border-radius:999px}
 .pet-room-journal{margin-top:15px;padding:12px;border:1px solid #dfcfb4;border-radius:14px;background:#fff8eb;color:#6b5843}.pet-room-journal h3{margin:0 0 6px;font-size:14px}.pet-room-journal p{margin:5px 0;font-size:12px;line-height:1.5}.pet-room-journal article{padding:8px 0;border-top:1px solid #e9dbc4}.pet-room-journal article strong{font-size:13px}.pet-room-journal button{min-height:40px;padding:7px 12px;border:1px solid #b78b68;border-radius:10px;background:#fff5df;color:#6b5038;font:inherit;font-size:12px;font-weight:700}.pet-room-journal button:disabled{opacity:.55}
+.pet-room-journal .pet-room-memory-guide{margin-inline-start:8px;min-height:44px;background:#edf2e5;border-color:#a3b08c;color:#465e42}
 /* Illustrated activity rows reuse actual island objects. */
 .pet-room-activities{background:#fbf5e8;border:1px solid #e5d3b8;padding:14px}
 .pet-room-activities h3{font-family:Georgia,serif;color:#68513b;font-size:15px;margin-bottom:10px}
@@ -48,13 +49,12 @@
 .pet-room-activities .pet-room-visit{margin-top:8px;min-height:44px}
 @media(max-width:340px){.pet-room-activity{gap:9px}.pet-room-activity-art{width:56px;height:56px}}
 
-/* Keep the suggested outing visible without filling the room with every option. */
 .pet-room-activity--suggested{padding:11px;border:1px solid #e3d5ba;border-radius:12px;background:#fffaf0}
-.pet-room-activity-more{margin-top:8px}
-.pet-room-activity-more summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:#705f49;font-size:12px;font-weight:700;list-style:none}
-.pet-room-activity-more summary::after{content:'+';margin-left:auto;font-size:19px;font-weight:400}
-.pet-room-activity-more[open] summary::after{content:'−'}
-.pet-room-activity-more summary:focus-visible{outline:3px solid #bb8458;outline-offset:2px}
+.pet-room-outings h4{margin:12px 0 8px;color:#68513b;font-size:13px}
+.pet-room-outing-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pet-room-outing-actions .pet-room-visit{margin-top:0}
+.pet-room-activity-content .pet-room-outing-status{color:#8b4a32}
+.pet-room-outing-status:empty{margin:0}
 
 /* Reuse the existing silver-cat blink sheet. These are short 2D responses. */
 .pet-room-cat-sprite[data-reaction] {transform-origin:50% 86%}
@@ -83,3 +83,13 @@
   32% {transform:translateY(2%) rotate(-2deg)}
   68% {transform:translateY(-2%) rotate(2deg)}
 }
+
+.pet-room-photo { margin:10px 0; text-align:center; }
+.pet-room-photo-button {
+  min-height:44px; padding:6px 13px; border:1px solid #a3b08c; border-radius:10px;
+  background:#edf2e5; color:#465e42; font:inherit; font-size:12px; font-weight:700; cursor:pointer;
+}
+.pet-room-photo-button:disabled { opacity:.6; cursor:default; }
+.pet-room-photo img:not([hidden]) { display:block; width:100%; margin:8px 0; border-radius:12px; }
+.pet-room-photo p { margin:5px 0 0; color:#536951; font-size:12px; }
+.pet-room-photo p:empty { display:none; }
