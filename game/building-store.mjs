@@ -2,6 +2,7 @@
  * placed objects so a write cannot charge without placing. The caller supplies
  * a fresh snapshot of occupied farm plots; cross-key/tab checks are not atomic.
  */
+import {createFruitTreeLedger,validateFruitTreeLedger,validateFruitTreeWorld,applyFruitTreeHostCommand,fruitTreeOccupiedPlots,fruitTreeObstacles} from './fruit-tree-host.mjs';
 import {totalDays} from './ported/world-date.mjs';
 import {createTreeInventory,validateTreeInventory,createPlayerTreeState,upgradePlayerTreeState,applyPlayerTreeCommand,settlePlayerTreeDays,finishPlayerTreeFall,applyTreeHostDrops} from './tree-growth-host.mjs';
 import {validateTree} from './ported/terrain/tree.mjs';
@@ -60,11 +61,11 @@ const sameSnapshot=(a,b)=>a===b||!!a&&!!b&&typeof a==='object'&&typeof b==='obje
 const validId=id=>typeof id==='string'&&/^object-[1-9]\d{0,8}$/.test(id);
 const initial=()=>({schemaVersion:1,revision:0,nextId:1,materials:{wood:12,stone:8},objects:[],resourceReadyDays:{},resourceLastDay:0});
 function validate(s){
-  if(![1,2,3,4,5,6,7,8,9,10,11,12].includes(s?.schemaVersion))fail('UNSUPPORTED_SCHEMA','建造存档版本不支持，原内容已保留。');
+  if(![1,2,3,4,5,6,7,8,9,10,11,12,13].includes(s?.schemaVersion))fail('UNSUPPORTED_SCHEMA','建造存档版本不支持，原内容已保留。');
   let cottageLayout;try{cottageLayout=cottageLayoutFromBuilding(s);}catch{fail('CORRUPT_SAVE','主屋位置存档格式异常，原内容已保留。');}
   if(s.schemaVersion>=4){try{readOriginalTreeState(s.originalTrees);}catch{fail('CORRUPT_SAVE','原有树木存档格式异常，原内容已保留。');}}
   if(s.schemaVersion>=5){try{validateOriginalPathRemovals(s.removedOriginalTiles);}catch{fail('CORRUPT_SAVE','原有道路存档格式异常，原内容已保留。');}}
-  if(!(s.schemaVersion<=2&&(exact(s,['schemaVersion','revision','nextId','materials','objects'])||exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay']))||s.schemaVersion===3&&exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay','trees'])||s.schemaVersion===4&&exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay','trees','originalTrees'])||s.schemaVersion===5&&exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay','trees','originalTrees','removedOriginalTiles'])||s.schemaVersion===6&&exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay','trees','originalTrees','removedOriginalTiles','cottage'])||s.schemaVersion===7&&exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay','trees','originalTrees','removedOriginalTiles','cottage','interiors'])||s.schemaVersion===8&&exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay','trees','originalTrees','removedOriginalTiles','cottage','interiors','houseDesign'])||s.schemaVersion===9&&exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay','trees','originalTrees','removedOriginalTiles','cottage','interiors','houseDesign','garden'])||s.schemaVersion===10&&exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay','trees','originalTrees','removedOriginalTiles','cottage','interiors','houseDesign','garden','resourceClumps'])||s.schemaVersion===11&&exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay','trees','originalTrees','removedOriginalTiles','cottage','interiors','houseDesign','garden','resourceClumps','fences'])||s.schemaVersion===12&&exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay','trees','originalTrees','removedOriginalTiles','cottage','interiors','houseDesign','garden','resourceClumps','fences','treeInventory','treeProgress']))||!integer(s.revision)||!integer(s.nextId)||s.nextId<1||s.nextId>999999999
+  if(!(s.schemaVersion<=2&&(exact(s,['schemaVersion','revision','nextId','materials','objects'])||exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay']))||s.schemaVersion===3&&exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay','trees'])||s.schemaVersion===4&&exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay','trees','originalTrees'])||s.schemaVersion===5&&exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay','trees','originalTrees','removedOriginalTiles'])||s.schemaVersion===6&&exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay','trees','originalTrees','removedOriginalTiles','cottage'])||s.schemaVersion===7&&exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay','trees','originalTrees','removedOriginalTiles','cottage','interiors'])||s.schemaVersion===8&&exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay','trees','originalTrees','removedOriginalTiles','cottage','interiors','houseDesign'])||s.schemaVersion===9&&exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay','trees','originalTrees','removedOriginalTiles','cottage','interiors','houseDesign','garden'])||s.schemaVersion===10&&exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay','trees','originalTrees','removedOriginalTiles','cottage','interiors','houseDesign','garden','resourceClumps'])||s.schemaVersion===11&&exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay','trees','originalTrees','removedOriginalTiles','cottage','interiors','houseDesign','garden','resourceClumps','fences'])||s.schemaVersion===12&&exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay','trees','originalTrees','removedOriginalTiles','cottage','interiors','houseDesign','garden','resourceClumps','fences','treeInventory','treeProgress'])||s.schemaVersion===13&&exact(s,['schemaVersion','revision','nextId','materials','objects','resourceReadyDays','resourceLastDay','trees','originalTrees','removedOriginalTiles','cottage','interiors','houseDesign','garden','resourceClumps','fences','treeInventory','treeProgress','fruitTrees']))||!integer(s.revision)||!integer(s.nextId)||s.nextId<1||s.nextId>999999999
     ||!exact(s.materials,['wood','stone'])||!integer(s.materials.wood)||!integer(s.materials.stone)
     ||!Array.isArray(s.objects)||s.objects.length>1000
     ||!s.objects.every(o=>(exact(o,['id','kind','tileId'])||(s.schemaVersion>=2&&exact(o,['id','kind','tileId','orientation'])&&o.orientation==='side'&&o.kind==='bench'))&&validId(o.id)&&Number(o.id.slice(7))<s.nextId&&typeof o.kind==='string'&&Object.hasOwn(BUILDINGS,o.kind)&&typeof o.tileId==='string'&&canTill(tileFromId(o.tileId),s.originalTrees,s.removedOriginalTiles,cottageLayout))
@@ -87,10 +88,11 @@ function validate(s){
   }
   if(s.schemaVersion===10||s.schemaVersion>=11&&s.resourceClumps!==null){try{validateResourceClumpLedger(s.resourceClumps);validateResourceClumpWorld(s.resourceClumps,{buildings:s,cottageLayout});}catch(cause){throw new BuildingError('CORRUPT_SAVE','资源块或场景占地存档异常，原内容已保留。',cause);}}
   if(s.schemaVersion>=11){try{validateFenceLedger(s.fences);validateFenceWorld(s.fences,{buildings:s,cottageLayout});}catch(cause){throw new BuildingError('CORRUPT_SAVE','围栏或场景占地存档异常，原内容已保留。',cause);}}
-  if(s.schemaVersion===12){
+  if(s.schemaVersion>=12){
     try{validateTreeInventory(s.treeInventory);for(const t of s.trees){validateTree(t.lifecycle);const tile=tileFromId(t.tileId);if(!integer(t.settledDay)||t.lifecycle.id!==t.id||t.lifecycle.treeType!==t.kind||t.lifecycle.tile.x!==Math.floor(tile.x/48)||t.lifecycle.tile.y!==Math.floor(tile.y/48)||t.lifecycle.destroy)throw Error('invalid lifecycle');}}catch(cause){throw new BuildingError('CORRUPT_SAVE','树木生长存档异常，原内容已保留。',cause);}
     if(!exact(s.treeProgress,['foragingExperience','TreesChopped','mossHarvested','lastOutcome'])||!['foragingExperience','TreesChopped','mossHarvested'].every(k=>integer(s.treeProgress[k]))||!(s.treeProgress.lastOutcome===null||typeof s.treeProgress.lastOutcome==='object'))fail('CORRUPT_SAVE','树木经验或采集记录异常，原内容已保留。');
   }
+  if(s.schemaVersion>=13){try{validateFruitTreeLedger(s.fruitTrees);validateFruitTreeWorld(s.fruitTrees,{buildings:s,cottageLayout});}catch(cause){throw new BuildingError('CORRUPT_SAVE','果树或场景占地存档异常，原内容已保留。',cause);}}
   // Migrate in memory only; the original is preserved until the next successful write.
   if(s.resourceReadyDays===undefined)s.resourceReadyDays={};
   if(s.resourceLastDay===undefined)s.resourceLastDay=0;
@@ -134,12 +136,13 @@ export function checkBuildingPlacement(tileId,{kind,orientation,objects=[],occup
   try{if(farmFurnitureOverlap(occupiedPlots,[{id:'candidate',kind,tileId,orientation}]))return {ok:false,code:'FARM_OCCUPIED',message:'这里靠近农田或作物，请选择其他草地。'};}catch{return {ok:false,code:'INVALID_OCCUPANCY',message:'无法确认当前土地是否空闲。'};}
   return {ok:true,tile};
 }
-export function createBuildingStore({storage,supportsCottageLayout=false,supportsInteriorLayout=false,supportsInteriorDecorations=false,supportsKitchenStations=false,supportsHouseDesign=false,supportsGarden=false,supportsResourceClumps=false,supportsFences=false,supportsTreeLifecycle=false,resourceClumpSeeds=DEFAULT_RESOURCE_CLUMP_SEEDS}={}){
+export function createBuildingStore({storage,supportsCottageLayout=false,supportsInteriorLayout=false,supportsInteriorDecorations=false,supportsKitchenStations=false,supportsHouseDesign=false,supportsGarden=false,supportsResourceClumps=false,supportsFences=false,supportsTreeLifecycle=false,supportsFruitTrees=false,resourceClumpSeeds=DEFAULT_RESOURCE_CLUMP_SEEDS}={}){
   if(storage===undefined){try{storage=globalThis.localStorage;}catch(cause){throw new BuildingError('STORAGE_UNAVAILABLE','本机建造存档不可用。',cause);}}
   if(!storage||typeof storage.getItem!=='function'||typeof storage.setItem!=='function')fail('STORAGE_UNAVAILABLE','本机建造存档不可用。');
   const read=()=>{try{return storage.getItem(BUILDING_SAVE_KEY);}catch(cause){throw new BuildingError('STORAGE_READ','读取建造存档失败。',cause);}};
   const decode=raw=>{if(raw===null)return initial();let state;try{state=JSON.parse(raw);}catch(cause){throw new BuildingError('CORRUPT_SAVE','建造存档无法解析，原内容已保留。',cause);}return validate(state);};
   const requireCapabilities=state=>{
+    if(state.schemaVersion>=13&&supportsFruitTrees!==true)fail('FRUIT_TREES_NOT_READY','此版本暂不支持果树存档，原内容已保留。');
     if(state.schemaVersion>=12&&supportsTreeLifecycle!==true)fail('TREE_LIFECYCLE_NOT_READY','此版本暂不支持树木生长存档，原内容已保留。');
     if(state.schemaVersion>=11&&supportsFences!==true)fail('FENCES_NOT_READY','此版本暂不支持围栏存档，原内容已保留。');
     if(state.resourceClumps&&supportsResourceClumps!==true)fail('RESOURCE_CLUMPS_NOT_READY','此版本暂不支持资源块，原内容已保留。');
@@ -158,7 +161,7 @@ export function createBuildingStore({storage,supportsCottageLayout=false,support
     // both actors and cat, resources, and a complete prepared v5/v6/v7 buildings snapshot.
     // Interior furnishing actions additionally require fresh nonempty interiorActors
     // and expectedInteriorRevision under that same shared farm write lock.
-    commit(command,{expectedRevision,occupiedPlots,roadTiles,calendar,playerPosition,originalOccupied,playerPaths,cottageOccupancy,expectedInteriorRevision,interiorActors,kitchenOccupiedFurnitureIds,expectedGardenRevision,resourceClumpActorId,fenceActors,occupiedIndoorPotFurnitureIds}={}){
+    commit(command,{expectedRevision,occupiedPlots,roadTiles,calendar,playerPosition,originalOccupied,playerPaths,cottageOccupancy,expectedInteriorRevision,interiorActors,kitchenOccupiedFurnitureIds,expectedGardenRevision,resourceClumpActorId,fenceActors,occupiedIndoorPotFurnitureIds,fruitTreeActors,emptySoilTileIds}={}){
       const raw=read();let state=decode(raw);
       // Clients must opt in only when their scene and all farm writers understand
       // relocated-house geometry. Older clients cannot overwrite that layout.
@@ -167,13 +170,17 @@ export function createBuildingStore({storage,supportsCottageLayout=false,support
       if(expectedRevision!==undefined&&(!integer(expectedRevision)||expectedRevision!==state.revision))fail('REVISION_CONFLICT','建造存档已更新，请重新读取。');
       if(!command||typeof command!=='object'||Array.isArray(command))fail('INVALID_COMMAND','未知建造操作。');
       const treeCommand=supportsTreeLifecycle===true&&['treeAction','plantTree','gatherTree','removeTree'].includes(command.type);
-      if(treeCommand){
+      const fruitCommand=command.type==='fruitTreeAction';
+      if(fruitCommand&&supportsFruitTrees!==true)fail('FRUIT_TREES_NOT_READY','此版本暂不支持果树。');
+      if(treeCommand||fruitCommand){
         if(!supportsFences||!supportsGarden||!supportsHouseDesign||!supportsCottageLayout||!supportsInteriorLayout)fail('TREE_LIFECYCLE_NOT_READY','请使用支持完整农场布局与树木生长的版本。');
         if(!integer(expectedRevision)||expectedRevision!==state.revision)fail('REVISION_CONFLICT','树木状态已变化，请重新读取农场。');
         state=prepareBuildingSnapshotForCottage(state);state.cottage??={x:COTTAGE_LAYOUT.sprite.x,y:COTTAGE_LAYOUT.sprite.y};state.interiors??={[MAIN_COTTAGE_HOME_ID]:createInteriorLayout({homeId:MAIN_COTTAGE_HOME_ID})};state.houseDesign??=clone(DEFAULT_HOUSE_DESIGN);state.garden??=createGarden(calendar);state.resourceClumps??=null;state.fences??=createFenceLedger();state.treeInventory??=createTreeInventory();state.treeProgress??={foragingExperience:0,TreesChopped:0,mossHarvested:0,lastOutcome:null};
-        state.trees=state.trees.map(t=>upgradePlayerTreeState(t,calendar));state.schemaVersion=12;
+        state.trees=state.trees.map(t=>upgradePlayerTreeState(t,calendar));state.schemaVersion=Math.max(12,state.schemaVersion);
       }
+      if(fruitCommand){if(!exact(command,['type','command']))fail('INVALID_COMMAND','果树操作参数无效。');state.fruitTrees??=createFruitTreeLedger(calendar);state.schemaVersion=13;}
       const flowerPlots=gardenOccupiedPlots(state.garden),clumpPlots=resourceClumpOccupiedPlots(state.resourceClumps);
+      if(Array.isArray(occupiedPlots)&&!fruitCommand)occupiedPlots=[...occupiedPlots,...fruitTreeOccupiedPlots(state.fruitTrees)];
       if(Array.isArray(occupiedPlots)&&command.type!=='fenceAction')occupiedPlots=[...occupiedPlots,...fenceOccupiedPlots(state.fences)];
       if(Array.isArray(occupiedPlots)&&command.type!=='initializeResourceClumps')occupiedPlots=[...occupiedPlots,...clumpPlots];
       if(Array.isArray(occupiedPlots))occupiedPlots=[...occupiedPlots,...flowerPlots,...gardenReservedPlots()];
@@ -184,7 +191,10 @@ export function createBuildingStore({storage,supportsCottageLayout=false,support
         if(!result.ok)fail(result.code,result.message);
         if(state.trees?.length){const [candidate]=furnitureObstacles([{id:'candidate',kind,tileId,orientation}]);if(treeObstacles(state.trees).some(r=>candidate.x<=r.x+r.width&&candidate.x+candidate.width>=r.x&&candidate.y<=r.y+r.height&&candidate.y+candidate.height>=r.y))fail('OCCUPIED','这里靠近种植的树木。');}
       };
-      if(treeCommand&&command.type!=='plantTree'){
+      if(fruitCommand){
+        let result;try{result=applyFruitTreeHostCommand(state.fruitTrees,state.materials,command.command,{calendar,buildings:state,cottageLayout:cottageLayoutFromBuilding(state),occupiedPlots,roadTiles,emptySoilTileIds,playerPosition,actors:fruitTreeActors});}catch(cause){throw new BuildingError(cause.code??'FRUIT_TREE_ACTION_FAILED',cause.message,cause);}
+        state.fruitTrees=result.ledger;state.materials=result.materials;
+      }else if(treeCommand&&command.type!=='plantTree'){
         const action=command.type==='gatherTree'?'shake':command.type==='removeTree'?'axe':command.action;
         if(command.type==='treeAction'&&!exact(command,['type','id','action'])||!['shake','axe','finishFall','fertilize','settleDays'].includes(action))fail('INVALID_COMMAND','未知树木操作。');
         if(action==='settleDays'&&command.id!=='all')fail('INVALID_COMMAND','请统一更新所有玩家树木的游戏日期。');
@@ -334,7 +344,7 @@ export function createBuildingStore({storage,supportsCottageLayout=false,support
         let occupied=originalOccupied;
         if(command.type==='restoreOriginalPath'){
           if(!Array.isArray(originalOccupied))fail('INVALID_OCCUPANCY','无法确认土地是否空闲。');
-          try{occupied=[...originalOccupied,...furnitureObstacles(state.objects),...treeObstacles(state.trees??[]),...[...flowerPlots,...gardenReservedPlots()].map(p=>({x:p.x-24,y:p.y-24,width:48,height:48})),...paths.tiles.map(t=>originalPathTileRect(t.tileId))];}
+          try{occupied=[...originalOccupied,...furnitureObstacles(state.objects),...treeObstacles(state.trees??[]),...fruitTreeObstacles(state.fruitTrees),...[...flowerPlots,...gardenReservedPlots()].map(p=>({x:p.x-24,y:p.y-24,width:48,height:48})),...paths.tiles.map(t=>originalPathTileRect(t.tileId))];}
           catch{fail('INVALID_OCCUPANCY','无法确认土地、家具和树木的位置。');}
         }
         try{state.removedOriginalTiles=editOriginalPath(state.removedOriginalTiles??[],{type:command.type==='removeOriginalPath'?'remove':'restore',tileId:command.tileId},{occupied});}

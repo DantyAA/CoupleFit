@@ -13952,14 +13952,17 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "adapter-not-integrated",
+      "status": "partially-integrated",
       "destination": [
         "game/ported/terrain/fruit-tree.mjs",
-        "game/fruit-tree-host.mjs"
+        "game/fruit-tree-host.mjs",
+        "game/building-store.mjs",
+        "game/main.js"
       ],
       "verification": [
         "Full source read and member mapping completed by dedicated parallel agent; source SHA verified",
-        "Executable full-flow core and transaction host delivered; one synthetic seed/growth/fruit/chop/crown/stump conservation chain passed; no new test matrix"
+        "Executable full-flow core and transaction host delivered; one synthetic seed/growth/fruit/chop/crown/stump conservation chain passed; no new test matrix",
+        "Formal schema13 fruit-tree construction, growth, harvest, chopping, crown fall and daily update connected; one actual mobile sapling placement passed (wood12->8, daysUntilMature28, real sprite, health sentinel unchanged, no page errors); existing ordinary Tree writes preserve schema13 fruit inventory"
       ],
       "bytes": 34661,
       "sha256": "2ca8e07026d41f1804948eaed1473636f77742d8b15a464ab330403d604f4dcd",
@@ -13970,8 +13973,9 @@
         "behaviorProperties": 2
       },
       "remaining": [
-        "Formal building ledger, real map fruit actions and matching art not connected",
-        "Full catalogs, query dependencies and multiplayer remain pending"
+        "Temporary cherry/strawberry art is not final fruit-tree content; fruit crafting/food uses pending",
+        "Daily tree updates and farm date remain separate writes under the common lock, not cross-key atomic",
+        "Lightning weather producer, complete catalogs/queries and server-authoritative multiplayer pending"
       ]
     },
     {

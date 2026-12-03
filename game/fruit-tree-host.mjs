@@ -56,7 +56,7 @@ export function applyFruitTreeHostCommand(input,materials,command,{calendar,buil
   else if(command.type==='finishFall'){if(!target.falling)fail('NOT_FALLING','果树没有待完成的倒伏。');result=finishFruitTreeFall(target);}
   else if(command.type==='strikeLightning'){target.struckByLightningCountdown=4;target.fruits=[];effects.push({type:'lightning',id:target.id});}
   else{if(!['axe','pickaxe','hoe'].includes(command.tool)||!int(command.swingTicker,1)||command.swingTicker!==l.lastSwingTicker+1)fail('INVALID_SWING','工具动作已经过期。');l.lastSwingTicker=command.swingTicker;result=fruitTreeToolAction(target,{tool:{type:command.tool,level:0,ownerId:'self',shaving:false},ctx:ctx(calendar),playerX:playerPosition.x/48,playerTileX:Math.floor(playerPosition.x/48),rng:random});}
-  if(result){effects.push(...result.effects);drops.push(...result.drops);const index=l.trees.findIndex(t=>t.id===target.id);if(result.removed||result.state.destroy||result.state.health<=-99&&!result.state.falling)l.trees.splice(index,1);else l.trees[index]=result.state;}
+  if(result){/* Phaser owns transient sway; do not persist a permanent maxShake input lock. */result.state.maxShake=0;result.state.shakeRotation=0;effects.push(...result.effects);drops.push(...result.drops);const index=l.trees.findIndex(t=>t.id===target.id);if(result.removed||result.state.destroy||result.state.health<=-99&&!result.state.falling)l.trees.splice(index,1);else l.trees[index]=result.state;}
  }
  addInventory(l,nextMaterials,drops);l.lastOutcome={type:command.type,id:target?.id??null,drops:clone(drops),effects:clone(effects)};validateFruitTreeLedger(l);validateFruitTreeWorld(l,{buildings,cottageLayout});return {ledger:l,materials:nextMaterials,outcome:l.lastOutcome};
 }

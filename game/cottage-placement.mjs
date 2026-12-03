@@ -5,6 +5,7 @@
 import {cottageLayoutAt,checkCottagePlacement} from './cottage-layout.mjs';
 import {PLANNED_FARM_BOUNDS} from './world-expansion.mjs';
 import {FARM_CELL,tileFromId} from './farm-grid.mjs';
+import {fruitTreeObstacles} from './fruit-tree-host.mjs';
 import {treeObstacles} from './tree-planting.mjs';
 import {furnitureObstacles} from './furniture-collision.mjs';
 import {visibleOriginalTrees} from './fixed-tree-layout.mjs';
@@ -32,7 +33,7 @@ export function previewCottagePlacement(anchor,{plots,buildings,paths,actors,res
     // the side of leaving enough shore for the existing fishing interaction.
     const pond={x:1255,y:350,width:450,height:250};
     const obstacles=[...fenceReservedRects(buildings.fences),...resourceClumpObstacles(buildings.resourceClumps),...plots.map(p=>square(p.x,p.y,FARM_CELL/2)),...furnitureObstacles(buildings.objects),
-      ...treeObstacles(buildings.trees),...visibleOriginalTrees(buildings.originalTrees).map(t=>square(t.x,t.y,55)),
+      ...treeObstacles(buildings.trees),...fruitTreeObstacles(buildings.fruitTrees),...visibleOriginalTrees(buildings.originalTrees).map(t=>square(t.x,t.y,55)),
       ...pathRects,...actors.map(a=>square(a.x,a.y,a.radius)),...resources.map(a=>square(a.x,a.y,a.radius)),pond];
     const result=checkCottagePlacement(layout,{bounds:PLANNED_FARM_BOUNDS,obstacles});
     if(!result.ok)return result;
@@ -42,7 +43,7 @@ export function previewCottagePlacement(anchor,{plots,buildings,paths,actors,res
     if(entrance.x<PLANNED_FARM_BOUNDS.x||entrance.y<PLANNED_FARM_BOUNDS.y||entrance.x+entrance.width>PLANNED_FARM_BOUNDS.x+PLANNED_FARM_BOUNDS.width||entrance.y+entrance.height>PLANNED_FARM_BOUNDS.y+PLANNED_FARM_BOUNDS.height||
        obstacles.filter(o=>!pathRects.includes(o)).some(o=>entrance.x<o.x+o.width&&entrance.x+entrance.width>o.x&&entrance.y<o.y+o.height&&entrance.y+entrance.height>o.y))
       return {ok:false,code:'ENTRANCE_OCCUPIED',message:'房屋入口附近有障碍，请留出空间。'};
-    const b=layout.blocker,navigationObstacles=[...fencePhysicalObstacles(buildings.fences),...resourceClumpObstacles(buildings.resourceClumps),...furnitureObstacles(buildings.objects),...treeObstacles(buildings.trees),
+    const b=layout.blocker,navigationObstacles=[...fencePhysicalObstacles(buildings.fences),...resourceClumpObstacles(buildings.resourceClumps),...furnitureObstacles(buildings.objects),...treeObstacles(buildings.trees),...fruitTreeObstacles(buildings.fruitTrees),
       ...visibleOriginalTrees(buildings.originalTrees).map(t=>({x:t.x-14,y:t.y-11,width:28,height:22})),
       {x:1480-190,y:475-82.5,width:380,height:165},
       {x:b.x-b.width/2,y:b.y-b.height/2,width:b.width,height:b.height}];
