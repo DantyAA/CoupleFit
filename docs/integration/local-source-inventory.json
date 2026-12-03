@@ -2940,27 +2940,23 @@
         "System.Text",
         "System.Xml.Serialization"
       ],
-      "status": "partially-integrated",
+      "status": "adapter-not-integrated",
       "destination": [
-        "game/ported/items/item-query-resolver.mjs",
-        "game/tree-growth-host.mjs",
-        "game/fruit-tree-host.mjs"
+        "game/ported/items/item.mjs",
+        "game/item-instance-bank.mjs"
       ],
       "verification": [
-        "Source SHA verified; full data source or explicitly scoped engine methods read as documented",
-        "Shared executable spawn evaluator now called by formal tree and fruit-tree hosts",
-        "Single synthetic quantity/random/quality/drop conservation chains passed; no persistent writes in checks"
+        "Entire source read and per-member mapping documented; shared Item and instance-bank metadata preservation, stacking, split and full-bank atomic rejection chain passed"
       ],
       "bytes": 26821,
       "sha256": "e89c8c5d0fb4501ef912470d37d8cc90234a1c8883c68999857c7d4419882e69",
       "methodMap": {
-        "path": "docs/integration/GENERIC_SPAWN_BATCH_01.md",
-        "reviewedMembers": 2
+        "path": "docs/integration/ITEM_BASE_BATCH_01.md",
+        "reviewedMembers": 85
       },
       "remaining": [
-        "ItemQueryResolver whole built-in query library and general Item/Utility engine methods are not complete",
-        "Recipes, tools, names and ModData require instance inventory integration; current hosts reject unsupported variants",
-        "Tree resource counter does not persist quality-separated stacks; fruit tree bank does"
+        "Same-farm persistence, actual machine collection and instance bag UI not yet connected",
+        "Original XML, Netcode, subclass-specific rendering and network synchronization not integrated"
       ]
     },
     {
@@ -6782,11 +6778,23 @@
         "System.Collections",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/inventory/inventory.mjs",
+        "game/item-instance-bank.mjs"
+      ],
+      "verification": [
+        "Entire source read and per-member mapping documented; shared Item and instance-bank metadata preservation, stacking, split and full-bank atomic rejection chain passed"
+      ],
       "bytes": 3699,
-      "sha256": "45fd3a252e179b52b0779881d7ecdef650a0679078a821dabd2c371817d86524"
+      "sha256": "45fd3a252e179b52b0779881d7ecdef650a0679078a821dabd2c371817d86524",
+      "methodMap": {
+        "path": "docs/integration/INVENTORY_BATCH_01.md"
+      },
+      "remaining": [
+        "Same-farm persistence, actual machine collection and instance bag UI not yet connected",
+        "Original XML, Netcode, subclass-specific rendering and network synchronization not integrated"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Inventories/Inventory.cs",
@@ -6800,11 +6808,23 @@
         "System.Xml.Schema",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/inventory/inventory.mjs",
+        "game/item-instance-bank.mjs"
+      ],
+      "verification": [
+        "Entire source read and per-member mapping documented; shared Item and instance-bank metadata preservation, stacking, split and full-bank atomic rejection chain passed"
+      ],
       "bytes": 9094,
-      "sha256": "5b777667551074e6360febed77fc96d251877b3b95376d6b923579863b8d9748"
+      "sha256": "5b777667551074e6360febed77fc96d251877b3b95376d6b923579863b8d9748",
+      "methodMap": {
+        "path": "docs/integration/INVENTORY_BATCH_01.md"
+      },
+      "remaining": [
+        "Same-farm persistence, actual machine collection and instance bag UI not yet connected",
+        "Original XML, Netcode, subclass-specific rendering and network synchronization not integrated"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Inventories/InventoryIndex.cs",
