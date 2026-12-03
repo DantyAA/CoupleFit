@@ -55,6 +55,10 @@
 .pet-room-outing-actions .pet-room-visit{margin-top:0}
 .pet-room-activity-content .pet-room-outing-status{color:#8b4a32}
 .pet-room-outing-status:empty{margin:0}
+.pet-room-outing-preference{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:#68513b;font-size:12px}
+.pet-room-outing-preference select{flex:1;min-width:88px;min-height:44px;padding:7px;border:1px solid #b9c4aa;border-radius:10px;background:#fffdf4;color:#465c44;font:inherit}
+.pet-room-outing-preference select:focus-visible{outline:3px solid #bb8458;outline-offset:2px}
+#pet-outing-preference-status:empty{margin:0}
 
 /* Reuse the existing silver-cat blink sheet. These are short 2D responses. */
 .pet-room-cat-sprite[data-reaction] {transform-origin:50% 86%}
@@ -93,3 +97,50 @@
 .pet-room-photo img:not([hidden]) { display:block; width:100%; margin:8px 0; border-radius:12px; }
 .pet-room-photo p { margin:5px 0 0; color:#536951; font-size:12px; }
 .pet-room-photo p:empty { display:none; }
+
+.pet-room-wishes {
+  margin-top:15px; padding:4px 12px; border:1px solid #cad4b8;
+  border-radius:14px; background:#f2f4e8; color:#465e42;
+}
+.pet-room-wishes summary { min-height:44px; padding:12px 0; font-size:14px; font-weight:700; cursor:pointer; }
+.pet-room-wishes article { padding:9px 0; border-top:1px solid #d7ddc9; font-size:13px; }
+.pet-room-wishes article p, .pet-room-wishes article ul { margin:6px 0; line-height:1.5; }
+.pet-room-wishes article ul { padding-inline-start:22px; }
+.pet-room-wishes button {
+  min-height:44px; margin:4px 8px 0 0; padding:7px 12px; border:1px solid #a3b08c;
+  border-radius:10px; background:#fffdf4; color:#465e42; font:inherit; font-size:12px; font-weight:700; cursor:pointer;
+}
+.pet-room-wishes button:disabled { opacity:.6; cursor:default; }
+.pet-room-wishes > p { font-size:12px; }
+.pet-room-wishes > p:empty { display:none; }
+
+.pet-room-photo-button + .pet-room-photo-button { margin-inline-start:8px; }
+
+/* A cloth ball stays on the floor and clear of the gift on the opposite side. */
+.pet-room-portrait:has(.pet-room-cat-sprite[data-reaction="play"])::after {
+  content:""; position:absolute; z-index:2; left:22%; bottom:9%;
+  width:clamp(15px,6%,23px); aspect-ratio:1; border-radius:50%; pointer-events:none;
+  background:radial-gradient(circle at 31% 29%,#eaba76 0 12%,transparent 31%),
+    repeating-linear-gradient(38deg,#b96645 0 3px,#c98052 3px 5px);
+  box-shadow:inset -2px -3px 4px #743c38,1px 3px 4px #54322380;
+  opacity:0;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .pet-room-portrait:has(.pet-room-cat-sprite[data-reaction="play"])::after {
+    animation:pet-room-ball-roll .95s ease-out;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .pet-room-portrait:has(.pet-room-cat-sprite[data-reaction="play"])::after {
+    animation:pet-room-ball-still .95s steps(1,end);
+  }
+}
+@keyframes pet-room-ball-roll {
+  0% {opacity:1;transform:translateX(0) rotate(0)}
+  79% {opacity:1;transform:translateX(28px) rotate(135deg)}
+  100% {opacity:0;transform:translateX(30px) rotate(145deg)}
+}
+@keyframes pet-room-ball-still {
+  from {opacity:1}
+  to {opacity:0}
+}

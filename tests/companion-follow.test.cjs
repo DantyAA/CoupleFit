@@ -246,3 +246,41 @@ test('the farm cat visits a reachable spot beside furniture and abandons it afte
   assert.equal(afterRemoval.farmPose,undefined);
   assert.deepEqual(afterRemoval.position,position);
 });
+
+test('the farm cat notices a crop change early but finishes an observation without reacting twice', () => {
+  const navigator = {isWalkable:()=>true, segmentClear:()=>true, findPath:(_start,goal)=>[goal]};
+  const follow = createCompanionFollow({speed:130,stopDistance:60,resumeDistance:90,farmCuriosity:true,rng:()=>0});
+  const leader = {x:100,y:100};
+  const crop = {id:'older',kind:'growing',x:146,y:100};
+  const newCrop = {id:'new',kind:'seedling',x:162,y:100};
+  let position = {x:120,y:100};
+  let now = 0;
+  function frame(farmInterests) {
+    const result = follow.update({position,leader,now,delta:100,navigator,farmInterests});
+    position = result.position;
+    now += 100;
+    return result;
+  }
+
+  // A fresh array with the same initial crop is still a baseline, not an event.
+  for (let i=0;i<20;i++) assert.equal(frame([{...crop}]).interestId,undefined);
+
+  let arrived;
+  for (let i=0;i<34;i++) {
+    const result = frame([crop,{...newCrop}]);
+    assert.notEqual(result.interestId,'older');
+    if (result.farmPose === 'sniff') { arrived = result; break; }
+  }
+  assert.equal(arrived?.interestId,'new');
+
+  const ripened = {...newCrop,kind:'ready'};
+  const continuing = frame([crop,ripened]);
+  assert.equal(continuing.interestId,'new');
+  assert.equal(continuing.farmPose,'sniff');
+  assert.deepEqual(continuing.position,arrived.position);
+
+  for (let i=0;i<64;i++) {
+    const result = frame([crop,{...ripened}]);
+    assert.notEqual(result.farmPose,'look');
+  }
+});

@@ -13,6 +13,7 @@ from pathlib import Path
 
 import bpy
 import numpy as np
+from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
 
 
@@ -61,6 +62,7 @@ def main():
     meshes = list(dict.fromkeys(renderable_meshes(bpy.context.view_layer.layer_collection)))
     if not meshes:
         raise ValueError('model has no renderable meshes')
+    frame_rate = None
     if args.action:
         action = bpy.data.actions.get(args.action)
         if action is None:
@@ -71,8 +73,11 @@ def main():
         armatures[0].animation_data_create()
         armatures[0].animation_data.action = action
         start, end = action.frame_range
+        frame_span = end - start
+        if frame_span > 0:
+            frame_rate = args.frames * scene.render.fps / (frame_span * scene.render.fps_base)
         # Avoid duplicating the endpoint in a looping animation.
-        sample_frames = [start + (end - start) * i / args.frames for i in range(args.frames)]
+        sample_frames = [start + frame_span * i / args.frames for i in range(args.frames)]
     else:
         sample_frames = [scene.frame_current]
     # Include each sampled pose and each view in a common bound, so the feet do
@@ -87,6 +92,7 @@ def main():
     low = Vector(tuple(min(p[i] for p in points) for i in range(3)))
     high = Vector(tuple(max(p[i] for p in points) for i in range(3)))
     center = (low + high) / 2
+    ground_reference = Vector((center.x, center.y, low.z))
     # The enclosing sphere accommodates all azimuths and avoids directional scale changes.
     radius = max((p - center).length for p in points)
     if radius <= 1e-6:
@@ -120,7 +126,7 @@ def main():
     scene.camera = camera
     directions = {'front': 0, 'right': 90, 'back': 180, 'left': 270}
     manifest = {'model': source.name, 'action': args.action, 'static': not bool(args.action),
-                'frameWidth': args.width, 'frameHeight': args.height, 'frameRate': None,
+                'frameWidth': args.width, 'frameHeight': args.height, 'frameRate': frame_rate,
                 'orthographicScale': camera_data.ortho_scale, 'directions': {}}
     for direction, offset in directions.items():
         angle = math.radians(args.front_angle + offset)
@@ -129,6 +135,10 @@ def main():
                                            -math.cos(angle) * math.cos(elevation),
                                            math.sin(elevation))) * radius * 5
         camera.rotation_euler = (center - camera.location).to_track_quat('-Z', 'Y').to_euler()
+        bpy.context.view_layer.update()
+        # Project the shared bounds reference into a top-origin sprite frame.
+        # This point describes the model extent, independent of paw contact.
+        projected = world_to_camera_view(scene, camera, ground_reference)
         files = []
         for index, frame in enumerate(sample_frames):
             scene.frame_set(int(frame), subframe=frame % 1)
@@ -151,7 +161,11 @@ def main():
         sheet.filepath_raw = str(output / (direction + '-sheet.png'))
         sheet.save()
         bpy.data.images.remove(sheet)
-        manifest['directions'][direction] = {'frames': files, 'sheet': direction + '-sheet.png'}
+        manifest['directions'][direction] = {
+            'frames': files,
+            'sheet': direction + '-sheet.png',
+            'groundReferenceNormalized': {'x': projected.x, 'y': 1 - projected.y},
+        }
     (output / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
     print('Rendered manifest:', output / 'manifest.json')
 
