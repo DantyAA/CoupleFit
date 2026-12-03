@@ -12,7 +12,25 @@ export function createClient(){
  from(name){if(name==='cf_members')return {select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'男方'}})})})};
  if(name==='cf_records')return {select:()=>({order:async()=>({data:[],error:null})})};
  throw Error('unexpected fixture table '+name)},
- rpc:async(name,args)=>{window.cfMockRpcCalls.push(name);if(name==='cf_adopt_game_pet'){if(window.cfMockAdoptError)return {error:{code:'network'}};const pets=window.cfMockSnapshot.data.pets;let pet=pets.find(p=>p.species===args.p_species);if(!pet){pet={species:args.p_species,display_name:null,profile_revision:0,xp:0,level:1,life_stage:'young',scarf:false,keepsake:false};pets.push(pet)}return {data:pet}}if(name==='cf_rename_game_pet'){const pet=window.cfMockSnapshot.data.pets.find(p=>p.species===args.p_species);if(window.cfMockRenameError)return {error:{code:'network'}};if(!pet)return {error:{code:'42501'}};if(pet.display_name!==args.p_name){if(pet.profile_revision!==args.p_revision)return {error:{code:'40001'}};pet.display_name=args.p_name;pet.profile_revision++}return {data:{species:pet.species,display_name:pet.display_name,profile_revision:pet.profile_revision}}}if(name==='cf_redeem_care_keepsake'){const s=window.cfMockSnapshot.data,p=s.pets.find(p=>p.species===args.p_species);if(!p)return {error:{code:'42501'}};if(p.keepsake)return {data:{inserted:false,species:p.species,keepsake:true}};if(s.care.tokens<1)return {error:{code:'22023'}};s.care.tokens--;p.keepsake=true;if(window.cfMockKeepsakeLostResponse)return {error:{code:'network'}};return {data:{inserted:true,species:p.species,keepsake:true}}}if(name==='cf_spend_game_resource'){
+ rpc:async(name,args)=>{window.cfMockRpcCalls.push(name);
+ if(['cf_pet_companionship','cf_record_pet_memory','cf_set_pet_favorite'].includes(name)){
+   const s=window.cfMockSnapshot.data;
+   if(!s.pets.some(p=>p.species===args.p_species))return {error:{code:'42501'}};
+   if(!window.cfMockCompanions)return {error:{code:'PGRST202'}};
+   const c=window.cfMockCompanions[args.p_species]||={species:args.p_species,server_day:s.server_day,favorite:null,favorite_revision:0,memories:{}};
+   if(name==='cf_record_pet_memory'){
+     if(args.p_day!==c.server_day)return {error:{code:'22023'}};
+     const m=c.memories[args.p_action]||={first:args.p_day,last:args.p_day};m.last=args.p_day;
+     if(window.cfMockCompanionLost)return {error:{code:'network'}};
+   }
+   if(name==='cf_set_pet_favorite'&&c.favorite!==args.p_favorite){
+     if(c.favorite_revision!==args.p_revision)return {error:{code:'40001'}};
+     c.favorite=args.p_favorite;c.favorite_revision++;
+   }
+   if(window.cfMockCompanionBad)return {data:{...structuredClone(c),species:'wrong'}};
+   return {data:structuredClone(c)};
+ }
+ if(name==='cf_adopt_game_pet'){if(window.cfMockAdoptError)return {error:{code:'network'}};const pets=window.cfMockSnapshot.data.pets;let pet=pets.find(p=>p.species===args.p_species);if(!pet){pet={species:args.p_species,display_name:null,profile_revision:0,xp:0,level:1,life_stage:'young',scarf:false,keepsake:false};pets.push(pet)}return {data:pet}}if(name==='cf_rename_game_pet'){const pet=window.cfMockSnapshot.data.pets.find(p=>p.species===args.p_species);if(window.cfMockRenameError)return {error:{code:'network'}};if(!pet)return {error:{code:'42501'}};if(pet.display_name!==args.p_name){if(pet.profile_revision!==args.p_revision)return {error:{code:'40001'}};pet.display_name=args.p_name;pet.profile_revision++}return {data:{species:pet.species,display_name:pet.display_name,profile_revision:pet.profile_revision}}}if(name==='cf_redeem_care_keepsake'){const s=window.cfMockSnapshot.data,p=s.pets.find(p=>p.species===args.p_species);if(!p)return {error:{code:'42501'}};if(p.keepsake)return {data:{inserted:false,species:p.species,keepsake:true}};if(s.care.tokens<1)return {error:{code:'22023'}};s.care.tokens--;p.keepsake=true;if(window.cfMockKeepsakeLostResponse)return {error:{code:'network'}};return {data:{inserted:true,species:p.species,keepsake:true}}}if(name==='cf_spend_game_resource'){
  const s=window.cfMockSnapshot.data,p=s.pets.find(p=>p.species===args.p_species),item=args.p_item;
  if(!p||!['scarf','trip'].includes(item)||args.p_day!==s.server_day)return {error:{code:'22023'}};
  const cost=item==='scarf'?3:2;
@@ -1101,4 +1119,56 @@ test('pet memories and chosen favorites are independent and never increase healt
  expect(await page.evaluate(()=>[0,29,30,89,90,179,180].map(x=>petGrowthStage(x).label))).toEqual(['幼年期','幼年期','成长期','成长期','成熟期','成熟期','陪伴期']);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  await page.screenshot({path:test.info().outputPath('pet-independent-memories.png'),fullPage:true});
+});
+
+
+test('cloud companion memory is explicit, per pet, versioned and resource neutral',async({page})=>{
+ await mockSdk(page,true);
+ await page.addInitScript(()=>{
+   window.cfMockSnapshot={data:{schema_version:1,server_day:'2026-12-03',coins:4,food:1,care:{tokens:2},pets:[
+     {species:'1f430',display_name:'合成甲',profile_revision:0,xp:30,level:2,life_stage:'growing',scarf:false,keepsake:false},
+     {species:'1f431',display_name:'合成乙',profile_revision:0,xp:0,level:1,life_stage:'young',scarf:false,keepsake:false}]}};
+ });
+ await page.goto('/');
+ await page.locator('[data-destination=garden]').click();
+ const a=page.locator('.cloud-companion').first(),b=page.locator('.cloud-companion').nth(1);
+ await expect(a.locator('.cloud-companion-read')).toBeEnabled();
+ const before=await page.evaluate(()=>({local:localStorage.getItem('cf-love-pet-v2'),wallet:JSON.stringify(window.cfMockSnapshot)}));
+ expect(await page.evaluate(()=>window.cfMockRpcCalls)).toEqual(['cf_game_snapshot']);
+ await a.locator('.cloud-companion-read').click();
+ await expect(a.locator('.cloud-companion-status')).toContainText('尚未部署');
+ await expect(a.locator('.cloud-companion-action')).toHaveCount(0);
+ await page.evaluate(()=>{window.cfMockCompanions={};window.cfMockCompanionBad=true});
+ await a.locator('.cloud-companion-read').click();
+ await expect(a.locator('.cloud-companion-status')).toContainText('读取失败');
+ await expect(a.locator('.cloud-companion-action')).toHaveCount(0);
+ await page.evaluate(()=>{window.cfMockCompanionBad=false});
+ await a.locator('.cloud-companion-read').click();
+ await expect(a.locator('.cloud-companion-action')).toHaveCount(6);
+ for(const action of ['feed','play','pat','hug','bath','care']){
+   await a.locator('[data-action="'+action+'"]').click();
+   await expect(a.locator('.cloud-companion-status')).toContainText('云端陪伴已确认');
+ }
+ await a.locator('[data-action=hug]').click();
+ await expect(a.locator('.cloud-companion-status')).toContainText('云端陪伴已确认');
+ expect(await page.evaluate(()=>Object.keys(window.cfMockCompanions['1f430'].memories).length)).toBe(6);
+ await a.locator('select').selectOption('hug');await a.locator('form button').click();
+ await expect(a.locator('select')).toHaveValue('hug');
+ await page.evaluate(()=>{const c=window.cfMockCompanions['1f430'];c.favorite='play';c.favorite_revision++});
+ await a.locator('select').selectOption('bath');await a.locator('form button').click();
+ await expect(a.locator('.cloud-companion-status')).toContainText('另一设备已修改');
+ await expect(a.locator('select')).toHaveValue('play');
+ await a.locator('select').selectOption('');await a.locator('form button').click();
+ await expect(a.locator('.cloud-companion-status')).toContainText('云端陪伴已确认');
+ await expect(a.locator('select')).toHaveValue('');
+ await b.locator('.cloud-companion-read').click();
+ await expect(b.locator('.cloud-companion-content')).toContainText('暂无云端记忆');
+ await page.evaluate(()=>{window.cfMockCompanionLost=true});
+ await b.locator('[data-action=hug]').click();
+ await expect(b.locator('.cloud-companion-status')).toContainText('不会自动重试');
+ await expect(b.locator('.cloud-companion-content')).toContainText('首次 2026-12-03');
+ expect(await page.evaluate(()=>window.cfMockRpcCalls.slice(-2))).toEqual(['cf_record_pet_memory','cf_pet_companionship']);
+ await expect(page.locator('#cloudPetWallet')).toHaveText('星星 4 · 零食 1 · 星徽 2');
+ expect(await page.evaluate(()=>({local:localStorage.getItem('cf-love-pet-v2'),wallet:JSON.stringify(window.cfMockSnapshot)}))).toEqual(before);
+ await page.screenshot({path:test.info().outputPath('cloud-companionship.png'),fullPage:true});
 });
