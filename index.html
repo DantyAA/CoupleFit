@@ -431,8 +431,10 @@ function drawDailyCareEvidence(){
   const add=(tag,t)=>{const el=document.createElement(tag);el.textContent=t;panel.append(el)};
   add('h3',who+' · '+(p.complete?'习惯记录评分 100/100':'待评 · 已确认 '+p.confirmedPoints+' 分证据'));
   for(const slot of p.slots)add('p',slot.label+'（'+slot.weight+'分） · '+(slot.confirmed?(slot.kind==='rest'?'主动恢复，等价确认':'已自我确认'):'尚无确认，不扣分'));
-  add('p',p.protectedDay||p.special?'公平观察：身体波动不作胜负依据，合理休息等价。':'单日体重变化不计分。');
-  add('small','趋势样本：前7天 '+p.trend.prior+' 日 / 后7天 '+p.trend.recent+' 日 · 公平观察或特殊状态排除 '+p.trend.excluded+' 日 · 重复 '+p.trend.duplicates+' 日。原始记录保留。');
+  const observation=document.createElement('p');observation.dataset.dailyObservation=p.protectedDay||p.special?'protected':'standard';
+  observation.textContent=p.protectedDay||p.special?'公平观察：身体波动不作胜负依据，合理休息等价。':'单日体重变化不计分。';panel.append(observation);
+  const exclusion=p.trend.excluded>0?'公平观察或特殊状态排除 '+p.trend.excluded+' 日':'样本排除 0 日';
+  add('small','趋势样本：前7天 '+p.trend.prior+' 日 / 后7天 '+p.trend.recent+' 日 · '+exclusion+' · 重复 '+p.trend.duplicates+' 日。原始记录保留。');
   add('small',p.measurements===1?'本机当天有体测记录；体脂秤原评分不计入。':p.measurements>1?'当天有重复体测，需复核。':'本机暂无当天体测；不要求补称重。');
   const metrics=p.trend.metrics;
   for(const [key,label,unit] of [['fat','体脂趋势','个百分点'],['muscle','骨骼肌趋势','kg']]){
