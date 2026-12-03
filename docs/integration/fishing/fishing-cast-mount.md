@@ -1,6 +1,6 @@
 # 正式钓鱼的蓄力与落点接线
 
-正式入口核对基线 `422c56766d2ca7e4433eb14ccb9d7f0e293de8dd`。蓄力计时和落点校验已提供独立规则，正式场景仍用固定南岸入口。A 说明两项规则的接法，B、C、D 是可独立评审的正式入口修补。
+正式入口核对基线 `62530f73a14b63ab577faadeee74921a9d7d13c5`。蓄力、落点与世界图层已准备，正式场景仍用固定南岸入口。A 与 E 给出接法，B、C、D 是可独立评审的正式入口修补。
 
 ## A. 接入蓄力和地图落点
 
@@ -85,3 +85,11 @@ if (!checked.ok) return explainCastRefusal(checked.reason);
 小补丁是每次自动领取或显式手动重试入队时记录一次单调 `requestedAt`，取得锁时对同一次请求计算等待长度。例如沿用独立适配器已用的 1500 毫秒阈值。超出时不给鱼、使这次会话失去领取资格，保留明确的收竿操作。有资格并在期限内拿锁、但真实存储写入失败时，仍可显示原有 `claim-error` 和手动重试。手动重试需要同一窗口、同一捕获证明和完全匹配的待定记录，每次有独立的锁等待期限。失败不自动重新排队，成功存档后才标记已领取。 [人工重试按钮](../../../game/fishing-view.mjs#L89) [独立适配器的不同策略](farm-fishing-contract.md)
 
 用真实锁测试先让一笔正确收线完成，再由另一标签持锁超过阈值。释放后验证鱼篓无新增且不能再领取这笔过期鱼。另设未过期的短暂写入失败，放开存储后通过人工按钮成功一次。锁继续只协调同源守约端，旧版已打开的窗口仍需另行处理协议差异。
+
+## E. 在真实农场绘制投线及入水
+
+将 `preloadFishingCastSceneAssets(this)` 放进 `FarmScene.preload()`，在 `create()` 建立 `this.fishingCastLayer = createFishingCastSceneLayer(this)`。图层用现有 Phaser 3.90 的 `Scene` 帧事件和 `Image`、`Graphics` 对象，以及项目已有 111 × 144 浮标。监听自己的场景帧，弹窗时无需改动现有 `FarmScene.update()`。 [图层实现](../../../game/ported/fishing/cast-scene-layer.mjs) · [主场景预载](../../../game/main.js#L362)
+
+玩家对已校验水面释放本次蓄力后，用真实角色手部位置、同一接受落点和地图遮挡深度调用 `launch({origin,target,depth,onLand})`。`onLand` 收到与该次验证一致的世界点。宿主先检查当前面板和该次意图，再调用既有 `command('cast')`，保留 A 中锁内的同一落点重验。每次意图只进入一次写入路径。关闭弹窗、换意图或交互中断时调 `cancel()`，取消后不产生入水回调。`launch` 返回 `false` 时表示未开始表现，按当前交互资格处理，避免无结果的等待态。 [原放竿命令](../../../game/main.js#L1212) · [关闭与中断](../../../game/main.js#L1232)
+
+真实 Phaser Canvas 在 Chromium 和 WebKit 分别验收了约 420 毫秒的弧线、两端可见的浮标、入水涟漪、准确落点及一次回调。取消、场景停止后无额外回调残留。探针只驱动同一图层，正式农场仍待挂接并端到端验收。 [定向规则用例](../../../tests/ported-fishing-cast-scene.test.cjs)
