@@ -2,6 +2,8 @@ import {createIndoorPetMotion} from './pet-indoor-motion.mjs';
 
 const textureKey = 'cat-blink';
 const blinkKey = 'cat-idle-blink';
+// All four source frames put the opaque leading paw on row 643 of 724.
+const pawOrigin = 643 / 724;
 const firstBlinkDelay = 2500;
 const blinkInterval = 4500;
 
@@ -9,10 +11,11 @@ const blinkInterval = 4500;
  * geometry and frame times and calls pause/close on its own transitions.
  * The shared cat texture and blink animation are registered by the farm. */
 export function createPhaserIndoorPet({scene, ...motionOptions} = {}) {
-  if (typeof scene?.add?.sprite !== 'function' || typeof scene?.textures?.exists !== 'function')
+  if (typeof scene?.add?.sprite !== 'function' || typeof scene?.add?.ellipse !== 'function' ||
+      typeof scene?.textures?.exists !== 'function')
     throw new TypeError('Indoor pet requires a Phaser scene');
   const motion = createIndoorPetMotion(motionOptions);
-  let sprite, nextBlink = null, closed = false;
+  let sprite, shadow, nextBlink = null, closed = false;
 
   function resetBlink() {
     nextBlink = null;
@@ -24,6 +27,7 @@ export function createPhaserIndoorPet({scene, ...motionOptions} = {}) {
   function hide() {
     resetBlink();
     if (sprite?.active && sprite.visible) sprite.setVisible(false);
+    if (shadow?.active && shadow.visible) shadow.setVisible(false);
   }
 
   function pause() {
@@ -49,13 +53,17 @@ export function createPhaserIndoorPet({scene, ...motionOptions} = {}) {
       hide();
       return null;
     }
-    sprite ??= scene.add.sprite(0, 0, textureKey, 0).setOrigin(.5, 1).setDisplaySize(48, 64);
+    if (!sprite) {
+      sprite = scene.add.sprite(0, 0, textureKey, 0).setOrigin(.5, pawOrigin).setDisplaySize(48, 64);
+      shadow = scene.add.ellipse(0, 0, 30, 8, 0x57412a, .17);
+    }
     if (!sprite.active) {
       pause();
       return null;
     }
     const {x, y} = frame.position;
     sprite.setPosition(x, y).setDepth(y).setFlipX(frame.facingLeft).setVisible(true);
+    shadow.setPosition(x, y).setDepth(y - .1).setVisible(true);
 
     if (frame.moving || reducedMotion) resetBlink();
     else {
@@ -73,8 +81,9 @@ export function createPhaserIndoorPet({scene, ...motionOptions} = {}) {
     pause();
     closed = true;
     motion.close();
+    shadow?.destroy();
     sprite?.destroy();
-    sprite = null;
+    shadow = sprite = null;
   }
 
   return Object.freeze({setGeometry, update, pause, close});
