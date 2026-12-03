@@ -127,3 +127,7 @@ CI补充：d1b56de 的Actions失败两项已定位并在负责层修复：本机
 本批继续由主端拥有：furniture-source-host、interior-layout、project-tool-item-provider 和 ported/items 帽/裤/衫/饰品定义。实际桌面事务已消费源 DropIn/PickHeldObject；ErrorTool仅诊断工厂接线，不发装备。四份真实新类型源进入台账，总151/1078有处理记录，不是151完整接入。没有ClothingDataDefinition/RingDataDefinition源文件：前者是Pants/Shirt两份，后者戒指构造在ObjectDataDefinition，不为不存在的文件凑进度。
 
 坐下/坐姿/起身所需2D动画尚未有，kinemiq CC0 GLB未retarget/render；另一端不要同时改家具scene或伪装站立帧成坐姿。宠物继续由宠物分支负责，健康记录与数据权限继续保留。
+
+## 任务批归属与同步
+
+主端继续拥有 ported/quests/*、quest-journal-host/view、farm-calendar-store 与游戏菜单入口。当前基于 f68810a 追加自有长期委托：真实收获/手作台完成后进度同农场快照保存，经营币显式领取一次，不触减脂/健康积分；原任务与剧情并非全接。台账160/1078有处理记录。另一端先保存再merge此分支，勿并行重做上述任务模块；宠物分支仍保持独立所有权，后续交流完整提交号。

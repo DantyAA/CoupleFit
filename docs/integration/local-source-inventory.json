@@ -13454,11 +13454,31 @@
         "Netcode",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/quests/activity-quests.mjs",
+        "game/quest-journal-host.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/quest-journal-view.mjs",
+        "game/main.js"
+      ],
+      "verification": [
+        "Full source read, exact SHA checked; agent pure provider/state proof passed.",
+        "Actual farm harvest/handcraft activity, explicit accept/one-time coin claim same-snapshot proof passed; isolated mobile-size journal accept/persistence observed."
+      ],
       "bytes": 1239,
-      "sha256": "2648a949ec39a5b409692fbe0152a98b0e60aeb1a024410f38453004d3397809"
+      "sha256": "2648a949ec39a5b409692fbe0152a98b0e60aeb1a024410f38453004d3397809",
+      "methodMap": {
+        "path": "docs/integration/ACTIVITY_QUEST_BATCH_01.md",
+        "reviewedMembers": 4
+      },
+      "remaining": [
+        "NPC/world/content/render/Netcode dependencies and corresponding formal gameplay remain; see per-method map.",
+        "Only three project-authored untimed errands; other harvest sources, all original quests and completion intent hosts are not yet integrated."
+      ],
+      "additionalMethodMaps": [
+        "docs/integration/QUEST_JOURNAL_FORMAL_BATCH_01.md"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Quests/DescriptionElement.cs",
@@ -13471,11 +13491,22 @@
         "System.Linq",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/quests/description-element.mjs"
+      ],
+      "verification": [
+        "Full source read, exact SHA checked; agent pure provider/state proof passed."
+      ],
       "bytes": 3351,
-      "sha256": "611f5cd07d6732af779b4c68852635fba5937c66734128e2d6ca8973cb137b9f"
+      "sha256": "611f5cd07d6732af779b4c68852635fba5937c66734128e2d6ca8973cb137b9f",
+      "methodMap": {
+        "path": "docs/integration/QUEST_DESCRIPTION_BATCH_01.md",
+        "reviewedMembers": 3
+      },
+      "remaining": [
+        "NPC/world/content/render/Netcode dependencies and corresponding formal gameplay remain; see per-method map."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Quests/FishingQuest.cs",
@@ -13499,11 +13530,22 @@
         "Netcode",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/quests/activity-quests.mjs"
+      ],
+      "verification": [
+        "Full source read, exact SHA checked; agent pure provider/state proof passed."
+      ],
       "bytes": 849,
-      "sha256": "d054fd3c8eec41c6c0aff5d065870e9823f2736a54aea1481d57d5145dd4ebc4"
+      "sha256": "d054fd3c8eec41c6c0aff5d065870e9823f2736a54aea1481d57d5145dd4ebc4",
+      "methodMap": {
+        "path": "docs/integration/ACTIVITY_QUEST_BATCH_01.md",
+        "reviewedMembers": 5
+      },
+      "remaining": [
+        "NPC/world/content/render/Netcode dependencies and corresponding formal gameplay remain; see per-method map."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Quests/IQuest.cs",
@@ -13511,11 +13553,31 @@
       "imports": [
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/quests/quest.mjs",
+        "game/quest-journal-host.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/quest-journal-view.mjs",
+        "game/main.js"
+      ],
+      "verification": [
+        "Full source read, exact SHA checked; agent pure provider/state proof passed.",
+        "Actual farm harvest/handcraft activity, explicit accept/one-time coin claim same-snapshot proof passed; isolated mobile-size journal accept/persistence observed."
+      ],
       "bytes": 486,
-      "sha256": "eb59539ad8c902f41928dfe3cc0dea774cb074076e8de5e29c8bd0e94071a217"
+      "sha256": "eb59539ad8c902f41928dfe3cc0dea774cb074076e8de5e29c8bd0e94071a217",
+      "methodMap": {
+        "path": "docs/integration/QUEST_BASE_BATCH_01.md",
+        "reviewedMembers": 15
+      },
+      "remaining": [
+        "NPC/world/content/render/Netcode dependencies and corresponding formal gameplay remain; see per-method map.",
+        "Only three project-authored untimed errands; other harvest sources, all original quests and completion intent hosts are not yet integrated."
+      ],
+      "additionalMethodMaps": [
+        "docs/integration/QUEST_JOURNAL_FORMAL_BATCH_01.md"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Quests/ItemDeliveryQuest.cs",
@@ -13542,11 +13604,31 @@
         "Netcode",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/quests/activity-quests.mjs",
+        "game/quest-journal-host.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/quest-journal-view.mjs",
+        "game/main.js"
+      ],
+      "verification": [
+        "Full source read, exact SHA checked; agent pure provider/state proof passed.",
+        "Actual farm harvest/handcraft activity, explicit accept/one-time coin claim same-snapshot proof passed; isolated mobile-size journal accept/persistence observed."
+      ],
       "bytes": 1554,
-      "sha256": "ba0da3529769d895f470271ecde7b4fabed2828771c512ca32cdc76f1429b71f"
+      "sha256": "ba0da3529769d895f470271ecde7b4fabed2828771c512ca32cdc76f1429b71f",
+      "methodMap": {
+        "path": "docs/integration/ACTIVITY_QUEST_BATCH_01.md",
+        "reviewedMembers": 4
+      },
+      "remaining": [
+        "NPC/world/content/render/Netcode dependencies and corresponding formal gameplay remain; see per-method map.",
+        "Only three project-authored untimed errands; other harvest sources, all original quests and completion intent hosts are not yet integrated."
+      ],
+      "additionalMethodMaps": [
+        "docs/integration/QUEST_JOURNAL_FORMAL_BATCH_01.md"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Quests/LostItemQuest.cs",
@@ -13571,11 +13653,22 @@
         "Netcode",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/quests/description-element.mjs"
+      ],
+      "verification": [
+        "Full source read, exact SHA checked; agent pure provider/state proof passed."
+      ],
       "bytes": 468,
-      "sha256": "5f06fbf747cb9d626960881f1c79451ce4cbfd3309de227c934ee7ac9746178a"
+      "sha256": "5f06fbf747cb9d626960881f1c79451ce4cbfd3309de227c934ee7ac9746178a",
+      "methodMap": {
+        "path": "docs/integration/QUEST_DESCRIPTION_BATCH_01.md",
+        "reviewedMembers": 4
+      },
+      "remaining": [
+        "NPC/world/content/render/Netcode dependencies and corresponding formal gameplay remain; see per-method map."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Quests/NetDescriptionElementRef.cs",
@@ -13583,11 +13676,22 @@
       "imports": [
         "Netcode"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/quests/description-element.mjs"
+      ],
+      "verification": [
+        "Full source read, exact SHA checked; agent pure provider/state proof passed."
+      ],
       "bytes": 371,
-      "sha256": "9f63905922305310c137e99da97ac7e0d40485bfe684bd9b58e717f2d38a88ce"
+      "sha256": "9f63905922305310c137e99da97ac7e0d40485bfe684bd9b58e717f2d38a88ce",
+      "methodMap": {
+        "path": "docs/integration/QUEST_DESCRIPTION_BATCH_01.md",
+        "reviewedMembers": 2
+      },
+      "remaining": [
+        "NPC/world/content/render/Netcode dependencies and corresponding formal gameplay remain; see per-method map."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Quests/Quest.cs",
@@ -13601,11 +13705,31 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/quests/quest.mjs",
+        "game/quest-journal-host.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/quest-journal-view.mjs",
+        "game/main.js"
+      ],
+      "verification": [
+        "Full source read, exact SHA checked; agent pure provider/state proof passed.",
+        "Actual farm harvest/handcraft activity, explicit accept/one-time coin claim same-snapshot proof passed; isolated mobile-size journal accept/persistence observed."
+      ],
       "bytes": 20608,
-      "sha256": "ca0d2d3274b2d49c26e17c0802757541186ec50865a6909a68dc361ee19ba512"
+      "sha256": "ca0d2d3274b2d49c26e17c0802757541186ec50865a6909a68dc361ee19ba512",
+      "methodMap": {
+        "path": "docs/integration/QUEST_BASE_BATCH_01.md",
+        "reviewedMembers": 38
+      },
+      "remaining": [
+        "NPC/world/content/render/Netcode dependencies and corresponding formal gameplay remain; see per-method map.",
+        "Only three project-authored untimed errands; other harvest sources, all original quests and completion intent hosts are not yet integrated."
+      ],
+      "additionalMethodMaps": [
+        "docs/integration/QUEST_JOURNAL_FORMAL_BATCH_01.md"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Quests/ResourceCollectionQuest.cs",
@@ -13664,11 +13788,22 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/quests/activity-quests.mjs"
+      ],
+      "verification": [
+        "Full source read, exact SHA checked; agent pure provider/state proof passed."
+      ],
       "bytes": 3735,
-      "sha256": "9b3b3be4213d57e3561fe802efab7434db4e4255c08c38742c56cf70bf1d1a3c"
+      "sha256": "9b3b3be4213d57e3561fe802efab7434db4e4255c08c38742c56cf70bf1d1a3c",
+      "methodMap": {
+        "path": "docs/integration/ACTIVITY_QUEST_BATCH_01.md",
+        "reviewedMembers": 6
+      },
+      "remaining": [
+        "NPC/world/content/render/Netcode dependencies and corresponding formal gameplay remain; see per-method map."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.SDKs/LobbyUpdateListener.cs",
