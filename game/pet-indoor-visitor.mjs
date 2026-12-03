@@ -1,14 +1,25 @@
-import {createCompanionFollow} from './companion-follow.mjs';
 import {INTERIOR_CATALOG} from './interior-layout.mjs';
 import {createNavigator} from './pathfinding.mjs';
+import {createIndoorPetMotion} from './pet-indoor-motion.mjs';
 import catArt from '../assets/2d/silver-cat.png';
 import './pet-indoor-visitor.css';
 
 const tileSize = 48;
 const petRadius = 9;
+const cellSize = Object.freeze({width:tileSize, height:tileSize});
 const isCell = (point, room) => point && Number.isFinite(point.x) && Number.isFinite(point.y) &&
   point.x >= 0 && point.x < room.width && point.y >= 0 && point.y < room.height;
-const tileCenter = ({x, y}) => ({x: (x + .5) * tileSize, y: (y + .5) * tileSize});
+const pointForCell = (x, y) => ({x:(x + .5) * tileSize, y:(y + .5) * tileSize});
+
+function footprintForItem(item) {
+  const spec = INTERIOR_CATALOG[item.kind];
+  const turned = item.rotation % 180 !== 0;
+  return {
+    x:item.x * tileSize, y:item.y * tileSize,
+    width:(turned ? spec.height : spec.width) * tileSize,
+    height:(turned ? spec.width : spec.height) * tileSize,
+  };
+}
 
 function buildNavigator(room, occupied) {
   const obstacles = [];
@@ -25,49 +36,6 @@ function buildNavigator(room, occupied) {
   });
 }
 
-function createFurnitureInterests(room, navigator) {
-  const interests = [];
-  for (const item of room.furniture) {
-    if (item.kind !== 'rug' && item.kind !== 'bench' && item.kind !== 'planter') continue;
-    const spec = INTERIOR_CATALOG[item.kind];
-    const turned = item.rotation % 180 !== 0;
-    const width = turned ? spec.height : spec.width;
-    const height = turned ? spec.width : spec.height;
-    const x = (item.x + width / 2) * tileSize;
-    const y = (item.y + height / 2) * tileSize;
-    const approachPoints = [];
-    if (item.kind === 'rug') {
-      for (let row = item.y; row < item.y + height; row++) {
-        for (let col = item.x; col < item.x + width; col++) {
-          approachPoints.push(tileCenter({x:col, y:row}));
-        }
-      }
-    } else {
-      const dx = width * tileSize / 2 + petRadius + 4;
-      const dy = height * tileSize / 2 + petRadius + 4;
-      approachPoints.push({x:x-dx, y}, {x:x+dx, y}, {x, y:y-dy}, {x, y:y+dy});
-    }
-    // A rug may share tiles with solid furniture. The room navigator is the
-    // authority for both its usable surface and the space beside solid pieces.
-    const openPoints = approachPoints.filter(point => navigator.isWalkable(point));
-    if (!openPoints.length) continue;
-    interests.push(Object.freeze({
-      id: `indoor:${room.homeId}:${item.id}`, kind: item.kind, x, y,
-      approachPoints: Object.freeze(openPoints.map(point => Object.freeze(point))),
-    }));
-  }
-  return Object.freeze(interests);
-}
-
-function findArrival(doorway, owner, navigator) {
-  const candidates = [
-    {x: doorway.x - 1, y: doorway.y}, {x: doorway.x + 1, y: doorway.y},
-    {x: doorway.x, y: doorway.y - 1}, {x: doorway.x, y: doorway.y + 1}, doorway,
-  ];
-  return candidates.map(tileCenter).find(point => navigator.isWalkable(point) &&
-    Math.hypot(point.x - owner.x, point.y - owner.y) >= tileSize / 2);
-}
-
 /** Mount element alongside the owner's sprite, inside the same floor layer.
  * Room and blocked tiles come from the host; coordinates may be fractional
  * while the owner walks. This visitor has no effects on room occupancy or saves.
@@ -82,14 +50,15 @@ export function createIndoorPetVisitor() {
   sprite.draggable = false;
   element.append(sprite);
 
-  let geometry, owner, position, follow;
+  const motion = createIndoorPetMotion();
+  let geometry, owner;
   let requestId = null, lastFrame = null, closed = false;
 
   function pause() {
     if (requestId !== null) cancelAnimationFrame(requestId);
     requestId = null;
     lastFrame = null;
-    follow = null;
+    motion.pause();
     delete element.dataset.pose;
     element.hidden = true;
   }
@@ -106,21 +75,24 @@ export function createIndoorPetVisitor() {
     }
     const navigator = buildNavigator(room, occupied);
     if (!navigator) return false;
-    const sameHome = geometry?.homeId === room.homeId;
-    geometry = {
-      key, homeId: room.homeId, width: room.width, height: room.height, source: blocked, occupied, navigator,
-      furnitureInterests: createFurnitureInterests(room, navigator),
-    };
-    if (!sameHome || !navigator.isWalkable(position)) position = findArrival(room.doorway, owner, navigator);
+    motion.setGeometry({room, navigator, pointForCell, footprintForItem, cellSize, navigationRadius:petRadius});
+    geometry = {key, width:room.width, height:room.height, source:blocked, occupied};
     return true;
   }
 
-  function draw() {
+  function draw(frame, reposition = false) {
+    if (!frame) { pause(); return false; }
+    if (element.dataset.pose !== frame.pose) element.dataset.pose = frame.pose;
+    sprite.classList.toggle('pet-indoor-visitor-facing-left', frame.facingLeft);
+    if (!reposition && !element.hidden && !frame.moving) return true;
+    element.hidden = false;
+    const {position} = frame;
     const x = position.x / tileSize, y = position.y / tileSize;
     element.style.left = `${x / geometry.width * 100}%`;
     element.style.top = `${(y + .5) / geometry.height * 100}%`;
     element.style.width = `${.72 / geometry.width * 100}%`;
     element.style.zIndex = String(4 + Math.floor(y - .5));
+    return true;
   }
 
   function tick(now) {
@@ -128,22 +100,7 @@ export function createIndoorPetVisitor() {
     if (!element.isConnected) { pause(); return; }
     const delta = lastFrame === null ? 0 : now - lastFrame;
     lastFrame = now;
-    const result = follow.update({
-      position, leader: owner, now, delta, navigator: geometry.navigator,
-      furnitureInterests: geometry.furnitureInterests,
-    });
-    const pose=result.farmPose || (result.moving?'walk':'idle');
-    if(element.dataset.pose!==pose)element.dataset.pose=pose;
-    const dx = result.position.x - position.x;
-    if (Math.abs(dx) > .05) sprite.classList.toggle('pet-indoor-visitor-facing-left', dx < 0);
-    else if (result.lookAt && Math.abs(result.lookAt.x - position.x) > 2) {
-      sprite.classList.toggle('pet-indoor-visitor-facing-left', result.lookAt.x < position.x);
-    }
-    if (result.moving) {
-      position = result.position;
-      draw();
-    }
-    requestId = requestAnimationFrame(tick);
+    if (draw(motion.step({owner, time:now, delta}))) requestId = requestAnimationFrame(tick);
   }
 
   function update({room, blocked, owner: ownerCell, visiting} = {}) {
@@ -154,29 +111,22 @@ export function createIndoorPetVisitor() {
       pause();
       return;
     }
-    owner = tileCenter(ownerCell);
+    owner = pointForCell(ownerCell.x, ownerCell.y);
     const previousGeometry = geometry;
     if (!refreshGeometry(room, blocked)) { pause(); return; }
-    position ??= findArrival(room.doorway, owner, geometry.navigator);
-    if (!position) { pause(); return; }
     if (element.hidden || previousGeometry !== geometry) {
-      element.hidden = false;
-      draw();
+      if (!draw(motion.step({owner, time:performance.now(), delta:0}), true)) return;
     }
-    if (requestId === null) {
-      follow = createCompanionFollow({
-        speed: 155, stopDistance: 38, resumeDistance: 62, targetMovement: 16, farmCuriosity: true,
-      });
-      requestId = requestAnimationFrame(tick);
-    }
+    if (requestId === null) requestId = requestAnimationFrame(tick);
   }
 
   function close() {
     if (closed) return;
     closed = true;
     pause();
+    motion.close();
     element.remove();
-    geometry = owner = position = null;
+    geometry = owner = null;
   }
 
   return Object.freeze({element, update, close});

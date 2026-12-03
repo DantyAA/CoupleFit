@@ -23,10 +23,10 @@
 - 户外导航以同一份家具快照提供稳定 ID、类型、注视点和实体外侧的候选位置。宠物确认路径、距离和障碍后才接近，家具搬动或移除时切换导航快照并结束观察。
 - 玩家主动开启本机成长展示后，照护面板才读取本机健康手帐的小猫名字和经验。照护面板已支持可选的 `healthPetSource`。账号端可用 `createAccountPetSource({client, account})` 创建并由场景传入。账号端的 `account.current()` 返回当前绑定身份及代数，变更时先更新代数，再通知 `account.subscribe(listener)` 的订阅者。用户主动打开云端成长后，数据源才读取绑定账号的 `cf_game_snapshot_bound`，返回银渐层的成长和已确认的配饰。登录状态改变或面板关闭时，使旧请求失效并清空面板中的旧账号数据。
 - 健康积分领取与消费须由服务端账本检查资格、账号和幂等键。先在隔离环境验证换号、退出、重试及并发，再验证正式环境的认证和双端同步。当前游戏入口仍展示本机成长，云端数据源待账号和场景端接线。农场赠礼继续使用本地背包事务。
-- 室内团团组件已读取房间端提供的家具和阻挡格。可在地毯空格停留，或在长椅和花箱外侧观察。进出场景与装修切换使用组件已有的暂停、隐藏和清理行为。坐上家具仍需独立动作和占用规则。
+- 室内团团可在地毯空格停留，或在长椅和花箱外侧观察。原 DOM 组件与新版 Phaser 可接入的控制器共用同一套行为。坐上家具仍需独立动作和占用规则。
 
 ### 住宅场景挂载约定
 
-由住宅端在浏览场景创建一个 `createIndoorPetVisitor()` 实例，将 `pet.element` 与人物节点挂载在同一个地板图层。房间重绘家具列表时将该节点重新挂回。宿主用已接受的房间快照和已有 `blockedTiles(room)` 生成阻挡集合，按房间版本复用集合对象。
+新版住宅入口可在 Phaser 场景启动时创建 `createIndoorPetMotion()`。房间重建碰撞后调用 `pet.setGeometry({room, navigator, pointForCell, footprintForItem, cellSize, navigationRadius})`，传入该场景已有的导航器、格心换算、家具轮廓和 `64 × 48` 格尺寸。点位和轮廓使用室内世界像素。
 
-当人物位置、房间快照或浏览模式改变时，宿主调用 `pet.update({room, blocked, owner: visitor, visiting: screenMode === 'visit'})`。人物坐标使用房间格单位，允许走路途中的小数。关闭时调用 `pet.close()`。宠物侧负责跟随与深度展示，家具保存与装修权限继续由住宅场景负责。正式住宅入口等待宿主挂载。
+在场景的 `update(time, delta)` 中调用 `pet.step({owner: {x: player.x, y: player.y}, time, delta, visiting: !editing && !exiting})`。返回的 `position` 是脚底位置，由场景用原有 `cat-blink` 图集绘制精灵，按脚底纵坐标排序并使用 `facingLeft` 翻面。返回 `null` 时隐藏。退出或装修开始时隐藏精灵并暂停，场景结束时调用 `pet.close()`。团团无需加入装修角色、碰撞体或家具保存逻辑。正式住宅入口待住宅端挂载。
