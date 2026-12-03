@@ -2,6 +2,7 @@ import {getPetGardenActivities, getPetFarmGifts} from './pet-adventures.mjs';
 import {ISLAND_MEMORIES_KEY,ISLAND_MEMORY_EVENTS_KEY,MEMORIES,availableMemories} from './island-memories.mjs';
 import {createPetOutingPreference,PET_OUTING_DESTINATIONS,PET_OUTING_PREFERENCE_KEY} from './pet-outing-preference.mjs';
 import {createPetPortrait} from './pet-portrait.mjs';
+import {createPetSound} from './pet-sound.mjs';
 import {createFarmWishView} from './pet-farm-wish.mjs';
 import pondArt from '../assets/2d/farm-pond.webp';
 import cottageArt from '../assets/2d/cottage.webp';
@@ -69,6 +70,9 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJo
   portrait.append(placedGift);
   let placedGiftArt = null;
   const photo = createPetPortrait({catUrl:catUrl || catArt,catSheetUrl,getGiftArt:()=>placedGiftArt});
+  const purr = createPetSound();
+  photo.firstElementChild.after(purr.button);
+  photo.append(purr.status);
   const description = document.createElement('p'); description.className = 'pet-room-description';
   description.textContent = roomWelcome(state.pet,memoryJournal);
   const bond=document.createElement('section');bond.className='pet-room-bond';bond.setAttribute('aria-label','团团的陪伴记录');
@@ -298,6 +302,7 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJo
   let closed = false, busy = false;
   function dismiss() {
     if (closed) return;
+    purr.close();
     closed = true; wish?.close(); document.removeEventListener('keydown',onKeydown);window.removeEventListener('storage',onRoomStorage);window.removeEventListener('focus',onRoomFocus);shade.remove();
     if (opener && typeof opener.focus === 'function' && opener.isConnected) opener.focus();
     if (typeof onClose === 'function') onClose();

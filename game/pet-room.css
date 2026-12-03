@@ -113,3 +113,5 @@
 .pet-room-wishes button:disabled { opacity:.6; cursor:default; }
 .pet-room-wishes > p { font-size:12px; }
 .pet-room-wishes > p:empty { display:none; }
+
+.pet-room-photo-button + .pet-room-photo-button { margin-inline-start:8px; }
