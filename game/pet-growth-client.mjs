@@ -25,7 +25,16 @@ function snapshot(value){
   const rows=value.daily_credits;
   const dailyCredits=Array.isArray(rows)&&rows.length<=4&&new Set(rows.map(r=>r?.slot)).size===rows.length&&rows.every(r=>r&&Object.hasOwn(kinds,r.slot)&&kinds[r.slot].includes(r.kind)&&(r.species===null||seen.has(r.species)))?rows.map(r=>({slot:r.slot,kind:r.kind,species:r.species})):null;
   const careAvailable=count(value.care_available)&&value.care_available<=Math.floor(care.care_days/7)?value.care_available:null;
-  return {serverDay:value.server_day,coins:value.coins,food:value.food,care:{days:care.care_days,tokens:care.tokens,earned:care.earned,spent:care.spent,available:careAvailable},dailyCredits,pets};
+  // Stage metadata is optional on older servers. Invalid metadata must hide
+  // stage writes without discarding an otherwise verified pet wallet.
+  const g=value.stage_goal,ms=86400000,anchor=Date.parse('2026-12-02');
+  const start=Date.parse(g?.stage_start),end=Date.parse(g?.stage_end),day=Date.parse(value.server_day);
+  const stageGoal=g&&date(g.stage_start)&&date(g.stage_end)&&start>=anchor&&
+    (start-anchor)%(14*ms)===0&&end-start===13*ms&&day>=start&&day<=end&&
+    count(g.version)&&['observe','maintain','recover'].includes(g.mode)&&
+    Number.isInteger(g.target)&&g.target>=1&&g.target<=14?
+    {stage_start:g.stage_start,stage_end:g.stage_end,version:g.version,mode:g.mode,target:g.target}:null;
+  return {serverDay:value.server_day,coins:value.coins,food:value.food,care:{days:care.care_days,tokens:care.tokens,earned:care.earned,spent:care.spent,available:careAvailable},dailyCredits,pets,stageGoal};
 }
 export function createPetGrowthClient({client}={}){
   if(!client?.auth||typeof client.auth.getUser!=='function'||typeof client.rpc!=='function')throw new TypeError('Supabase client required');

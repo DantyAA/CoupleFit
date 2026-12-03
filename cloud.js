@@ -11,15 +11,149 @@ catch { document.getElementById('authStatus').textContent='云端组件暂不可
 if(createClient){
 const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable_Uwj6ZDUgUtkJ9w-UCinUCQ_wAglezjG');const $=id=>document.getElementById(id);let member=null,user=null,cloudRows=[];const msg=s=>$('authStatus').textContent=s;
 // Account-bound cloud preview and explicit free adoption; local saves remain separate.
-let gameReadVersion=0,gameAccountVersion=0,gameSnapshot=null,gameBusy=false,loggingOut=false,accountChecking=true;
+let gameReadVersion=0,gameAccountVersion=0,gameSnapshot=null,gameBusy=false,loggingOut=false,accountChecking=true,stagePreview=null;
 const gameNames={'1f430':'兔兔','1f431':'猫咪','1f436':'小狗','1f43b':'小熊','1f43c':'熊猫','1f98a':'狐狸','1f427':'企鹅','1f439':'仓鼠','1f9a6':'水獭'};
-function clearGamePreview(message,canRefresh=false){gameSnapshot=null;$('cloudAdoptForm').hidden=true;$('cloudPetData').hidden=true;$('cloudPetWallet').textContent='';$('cloudPetList').replaceChildren();$('cloudCreditForm').hidden=true;$('cloudCareProgress').textContent='';$('cloudDailyCredits').replaceChildren();$('cloudClaimCare').disabled=true;$('cloudClaimCare').dataset.locked='true';$('cloudPetStatus').textContent=message;$('cloudPetRefresh').disabled=!canRefresh}
+function clearGamePreview(message,canRefresh=false){gameSnapshot=null;clearStageReview();$('cloudReviewPanel').hidden=true;$('cloudReviewStage').replaceChildren();$('cloudStageForm').hidden=true;$('cloudStageSummary').textContent='';$('cloudAdoptForm').hidden=true;$('cloudPetData').hidden=true;$('cloudPetWallet').textContent='';$('cloudPetList').replaceChildren();$('cloudCreditForm').hidden=true;$('cloudCareProgress').textContent='';$('cloudDailyCredits').replaceChildren();$('cloudClaimCare').disabled=true;$('cloudClaimCare').dataset.locked='true';$('cloudPetStatus').textContent=message;$('cloudPetRefresh').disabled=!canRefresh}
 function renderDailyCredits(data){
  const list=$('cloudDailyCredits');list.replaceChildren();
  if(!data.dailyCredits){const li=document.createElement('li');li.textContent='今日记录明细暂不可用；可核对服务端记录。';list.append(li);return}
  const slots={meal:'均衡饮食',activity:'活动 / 恢复',sleep:'照顾睡眠',measurement:'体测'},kinds={meal:'均衡饮食',movement:'计划内合理运动',rest:'主动休息 / 恢复',sleep:'照顾睡眠',measurement:'已保存云端体测'};
  for(const [slot,label] of Object.entries(slots)){const row=data.dailyCredits.find(r=>r.slot===slot),pet=row&&data.pets.find(p=>p.species===row.species),li=document.createElement('li');li.textContent=label+'：'+(!row?'尚未记录（无需补做）':kinds[row.kind]+' 已记录 · '+(pet?'成长归属：'+(pet.name||gameNames[pet.species]):'经验尚未分配，可确认归属，不重复领取资源'));list.append(li)}
 }
+const validCount=n=>Number.isSafeInteger(n)&&n>=0;
+ const stageModes={observe:'观察与均衡习惯',maintain:'维持与稳定',recover:'主动恢复'};
+ function validStageGoal(s){
+   const g=s.stageGoal, start=Date.parse(g?.stage_start),end=Date.parse(g?.stage_end),day=Date.parse(s.serverDay),anchor=Date.parse('2026-12-02'),ms=86400000;
+   return !!g&&/^\d{4}-\d{2}-\d{2}$/.test(g.stage_start)&&/^\d{4}-\d{2}-\d{2}$/.test(g.stage_end)&&start>=anchor&&(start-anchor)%(14*ms)===0&&end-start===13*ms&&day>=start&&day<=end&&validCount(g.version)&&Object.hasOwn(stageModes,g.mode)&&Number.isInteger(g.target)&&g.target>=1&&g.target<=14;
+ }
+ function renderStageGoal(s){
+   const form=$('cloudStageForm'),summary=$('cloudStageSummary'),movement=$('cloudCreditKind').querySelector('[value="movement"]');
+   form.hidden=!validStageGoal(s);
+   movement.disabled=!form.hidden&&s.stageGoal.mode==='recover';
+   if(form.hidden){summary.textContent='云端阶段安排暂不可用；请勿将本机安排视为已同步。';return;}
+   const g=s.stageGoal;
+   summary.textContent=g.stage_start+' 至 '+g.stage_end+' · '+stageModes[g.mode]+' · 自主目标 '+g.target+' 天'+(g.version?' · 版本 '+g.version:' · 尚未保存个人安排');
+   $('cloudStageMode').value=g.mode;$('cloudStageTarget').value=g.target;
+ }
+ $('cloudStageForm').onsubmit=async e=>{
+   e.preventDefault();
+   const s=gameSnapshot, mode=$('cloudStageMode').value,target=Number($('cloudStageTarget').value);
+   if(gameBusy||!s||!validStageGoal(s)||!user||!member||!Object.hasOwn(stageModes,mode)||!Number.isInteger(target)||target<1||target>14)return;
+   const g=s.stageGoal, account=gameAccountVersion,owner=user.id;
+   const current=()=>account===gameAccountVersion&&user?.id===owner&&!!member;
+   setGameBusy(true);$('cloudPetActionStatus').textContent='正在保存本人云端安排…';
+   try{
+     const {data,error}=await sb.rpc('cf_save_current_stage_goal',{p_stage:g.stage_start,p_version:g.version,p_mode:mode,p_target:target});
+     if(!current())return;
+     if(error)throw error;
+     if(data?.user_id!==owner||data.stage_start!==g.stage_start||data.mode!==mode||data.target!==target||!validCount(data.version)||data.version<Math.max(1,g.version))throw Error('unexpected goal response');
+     $('cloudPetActionStatus').textContent='本人云端安排已确认；历史奖励保持不变。';
+   }catch(error){
+     if(!current())return;
+     $('cloudPetActionStatus').textContent=error?.code==='40001'?'阶段或另一设备的安排已变化；正在刷新，请核对后自行修改。':'未能确认安排保存结果，已请求刷新；不会自动重试。';
+   }finally{
+     if(current()){try{await refreshGamePreview()}finally{if(current())setGameBusy(false)}}
+   }
+ };
+
+ const stageActions={continue:'继续当前安排',adjust:'调整个人安排',recover:'优先休息恢复',consult:'咨询专业人士'};
+ const stageMetrics={weight:['体重','斤'],fat:['体脂率','个百分点'],muscle:['骨骼肌量','kg'],water:['身体水分率','个百分点'],sleep:['睡眠','小时']};
+ const stageDayMs=86400000,stageAnchor=Date.parse('2026-12-02');
+ function clearStageReview(message=''){
+   stagePreview=null;$('cloudReviewForm').hidden=true;$('cloudReviewStatus').textContent=message;
+   $('cloudReviewMetrics').replaceChildren();$('cloudReviewAction').value='';
+ }
+ function renderStageReviewSelector(s){
+   const select=$('cloudReviewStage');select.replaceChildren();clearStageReview();
+   const current=validStageGoal(s)?Date.parse(s.stageGoal.stage_start):stageAnchor;
+   // Completed periods only; no automatic read or write.
+   const stages=(current-stageAnchor)/(14*stageDayMs);
+   $('cloudReviewPanel').hidden=!(Number.isSafeInteger(stages)&&stages>0);
+   if($('cloudReviewPanel').hidden)return;
+   for(let i=stages-1;i>=0;i--){
+     const from=stageAnchor+i*14*stageDayMs,option=document.createElement('option');
+     option.value=new Date(from).toISOString().slice(0,10);
+     option.textContent=option.value+' 至 '+new Date(from+13*stageDayMs).toISOString().slice(0,10);
+     select.append(option);
+   }
+ }
+ function validStagePreview(p,stage){
+   const r=p?.report;
+   if(!r||r.rule_version!==1||r.stage_start!==stage||Date.parse(r.stage_end)-Date.parse(stage)!==13*stageDayMs||
+      !validCount(p.revision)||typeof p.awarded!=='boolean'||
+      (p.revision===0?(p.action!==null||p.awarded):!Object.hasOwn(stageActions,p.action))||
+      !Object.hasOwn(stageModes,r.goal_mode)||!validCount(r.goal_version)||!Number.isInteger(r.goal_target)||r.goal_target<1||r.goal_target>14||
+      ![r.care_days,r.rest_days,r.special_days].every(n=>validCount(n)&&n<=14)||r.rest_days>r.care_days||
+      typeof r.met!=='boolean'||r.met!==(r.care_days>=r.goal_target)||typeof r.trend_available!=='boolean')return false;
+   return Object.keys(stageMetrics).every(k=>{
+     const m=r.metrics?.[k];if(!m||![m.prior_n,m.recent_n].every(n=>validCount(n)&&n<=7))return false;
+     return m.prior_n>=3&&m.recent_n>=3?[m.prior,m.recent,m.delta].every(Number.isFinite):[m.prior,m.recent,m.delta].every(v=>v===null);
+   });
+ }
+ function renderStagePreview(p){
+   stagePreview=p;const r=p.report;
+   $('cloudReviewStatus').textContent='有效健康日 '+r.care_days+' / '+r.goal_target+' 天 · 恢复 '+r.rest_days+' 天 · 特殊状态 '+r.special_days+' 天 · '+(p.revision?'上次决定：'+stageActions[p.action]:'尚未确认')+' · '+(p.awarded?'已获得阶段星徽':'尚未获得阶段星徽')+'。'+(r.trend_available?'可观察多日趋势，不等同实际减脂或医学结论。':'趋势不足或有特殊状态，不作减脂结果判定。');
+   const list=$('cloudReviewMetrics');list.replaceChildren();
+   for(const [key,[label,unit]] of Object.entries(stageMetrics)){
+     const m=r.metrics[key],li=document.createElement('li');
+     li.textContent=label+'：'+(m.delta===null?'样本不足，暂不评价':(m.delta>0?'+':'')+m.delta.toFixed(1)+' '+unit)+'（有效日 '+m.prior_n+' / '+m.recent_n+'）';
+     list.append(li);
+   }
+   $('cloudReviewAction').value='';$('cloudReviewForm').hidden=false;
+ }
+ function selectedCompletedStage(stage){
+   return !!gameSnapshot&&validStageGoal(gameSnapshot)&&!$('cloudReviewPanel').hidden&&Array.from($('cloudReviewStage').options).some(o=>o.value===stage)&&Date.parse(stage)<Date.parse(gameSnapshot.stageGoal.stage_start);
+ }
+ async function loadStagePreview(stage,current){
+   clearStageReview('正在读取本人阶段报告…');
+   try{
+     const {data,error}=await sb.rpc('cf_stage_review_preview',{p_start:stage});
+     if(!current()||$('cloudReviewStage').value!==stage)return;
+     if(error)throw error;
+     if(!validStagePreview(data,stage))throw Error('unexpected stage preview');
+     renderStagePreview(data);
+   }catch(error){
+     if(current())clearStageReview(['PGRST202','42883'].includes(error?.code)?'云端复核服务尚未部署。':'阶段报告暂不可用，请重新读取。');
+   }
+ }
+ $('cloudReviewStage').onchange=()=>clearStageReview('请读取所选阶段。');
+ $('cloudReviewRead').onclick=async()=>{
+   const stage=$('cloudReviewStage').value;
+   if(gameBusy||!user||!member||!selectedCompletedStage(stage))return;
+   const owner=user.id,account=gameAccountVersion,current=()=>account===gameAccountVersion&&user?.id===owner&&!!member;
+   setGameBusy(true);
+   try{await loadStagePreview(stage,current)}finally{if(current())setGameBusy(false)}
+ };
+ $('cloudReviewForm').onsubmit=async e=>{
+   e.preventDefault();
+   const p=stagePreview,stage=$('cloudReviewStage').value,action=$('cloudReviewAction').value;
+   if(gameBusy||!user||!member||!selectedCompletedStage(stage)||!validStagePreview(p,stage)||!Object.hasOwn(stageActions,action))return;
+   const owner=user.id,account=gameAccountVersion,current=()=>account===gameAccountVersion&&user?.id===owner&&!!member;
+   setGameBusy(true);$('cloudPetActionStatus').textContent='正在确认本人阶段复核…';
+   try{
+     const {data,error}=await sb.rpc('cf_confirm_stage_review',{p_start:stage,p_action:action,p_revision:p.revision,p_report:p.report});
+     if(!current())return;if(error)throw error;
+     const review=data?.review;
+     if(![0,1].includes(data?.new_tokens)||review?.user_id!==owner||review.stage_start!==stage||review.action!==action||
+        !validCount(review.revision)||review.revision<Math.max(1,p.revision))throw Error('unexpected review confirmation');
+     $('cloudPetActionStatus').textContent=data.new_tokens?'本人阶段复核已确认，获得1枚星徽。':'本人阶段复核已确认，无新增星徽；已有奖励保留。';
+   }catch(error){
+     if(!current())return;
+     $('cloudPetActionStatus').textContent=error?.code==='40001'?'阶段报告或另一设备的决定已变化；请核对新报告后自行确认。':'未能确认阶段复核结果，正在核对报告及钱包；不会自动重试。';
+   }finally{
+     if(current()){
+       try{
+         await refreshGamePreview();
+         if(current()&&selectedCompletedStage(stage)){
+           $('cloudReviewStage').value=stage;
+           await loadStagePreview(stage,current);
+         }
+       }finally{if(current())setGameBusy(false)}
+     }
+   }
+ };
+
+
 async function refreshGamePreview(){
  const version=++gameReadVersion,owner=user?.id;
  if(!owner||!member){clearGamePreview('登录并绑定账号后可查看云端档案。');return}
@@ -49,7 +183,7 @@ async function refreshGamePreview(){
   gameSnapshot=data;
   const cp=$('cloudCreditPet');cp.replaceChildren();for(const pet of data.pets){const option=document.createElement('option');option.value=pet.species;option.textContent=pet.name||names[pet.species];cp.append(option)}
   $('cloudCreditKind').value='';$('cloudCreditForm').hidden=!data.pets.length;
-  renderDailyCredits(data);
+  renderDailyCredits(data);renderStageGoal(data);renderStageReviewSelector(data);
   $('cloudCareProgress').textContent='累计有效健康日 '+data.care.days+' 天 · 每7天可获1枚星徽；不限连续或领取期限。';
   if(data.care.available!==null)$('cloudCareProgress').textContent+=' 当前可领取 '+data.care.available+' 枚累计星徽（不含阶段奖励）。';
   $('cloudClaimCare').dataset.locked=String(data.care.days<7||data.care.available===0);$('cloudClaimCare').disabled=gameBusy||$('cloudClaimCare').dataset.locked==='true';
@@ -113,6 +247,7 @@ const creditKinds=['meal','movement','rest','sleep','measurement'];
 $('cloudCreditForm').onsubmit=async e=>{
  e.preventDefault();const snapshot=gameSnapshot,species=$('cloudCreditPet').value,kind=$('cloudCreditKind').value;
  if(gameBusy||!snapshot||!user||!member||!creditKinds.includes(kind)||!snapshot.pets.some(p=>p.species===species))return;
+ if(kind==='movement'&&validStageGoal(snapshot)&&snapshot.stageGoal.mode==='recover')return;
  const account=gameAccountVersion,owner=user.id,current=()=>account===gameAccountVersion&&user?.id===owner&&!!member;
  setGameBusy(true);$('cloudPetActionStatus').textContent='正在核对本人健康记录…';
  try{const result=await createPetRewardClient({client:sb}).claimCredit({expectedUserId:owner,kind,pet:species,day:snapshot.serverDay});if(!current())return;

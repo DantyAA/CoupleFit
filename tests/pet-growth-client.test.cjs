@@ -25,6 +25,19 @@ test('daily status is optional and rejects inconsistent or duplicate entries wit
  data.daily_credits.push({slot:'activity',kind:'movement',species:'1f431'});data.care_available=1;
  const invalid=await read(data);assert.equal(invalid.dailyCredits,null);assert.equal(invalid.care.available,null);
 });
+test('stage goals remain optional and invalid metadata cannot enable stage writes',async()=>{
+ const {createPetGrowthClient}=await import('../game/pet-growth-client.mjs');
+ const read=value=>createPetGrowthClient({client:api(value)}).read({expectedUserId:user});
+ assert.equal((await read(good)).stageGoal,null);
+ const value=structuredClone(good);
+ value.stage_goal={stage_start:'2026-12-02',stage_end:'2026-12-15',version:0,mode:'recover',target:5};
+ assert.deepEqual((await read(value)).stageGoal,value.stage_goal);
+ for(const change of [g=>g.stage_start='2026-12-03',g=>g.stage_end='2026-12-16',g=>g.mode='invalid',g=>g.target=15,g=>g.version=-1]){
+  const bad=structuredClone(value);change(bad.stage_goal);
+  const result=await read(bad);assert.equal(result.stageGoal,null);assert.equal(result.coins,good.coins);
+ }
+ value.server_day='2026-12-16';assert.equal((await read(value)).stageGoal,null);
+});
 test('reads real isolated SQL snapshot with member isolation',async()=>{
  const {PGlite}=await import('@electric-sql/pglite');const {createPetGrowthClient}=await import('../game/pet-growth-client.mjs');const db=new PGlite();
  try{

@@ -7,7 +7,7 @@ declare r jsonb; d date:=(statement_timestamp() at time zone 'UTC')::date;
 begin
   if d<date '2026-12-02' then raise exception 'fixture requires stage start'; end if;
   perform public.cf_adopt_game_pet('1f430');
-  perform public.cf_save_stage_goal('recover',7);
+  perform public.cf_save_current_stage_goal((public.cf_game_snapshot()#>>'{stage_goal,stage_start}')::date,0,'recover',7);
   begin perform public.cf_claim_daily_credit('movement'); raise exception 'recovery plan allowed movement';
   exception when invalid_parameter_value then null; end;
   if exists(select 1 from public.cf_daily_credits) then raise exception 'failed movement created credit'; end if;
@@ -15,7 +15,7 @@ begin
   if r#>>'{event,goal_version}' is distinct from '1' or r#>>'{event,kind}' is distinct from 'rest'
      or r#>>'{event,xp}' is distinct from '2' or r#>>'{event,coins}' is distinct from '1' then
     raise exception 'recovery credit %',r; end if;
-  perform public.cf_save_stage_goal('maintain',8);
+  perform public.cf_save_current_stage_goal((public.cf_game_snapshot()#>>'{stage_goal,stage_start}')::date,1,'maintain',8);
   r:=public.cf_claim_pet_credit('movement','1f430',d);
   if r->>'inserted' is distinct from 'false' or r#>>'{event,kind}' is distinct from 'rest'
      or r#>>'{event,goal_version}' is distinct from '1' then raise exception 'changed historical activity %',r; end if;
@@ -31,7 +31,7 @@ do $$
 declare r jsonb;
 begin
   if exists(select 1 from public.cf_daily_credits) then raise exception 'other member credit visible'; end if;
-  perform public.cf_save_stage_goal('observe',7);
+  perform public.cf_save_current_stage_goal((public.cf_game_snapshot()#>>'{stage_goal,stage_start}')::date,0,'observe',7);
   begin perform public.cf_claim_daily_credit('movement'); raise exception 'special state allowed movement';
   exception when invalid_parameter_value then null; end;
   r:=public.cf_claim_daily_credit('rest');
