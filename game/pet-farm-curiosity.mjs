@@ -40,7 +40,37 @@ export function createPetFarmCuriosity({rng = Math.random, interval = 8, ownerRa
     return n;
   };
   let wait = interval, active = null, poseRemaining = 0, lastId = null;
-  const reset = () => { active = null; poseRemaining = 0; wait = interval; };
+  let cropSnapshot, cropKinds, noticeAge = 0, noticeCooldown = 0;
+  const noticed = new Set();
+  const stopVisit = () => { active = null; poseRemaining = 0; wait = interval; };
+  const reset = () => { stopVisit(); noticed.clear(); noticeAge = 0; };
+  const cropNearby = (item, position, owner) => validInterest(item) && !isFurniture(item.kind) &&
+    distance(item, position) <= searchRadius && distance(item, owner) <= ownerRadius + approachDistance;
+
+  function trackCropChanges(interests, position, owner, elapsed) {
+    noticeCooldown = Math.max(0, noticeCooldown - elapsed);
+    noticeAge += elapsed;
+    if (noticeAge >= 5.5) noticed.clear();
+    if (interests === cropSnapshot) return;
+    cropSnapshot = interests;
+    const nextKinds = new Map();
+    for (const item of interests) {
+      if (!validInterest(item) || isFurniture(item.kind)) continue;
+      nextKinds.set(item.id, item.kind);
+      const before = cropKinds?.get(item.id);
+      if (before === item.kind) continue;
+      // Keep only the latest state for a plot. Loss of watering alone is quiet.
+      noticed.delete(item.id);
+      if (!cropKinds || noticeCooldown > 0 || item.id === active?.id ||
+          (before !== undefined && item.kind !== 'watered' && item.kind !== 'ready') ||
+          !cropNearby(item, position, owner)) continue;
+      if (!noticed.size) noticeAge = 0;
+      noticed.add(item.id);
+    }
+    for (const id of noticed) if (!nextKinds.has(id)) noticed.delete(id);
+    cropKinds = nextKinds;
+  }
+
   return Object.freeze({
     reset,
     /** interests: [{id, x, y, kind}], supplied from currently visible crops.
@@ -54,38 +84,50 @@ export function createPetFarmCuriosity({rng = Math.random, interval = 8, ownerRa
         throw new TypeError('Invalid pet curiosity frame');
       const elapsed = Math.min(dt, 100) / 1000;
       if (distance(position, owner) > ownerRadius) { reset(); return null; }
+      trackCropChanges(interests, position, owner, elapsed);
       if (active) {
-        const source = isFurniture(active.kind) ? furnitureInterests : interests;
-        const interest = source.find(item => item && item.id === active.id && item.kind === active.kind && validPoint(item));
+        const furniture = isFurniture(active.kind);
+        const source = furniture ? furnitureInterests : interests;
+        const interest = source.find(item => validInterest(item) && item.id === active.id &&
+          (furniture ? item.kind === active.kind : !isFurniture(item.kind)));
         if (!interest || distance(active.goal, owner) > ownerRadius || !navigator.isWalkable(active.goal) ||
-            distance(interest, active.source) > 1) { reset(); return null; }
+            distance(interest, active.source) > 1) { stopVisit(); return null; }
         if (poseRemaining > 0) {
           poseRemaining -= elapsed;
-          if (poseRemaining <= 0) { lastId = active.id; reset(); return null; }
+          if (poseRemaining <= 0) { lastId = active.id; stopVisit(); return null; }
           return {phase: 'observe', goal: {...active.goal}, lookAt: {...active.source}, pose: active.pose, interestId: active.id};
         }
+        active.kind = interest.kind;
+        active.pose = observations.get(active.kind).pose;
         if (distance(position, active.goal) <= 5) {
           poseRemaining = observations.get(active.kind).seconds + sample() * 0.8;
           return {phase: 'observe', goal: {...active.goal}, lookAt: {...active.source}, pose: active.pose, interestId: active.id};
         }
         // A pet unable to reach an interest eventually gives up without changing it.
         active.remaining -= elapsed;
-        if (active.remaining <= 0) { lastId = active.id; reset(); return null; }
+        if (active.remaining <= 0) { lastId = active.id; stopVisit(); return null; }
         return {phase: 'approach', goal: {...active.goal}, pose: 'walk', interestId: active.id};
       }
       wait -= elapsed;
-      if (wait > 0) return null;
-      wait = interval + sample() * interval;
-      const candidates = interests.filter(item => validInterest(item) && !isFurniture(item.kind) &&
-        distance(item, position) <= searchRadius && distance(item, owner) <= ownerRadius + approachDistance);
-      candidates.push(...furnitureInterests.filter(item => validInterest(item) && isFurniture(item.kind) &&
-        Array.isArray(item.approachPoints) && item.approachPoints.some(point => validPoint(point) &&
-          distance(point, position) <= searchRadius && distance(point, owner) <= ownerRadius)));
+      const regularVisitDue = wait <= 0;
+      if (!regularVisitDue && (!noticed.size || noticeAge < 1.2)) return null;
+      const candidates = interests.filter(item => cropNearby(item, position, owner) &&
+        (regularVisitDue || noticed.has(item.id)));
+      if (regularVisitDue) {
+        wait = interval + sample() * interval;
+        candidates.push(...furnitureInterests.filter(item => validInterest(item) && isFurniture(item.kind) &&
+          Array.isArray(item.approachPoints) && item.approachPoints.some(point => validPoint(point) &&
+            distance(point, position) <= searchRadius && distance(point, owner) <= ownerRadius)));
+      }
+      const priority = new Set(noticed);
+      if (priority.size) noticeCooldown = interval;
+      noticed.clear();
       if (!candidates.length) return null;
       const first = Math.floor(sample() * candidates.length);
       const ordered = [...candidates.slice(first), ...candidates.slice(0, first)];
       const previous = ordered.findIndex(item => item.id === lastId);
       if (previous >= 0) ordered.push(...ordered.splice(previous, 1));
+      if (priority.size) ordered.sort((a, b) => Number(priority.has(b.id)) - Number(priority.has(a.id)));
       // Bound the number of candidates searched in a single frame.
       for (const selected of ordered.slice(0, 4)) {
         for (const goal of approachGoals(selected, position, approachDistance)) {
