@@ -18,7 +18,7 @@ async function setup(page){
  await page.goto(gameUrl);await readyGame(page);await open(page);
 }
 async function visit(page){
- const door=await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm'),x=s.cottageSprite.x,y=s.cottageSprite.y+50;s.player.setPosition(x,y+100);s.player.body.reset(x,y+100);s.cameras.main.stopFollow();s.cameras.main.centerOn(x,y+150);return {x,y}});
+ const door=await page.evaluate(async()=>{const s=window.CoupleFit2D.game.scene.getScene('farm'),x=s.cottageSprite.x,y=s.cottageSprite.y+50,{cottageDoorBounds}=await import('/game/cottage-door-animation.mjs');s.player.setPosition(x,y+100);s.player.body.reset(x,y+100);s.cameras.main.stopFollow();s.cameras.main.centerOn(x,y+150);const d=cottageDoorBounds({sprite:{x,y:s.cottageSprite.y,width:s.cottageSprite.displayWidth,height:s.cottageSprite.displayHeight}});return {x:d.x+d.width/2,y:d.y+d.height*.6}});
  // Arm outside the threshold and let the camera transform settle, then enter
  // using the real map pointer/navigation flow rather than a scripted UI button.
  await page.waitForTimeout(100);await clickGameWorld(page,door.x,door.y);
