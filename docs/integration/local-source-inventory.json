@@ -2361,13 +2361,19 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "adapter-not-integrated",
+      "status": "partially-integrated",
       "destination": [
-        "game/ported/terrain/fence.mjs"
+        "game/ported/terrain/fence.mjs",
+        "game/fence-host.mjs",
+        "game/fence-scene.mjs",
+        "game/building-store.mjs",
+        "game/main.js"
       ],
       "verification": [
         "Full source read and source signature mapping completed by dedicated parallel agent; SHA verified",
-        "Rolling batch: 29 synthetic Node core tests passed; docs/integration/FENCE_BATCH_01.md records host contract and remaining gaps"
+        "Rolling batch: 29 synthetic Node core tests passed; docs/integration/FENCE_BATCH_01.md records host contract and remaining gaps",
+        "Rolling formal integration: schema11 single-snapshot construction, gate install/open/close, actor occupancy rejection, returned inventory, persistent collision and reservations; 179 related rules/storage regressions passed; source-driven scene geometry tests passed",
+        "Mobile: 2 full construction/open/reload/remove cases passed in first batch; localized occupancy fix then only the 2 failed cases reran and passed (33.1s), proving open passage, occupied close rejection without writes and closed physical blockage"
       ],
       "bytes": 25911,
       "sha256": "6c592aeb08b57b43a1fd2770a49f3f622902dcda96c1f3fb8566976e3d040fe8",
@@ -2378,7 +2384,10 @@
         "behaviorProperties": 0
       },
       "remaining": [
-        "Pure rule core implemented; formal scene, atomic host persistence, matching art and live browser verification still pending; not full-file completion"
+        "Full source flow and final art remain incomplete; present mobile evidence and exact split runs recorded in FENCE_LIVE_BATCH_01.md",
+        "Game-minute durability decay, torch attachment and all source interaction forwarding are not formally connected",
+        "Temporary code-native wood art is not final Lux3D/Blender art; original source textures are not loaded",
+        "Server-authoritative permissions, multiplayer synchronization and dedicated tool/door animations remain pending"
       ]
     },
     {

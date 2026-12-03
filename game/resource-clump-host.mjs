@@ -3,6 +3,7 @@
 import {createResourceClump,validateResourceClump,resourceClumpBoundingBox,performResourceClumpToolAction} from './ported/terrain/resource-clump.mjs';
 import {FARM_CELL,tileFromId} from './farm-grid.mjs';
 import {PLANNED_FARM_BOUNDS} from './world-expansion.mjs';
+import {validateFences} from './ported/terrain/fence.mjs';
 import {canTill} from './farm-geometry.mjs';
 import {furnitureObstacles} from './furniture-collision.mjs';
 import {treeObstacles} from './tree-planting.mjs';
@@ -46,19 +47,22 @@ export function validateResourceClumpLedger(ledger){
  return ledger;
 }
 export function resourceClumpObstacles(ledger){
- if(ledger===undefined)return [];
+ if(ledger==null)return [];
  validateResourceClumpLedger(ledger);
  return ledger.entities.filter(e=>!e.destroyed).map(e=>({id:e.id,...resourceClumpBoundingBox(e,{tileSize:FARM_CELL})}));
 }
 export function resourceClumpOccupiedPlots(ledger){
- if(ledger===undefined)return [];
+ if(ledger==null)return [];
  validateResourceClumpLedger(ledger);const result=[];
  for(const e of ledger.entities.filter(e=>!e.destroyed))for(let dx=0;dx<e.width;dx++)for(let dy=0;dy<e.height;dy++)result.push({id:`clump-${e.id}-${dx}-${dy}`,x:(e.tile.x+dx+.5)*FARM_CELL,y:(e.tile.y+dy+.5)*FARM_CELL});
  return result;
 }
 export function validateResourceClumpWorld(ledger,{buildings,cottageLayout}={}){
  validateResourceClumpLedger(ledger);const obstacles=resourceClumpObstacles(ledger);
- const occupied=[...furnitureObstacles(buildings.objects),...treeObstacles(buildings.trees??[]),...gardenOccupiedPlots(buildings.garden).map(p=>({x:p.x-FARM_CELL/2,y:p.y-FARM_CELL/2,width:FARM_CELL,height:FARM_CELL}))];
+ const fences=buildings.fences?.entities??[];try{validateFences(fences);}catch{fail('CLUMP_OCCUPIED','无法确认围栏占地。');}
+ // An open gate is walkable but still occupies land; never use only its
+ // physical obstacles when reserving a new resource or checking saved overlap.
+ const occupied=[...fences.map(f=>({x:f.col*FARM_CELL,y:f.row*FARM_CELL,width:FARM_CELL,height:FARM_CELL})),...furnitureObstacles(buildings.objects),...treeObstacles(buildings.trees??[]),...gardenOccupiedPlots(buildings.garden).map(p=>({x:p.x-FARM_CELL/2,y:p.y-FARM_CELL/2,width:FARM_CELL,height:FARM_CELL}))];
  for(const p of resourceClumpOccupiedPlots(ledger))if(!canTill(p,buildings.originalTrees,buildings.removedOriginalTiles,cottageLayout))fail('CLUMP_GROUND','资源块与道路、水面、建筑或原有树木重叠。');
  for(let i=0;i<obstacles.length;i++)if(occupied.some(r=>intersects(obstacles[i],r))||obstacles.slice(i+1).some(r=>intersects(obstacles[i],r)))fail('CLUMP_OCCUPIED','资源块与其他物品重叠。');
  return ledger;
