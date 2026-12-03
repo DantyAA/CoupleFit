@@ -20,6 +20,14 @@
 
 建造搬动及家具旋转沿用稳定设施编号。回收时也在同一锁中读取实物鱼。含成鱼、成熟待领幼鱼，或任一个展示缸中有鱼的设施都应先由玩家取回或领取。成熟状态在回收当日用同一个游戏日期重新求值。
 
+### 已准备的正式命令接口
+
+`game/ported/fishing/aquaculture-commands.mjs` 提供 `createAquacultureCommands({read, commit, isCurrent, authorize})`，默认复用农场写锁。面板通过 `execute` 传入塘编号或住所与家具双键、界面代数、三个预期修订号及规则命令。同步 `read(target)` 返回当前几何设施修订、鱼篓修订和库存、对应塘或缸的规则状态，鱼塘还提供宿主当前游戏日期。
+
+同步 `commit({target, before, next})` 由整合端一次保存后返回 `true`，鱼篓修订增加一次。适配器仍在锁内重新读取，确认数量、目标及真实保存结果，才返回现有面板可渲染的快照。关闭或取消发生在写之前时不落盘。若写之后才关闭，适配器抑制旧窗口的成功消息，重新打开可看到保存结果。`isCurrent` 和 `authorize` 必须同步确认当前窗口及操作权限。
+
+`node --test tests/ported-fishing-aquaculture-commands.test.cjs` 的五项合成用例通过，覆盖跨房或设施、三个修订、权限、排队取消、写入失败及虚假确认。正式载入、原子宿主存档和实际场景权限仍待整合端接线。
+
 ## 旧存档与回退
 
 - 现有 `couplefit-fishing-v1` 与 `couplefit-fishing-v2` 包含鱼篓和可能还没收的鱼竿。现有 v2 额外保存放生数组与 v1 的原始文本校验。升级应保留原数量、`pending`、`released` 和旧档校验，空塘或空缸可以在第一次有效操作时初始化。读取旧档时不凭空投放或领取。
