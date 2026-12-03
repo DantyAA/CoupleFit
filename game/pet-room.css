@@ -79,8 +79,8 @@
   75% {background-position:100% 0}
 }
 @keyframes cat-care-feed {
-  24%,62% {transform:translateY(3%) scaleY(.96)}
-  40%,80% {transform:translateY(1%) scaleY(.985)}
+  24%,62% {transform:translate(1%,2%) rotate(2.8deg)}
+  40%,80% {transform:rotate(1.5deg)}
 }
 @keyframes cat-care-play {
   0%,25%,100% {transform:none}
@@ -119,6 +119,11 @@
 .pet-room-wishes > p:empty { display:none; }
 
 .pet-room-photo-button + .pet-room-photo-button { margin-inline-start:8px; }
+
+.pet-room-food-bowl {
+  position:absolute; z-index:2; left:64%; bottom:8%; width:clamp(32px,12%,42px);
+  transform:translateX(-50%); filter:drop-shadow(0 3px 2px #53352573); pointer-events:none;
+}
 
 /* Align the cloth ball's center with its 44px hit target on the cottage floor. */
 .pet-room-play-ball {

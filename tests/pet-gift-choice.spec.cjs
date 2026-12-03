@@ -143,11 +143,16 @@ test('nearby care responds to feeding and play without using farm items',async({
  await page.locator('#pet-room').click();
  const sprite=page.locator('.pet-room-cat-sprite');
  const ball=page.getByRole('button',{name:'拨动小布球',includeHidden:true});
+ const bowl=page.locator('.pet-room-food-bowl');
  await expect(ball).toBeHidden();
+ await expect(bowl).toBeHidden();
  await page.getByRole('button',{name:'喂一点点'}).click();
  await expect(sprite).toHaveCSS('animation-name','cat-care-feed');
+ await expect(bowl).toBeVisible();
+ await expect.poll(()=>bowl.evaluate(image=>image.complete&&image.naturalWidth>0)).toBe(true);
  await expect(page.getByRole('status').filter({hasText:'团团低头吃了几口。'})).toBeVisible();
  await page.getByRole('button',{name:'陪团团玩'}).click();
+ await expect(bowl).toBeHidden();
  await expect.poll(()=>page.locator('.pet-room-portrait-stage').evaluate(stage=>[
    getComputedStyle(stage.querySelector('.pet-room-cat-sprite')).animationName,
    getComputedStyle(stage.querySelector('.pet-room-play-ball')).animationName,

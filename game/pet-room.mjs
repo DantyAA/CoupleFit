@@ -17,6 +17,7 @@ import pumpkinArt from '../assets/2d/inventory-pumpkin.webp';
 import soupArt from '../assets/2d/inventory-carrot-soup.webp';
 import jamArt from '../assets/2d/inventory-strawberry-jam.webp';
 import catPortraitArt from '../assets/2d/silver-cat.png';
+import foodBowlArt from '../assets/2d/pet-food-bowl.webp';
 
 const ACTIVITY_ART={'pond-walk':pondArt,'kitchen-walk':cottageArt,'garden-walk':seedlingArt,'farm-gift':carrotArt};
 const VISIT_LABELS={'pond-walk':'一起去池塘','kitchen-walk':'一起去厨房','garden-walk':'一起去菜园','water-time':'去看待浇水作物','harvest-time':'去看成熟作物'};
@@ -108,7 +109,13 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, healthPe
   playBall.className = 'pet-room-play-ball';
   playBall.setAttribute('aria-label','拨动小布球');
   playBall.hidden = true;
-  portraitStage.append(portrait,playBall);
+  const foodBowl = document.createElement('img');
+  foodBowl.className = 'pet-room-food-bowl';
+  foodBowl.src = foodBowlArt;
+  foodBowl.alt = '';
+  foodBowl.draggable = false;
+  foodBowl.hidden = true;
+  portraitStage.append(portrait,playBall,foodBowl);
   const reducePlayMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let placedGiftArt = null;
   const photo = createPetPortrait({catUrl:catUrl || catPortraitArt,catSheetUrl,
@@ -501,6 +508,7 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, healthPe
             placedGift.hidden=!art;
             placedGiftArt = art || null;
           }
+          foodBowl.hidden = kind !== 'feed';
           if (kind === 'play') rollBall();
           else reactCat(picnic ? 'picnic' : kind);
           feedback.textContent = kind === 'pet' ? '团团收到了你的温柔抚摸。' : giftItem ? picnic?`准备了${giftItem.name}，记录了一次陪伴。`:`${giftItem.name}变成了一份陪伴礼物。` : kind === 'play' ? '你陪团团玩了一会儿。' : '团团低头吃了几口。';
