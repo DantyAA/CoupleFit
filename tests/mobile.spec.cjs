@@ -536,13 +536,17 @@ test('cloud personal stage goal recovers ambiguous saves and protects other devi
  const localBefore=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
  await mode.selectOption('recover');await target.fill('5');await save.click();
  await expect(page.locator('#cloudStageSummary')).toContainText('主动恢复 · 自主目标 5 天 · 版本 1');
- await expect(page.locator('#cloudCreditKind option[value=movement]')).toBeDisabled();
+ await expect(page.locator('#cloudCreditKind option[value=movement]')).toHaveJSProperty('disabled',true);
+ // Native option disablement is not consistently represented by Playwright's enabled matcher.
+ // Also bypass the UI deliberately to exercise the submission guard.
+ await page.evaluate(()=>{const select=document.getElementById('cloudCreditKind');select.value='movement';document.getElementById('cloudCreditForm').dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));select.value='';});
+ expect(await page.evaluate(()=>window.cfMockRpcCalls)).toEqual(['cf_game_snapshot','cf_save_current_stage_goal','cf_game_snapshot']);
  await page.evaluate(()=>{const g=window.cfMockSnapshot.data.stage_goal;g.version++;g.mode='maintain';g.target=6});
  await target.fill('8');await save.click();
  await expect(page.locator('#cloudPetActionStatus')).toContainText('另一设备的安排已变化');
  await expect(target).toHaveValue('6');
  await expect(mode).toHaveValue('maintain');
- await expect(page.locator('#cloudCreditKind option[value=movement]')).toBeEnabled();
+ await expect(page.locator('#cloudCreditKind option[value=movement]')).toHaveJSProperty('disabled',false);
  await page.evaluate(()=>{window.cfMockStageLost=true});
  await mode.selectOption('recover');await save.click();
  await expect(page.locator('#cloudPetActionStatus')).toContainText('不会自动重试');
