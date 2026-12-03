@@ -1,0 +1,6 @@
+import {shape} from '../machines/schema-helpers.mjs';
+import {normalizeGenericSpawnItemDataWithCondition} from '../wild-trees/generic-spawn-item-data.mjs';
+import {sourceBoolean} from '../wild-trees/schema-utils.mjs';
+import {normalizeLimitedStockMode} from './limited-stock-mode.mjs';
+const defaults={ActionsOnPurchase:null,CustomFields:null,TradeItemId:null,TradeItemAmount:1,Price:-1,ApplyProfitMargins:null,AvailableStock:-1,AvailableStockLimit:0,AvoidRepeat:false,UseObjectDataPrice:false,IgnoreShopPriceModifiers:false,PriceModifiers:null,PriceModifierMode:0,AvailableStockModifiers:null,AvailableStockModifierMode:0};
+export function normalizeShopItemData(input={}){const all=normalizeGenericSpawnItemDataWithCondition({...defaults,...input},{extraFields:Object.keys(defaults)}),d=shape(Object.fromEntries(Object.keys(defaults).map(k=>[k,all[k]])),defaults,{ActionsOnPurchase:'strings',CustomFields:'map',TradeItemId:'string',TradeItemAmount:'int',Price:'int',AvailableStock:'int',AvoidRepeat:'bool',UseObjectDataPrice:'bool',IgnoreShopPriceModifiers:'bool',PriceModifiers:'modifiers',PriceModifierMode:'mode',AvailableStockModifiers:'modifiers',AvailableStockModifierMode:'mode'});if(d.ApplyProfitMargins!==null)sourceBoolean(d.ApplyProfitMargins,'ApplyProfitMargins');d.AvailableStockLimit=normalizeLimitedStockMode(d.AvailableStockLimit);return{...all,...d};}

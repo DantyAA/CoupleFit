@@ -1,14 +1,9 @@
 /** Pure local economy rules. Callers own persistence and concurrency control.
  * This module is not connected to health rewards or the live farm save.
  */
-export const MARKET_CATALOG = Object.freeze({
-  carrot: Object.freeze({name:'胡萝卜', sell: 12}),
-  strawberry: Object.freeze({name:'草莓', sell: 18}),
-  pumpkin: Object.freeze({name:'南瓜', sell: 24}),
-  carrotSeed: Object.freeze({name:'胡萝卜种子', buy: 8}),
-  strawberrySeed: Object.freeze({name:'草莓种子', buy: 14}),
-  pumpkinSeed: Object.freeze({name:'南瓜种子', buy: 20})
-});
+import {MARKET_CATALOG} from './market-catalog.mjs';
+export {MARKET_CATALOG} from './market-catalog.mjs';
+import {marketPurchaseEntry} from './shop-data-host.mjs';
 
 const integer = n => Number.isSafeInteger(n) && n >= 0;
 const fail = (code, message) => { const error = new Error(message); error.code = code; throw error; };
@@ -21,7 +16,7 @@ export function trade(snapshot, command) {
       || !Number.isSafeInteger(command.quantity) || command.quantity < 1)
     fail('INVALID_TRADE', '交易参数无效。');
   const {type,item,quantity} = command;
-  const price = MARKET_CATALOG[item][type];
+  const price = type==='buy'?marketPurchaseEntry(item)?.Price:MARKET_CATALOG[item].sell;
   if (!integer(price) || !integer(snapshot.inventory[item])) fail('ITEM_UNAVAILABLE', '该物品无法交易。');
   const total = price * quantity;
   if (!Number.isSafeInteger(total)) fail('TRADE_LIMIT', '交易数量过大。');

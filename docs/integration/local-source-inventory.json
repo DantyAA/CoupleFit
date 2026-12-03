@@ -17587,11 +17587,24 @@
       "path": "StardewValley.GameData/StardewValley.GameData.Shops/LimitedStockMode.cs",
       "namespace": "StardewValley.GameData.Shops",
       "imports": [],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/shops/limited-stock-mode.mjs",
+        "game/shop-data-host.mjs",
+        "game/economy-rules.mjs"
+      ],
+      "verification": [
+        "All8 source files495 lines read in full and hashes verified",
+        "Actual three seed entries project original market buy prices; buy2 carrots seeds30->14 coins and inventory2, original input unchanged"
+      ],
       "bytes": 572,
-      "sha256": "ec3711fe78833c9c4e6be4136cbba3b7ea88de7032998a9b946d88f51c9d2178"
+      "sha256": "ec3711fe78833c9c4e6be4136cbba3b7ea88de7032998a9b946d88f51c9d2178",
+      "methodMap": {
+        "path": "docs/integration/SHOP_DATA_BATCH_01.md"
+      },
+      "remaining": [
+        "Full ShopBuilder/Menu, world NPC dialogue, themes/sounds, conditions, purchase actions, barter and player/global limited stock not formally implemented"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Shops/ShopData.cs",
@@ -17600,11 +17613,24 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/shops/shop-data.mjs",
+        "game/shop-data-host.mjs",
+        "game/economy-rules.mjs"
+      ],
+      "verification": [
+        "All8 source files495 lines read in full and hashes verified",
+        "Actual three seed entries project original market buy prices; buy2 carrots seeds30->14 coins and inventory2, original input unchanged"
+      ],
       "bytes": 3731,
-      "sha256": "0a2e2ada68d1b6515ed8fc58969bcbc379ff03b3636576eed81986269cd61752"
+      "sha256": "0a2e2ada68d1b6515ed8fc58969bcbc379ff03b3636576eed81986269cd61752",
+      "methodMap": {
+        "path": "docs/integration/SHOP_DATA_BATCH_01.md"
+      },
+      "remaining": [
+        "Full ShopBuilder/Menu, world NPC dialogue, themes/sounds, conditions, purchase actions, barter and player/global limited stock not formally implemented"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Shops/ShopDialogueData.cs",
@@ -17613,11 +17639,24 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-adapted",
+      "destination": [
+        "game/ported/data/shops/shop-dialogue-data.mjs",
+        "game/shop-data-host.mjs",
+        "game/economy-rules.mjs"
+      ],
+      "verification": [
+        "All8 source files495 lines read in full and hashes verified",
+        "Actual three seed entries project original market buy prices; buy2 carrots seeds30->14 coins and inventory2, original input unchanged"
+      ],
       "bytes": 1277,
-      "sha256": "ce090c452722a189bcd93e1c1801beceaca8dcc332302cd3f50df299e298c689"
+      "sha256": "ce090c452722a189bcd93e1c1801beceaca8dcc332302cd3f50df299e298c689",
+      "methodMap": {
+        "path": "docs/integration/SHOP_DATA_BATCH_01.md"
+      },
+      "remaining": [
+        "Full ShopBuilder/Menu, world NPC dialogue, themes/sounds, conditions, purchase actions, barter and player/global limited stock not formally implemented"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Shops/ShopItemData.cs",
@@ -17626,11 +17665,24 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/shops/shop-item-data.mjs",
+        "game/shop-data-host.mjs",
+        "game/economy-rules.mjs"
+      ],
+      "verification": [
+        "All8 source files495 lines read in full and hashes verified",
+        "Actual three seed entries project original market buy prices; buy2 carrots seeds30->14 coins and inventory2, original input unchanged"
+      ],
       "bytes": 4998,
-      "sha256": "1020ae6cce3b7557b579d889e0b69008a1b0ff6a9074f87a4ae3d67b1fe77159"
+      "sha256": "1020ae6cce3b7557b579d889e0b69008a1b0ff6a9074f87a4ae3d67b1fe77159",
+      "methodMap": {
+        "path": "docs/integration/SHOP_DATA_BATCH_01.md"
+      },
+      "remaining": [
+        "Full ShopBuilder/Menu, world NPC dialogue, themes/sounds, conditions, purchase actions, barter and player/global limited stock not formally implemented"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Shops/ShopOwnerData.cs",
@@ -17640,21 +17692,47 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-adapted",
+      "destination": [
+        "game/ported/data/shops/shop-owner-data.mjs",
+        "game/shop-data-host.mjs",
+        "game/economy-rules.mjs"
+      ],
+      "verification": [
+        "All8 source files495 lines read in full and hashes verified",
+        "Actual three seed entries project original market buy prices; buy2 carrots seeds30->14 coins and inventory2, original input unchanged"
+      ],
       "bytes": 3854,
-      "sha256": "e3f160b61a1031f3c7481d09684e53ac1cf79afeb0b9b7fa2300f1b231689aed"
+      "sha256": "e3f160b61a1031f3c7481d09684e53ac1cf79afeb0b9b7fa2300f1b231689aed",
+      "methodMap": {
+        "path": "docs/integration/SHOP_DATA_BATCH_01.md"
+      },
+      "remaining": [
+        "Full ShopBuilder/Menu, world NPC dialogue, themes/sounds, conditions, purchase actions, barter and player/global limited stock not formally implemented"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Shops/ShopOwnerType.cs",
       "namespace": "StardewValley.GameData.Shops",
       "imports": [],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-adapted",
+      "destination": [
+        "game/ported/data/shops/shop-owner-type.mjs",
+        "game/shop-data-host.mjs",
+        "game/economy-rules.mjs"
+      ],
+      "verification": [
+        "All8 source files495 lines read in full and hashes verified",
+        "Actual three seed entries project original market buy prices; buy2 carrots seeds30->14 coins and inventory2, original input unchanged"
+      ],
       "bytes": 460,
-      "sha256": "ce1877db710f5c3bafb7d5a14af6ab3ebb9e3e7908377622602d68778a847faa"
+      "sha256": "ce1877db710f5c3bafb7d5a14af6ab3ebb9e3e7908377622602d68778a847faa",
+      "methodMap": {
+        "path": "docs/integration/SHOP_DATA_BATCH_01.md"
+      },
+      "remaining": [
+        "Full ShopBuilder/Menu, world NPC dialogue, themes/sounds, conditions, purchase actions, barter and player/global limited stock not formally implemented"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Shops/ShopThemeData.cs",
@@ -17663,21 +17741,47 @@
         "Microsoft.Xna.Framework",
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-adapted",
+      "destination": [
+        "game/ported/data/shops/shop-theme-data.mjs",
+        "game/shop-data-host.mjs",
+        "game/economy-rules.mjs"
+      ],
+      "verification": [
+        "All8 source files495 lines read in full and hashes verified",
+        "Actual three seed entries project original market buy prices; buy2 carrots seeds30->14 coins and inventory2, original input unchanged"
+      ],
       "bytes": 6486,
-      "sha256": "05cc24968e7e5a545273348867fcdc26fbc88fed3de9623cf4c05b93d269d5ce"
+      "sha256": "05cc24968e7e5a545273348867fcdc26fbc88fed3de9623cf4c05b93d269d5ce",
+      "methodMap": {
+        "path": "docs/integration/SHOP_DATA_BATCH_01.md"
+      },
+      "remaining": [
+        "Full ShopBuilder/Menu, world NPC dialogue, themes/sounds, conditions, purchase actions, barter and player/global limited stock not formally implemented"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Shops/StackSizeVisibility.cs",
       "namespace": "StardewValley.GameData.Shops",
       "imports": [],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-adapted",
+      "destination": [
+        "game/ported/data/shops/stack-size-visibility.mjs",
+        "game/shop-data-host.mjs",
+        "game/economy-rules.mjs"
+      ],
+      "verification": [
+        "All8 source files495 lines read in full and hashes verified",
+        "Actual three seed entries project original market buy prices; buy2 carrots seeds30->14 coins and inventory2, original input unchanged"
+      ],
       "bytes": 345,
-      "sha256": "a86b8f59e4642ba24824bc018133726f23981f7e852668d1e7919504a10acf89"
+      "sha256": "a86b8f59e4642ba24824bc018133726f23981f7e852668d1e7919504a10acf89",
+      "methodMap": {
+        "path": "docs/integration/SHOP_DATA_BATCH_01.md"
+      },
+      "remaining": [
+        "Full ShopBuilder/Menu, world NPC dialogue, themes/sounds, conditions, purchase actions, barter and player/global limited stock not formally implemented"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.SpecialOrders/QuestDuration.cs",
