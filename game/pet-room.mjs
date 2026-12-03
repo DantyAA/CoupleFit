@@ -1,5 +1,6 @@
 import {getPetGardenActivities, getPetFarmGifts} from './pet-adventures.mjs';
 import {COOKING_RECIPES} from './farm-calendar-store.mjs';
+import {createKitchenIcon,KITCHEN_ATLAS_URL,KITCHEN_ART_FRAMES} from './cooperative-kitchen-art.mjs';
 import {CROPS} from './overworld-systems.mjs';
 import {ISLAND_MEMORIES_KEY,ISLAND_MEMORY_EVENTS_KEY,MEMORIES,availableMemories} from './island-memories.mjs';
 import {createPetOutingPreference,PET_OUTING_DESTINATIONS,PET_OUTING_PREFERENCE_KEY} from './pet-outing-preference.mjs';
@@ -25,6 +26,7 @@ const ACTIVITY_ART={'pond-walk':pondArt,'kitchen-walk':cottageArt,'garden-walk':
 const VISIT_LABELS={'pond-walk':'一起去池塘','kitchen-walk':'一起去厨房','garden-walk':'一起去菜园','water-time':'去看待浇水作物','harvest-time':'去看成熟作物'};
 const OUTING_NAMES={'pond-walk':'池塘','kitchen-walk':'厨房','garden-walk':'菜园'};
 const GIFT_ART={carrot:carrotArt,strawberry:strawberryArt,pumpkin:pumpkinArt,carrot_soup:soupArt,strawberry_jam:jamArt};
+const PLATED_SOUP_ART=Object.freeze({url:KITCHEN_ATLAS_URL,frame:KITCHEN_ART_FRAMES.food_plated});
 const CARE_WELCOME={
   pet:'团团还记得上次的温柔抚摸。',
   feed:'上次的陪伴里，团团吃了几口。',
@@ -543,8 +545,11 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, healthPe
             renderRoomState(snapshot);
           }
           if(giftItem){
-            const art=GIFT_ART[giftItem.id];
-            placedGift.style.backgroundImage=art?`url(${JSON.stringify(art)})`:'';
+            const platedSoup=giftItem.id==='carrot_soup';
+            const art=platedSoup?PLATED_SOUP_ART:GIFT_ART[giftItem.id];
+            placedGift.style.backgroundImage=typeof art==='string'?`url(${JSON.stringify(art)})`:'';
+            placedGift.replaceChildren();
+            if(platedSoup)placedGift.append(createKitchenIcon('food_plated',{size:48}));
             placedGift.hidden=!art;
             placedGiftArt = art || null;
           }

@@ -23,10 +23,11 @@ function loadPortraitImage(url) {
 }
 
 async function renderPortrait({catUrl,catSheetUrl,catFrame,giftArt,bowlArt}) {
+  const giftUrl = typeof giftArt === 'string' ? giftArt : giftArt?.url;
   const [cottage, cat, gift, bowl] = await Promise.all([
     loadPortraitImage(cottageArt),
     loadPortraitImage(catSheetUrl || catUrl),
-    giftArt ? loadPortraitImage(giftArt) : null,
+    giftUrl ? loadPortraitImage(giftUrl) : null,
     bowlArt ? loadPortraitImage(bowlArt) : null,
   ]);
   const canvas = document.createElement('canvas');
@@ -51,15 +52,20 @@ async function renderPortrait({catUrl,catSheetUrl,catFrame,giftArt,bowlArt}) {
   ctx.fill();
   ctx.drawImage(cat, sourceX, 0, sourceWidth, cat.naturalHeight, (WIDTH-catWidth)/2, HEIGHT*0.98-catHeight, catWidth, catHeight);
 
-  for (const {image, size, x, anchor} of [
+  for (const {image, frame, size, x, anchor} of [
     {image:bowl, size:74, x:.64, anchor:.5},
-    {image:gift, size:112, x:.88, anchor:1},
+    {image:gift, frame:giftArt?.frame, size:112, x:.88, anchor:1},
   ]) {
     if (!image) continue;
-    const scale = size / Math.max(image.naturalWidth,image.naturalHeight);
-    const width = image.naturalWidth * scale;
-    const height = image.naturalHeight * scale;
-    ctx.drawImage(image, WIDTH*x-width*anchor, HEIGHT*.91-height, width, height);
+    const sourceWidth = frame?.width ?? image.naturalWidth;
+    const sourceHeight = frame?.height ?? image.naturalHeight;
+    const scale = size / Math.max(sourceWidth,sourceHeight);
+    const width = sourceWidth * scale;
+    const height = sourceHeight * scale;
+    const left = WIDTH*x-width*anchor;
+    const top = HEIGHT*.91-height;
+    if (frame) ctx.drawImage(image,frame.x,frame.y,sourceWidth,sourceHeight,left,top,width,height);
+    else ctx.drawImage(image,left,top,width,height);
   }
   return canvas.toDataURL('image/png');
 }

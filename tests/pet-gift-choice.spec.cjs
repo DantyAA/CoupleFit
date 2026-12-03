@@ -84,12 +84,35 @@ test('touching the cat and keyboard activation give the same local care',async({
  await page.reload();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.pet.affection)).toBe(2);
 });
 test('a cooked meal can become a picnic with the cat without spending a different item',async({page})=>{
+ await page.addInitScript(()=>{
+  window.petSoupPhotoCrops=[];
+  const draw=CanvasRenderingContext2D.prototype.drawImage;
+  CanvasRenderingContext2D.prototype.drawImage=function(source,...args){
+   if(this.canvas.width===720&&this.canvas.height===480&&args.length===8&&
+     (source.currentSrc||source.src||'').includes('cottage-kitchen-atlas-v1')){
+    window.petSoupPhotoCrops.push(args.slice(0,4));
+   }
+   return draw.call(this,source,...args);
+  };
+ });
  await page.addInitScript(()=>{if(!localStorage.getItem('couplefit-farm-calendar-v2'))localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify({schemaVersion:2,revision:1,inventory:{carrotSeed:4,strawberrySeed:3,pumpkinSeed:2,carrot:2,strawberry:1,pumpkin:0},plots:{},pet:{affection:0,interactions:0,lastAction:null},calendar:{year:1,season:'spring',day:1}}))});
  await page.goto(gameUrl);await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
  await openGameMenuAction(page,'kitchen');await page.getByRole('button',{name:'制作胡萝卜汤'}).click();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.dishes.carrot_soup)).toBe(1);
  await page.locator('#close').click();await page.locator('#pet-room').click();const select=page.getByLabel('选择农场礼物');await select.selectOption('carrot_soup');await page.getByRole('button',{name:'送收获礼物'}).click();
  await expect(page.getByRole('status').filter({hasText:'准备了胡萝卜汤，记录了一次陪伴'})).toBeVisible();
  const result=await page.evaluate(()=>window.CoupleFit2D.getState().save);expect(result.dishes.carrot_soup).toBe(0);expect(result.inventory.strawberry).toBe(1);expect(result.pet.interactions).toBe(1);
+ const plate=page.locator('.pet-room-placed-gift .kitchen-object-icon > span');
+ await expect(plate).toBeVisible();
+ await expect(plate).toHaveCSS('background-image',/cottage-kitchen-atlas-v1/);
+ await page.getByRole('button',{name:'给团团留影'}).click();
+ await expect(page.getByRole('img',{name:'团团的小屋留影'})).toBeVisible();
+ const {actual,expected}=await page.evaluate(async()=>{
+  const {KITCHEN_ART_FRAMES}=await import('/game/cooperative-kitchen-art.mjs');
+  const {x,y,width,height}=KITCHEN_ART_FRAMES.food_plated;
+  return {actual:window.petSoupPhotoCrops,expected:[[x,y,width,height]]};
+ });
+ expect(actual).toEqual(expected);
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().save)).toEqual(result);
  await page.reload();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().save?.pet.interactions)).toBe(1);
 });
 test('a stale picnic selection cannot spend a different dish or crop',async({page})=>{
