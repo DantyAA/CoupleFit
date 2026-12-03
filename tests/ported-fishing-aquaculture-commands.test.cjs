@@ -1,11 +1,11 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 
-let createAquacultureCommands, createFishPond, createFishTank, FISH;
+let createAquacultureCommands, createFishPond, applyFishPondCommand, expandFishPondCapacity, createFishTank, FISH;
 
 test.before(async () => {
   ({createAquacultureCommands} = await import('../game/ported/fishing/aquaculture-commands.mjs'));
-  ({createFishPond} = await import('../game/ported/fishing/pond-rules.mjs'));
+  ({createFishPond, applyFishPondCommand, expandFishPondCapacity} = await import('../game/ported/fishing/pond-rules.mjs'));
   ({createFishTank} = await import('../game/ported/fishing/fish-tank-rules.mjs'));
   ({FISH} = await import('../game/fishing-store.mjs'));
 });
@@ -14,15 +14,29 @@ const pondTarget = {kind: 'pond', pondId: 'pond-1'};
 const tankTarget = {kind: 'tank', homeId: 'main-cottage', furnitureId: 'interior-3'};
 const fish = 'silverMinnow';
 
-function fixture({commitMode = 'success', authorize = () => true, closeOnCommit = false} = {}) {
+function fixture({
+  commitMode = 'success', authorize = () => true, closeOnCommit = false,
+  pondAdults = 0, pondAccess, savedPondAccess,
+} = {}) {
   let saved = {
     facilityRevision: 5,
     inventoryRevision: 8,
-    inventory: Object.fromEntries(Object.keys(FISH).map(id => [id, id === fish ? 3 : 0])),
+    inventory: Object.fromEntries(Object.keys(FISH).map(id => [id, id === fish ? 3 + pondAdults : 0])),
     pond: createFishPond({id: pondTarget.pondId}),
     calendar: {year: 1, season: 'spring', day: 1},
     tank: createFishTank(tankTarget),
+    ...pondAccess,
   };
+  for (let count = 0; count < pondAdults; count++) {
+    Object.assign(saved, applyFishPondCommand(saved, {type: 'stock', fish}, {
+      calendar: saved.calendar, expectedRevision: saved.pond.revision,
+    }));
+  }
+  if (saved.pondCapacity > 4 && Number.isSafeInteger(saved.habitatRevision)) {
+    saved.pond = expandFishPondCapacity(saved.pond, {
+      calendar: saved.calendar, capacity: 4, nextCapacity: saved.pondCapacity,
+    });
+  }
   let lifecycle = 1;
   let locked = false;
   let gate;
@@ -53,7 +67,8 @@ function fixture({commitMode = 'success', authorize = () => true, closeOnCommit 
       if (commitMode === 'no-op') return true;
       if (commitMode === 'reject') return false;
       saved = {...saved, ...structuredClone(next),
-        inventoryRevision: saved.inventoryRevision + 1, facilityRevision: saved.facilityRevision + 1};
+        inventoryRevision: saved.inventoryRevision + 1, facilityRevision: saved.facilityRevision + 1,
+        ...savedPondAccess};
       if (closeOnCommit) lifecycle++;
       return true;
     },
@@ -121,6 +136,42 @@ test('target, authorization and all three stale revisions are checked before wri
   const denied = fixture({authorize: () => false});
   await assert.rejects(denied.api.execute(denied.request()), {code: 'NOT_AUTHORIZED'});
   assert.deepEqual(denied.events, ['read']);
+});
+
+test('only the locked host capacity and matching habitat revision allow a fifth fish', async () => {
+  const host = fixture({pondAdults: 4, pondAccess: {pondCapacity: 6, habitatRevision: 2}});
+  const before = host.saved();
+  for (const request of [host.request(), host.request(pondTarget, {expectedHabitatRevision: 1})]) {
+    await assert.rejects(host.api.execute(request), {code: 'HABITAT_REVISION_CONFLICT'});
+  }
+  assert.deepEqual(host.saved(), before);
+  assert.deepEqual(host.events, ['read', 'read']);
+
+  const view = await host.api.execute(host.request(pondTarget, {expectedHabitatRevision: 2}));
+  assert.equal(view.pond.adults, 5);
+  assert.equal(view.pond.capacity, 6);
+  assert.equal(view.habitatRevision, 2);
+  assert.equal(view.inventory[fish], 2);
+  assert.deepEqual(host.events.slice(2), ['read', 'write', 'read']);
+
+  const legacy = fixture({pondAdults: 4});
+  const legacyBefore = legacy.saved();
+  await assert.rejects(legacy.api.execute(legacy.request(pondTarget, {pondCapacity: 6})), {code: 'POND_FULL'});
+  assert.deepEqual(legacy.saved(), legacyBefore);
+  assert.deepEqual(legacy.events, ['read']);
+});
+
+test('missing habitat authorization or a changed post-write habitat cannot report success', async () => {
+  const incomplete = fixture({pondAccess: {pondCapacity: 6}});
+  await assert.rejects(incomplete.api.execute(incomplete.request()), {code: 'INVALID_SNAPSHOT'});
+  assert.deepEqual(incomplete.events, ['read']);
+
+  for (const savedPondAccess of [{pondCapacity: 7}, {habitatRevision: 3}]) {
+    const host = fixture({pondAdults: 4, pondAccess: {pondCapacity: 6, habitatRevision: 2}, savedPondAccess});
+    await assert.rejects(host.api.execute(host.request(pondTarget, {expectedHabitatRevision: 2})),
+      {code: 'WRITE_UNCONFIRMED'});
+    assert.deepEqual(host.events, ['read', 'write', 'read']);
+  }
 });
 
 test('explicit cancellation and a changed lifecycle while waiting for the lock avoid all writes', async () => {

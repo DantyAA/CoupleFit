@@ -1,5 +1,5 @@
 import {withFarmWriteLock} from '../../farm-write-lock.mjs';
-import {applyFishPondCommand, fishPondView} from './pond-rules.mjs';
+import {applyFishPondCommand, fishPondView, POND_CAPACITY} from './pond-rules.mjs';
 import {applyFishTankCommand, fishTankView} from './fish-tank-rules.mjs';
 
 export class AquacultureCommandError extends Error {
@@ -32,6 +32,15 @@ function matchesTarget(snapshot, target) {
   return snapshot.tank?.homeId === target.homeId && snapshot.tank?.furnitureId === target.furnitureId;
 }
 
+function readPondAccess(snapshot) {
+  const {pondCapacity: capacity = POND_CAPACITY, habitatRevision} = snapshot;
+  if (!Number.isSafeInteger(capacity) || capacity < POND_CAPACITY
+      || ((capacity > POND_CAPACITY || habitatRevision !== undefined) && !isRevision(habitatRevision))) {
+    fail('INVALID_SNAPSHOT', '鱼塘容量或栖息地修订无效。');
+  }
+  return {capacity, habitatRevision};
+}
+
 // The existing rule snapshots contain only scalar fields and, for a tank, a fixed slot array.
 function matchesSavedRecord(saved, expected) {
   if (!saved || Object.keys(saved).length !== Object.keys(expected).length) return false;
@@ -45,6 +54,7 @@ function matchesSavedRecord(saved, expected) {
 
 /**
  * The host provides synchronous reads, authorization and one atomic write.
+ * A pond read can provide its verified pondCapacity and habitatRevision.
  * commit returns true only after writing the combined snapshot and advancing the rack revision.
  */
 export function createAquacultureCommands({
@@ -78,7 +88,7 @@ export function createAquacultureCommands({
   return Object.freeze({
     async execute({
       target: requestedTarget, lifecycle, signal, command,
-      expectedFacilityRevision, expectedInventoryRevision, expectedRevision,
+      expectedFacilityRevision, expectedInventoryRevision, expectedRevision, expectedHabitatRevision,
     } = {}) {
       const target = targetFrom(requestedTarget);
       const requestedCommand = Object.freeze({...command});
@@ -91,6 +101,10 @@ export function createAquacultureCommands({
         ensureCurrent(target, lifecycle, signal);
         const before = readTarget(target);
         ensureAuthorized(target, before);
+        const pondAccess = target.kind === 'pond' ? readPondAccess(before) : undefined;
+        if (pondAccess && pondAccess.habitatRevision !== expectedHabitatRevision) {
+          fail('HABITAT_REVISION_CONFLICT', '鱼塘栖息地已更新，请重新打开。');
+        }
         if (before.facilityRevision !== expectedFacilityRevision) {
           fail('FACILITY_REVISION_CONFLICT', '设施已更新，请重新打开。');
         }
@@ -105,7 +119,9 @@ export function createAquacultureCommands({
         }
 
         const next = target.kind === 'pond'
-          ? applyFishPondCommand(before, requestedCommand, {calendar: before.calendar, expectedRevision})
+          ? applyFishPondCommand(before, requestedCommand, {
+            calendar: before.calendar, expectedRevision, capacity: pondAccess.capacity,
+          })
           : applyFishTankCommand(before, requestedCommand, {...target, expectedRevision, expectedInventoryRevision});
         const planned = next[target.kind];
         if (target.kind === 'tank') Object.freeze(planned.slots);
@@ -118,14 +134,17 @@ export function createAquacultureCommands({
         }
 
         // Re-read under the lock. A failed acknowledgement never awards from the predicted result.
-        let after;
+        let after, savedPondAccess;
         try {
           after = readTarget(target);
+          if (pondAccess) savedPondAccess = readPondAccess(after);
         } catch (cause) {
           fail('WRITE_UNCONFIRMED', '无法确认本次操作已保存，请重新打开设施核对。', cause);
         }
         if (after.facilityRevision < expectedFacilityRevision
             || after.inventoryRevision !== expectedInventoryRevision + 1
+            || savedPondAccess?.capacity !== pondAccess?.capacity
+            || savedPondAccess?.habitatRevision !== pondAccess?.habitatRevision
             || !matchesSavedRecord(after.inventory, next.inventory)
             || !matchesSavedRecord(after[target.kind], planned)) {
           fail('WRITE_UNCONFIRMED', '保存结果与本次操作不一致，请重新打开设施核对。');
@@ -134,13 +153,14 @@ export function createAquacultureCommands({
         ensureCurrent(target, lifecycle, signal);
 
         const view = target.kind === 'pond'
-          ? fishPondView(after.pond, {calendar: after.calendar})
+          ? fishPondView(after.pond, {calendar: after.calendar, capacity: pondAccess.capacity})
           : fishTankView(after.tank);
         return {
           [target.kind]: view,
           inventory: {...after.inventory},
           inventoryRevision: after.inventoryRevision,
           facilityRevision: after.facilityRevision,
+          ...(pondAccess?.habitatRevision === undefined ? {} : {habitatRevision: pondAccess.habitatRevision}),
         };
       });
     },

@@ -26,24 +26,26 @@ function fail(code, message) {
 const isCount = value => Number.isSafeInteger(value) && value >= 0;
 const isId = value => typeof value === 'string' && value.trim().length > 0;
 const isFish = value => typeof value === 'string' && Object.hasOwn(FISH, value);
-const canBreed = adults => adults >= BREEDING_ADULTS && adults < POND_CAPACITY;
+const canBreed = (adults, capacity) => adults >= BREEDING_ADULTS && adults < capacity;
 
 function hasFields(record, fields) {
   return record !== null && typeof record === 'object' && !Array.isArray(record)
     && Object.keys(record).length === fields.length && fields.every(field => Object.hasOwn(record, field));
 }
 
-function validatePond(pond) {
+function validatePond(pond, capacity) {
   if (!hasFields(pond, POND_FIELDS) || pond.schemaVersion !== 1 || !isId(pond.id)
       || !isCount(pond.revision) || !isCount(pond.adults) || typeof pond.pendingFry !== 'boolean') {
     fail('INVALID_POND', '鱼塘记录无效。');
   }
   const occupied = pond.adults + Number(pond.pendingFry);
-  const hasCycle = !pond.pendingFry && canBreed(pond.adults);
-  if (occupied > POND_CAPACITY || (occupied ? !isFish(pond.species) : pond.species !== null)
+  const hasCycle = !pond.pendingFry && canBreed(pond.adults, capacity);
+  const invalidCycle = hasCycle
+    ? !isCount(pond.cycleStartedDay) || pond.cycleStartedDay > pond.lastCommandDay
+    : pond.cycleStartedDay !== null;
+  if (occupied > capacity || (occupied ? !isFish(pond.species) : pond.species !== null)
       || (pond.revision === 0 ? occupied !== 0 || pond.lastCommandDay !== null : !isCount(pond.lastCommandDay))
-      || (hasCycle ? !isCount(pond.cycleStartedDay) || pond.cycleStartedDay > pond.lastCommandDay
-        : pond.cycleStartedDay !== null)) {
+      || invalidCycle) {
     fail('INVALID_POND', '鱼塘记录无效。');
   }
 }
@@ -72,8 +74,11 @@ function progressAt(pond, day) {
   return Math.min(progress, GROWTH_REQUIRED);
 }
 
-function readPond(pond, calendar) {
-  validatePond(pond);
+function readPond(pond, calendar, capacity) {
+  if (!Number.isSafeInteger(capacity) || capacity < POND_CAPACITY) {
+    fail('INVALID_CAPACITY', '鱼塘容量无效。');
+  }
+  validatePond(pond, capacity);
   const day = absoluteDay(calendar);
   if (pond.lastCommandDay !== null && day < pond.lastCommandDay) fail('INVALID_DAY', '鱼塘的游戏日期不能倒退。');
   const growthPoints = progressAt(pond, day);
@@ -96,25 +101,41 @@ export function createFishPond({id} = {}) {
   };
 }
 
-export function fishPondView(pond, {calendar} = {}) {
-  const {growthPoints, ready, usedSlots} = readPond(pond, calendar);
+export function fishPondView(pond, {calendar, capacity = POND_CAPACITY} = {}) {
+  const {growthPoints, ready, usedSlots} = readPond(pond, calendar, capacity);
   return {
     id: pond.id,
     revision: pond.revision,
     species: pond.species,
     adults: pond.adults,
-    capacity: POND_CAPACITY,
+    capacity,
     usedSlots,
-    availableSlots: POND_CAPACITY - usedSlots,
+    availableSlots: capacity - usedSlots,
     growthPoints,
     growthRequired: GROWTH_REQUIRED,
     readyFish: ready ? pond.species : null,
   };
 }
 
-/** Calculates one change against trusted host snapshots. It does not persist anything. */
-export function applyFishPondCommand({pond, inventory} = {}, command, {calendar, expectedRevision} = {}) {
-  const {day, ready, usedSlots} = readPond(pond, calendar);
+/** Keep a ready fry or a running cycle, and start a cycle when an expansion frees a slot. */
+export function expandFishPondCapacity(pond, {calendar, capacity, nextCapacity} = {}) {
+  const {day, ready} = readPond(pond, calendar, capacity);
+  if (!isCount(nextCapacity) || nextCapacity <= capacity) fail('INVALID_CAPACITY', '鱼塘扩容后的容量无效。');
+  if (pond.revision === Number.MAX_SAFE_INTEGER) fail('REVISION_LIMIT', '鱼塘版本已达上限。');
+  return {
+    ...pond,
+    revision: pond.revision + 1,
+    pendingFry: ready,
+    cycleStartedDay: ready || !canBreed(pond.adults, nextCapacity) ? null : (pond.cycleStartedDay ?? day),
+    lastCommandDay: day,
+  };
+}
+
+/** Calculates one change against trusted host snapshots and a host-authorized capacity. */
+export function applyFishPondCommand(
+  {pond, inventory} = {}, command, {calendar, expectedRevision, capacity = POND_CAPACITY} = {},
+) {
+  const {day, ready, usedSlots} = readPond(pond, calendar, capacity);
   if (expectedRevision !== pond.revision) fail('REVISION_CONFLICT', '鱼塘已更新，请重新打开。');
   if (pond.revision === Number.MAX_SAFE_INTEGER) fail('REVISION_LIMIT', '鱼塘版本已达上限。');
   if (!hasFields(inventory, FISH_IDS) || !FISH_IDS.every(fish => isCount(inventory[fish]))) {
@@ -128,7 +149,7 @@ export function applyFishPondCommand({pond, inventory} = {}, command, {calendar,
   let transfer;
 
   if (hasFields(command, ['type', 'fish']) && command.type === 'stock' && isFish(command.fish)) {
-    if (usedSlots >= POND_CAPACITY) fail('POND_FULL', '鱼塘没有空余位置。');
+    if (usedSlots >= capacity) fail('POND_FULL', '鱼塘没有空余位置。');
     if (species !== null && species !== command.fish) fail('SPECIES_MISMATCH', '鱼塘只能饲养同种鱼。');
     if (inventory[command.fish] < 1) fail('NO_FISH', '鱼篓中没有这条鱼。');
     species = command.fish;
@@ -156,7 +177,7 @@ export function applyFishPondCommand({pond, inventory} = {}, command, {calendar,
       revision: pond.revision + 1,
       species: adults || pendingFry ? species : null,
       adults,
-      cycleStartedDay: pendingFry || !canBreed(adults) ? null : (cycleStartedDay ?? day),
+      cycleStartedDay: pendingFry || !canBreed(adults, capacity) ? null : (cycleStartedDay ?? day),
       pendingFry,
       lastCommandDay: day,
     },
