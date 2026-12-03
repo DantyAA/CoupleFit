@@ -1,6 +1,8 @@
 import {getPetGardenActivities, getPetFarmGifts} from './pet-adventures.mjs';
-import {MEMORIES,availableMemories} from './island-memories.mjs';
+import {ISLAND_MEMORIES_KEY,ISLAND_MEMORY_EVENTS_KEY,MEMORIES,availableMemories} from './island-memories.mjs';
+import {createPetOutingPreference,PET_OUTING_DESTINATIONS,PET_OUTING_PREFERENCE_KEY} from './pet-outing-preference.mjs';
 import {createPetPortrait} from './pet-portrait.mjs';
+import {createFarmWishView} from './pet-farm-wish.mjs';
 import pondArt from '../assets/2d/farm-pond.webp';
 import cottageArt from '../assets/2d/cottage.webp';
 import seedlingArt from '../assets/2d/seedling.webp';
@@ -12,7 +14,23 @@ import jamArt from '../assets/2d/inventory-strawberry-jam.webp';
 
 const ACTIVITY_ART={'pond-walk':pondArt,'kitchen-walk':cottageArt,'garden-walk':seedlingArt,'farm-gift':carrotArt};
 const VISIT_LABELS={'pond-walk':'一起去池塘','kitchen-walk':'一起去厨房','garden-walk':'一起去菜园','water-time':'去看待浇水作物','harvest-time':'去看成熟作物'};
+const OUTING_NAMES={'pond-walk':'池塘','kitchen-walk':'厨房','garden-walk':'菜园'};
 const GIFT_ART={carrot:carrotArt,strawberry:strawberryArt,pumpkin:pumpkinArt,carrot_soup:soupArt,strawberry_jam:jamArt};
+const CARE_WELCOME={
+  pet:'团团还记得上次的温柔抚摸。',
+  feed:'上次的陪伴里，团团吃了几口。',
+  play:'上次的陪伴里，团团玩了一会儿。',
+  gift:'上次的陪伴，留下了一份农场礼物。'
+};
+
+function roomWelcome(pet,memoryJournal){
+  if(pet?.interactions>0&&Object.hasOwn(CARE_WELCOME,pet.lastAction))return CARE_WELCOME[pet.lastAction];
+  try{
+    const saved=memoryJournal?.load().saved.length;
+    if(saved>0)return `小岛手记已经收下 ${saved} 个陪伴瞬间。`;
+  }catch{/* The optional journal can report its own status. */}
+  return '来陪团团待一会儿吧。';
+}
 
 /** A local care view; the caller owns persistence and action results. */
 export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJournal, onAction, onVisitPlot, onClose}={}) {
@@ -52,7 +70,7 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJo
   let placedGiftArt = null;
   const photo = createPetPortrait({catUrl:catUrl || catArt,catSheetUrl,getGiftArt:()=>placedGiftArt});
   const description = document.createElement('p'); description.className = 'pet-room-description';
-  description.textContent = '点点团团，陪它安静地玩一会儿。';
+  description.textContent = roomWelcome(state.pet,memoryJournal);
   const bond=document.createElement('section');bond.className='pet-room-bond';bond.setAttribute('aria-label','团团的陪伴记录');
   const bondText=document.createElement('p');bondText.className='pet-room-bond-text';
   const bondMeter=document.createElement('meter');bondMeter.min=0;bondMeter.max=100;bondMeter.setAttribute('aria-label','团团的亲密度');
@@ -60,7 +78,6 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJo
   function renderBond(current){bondText.textContent=`亲密 ${current.pet.affection} / 100 · 相伴 ${current.pet.interactions} 次`;bondMeter.value=current.pet.affection}
   renderBond(state);
   const feedback = document.createElement('p'); feedback.className='pet-room-feedback'; feedback.setAttribute('role','status'); feedback.setAttribute('aria-live','polite');
-  feedback.textContent = state?.pet?.lastAction ? '团团记得你们的陪伴。' : '团团正在等你陪伴。';
   const buttons = document.createElement('div'); buttons.className = 'pet-room-actions';
   const pat = document.createElement('button'); pat.type='button'; pat.className='pet-room-action'; pat.textContent='轻轻摸摸';
   const feed = document.createElement('button'); feed.type='button'; feed.className='pet-room-action pet-room-action-secondary'; feed.textContent='喂一点点';
@@ -115,12 +132,50 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJo
     growthToggle.textContent=enabled?'隐藏手帐成长':'显示手帐成长';growthToggle.disabled=!enabled&&!profile;
    }catch(error){growthStatus.textContent=error.message||'本机成长资料暂时不可用。';growthEnabled=false;try{growthEnabled=healthCatView?.readEnabled()===true}catch{}growthToggle.textContent=growthEnabled?'隐藏手帐成长':'显示手帐成长';growthToggle.disabled=!growthEnabled}}
   growthToggle.addEventListener('click',()=>{try{healthCatView.setEnabled(!growthEnabled);renderGrowth()}catch(error){growthStatus.textContent=error.message||'设置未保存。'}});
-  function onGrowthStorage(event){if(event.key===null||event.key==='cf-love-pet-v2'||event.key==='couplefit-health-cat-view-v1')renderGrowth()}
-  function onGrowthFocus(){renderGrowth()}
-  window.addEventListener('storage',onGrowthStorage);window.addEventListener('focus',onGrowthFocus);renderGrowth();
+  renderGrowth();
   const note = document.createElement('p'); note.className='pet-room-note'; note.textContent='基础照护免费 · 健康积分尚未接通';
   const activities = document.createElement('section'); activities.className='pet-room-activities';
   activities.setAttribute('aria-label','农场陪伴提示');
+  const outingPreferenceLabel=document.createElement('label');outingPreferenceLabel.className='pet-room-outing-preference';
+  outingPreferenceLabel.textContent='下次想先去哪儿';
+  const outingPreferenceSelect=document.createElement('select');outingPreferenceSelect.setAttribute('aria-describedby','pet-outing-preference-status');
+  for(const id of ['',...PET_OUTING_DESTINATIONS]){
+    const option=document.createElement('option');option.value=id;option.textContent=OUTING_NAMES[id]||'不设偏好';
+    outingPreferenceSelect.append(option);
+  }
+  outingPreferenceLabel.append(outingPreferenceSelect);
+  const outingPreferenceStatus=document.createElement('p');outingPreferenceStatus.id='pet-outing-preference-status';outingPreferenceStatus.setAttribute('role','status');
+  let outingPreference;
+  try{outingPreference=createPetOutingPreference()}catch{/* Optional device preference. */}
+  let confirmedOuting='';
+  function refreshOutingPreference(){
+    let storedOuting;
+    try{storedOuting=outingPreference?.read()}catch{/* Keep the last confirmed choice visible. */}
+    const readable=storedOuting!==undefined;
+    if(readable)confirmedOuting=storedOuting;
+    outingPreferenceSelect.value=confirmedOuting;
+    outingPreferenceSelect.disabled=!readable;
+    outingPreferenceStatus.textContent=readable?'':'暂时无法读取本机出游偏好。';
+  }
+  refreshOutingPreference();
+  const outingAtOpen=confirmedOuting;
+  outingPreferenceSelect.addEventListener('change',()=>{
+    try{
+      outingPreference.write(outingPreferenceSelect.value);
+      confirmedOuting=outingPreferenceSelect.value;
+      outingPreferenceStatus.textContent=confirmedOuting?'已记下。下次打开时，可前往的偏好地点会排在最前面。':'已清除出游偏好。';
+    }catch{
+      refreshOutingPreference();
+      outingPreferenceStatus.textContent='这次没能在本机保存出游偏好。';
+    }
+  });
+  function onRoomStorage(event){
+    if(event.key===null||event.key==='cf-love-pet-v2'||event.key==='couplefit-health-cat-view-v1')renderGrowth();
+    if(event.key===null||event.key===PET_OUTING_PREFERENCE_KEY)refreshOutingPreference();
+    if(event.key===null||event.key===ISLAND_MEMORIES_KEY||event.key===ISLAND_MEMORY_EVENTS_KEY)refreshJournal();
+  }
+  function onRoomFocus(){renderGrowth();refreshOutingPreference()}
+  window.addEventListener('storage',onRoomStorage);window.addEventListener('focus',onRoomFocus);
   function startVisit(id,status=feedback){
     if(busy||closed)return;
     try{
@@ -158,7 +213,10 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJo
 
     const outings=document.createElement('section');outings.className='pet-room-outings';outings.setAttribute('aria-label','和团团一起出门');
     const outingTitle=document.createElement('h4');outingTitle.textContent='和团团一起出门';outings.append(outingTitle);
-    for(const id of ['pond-walk','kitchen-walk','garden-walk']){
+    const destinations=byId[outingAtOpen]?.available
+      ? [outingAtOpen,...PET_OUTING_DESTINATIONS.filter(id=>id!==outingAtOpen)]
+      : PET_OUTING_DESTINATIONS;
+    for(const id of destinations){
       const item=byId[id];
       const {row,content}=activityRow(item);
       const routes=id==='garden-walk'?[item,byId['harvest-time'],byId['water-time']]:[item];
@@ -176,6 +234,7 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJo
       }
       outings.append(row);
     }
+    if(typeof onVisitPlot==='function')outings.append(outingPreferenceLabel,outingPreferenceStatus);
     activities.append(outings);
     if(byId['shared-moment'].available){
       const moment=document.createElement('p');moment.textContent=byId['shared-moment'].hint;activities.append(moment);
@@ -183,7 +242,21 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJo
   }
   renderActivities(state);
   const journal=document.createElement('section');journal.className='pet-room-journal';journal.setAttribute('aria-label','小岛陪伴手记');
+  journal.tabIndex=-1;
+  const wish=memoryJournal?createFarmWishView({
+    journal:memoryJournal,
+    openJournal(){
+      refreshJournal();
+      journal.scrollIntoView({block:'start'});
+      journal.focus({preventScroll:true});
+    },
+  }):null;
   let journalBusy=false;
+  function refreshJournal(){
+    if(!memoryJournal||closed||busy||journalBusy)return;
+    if(journal.contains(document.activeElement))journal.focus({preventScroll:true});
+    renderJournal(currentState);
+  }
   function renderJournal(current,message=''){
     journal.replaceChildren();const heading=document.createElement('h3');heading.textContent='小岛陪伴手记';journal.append(heading);
     const status=document.createElement('p');status.setAttribute('role','status');status.textContent=message||'记录真实发生的瞬间，随时都可以回来看看。';journal.append(status);
@@ -216,13 +289,16 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJo
         journal.append(card);
       }
     }catch(error){status.textContent=error.message||'手记暂时无法读取。'}
+    finally {wish?.refresh();}
   }
   renderJournal(state);
-  dialog.append(header,portrait,description,photo,bond,feedback,buttons,giftLabel,giftPreview,activities,journal,growth,note); shade.append(dialog); document.body.append(shade);
+  dialog.append(header,portrait,description,photo,bond,feedback,buttons,giftLabel,giftPreview,activities,journal,growth,note);
+  if(wish)journal.before(wish.element);
+  shade.append(dialog); document.body.append(shade);
   let closed = false, busy = false;
   function dismiss() {
     if (closed) return;
-    closed = true; document.removeEventListener('keydown',onKeydown);window.removeEventListener('storage',onGrowthStorage);window.removeEventListener('focus',onGrowthFocus);shade.remove();
+    closed = true; wish?.close(); document.removeEventListener('keydown',onKeydown);window.removeEventListener('storage',onRoomStorage);window.removeEventListener('focus',onRoomFocus);shade.remove();
     if (opener && typeof opener.focus === 'function' && opener.isConnected) opener.focus();
     if (typeof onClose === 'function') onClose();
   }
