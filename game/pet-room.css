@@ -14,7 +14,8 @@
 .pet-room-gift-label{display:flex;align-items:center;gap:9px;margin-top:12px;color:#6b775c;font-size:12px}.pet-room-gift-label select{min-width:0;min-height:44px;flex:1;padding:8px;border:1px solid #b9c4aa;border-radius:10px;background:#fffdf4;color:#465c44;font:inherit}.pet-room-gift-label select:focus-visible{outline:3px solid #bb8458;outline-offset:2px}
 
 .pet-room-growth{margin-top:15px;padding:12px;border-radius:14px;background:#f4efe3}.pet-room-growth h3{margin:0 0 6px;font-size:14px;color:#5f5546}.pet-room-growth p,.pet-room-growth small{display:block;margin:6px 0;color:#786c5d;font-size:12px;line-height:1.5}.pet-room-growth button{min-height:44px;padding:8px 14px;border:1px solid #b78b68;border-radius:10px;background:#fff5df;color:#6b5038;font:inherit;font-size:12px;font-weight:700}.pet-room-growth button:disabled{opacity:.5}
-.pet-room button.pet-room-portrait{width:100%;padding:0;border:0;cursor:pointer;touch-action:manipulation}.pet-room button.pet-room-portrait:disabled{cursor:wait}.pet-room-cat-sprite--response{animation:cat-pet-response .65s steps(1,end) 1}@keyframes cat-pet-response{0%{background-position:0% 0}20%{background-position:33.3333% 0}40%,65%{background-position:66.6667% 0}80%{background-position:100% 0}100%{background-position:0% 0}}@media(prefers-reduced-motion:reduce){.pet-room-cat-sprite--response{animation:none}}
+.pet-room button.pet-room-portrait{width:100%;padding:0;border:0;cursor:pointer;touch-action:manipulation}.pet-room button.pet-room-portrait:disabled{cursor:wait}
+
 .pet-room-gift-hint{margin:5px 0 0;text-align:right;color:#7c8b72;font-size:11px;line-height:1.45}
 /* Illustration is a static environment behind the interactive cat sprite. */
 .pet-room-portrait{position:relative;isolation:isolate;background:#d4b88f url('../assets/2d/pet-room-cottage-v1.webp') center 52%/cover no-repeat;box-shadow:inset 0 0 0 1px #fff7e777}
@@ -41,3 +42,31 @@
 .pet-room-activity-more summary::after{content:'+';margin-left:auto;font-size:19px;font-weight:400}
 .pet-room-activity-more[open] summary::after{content:'−'}
 .pet-room-activity-more summary:focus-visible{outline:3px solid #bb8458;outline-offset:2px}
+
+/* Reuse the existing silver-cat blink sheet. These are short 2D responses. */
+.pet-room-cat-sprite[data-reaction] {transform-origin:50% 86%}
+@media (prefers-reduced-motion:no-preference) {
+  .pet-room-cat-sprite[data-reaction="pet"] {animation:cat-care-pet .7s steps(1,end)}
+  .pet-room-cat-sprite[data-reaction="feed"] {animation:cat-care-feed 1.15s ease-in-out}
+  .pet-room-cat-sprite[data-reaction="play"] {animation:cat-care-play .95s ease-in-out}
+  .pet-room-cat-sprite[data-reaction="gift"],
+  .pet-room-cat-sprite[data-reaction="picnic"] {animation:cat-care-gift 1.05s ease-in-out}
+}
+@keyframes cat-care-pet {
+  0%,100% {background-position:0 0}
+  20%,80% {background-position:33.3333% 0}
+  40%,65% {background-position:66.6667% 0}
+}
+@keyframes cat-care-feed {
+  24%,62% {transform:translateY(3%) scaleY(.96)}
+  40%,80% {transform:translateY(1%) scaleY(.985)}
+}
+@keyframes cat-care-play {
+  20% {transform:translateX(-3%) rotate(-3deg)}
+  50% {transform:translateY(-5%) rotate(2deg)}
+  76% {transform:translateY(1%) scaleY(.975)}
+}
+@keyframes cat-care-gift {
+  32% {transform:translateY(2%) rotate(-2deg)}
+  68% {transform:translateY(-2%) rotate(2deg)}
+}

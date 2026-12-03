@@ -100,3 +100,31 @@ test('planting leaves a keepsake available even if the crop is later cleared',as
  await page.locator('#toggle-build').click();page.once('dialog',d=>d.accept());await page.locator('#clear-crop').click();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15'])).toBeUndefined();await page.locator('#toggle-build').click();
  await page.locator('#pet-room').click();const journal=page.getByRole('region',{name:'小岛陪伴手记'}),button=journal.getByRole('button',{name:'保存这个瞬间：菜园的新芽'});await expect(button).toBeEnabled();await button.click();await expect(journal).toContainText('种下一颗种子，小岛的菜园有了新开始');
 });
+
+test('nearby care responds to feeding and play without using farm items',async({page})=>{
+ await page.goto(gameUrl);
+ await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+ const inventory=await page.evaluate(()=>window.CoupleFit2D.getState().save.inventory);
+ await page.locator('#pet-room').click();
+ const sprite=page.locator('.pet-room-cat-sprite');
+ await page.getByRole('button',{name:'喂一点点'}).click();
+ await expect(sprite).toHaveCSS('animation-name','cat-care-feed');
+ await expect(page.getByRole('status').filter({hasText:'团团低头吃了几口。'})).toBeVisible();
+ await page.getByRole('button',{name:'陪团团玩'}).click();
+ await expect(sprite).toHaveCSS('animation-name','cat-care-play');
+ await expect(page.getByRole('status').filter({hasText:'你陪团团玩了一会儿。'})).toBeVisible();
+ const saved=await page.evaluate(()=>window.CoupleFit2D.getState().save);
+ expect(saved.inventory).toEqual(inventory);
+ expect(saved.pet.interactions).toBe(2);
+});
+
+test('reduced motion keeps the saved care and skips the portrait animation',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.goto(gameUrl);
+ await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+ await page.locator('#pet-room').click();
+ await page.getByRole('button',{name:'陪团团玩'}).click();
+ await expect(page.getByRole('status').filter({hasText:'你陪团团玩了一会儿。'})).toBeVisible();
+ await expect(page.locator('.pet-room-cat-sprite')).toHaveCSS('animation-name','none');
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().save.pet.interactions)).toBe(1);
+});

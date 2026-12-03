@@ -175,8 +175,12 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJo
       if (!closed) {
         try {
           if(nextState){currentState=nextState;renderBond(nextState);renderActivities(nextState);renderGiftChoices(nextState);renderJournal(nextState)}
-          if(kind==='pet'&&catSprite){catSprite.classList.remove('pet-room-cat-sprite--response');void catSprite.offsetWidth;catSprite.classList.add('pet-room-cat-sprite--response')}
-          feedback.textContent = kind === 'pet' ? '团团收到了你的温柔抚摸。' : kind === 'gift' ? picnic?`准备了${giftName}，记录了一次陪伴。`:`${giftName||'农场收获'}变成了一份陪伴礼物。` : kind === 'play' ? '你陪团团玩了一会儿。' : '团团享受了一次照护时光。';
+          if (catSprite) {
+            delete catSprite.dataset.reaction;
+            void catSprite.offsetWidth;
+            catSprite.dataset.reaction = picnic ? 'picnic' : kind;
+          }
+          feedback.textContent = kind === 'pet' ? '团团收到了你的温柔抚摸。' : kind === 'gift' ? picnic?`准备了${giftName}，记录了一次陪伴。`:`${giftName||'农场收获'}变成了一份陪伴礼物。` : kind === 'play' ? '你陪团团玩了一会儿。' : '团团低头吃了几口。';
         } catch(error) {
           refreshFailed=true;
           feedback.textContent='照护已保存，画面暂未更新。请关闭后重新打开查看。';
@@ -189,7 +193,9 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJo
   close.addEventListener('click',dismiss);
   shade.addEventListener('click',event=>{if(event.target===shade)dismiss();});
   portrait.addEventListener('click',()=>act('pet'));
-  catSprite?.addEventListener('animationend',event=>{if(event.animationName==='cat-pet-response')catSprite.classList.remove('pet-room-cat-sprite--response')});
+  catSprite?.addEventListener('animationend', event => {
+    if (event.animationName.startsWith('cat-care-')) delete catSprite.dataset.reaction;
+  });
   pat.addEventListener('click',()=>act('pet')); feed.addEventListener('click',()=>act('feed'));
   play.addEventListener('click',()=>act('play'));
   gift.addEventListener('click',()=>act('gift'));
