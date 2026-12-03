@@ -25,17 +25,21 @@ export function mountInteriorControls({scene,load,onCommand,onCraft,onExit}={}){
  const drawer=element('section','cottage-ui-drawer');drawer.id='interior-drawer';drawer.hidden=true;drawer.setAttribute('aria-label','装修工具');
  const materials=element('p','cottage-ui-materials');materials.id='interior-materials';
  const inventory=element('div','cottage-ui-inventory');inventory.id='interior-inventory';
- const craftDetails=element('details','cottage-ui-details'),recipes=element('div','cottage-ui-recipes');craftDetails.append(element('summary','','家具工坊'),recipes);
- const finishDetails=element('details','cottage-ui-details'),wallChoices=element('div','cottage-ui-swatches'),floorChoices=element('div','cottage-ui-swatches');finishDetails.append(element('summary','','墙面与地板'),element('h4','','墙面'),wallChoices,element('h4','','地板'),floorChoices);
+ const craftDetails=element('section','cottage-ui-details'),recipes=element('div','cottage-ui-recipes');craftDetails.append(recipes);
+ const finishDetails=element('section','cottage-ui-details'),wallChoices=element('div','cottage-ui-swatches'),floorChoices=element('div','cottage-ui-swatches');finishDetails.append(element('h4','','墙面'),wallChoices,element('h4','','地板'),floorChoices);
  const reload=button('重新读取','重新读取房间');reload.id='interior-reload';reload.className='cottage-ui-reload';
- drawer.append(materials,inventory,craftDetails,finishDetails,reload);
+ const drawerPanel=element('div','cottage-ui-panel'),tabs=element('nav','cottage-ui-tabs');tabs.setAttribute('aria-label','装修分类');
+ const categories=[['inventory','收纳',inventory],['craft','工坊',craftDetails],['finishes','墙地',finishDetails]],tabButtons=new Map();
+ for(const [key,label,content] of categories){content.id||=(key==='craft'?'interior-craft-panel':'interior-finishes-panel');const tab=button(label);tab.dataset.interiorTab=key;tab.setAttribute('aria-controls',content.id);tab.setAttribute('aria-expanded','false');tabButtons.set(key,tab);tabs.append(tab);}
+ const collapse=button('收起','收起装修工具');collapse.className='cottage-ui-collapse';tabs.append(collapse);
+ drawerPanel.append(materials,inventory,craftDetails,finishDetails,reload);drawer.append(drawerPanel,tabs);
  const selection=element('section','cottage-ui-selection');selection.hidden=true;selection.setAttribute('aria-label','所选家具操作');
  const previewText=element('p','cottage-ui-preview');previewText.id='interior-preview-info';
  const actionBar=element('div','cottage-ui-actions'),confirm=button('确认摆放'),move=button('移动'),rotate=button('旋转'),reclaim=button('收回'),cancel=button('取消');
  confirm.id='interior-place';move.id='interior-move';rotate.id='interior-rotate';reclaim.id='interior-reclaim';cancel.id='interior-cancel';actionBar.append(confirm,move,rotate,reclaim,cancel);selection.append(previewText,actionBar);
  const feedback=element('p','cottage-ui-feedback');feedback.id='interior-feedback';feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');feedback.hidden=true;
  root.append(title,toolbar,drawer,selection,feedback);document.body.append(root);
- let view=null,scope=null,editing=false,busy=false,closed=false,readOnly=true,generation=0,mode='inspect',selectedId=null,selectedKind=null,target=null,rotation=0;
+ let view=null,scope=null,editing=false,busy=false,closed=false,readOnly=true,activePanel=null,generation=0,mode='inspect',selectedId=null,selectedKind=null,target=null,rotation=0;
  const selected=()=>view?.room.furniture.find(item=>item.id===selectedId);
  const say=message=>{feedback.textContent=message;feedback.hidden=!message;};
  function resetSelection(){mode='inspect';selectedId=null;selectedKind=null;target=null;rotation=0;scene.showPreview(null,null);}
@@ -46,7 +50,7 @@ export function mountInteriorControls({scene,load,onCommand,onCraft,onExit}={}){
  }
  function renderSelection(){
   if(!view||closed)return;
-  const item=selected(),command=candidate();selection.hidden=!editing||!item&&!selectedKind;
+  const item=selected(),command=candidate();selection.hidden=!editing||activePanel!==null||!item&&!selectedKind;
   confirm.hidden=!command;move.hidden=!item||mode==='move';reclaim.hidden=!item;rotate.hidden=!(item||selectedKind);cancel.hidden=!item&&!selectedKind;
   for(const control of actionBar.children)control.disabled=busy||control!==cancel&&typeof onCommand!=='function';
   if(!command){scene.showPreview(null,null);previewText.textContent=selectedKind?`${names[selectedKind]} · 点击地面预览，确认后摆放。`:mode==='move'?'点击新的位置，预览后确认。':item?`${names[item.kind]} · 选择一项操作。`:'';return;}
@@ -55,12 +59,14 @@ export function mountInteriorControls({scene,load,onCommand,onCraft,onExit}={}){
  function render(){
   if(closed)return;
   root.dataset.editing=String(editing);root.setAttribute('aria-busy',String(busy));edit.disabled=busy||readOnly||!view;retry.hidden=!readOnly||busy;edit.textContent=editing?'完成装修':'装修';edit.setAttribute('aria-expanded',String(editing));drawer.hidden=!editing;
+  drawerPanel.hidden=activePanel===null;collapse.hidden=activePanel===null;
+  for(const [key,,content] of categories){content.hidden=activePanel!==key;const tab=tabButtons.get(key);tab.disabled=busy;tab.setAttribute('aria-expanded',String(activePanel===key));tab.setAttribute('aria-pressed',String(activePanel===key));}
   if(!view)return;
   materials.textContent=`农场材料 · 木材 ${view.materials.wood} · 石材 ${view.materials.stone}`;
   inventory.replaceChildren();recipes.replaceChildren();wallChoices.replaceChildren();floorChoices.replaceChildren();
   for(const kind of Object.keys(INTERIOR_CATALOG)){
    const count=view.room.inventory[kind],choice=button('',`选择${names[kind]}，库存${count}`);choice.className='cottage-ui-item';choice.dataset.interiorKind=kind;choice.append(icon(kind),element('span','',names[kind]),element('small','',`×${count}`));choice.disabled=busy||count<1;choice.setAttribute('aria-pressed',String(selectedKind===kind));
-   choice.onclick=()=>{if(busy||closed||!editing)return;resetSelection();selectedKind=kind;mode='place';say('');render();};inventory.append(choice);
+   choice.onclick=()=>{if(busy||closed||!editing)return;resetSelection();selectedKind=kind;mode='place';activePanel=null;say('');render();};inventory.append(choice);
    const cost=INTERIOR_RECIPES[kind],row=element('div','cottage-ui-recipe'),craft=button('制作',`制作${names[kind]}`);craft.dataset.interiorCraft=kind;craft.disabled=busy||typeof onCraft!=='function'||view.materials.wood<cost.wood||view.materials.stone<cost.stone;
    craft.onclick=()=>{if(closed||busy||!editing||typeof onCraft!=='function')return;const revision=view.room.revision;perform(()=>onCraft(kind,revision),`${names[kind]}已制作，放入收纳。`);};
    const text=element('span');text.append(element('strong','',names[kind]),element('small','',`木材 ${cost.wood}${cost.stone?' · 石材 '+cost.stone:''}`));row.append(icon(kind),text,craft);recipes.append(row);
@@ -94,9 +100,18 @@ export function mountInteriorControls({scene,load,onCommand,onCraft,onExit}={}){
   if(closed||busy||!editing||!view)return;
   if(mode==='place'||mode==='move'){selectCell(scene.currentCell);return;}
   const item=view.room.furniture.find(entry=>entry.id===id);if(!item)return;
-  resetSelection();selectedId=id;say('');renderSelection();
+  resetSelection();selectedId=id;activePanel=null;say('');render();
  }
- edit.onclick=()=>{if(closed||busy||readOnly||!view)return;editing=!editing;resetSelection();scene.setEditing(editing);say('');render();};
+ // Scene drag events update an anchor preview only. The same explicit confirm
+ // path revalidates actors and sends the expected revision to the caller.
+ function dragCell(tile){
+  if(closed||busy||readOnly||!editing||!view||!tile||!Number.isSafeInteger(tile.x)||!Number.isSafeInteger(tile.y)||!view.room.furniture.some(item=>item.id===tile.id))return;
+  if(selectedId!==tile.id||mode!=='move'){resetSelection();selectedId=tile.id;mode='move';}
+  const panelWasOpen=activePanel!==null;activePanel=null;target={x:tile.x,y:tile.y};say('');if(panelWasOpen)render();else renderSelection();
+ }
+ for(const [key,tab] of tabButtons)tab.onclick=()=>{if(closed||busy||readOnly||!editing)return;activePanel=activePanel===key?null:key;say('');render();};
+ collapse.onclick=()=>{if(closed||busy)return;activePanel=null;render();};
+ edit.onclick=()=>{if(closed||busy||readOnly||!view)return;editing=!editing;activePanel=null;resetSelection();scene.setEditing(editing);say('');render();};
  exit.onclick=()=>{if(!closed&&typeof onExit==='function')onExit();};
  confirm.onclick=()=>{const command=candidate();if(command)commit(command);};
  move.onclick=()=>{if(busy||!selected())return;mode='move';target=null;renderSelection();};
@@ -104,8 +119,8 @@ export function mountInteriorControls({scene,load,onCommand,onCraft,onExit}={}){
  reclaim.onclick=()=>{if(selected())commit({type:'reclaim',id:selectedId});};
  cancel.onclick=()=>{if(busy)return;resetSelection();render();};
  const refresh=next=>perform(()=>next===undefined?load():next,'已读取房间。');reload.onclick=retry.onclick=()=>refresh();
- scene.events.on('interior-cell',selectCell);scene.events.on('interior-select',selectItem);
- function close(){if(closed)return;closed=true;generation++;scene.events.off('interior-cell',selectCell);scene.events.off('interior-select',selectItem);root.remove();try{scene.showPreview(null,null);scene.setEditing(false);}catch{/* The scene may already have shut down. */}}
+ scene.events.on('interior-cell',selectCell);scene.events.on('interior-select',selectItem);scene.events.on('interior-drag-cell',dragCell);
+ function close(){if(closed)return;closed=true;generation++;scene.events.off('interior-cell',selectCell);scene.events.off('interior-select',selectItem);scene.events.off('interior-drag-cell',dragCell);root.remove();try{scene.showPreview(null,null);scene.setEditing(false);}catch{/* The scene may already have shut down. */}}
  edit.disabled=true;refresh();
  return Object.freeze({close,refresh});
 }
