@@ -90,3 +90,30 @@ const hit = performGiantCropToolAction(clump, {
 ## 滚动复核补充
 
 独立复核修复零数量掉落、有效负摇动计时的误拒、工具归属错配与非法输入边界，巨型作物现有15项测试通过，三核心联跑58/58通过。正式农场跨日和库存仍待接线，不因纯核心复核标记完成。
+
+## 正式 Crop.newDay / farm schema9 接线（2026-12-04）
+
+### 复用与实际获得路径
+
+新增 `game/giant-crop-host.mjs` 和 `game/giant-crop-scene.mjs`，正式main/farm/building消费。直接复用本核心、ResourceClump的48px多格几何、正式renderer/hit-test/feedback/approach helpers、既有 Crop lifecycle、共享 ItemQueryResolver / catalog queries、Phaser、角色动作与农场写锁；没有另造伤害、随机数量、物品解析或寻路框架。
+
+真实南瓜已在CROPS、pumpkinSeed、初始背包2种、种子交换、种植/浇水/收获/出售路径中存在。正式自有巨作物目录只加入庭院巨型南瓜：3×3、3血、每次合资格newDay候选概率1%、破裂15–21个普通南瓜。它是明确的自有临时目录，不宣称完整原版GiantCrop目录已导入，也不靠合成fixture提供生产入口。
+
+### 同一持久事务
+
+- farm schema9.giantCrops 为 `{schemaVersion:1,nextId,lastSwingTicker,entities,foragingExperience,lastOutcome}`。同一个farm快照原子移除覆盖作物、保存多格实体、后续斧头损伤/删除/产物；不在建筑矿石ledger假装执行GiantCrop override。schema8 Grass、茶、盆栽全部保留；旧客户端显式拒绝schema9。
+- 正式advanceDay逐株调用 `advanceCropLifecycle` 后，在水态重置前立即调用 `planGiantCropGrowth`；锚点实际wet/dead/season/terminalphase传源核心，邻株仅比原产物ID，不额外要求邻株成熟/浇水。确定日/锚点/目录随机不因刷新重抽；非湿润未成长日不能独立免费抽概率。非网格旧field保留原玩法，不伪造3×3等距田。
+- 转换保留所有soil.tiles/水态，不删耕地；实体9格加入农事、Grass生长/种植、建筑/道路/树/搬屋占地及实际导航碰撞。形成前再验证原道路、自铺路、家具、原树/玩家树/果树、围栏、矿石、草簇和主屋地形，不侵占这些实体。
+- 建筑/道路上下文在锁内读取真实建筑store与道路store并检查revision/raw。Giant作物与库存本身同farm key一次写；外部几何检查不是跨key原子，也不是联机服务器权限。
+- 真实基础斧三击，每击一次角色动作完成后按预期farm revision/递增swingTicker提交；前两击不提前发物，第3击清实体、入现有pumpkin库存。重放旧ticker或已删除目标拒绝，不能重复掉落。数量/随机/GenericSpawn修正走共享 `resolveSpawnItem`，真实pumpkin registry maxStack999/quality0；实例metadata/配方/非普通品质不丢弃，当前背包不能存时明确拒绝整个写入。
+
+### 正式交互及边界
+
+- 点击实体多格占地出现“用斧头收获”；角色通过已有navigator找到边缘站位，播放现有手工动作，再提交。没有新增固定HUD按钮。显示真实剩余生命，破裂后9土可继续播种。
+- 画面暂借合法在库pumpkin透明纹理放大并复用ResourceClump阴影与命中反馈，不是最终巨型南瓜美术；现有手工动作不是专用挥斧骨骼。声效、完整碎片、secret-note生产者、rich-presence、Qi任务例外、附魔/职业实际获得路径、原版全目录与多人网络权威仍未完成，核心effects不能当作已播放/已发纸条。
+
+### 最小必要证明
+
+一条实际store链通过：合成9株已有南瓜在真正湿润成熟过日路径触发确定1%候选，schema9、清9作物但留9土、Grass/茶/空盆账本完整；试图在其占地播种拒绝且bytes不变；基础斧三击，前两击库存0，第3击19南瓜、实体移除、9土仍在；同ticker重放拒绝，旧能力拒schema9。数据层委托和共享ItemQuery最终版本已一起经过该链，日志 `/tmp/couplefit-giant-proof.log`。
+
+唯一390×844 Chromium正式场景通过：加载真实形成后的schema9快照→点击3×3巨南瓜→真实context按钮与角色动作→health3→2、pumpkin仍0、9土保留、1个实际渲染节点、导航中心不可穿行、健康合成哨兵未变、pageerror空；截图 `/tmp/couplefit-giant-live.png`，日志同名`.log`。构建4.05s；未扩大测试矩阵，也未使用真实私人健康数据。

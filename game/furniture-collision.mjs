@@ -15,22 +15,28 @@ export function getFurniturePetInterests(navigator) {
 // Bench is displayed at 74 x 50 with origin (.5, .8). The remaining shapes
 // reserve space for catalogued items whose final visual proportions may change.
 export const FURNITURE_FOOTPRINTS = Object.freeze({
-  silo: Object.freeze({width:40,height:34,offsetY:0}),
   bench: Object.freeze({width:60, height:18, offsetY:0}),
   lantern: Object.freeze({width:22, height:18, offsetY:0}),
   planter: Object.freeze({width:40, height:22, offsetY:0})
 });
 
+// Local farm facilities are not entries in the shared-home furniture catalog.
+// Keep that existing catalog aligned with its server geometry contract.
+export const FARM_FACILITY_FOOTPRINTS = Object.freeze({
+  silo:Object.freeze({width:40,height:34,offsetY:0})
+});
+const placedFootprints=Object.freeze({...FURNITURE_FOOTPRINTS,...FARM_FACILITY_FOOTPRINTS});
+
 export function validFurnitureOrientation(kind, orientation) {
-  return Object.hasOwn(FURNITURE_FOOTPRINTS, kind) &&
+  return Object.hasOwn(placedFootprints, kind) &&
     (orientation === undefined || orientation === 'normal' || (kind === 'bench' && orientation === 'side'));
 }
 
 export function furnitureObstacles(objects) {
   if (!Array.isArray(objects)) throw new TypeError('Furniture must be an array');
   return objects.map(object => {
-    const footprint = object && Object.hasOwn(FURNITURE_FOOTPRINTS, object.kind)
-      ? FURNITURE_FOOTPRINTS[object.kind] : null;
+    const footprint = object && Object.hasOwn(placedFootprints, object.kind)
+      ? placedFootprints[object.kind] : null;
     const tile = object && tileFromId(object.tileId);
     if (!footprint || !tile || typeof object.id !== 'string' || !object.id || !validFurnitureOrientation(object.kind, object.orientation)) {
       throw new TypeError('Invalid furniture');

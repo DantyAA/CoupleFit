@@ -14061,14 +14061,21 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "adapter-not-integrated",
+      "status": "partially-integrated",
       "destination": [
-        "game/ported/farming/giant-crop.mjs"
+        "game/ported/farming/giant-crop.mjs",
+        "game/giant-crop-host.mjs",
+        "game/giant-crop-scene.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/main.js"
       ],
       "verification": [
         "Full source read and member signature mapping by dedicated parallel agent; source SHA verified",
         "Rolling batch: 12 synthetic Node core tests passed; docs/integration/GIANT_CROP_BATCH_01.md records host contract and remaining gaps",
-        "Independent core audit fixed zero-quantity drops and negative shake-timer rejection; 15 giant-crop tests and 58 combined terrain-core tests passed; formal cross-day generation still not connected"
+        "Independent core audit fixed zero-quantity drops and negative shake-timer rejection; 15 giant-crop tests and 58 combined terrain-core tests passed; formal cross-day generation still not connected",
+        "Formal farm schema9 converts nine wet mature pumpkin tiles and giant entity in the same snapshot; daily deterministic chance and real existing crop/seed path used",
+        "One persisted conservation chain: nine crop records removed, nine soil cells kept, three axe strikes produce19 pumpkins only on final break; repeated command rejected",
+        "One actual mobile Chromium context axe action health3->2, yield0, center navigation blocked, synthetic health sentinel unchanged, pageerrors empty; Vite build passed"
       ],
       "bytes": 12524,
       "sha256": "0c4bb234f7f4577e98a365b6a1b44954187a41603a9cca5a355d9caf41598a50",
@@ -14079,7 +14086,8 @@
         "behaviorProperties": 1
       },
       "remaining": [
-        "Pure rule core implemented; formal scene, atomic host persistence, matching art and live browser verification still pending; not full-file completion"
+        "Final giant crop art and dedicated axe animation, source sound/particles and advanced shaving/book/quest producers pending",
+        "Multiplayer authority and remaining original data catalog pending; current default uses own pumpkin recipe"
       ]
     },
     {
@@ -16023,7 +16031,8 @@
       ],
       "verification": [
         "Entire source data class read and SHA verified; executable fields/defaults/nullability/inheritance",
-        "Existing giant crop core normalizer delegates to adapter; real planned pumpkin catalog and source defaults smoke passed"
+        "Existing giant crop core normalizer delegates to adapter; real planned pumpkin catalog and source defaults smoke passed",
+        "Formal giant crop host now consumes this adapter for growth and shared GenericSpawn harvest resolution"
       ],
       "bytes": 2221,
       "sha256": "a95c7698a8970108708658236ca08f41ca26d5e749f217d98dfaab1a5eb64d1e",
@@ -16032,8 +16041,7 @@
         "reviewedMembers": 9
       },
       "remaining": [
-        "Formal giant crop farm entity conversion/chopping is currently in progress, not yet delivered",
-        "Whole original catalog, final art and advanced condition/instance contexts pending"
+        "Full original catalog, final art and advanced condition/instance contexts pending"
       ]
     },
     {
@@ -16049,7 +16057,8 @@
       ],
       "verification": [
         "Entire source data class read and SHA verified; executable fields/defaults/nullability/inheritance",
-        "Existing giant crop core normalizer delegates to adapter; real planned pumpkin catalog and source defaults smoke passed"
+        "Existing giant crop core normalizer delegates to adapter; real planned pumpkin catalog and source defaults smoke passed",
+        "Formal giant crop host now consumes this adapter for growth and shared GenericSpawn harvest resolution"
       ],
       "bytes": 1894,
       "sha256": "35c92aa31c3a7a7f546fc4180c9a03a1824d9a6ec1e55363f20a62b036eb23f4",
@@ -16058,8 +16067,7 @@
         "reviewedMembers": 4
       },
       "remaining": [
-        "Formal giant crop farm entity conversion/chopping is currently in progress, not yet delivered",
-        "Whole original catalog, final art and advanced condition/instance contexts pending"
+        "Full original catalog, final art and advanced condition/instance contexts pending"
       ]
     },
     {

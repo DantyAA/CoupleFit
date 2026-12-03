@@ -1,3 +1,4 @@
+import {giantCropOccupiedPlots,validateGiantCropLedger} from './giant-crop-host.mjs';
 import {grassOccupiedPlots,validateGrassLedger} from './grass-host.mjs';
 /** Local construction prototype. One storage key contains both materials and
  * placed objects so a write cannot charge without placing. The caller supplies
@@ -183,7 +184,7 @@ export function createBuildingStore({storage,supportsCottageLayout=false,support
         state.trees=state.trees.map(t=>upgradePlayerTreeState(t,calendar));state.schemaVersion=Math.max(12,state.schemaVersion);
       }
       if(fruitCommand){if(!exact(command,['type','command']))fail('INVALID_COMMAND','果树操作参数无效。');state.fruitTrees??=createFruitTreeLedger(calendar);state.schemaVersion=13;}
-      try{grassFarmRaw=storage.getItem('couplefit-farm-calendar-v3');const farm=grassFarmRaw===null?null:JSON.parse(grassFarmRaw);if(farm?.grass){validateGrassLedger(farm.grass.ledger);if(Array.isArray(occupiedPlots))occupiedPlots=[...occupiedPlots,...grassOccupiedPlots(farm.grass.ledger)];if(command.type==='remove'){const object=state.objects.find(o=>o.id===command.id);if(object?.kind==='silo'&&farm.grass.ledger.silos.some(s=>s.id===object.id&&s.hay>0))fail('SILO_NOT_EMPTY','先取出仓内干草，再拆除饲草仓。');}}}catch(cause){if(cause instanceof BuildingError)throw cause;throw new BuildingError('INVALID_GRASS_STATE','无法确认草场与储草仓库存，未保存。',cause);}
+      try{grassFarmRaw=storage.getItem('couplefit-farm-calendar-v3');if(read()!==raw)fail('REVISION_CONFLICT','建造存档已更新，请重试。');const farm=grassFarmRaw===null?null:JSON.parse(grassFarmRaw);if(farm?.giantCrops){validateGiantCropLedger(farm.giantCrops);if(Array.isArray(occupiedPlots))occupiedPlots=[...occupiedPlots,...giantCropOccupiedPlots(farm.giantCrops)];}if(farm?.grass){validateGrassLedger(farm.grass.ledger);if(Array.isArray(occupiedPlots))occupiedPlots=[...occupiedPlots,...grassOccupiedPlots(farm.grass.ledger)];if(command.type==='remove'){const object=state.objects.find(o=>o.id===command.id);if(object?.kind==='silo'&&farm.grass.ledger.silos.some(s=>s.id===object.id&&s.hay>0))fail('SILO_NOT_EMPTY','先取出仓内干草，再拆除饲草仓。');}}}catch(cause){if(cause instanceof BuildingError)throw cause;throw new BuildingError('INVALID_GRASS_STATE','无法确认草场与储草仓库存，未保存。',cause);}
       if((command.type==='place'&&command.kind==='silo'||state.objects.some(o=>o.id===command.id&&o.kind==='silo'))&&!supportsGrassFacilities)fail('GRASS_FACILITIES_NOT_READY','此版本暂不支持饲草仓。');
       const flowerPlots=gardenOccupiedPlots(state.garden),clumpPlots=resourceClumpOccupiedPlots(state.resourceClumps);
       if(Array.isArray(occupiedPlots)&&!fruitCommand)occupiedPlots=[...occupiedPlots,...fruitTreeOccupiedPlots(state.fruitTrees)];
