@@ -1031,3 +1031,32 @@ test('stage review uses paired composition, retains evidence and never rewards b
  expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(savedRaw);
  await page.screenshot({path:test.info().outputPath('stage-current-vs-saved.png'),fullPage:true});
 });
+
+test('free star card choice and random share one persisted health slot',async({page})=>{
+ await page.context().route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.clock.setFixedTime(new Date('2026-12-03T12:00:00Z'));
+ await page.goto('/');await page.locator('[data-destination=stars]').click();
+ await expect(page.locator('#gachaChoose')).toBeDisabled();
+ await page.locator('[data-tab=check]').click();await page.locator('[data-habit=rest]').click();
+ const wallet=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await page.locator('[data-tab=home]').click();await page.locator('[data-destination=stars]').click();
+ await page.locator('#gachaChoice').selectOption('1f98a');
+ await page.evaluate(()=>{const old=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='cf-love-cards')throw Error('synthetic write failure');return old.call(this,k,v)};window.restoreCardStorage=()=>{Storage.prototype.setItem=old}});
+ await page.locator('#gachaChoose').click();await expect(page.locator('#gachaStatus')).toContainText('保存失败');
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-cards'))).toBeNull();
+ await page.evaluate(()=>window.restoreCardStorage());
+ await page.locator('#gachaChoose').click();await expect(page.locator('#gachaName')).toHaveText('狐狸纪念卡');
+ await expect(page.locator('#gachaDraw')).toBeDisabled();await expect(page.locator('#gachaChoose')).toBeDisabled();
+ const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('cf-love-cards')));
+ expect(stored.counts).toEqual({'1f98a':1});expect(Object.values(stored.claims)).toEqual([{code:'1f98a',mode:'choose'}]);
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(wallet);
+ await page.reload();await page.locator('[data-destination=stars]').click();await expect(page.locator('#gachaChoose')).toBeDisabled();await expect(page.locator('#gachaName')).toHaveText('狐狸纪念卡');
+ await page.screenshot({path:test.info().outputPath('star-card-choice.png'),fullPage:true});
+ const checks=await page.evaluate(()=>{
+  const day='2026-12-03',legacy={day:'2026-12-02',counts:{'1f430':2},last:'1f430'};
+  const first=nextCardClaim(legacy,day,true,'random','',()=>0);
+  return [first.counts['1f430']===3,legacy.counts['1f430']===2,nextCardClaim(first,day,true,'choose','1f98a')===null,nextCardClaim(legacy,day,false,'choose','1f98a')===null,nextCardClaim(legacy,day,true,'choose','bad')===null,nextCardClaim(legacy,day,true,'random','',()=>1)===null,...[true,[], '0x10','',Infinity,-1,601].map(weight=>!measurementRewardEligible({who:'男方',date:day,weight},day)),measurementRewardEligible({who:'男方',date:day,weight:'160.5',unwell:true},day)];
+ });
+ expect(checks.every(Boolean)).toBe(true);
+});
