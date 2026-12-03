@@ -1,3 +1,4 @@
+import {selectFishPondData} from '../data/fish-ponds/index.mjs';
 import {FISH} from '../../fishing-store.mjs';
 
 export class PondSpeciesProfileError extends Error {
@@ -26,7 +27,7 @@ function identifierSet(values, code, message) {
 }
 
 /** Select a profile for one verified fish species and its host-owned aquaculture tags.
- * Higher precedence wins. Ties at the winning precedence do not depend on array order.
+ * Source FishPond.GetRawData: smaller precedence wins; a tie preserves first match.
  * productionItemIds is an allowlist for the host's existing, separately registered rules.
  */
 export function selectPondSpeciesProfile({species, tags = [], profiles = []} = {}) {
@@ -35,8 +36,6 @@ export function selectPondSpeciesProfile({species, tags = [], profiles = []} = {
   if (!Array.isArray(profiles)) fail('INVALID_PROFILE', '鱼种配置列表无效。');
 
   const ids = new Set();
-  let chosen = null;
-  let tied = false;
   for (const profile of profiles) {
     if (!isId(profile?.id) || !isFish(profile.species) || !Number.isSafeInteger(profile.precedence))
       fail('INVALID_PROFILE', '鱼种配置的编号、鱼种或优先级无效。');
@@ -45,15 +44,10 @@ export function selectPondSpeciesProfile({species, tags = [], profiles = []} = {
     identifierSet(profile.requiredTags, 'INVALID_PROFILE', '鱼种配置所需的养殖标签无效或重复。');
     identifierSet(profile.productionItemIds, 'INVALID_PROFILE', '鱼种配置的产物编号无效或重复。');
 
-    if (profile.species !== species || !profile.requiredTags.every(tag => available.has(tag))) continue;
-    if (!chosen || profile.precedence > chosen.precedence) {
-      chosen = profile;
-      tied = false;
-    } else if (profile.precedence === chosen.precedence) {
-      tied = true;
-    }
   }
-  if (tied) fail('AMBIGUOUS_PROFILE', '多个符合条件的鱼种配置的优先级相同。');
+  if(available.has('fish_pond_ignore'))return null;
+  const selected=selectFishPondData(profiles.filter(p=>p.species===species).map(p=>({Id:p.id,RequiredTags:p.requiredTags,Precedence:p.precedence})),[...available]);
+  const chosen=selected?profiles.find(p=>p.id===selected.Id):null;
   if (!chosen) return null;
 
   const {id, requiredTags, precedence, productionItemIds} = chosen;

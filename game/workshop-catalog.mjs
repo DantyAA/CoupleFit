@@ -1,5 +1,6 @@
 /** Existing CoupleFit recipes and product economy; one authoritative catalog. */
 export const WORKSHOP_RECIPES = Object.freeze({
+  aged_roe:Object.freeze({name:'熟成鱼子酱',station:'preserving_jar',ingredient:'pond_roe',source:'fishery',amount:1,product:'aged_roe',output:1,days:2}),
   strawberry_preserve: Object.freeze({name:'草莓蜜饯', station:'preserving_jar', ingredient:'strawberry', amount:2, product:'strawberry_preserve', output:1, days:2}),
   carrot_pickle: Object.freeze({name:'香脆胡萝卜', station:'preserving_jar', ingredient:'carrot', amount:2, product:'carrot_pickle', output:1, days:2}),
   pumpkin_flour: Object.freeze({name:'南瓜粉', station:'mill', ingredient:'pumpkin', amount:1, product:'pumpkin_flour', output:2, days:1}),
@@ -18,6 +19,7 @@ export const WORKSHOP_STATIONS = Object.freeze({
 // Prices are island operating coins, never health points. Processed foods are
 // picnic provisions for the couple; they are not food for the cat.
 export const WORKSHOP_PRODUCTS = Object.freeze({
+  aged_roe:Object.freeze({name:'熟成鱼子酱',sell:40,picnic:false}),
   strawberry_preserve:Object.freeze({name:'草莓蜜饯',sell:40,picnic:true}),
   carrot_pickle:Object.freeze({name:'香脆胡萝卜',sell:28,picnic:true}),
   pumpkin_flour:Object.freeze({name:'南瓜粉',sell:16,picnic:false}),

@@ -19,14 +19,16 @@ const copy=value=>structuredClone(value);
 const fail=(code,message)=>{const error=new Error(message);error.code=code;throw error;};
 const products=Object.keys(WORKSHOP_PRODUCTS);
 const item=(itemId,count=1)=>({itemId,count,quality:0,objectType:true,maxStack:999});
-export function createWorkshop(){return {schemaVersion:2,stations:{},products:Object.fromEntries(products.map(id=>[id,0]))};}
+export function createWorkshop(){return {schemaVersion:3,stations:{},products:Object.fromEntries(products.map(id=>[id,0]))};}
 /** Read-only legacy migration. Fixed own recipes already paid their input; rebuild
  * their held output without loading again, consuming again or rolling new loot. */
 export function upgradeWorkshop(input){
+ if(input?.schemaVersion===3)return input;
+ if(input?.schemaVersion===2){const oldProducts=products.filter(id=>id!=='aged_roe');if(!exact(input.products,oldProducts)&&!exact(input.products,products))fail('INVALID_WORKSHOP','旧机器产品目录无效。');return validateWorkshop({...copy(input),schemaVersion:3,products:{aged_roe:0,...input.products}});}
  if(input?.schemaVersion!==1)return input;
  const legacy=['strawberry_preserve','carrot_pickle','pumpkin_flour'],withBerry=[...legacy,'wild_berry_preserve'],beforeAnimal=[...withBerry,'wooden_charm','woven_coaster','pebble_ornament'];
- if(!exact(input,['schemaVersion','stations','products'])||![legacy,withBerry,beforeAnimal,products].some(keys=>exact(input.products,keys))||!Object.values(input.products).every(integer)||!input.stations||typeof input.stations!=='object'||Array.isArray(input.stations)||Object.keys(input.stations).length>MAX_STATIONS)fail('INVALID_WORKSHOP','旧工坊存档无效。');
- const state={schemaVersion:2,stations:{},products:{...Object.fromEntries(products.map(id=>[id,0])),...input.products}};
+ if(!exact(input,['schemaVersion','stations','products'])||![legacy,withBerry,beforeAnimal,products.filter(id=>id!=='aged_roe'),products].some(keys=>exact(input.products,keys))||!Object.values(input.products).every(integer)||!input.stations||typeof input.stations!=='object'||Array.isArray(input.stations)||Object.keys(input.stations).length>MAX_STATIONS)fail('INVALID_WORKSHOP','旧工坊存档无效。');
+ const state={schemaVersion:3,stations:{},products:{...Object.fromEntries(products.map(id=>[id,0])),...input.products}};
  for(const [id,station]of Object.entries(input.stations)){
   if(!validId(id)||!exact(station,['type','job'])||!Object.hasOwn(WORKSHOP_STATIONS,station.type))fail('INVALID_WORKSHOP','旧工坊设施无效。');const machine=createMachineState();
   if(station.job!==null){const job=station.job,r=WORKSHOP_RECIPES[job?.recipe];if(!exact(job,['recipe','remainingDays'])||!r||r.station!==station.type||!integer(job.remainingDays)||job.remainingDays>r.days)fail('INVALID_WORKSHOP','旧加工任务无效。');machine.job={ruleId:job.recipe,item:item(r.product,r.output),remainingDays:job.remainingDays,remainingMinutes:0,ready:job.remainingDays===0,customData:null,spriteOffset:0};machine.lastInput=item(r.ingredient,r.amount);}
@@ -35,7 +37,7 @@ export function upgradeWorkshop(input){
  if(!Object.hasOwn(state.stations,'craft'))state.stations.craft={type:'craft_bench',machine:createMachineState()};return validateWorkshop(state);
 }
 export function validateWorkshop(state){
- if(!exact(state,['schemaVersion','stations','products'])||state.schemaVersion!==2||!state.stations||typeof state.stations!=='object'||Array.isArray(state.stations)||Object.keys(state.stations).length>MAX_STATIONS||!exact(state.products,products)||!Object.values(state.products).every(integer))fail('INVALID_WORKSHOP','工坊状态无效。');
+ if(!exact(state,['schemaVersion','stations','products'])||state.schemaVersion!==3||!state.stations||typeof state.stations!=='object'||Array.isArray(state.stations)||Object.keys(state.stations).length>MAX_STATIONS||!exact(state.products,products)||!Object.values(state.products).every(integer))fail('INVALID_WORKSHOP','工坊状态无效。');
  for(const [id,station]of Object.entries(state.stations)){if(!validId(id)||!exact(station,['type','machine'])||!Object.hasOwn(WORKSHOP_STATIONS,station.type))fail('INVALID_WORKSHOP','工坊设施无效。');validateMachineState(station.machine);const job=station.machine.job;if(job){const r=WORKSHOP_RECIPES[job.ruleId];if(!r||r.station!==station.type||job.item.itemId!==r.product||job.item.count!==r.output||job.item.quality!==0||job.remainingDays>r.days||job.remainingMinutes!==0||job.ready!==(job.remainingDays===0))fail('INVALID_WORKSHOP','机器规则、持有产物与实际设施不匹配。');}}
  return state;
 }

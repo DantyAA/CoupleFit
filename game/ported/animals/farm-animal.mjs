@@ -12,6 +12,7 @@ export const farmAnimalIsAdult=(s,raw)=>raw==null||s.age>=normalizeFarmAnimalDat
 export const farmAnimalIsBaby=(s,raw)=>raw!=null&&s.age<normalizeFarmAnimalData(raw).DaysToMature;
 export function farmAnimalCanGetProduceWithTool(raw,tool){return tool!==null&&tool!==undefined&&tool.baseName!==null&&tool.baseName!==undefined&&normalizeFarmAnimalData(raw).HarvestTool===tool.baseName;}
 export const farmAnimalHarvestType=raw=>raw==null?null:normalizeFarmAnimalData(raw).HarvestType;
+export const farmAnimalCanHavePregnancy=raw=>raw==null?false:normalizeFarmAnimalData(raw).CanGetPregnant;
 export const farmAnimalSellPrice=(s,raw)=>Math.trunc((raw==null?0:normalizeFarmAnimalData(raw).SellPrice)*(s.friendship/1000+.3));
 export function farmAnimalIsMale(raw,id){const gender=raw==null?null:normalizeFarmAnimalData(raw).Gender;return gender===0?false:gender===1?true:BigInt(id)%2n===0n;}
 export function farmAnimalGrowFully(input,raw,{rng,checkCondition}={}){const state=copy(validateFarmAnimalState(input)),d=normalizeFarmAnimalData(raw);if(state.age<=d.DaysToMature){state.age=d.DaysToMature;if(d.ProduceOnMature)state.currentProduce=selectFarmAnimalProduce(d,{friendship:state.friendship,rng,checkCondition});state.daysSinceLastLay=99;}return state;}

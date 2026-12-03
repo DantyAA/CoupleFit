@@ -1488,11 +1488,24 @@
         "System.Xml.Serialization",
         "xTile.Dimensions"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/animals/animal-breeding.mjs",
+        "game/animal-breeding-host.mjs",
+        "game/farm-calendar-store.mjs"
+      ],
+      "verification": [
+        "Source read in full; source hash verified",
+        "Synthetic formal farm store chain passed: actual egg and quality consumed once, material120/8/4 debited, six explicit days, named chick, duplicate rejection, health sentinel unchanged"
+      ],
       "bytes": 6668,
-      "sha256": "c4e615d7ff72d340e85b6f353f18fa75384992d4e7bc593080f27695e77e239d"
+      "sha256": "c4e615d7ff72d340e85b6f353f18fa75384992d4e7bc593080f27695e77e239d",
+      "methodMap": {
+        "path": "docs/integration/ANIMAL_BREEDING_BATCH_01.md"
+      },
+      "remaining": [
+        "Automatic feed trough/map population, entity navigation, upgrade lighting and network ownership remain"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley/AnimatedSprite.cs",
@@ -2238,6 +2251,9 @@
         "Remaining source map movement, navigation, swimming, pregnancy/incubation, physical housing, tool harvest animation and multiplayer pending",
         "Missing care/play days explicitly pause rather than applying source punishment; documented product policy",
         "Deluxe products, crackers, professions and source stats lack complete live producers or UI"
+      ],
+      "additionalMethodMaps": [
+        "docs/integration/ANIMAL_BREEDING_BATCH_01.md"
       ]
     },
     {
@@ -3552,6 +3568,9 @@
       },
       "remaining": [
         "Engine source coverage is scoped as documented; complete Object lifecycle, stats/effects/world factories and all machine producers pending"
+      ],
+      "additionalMethodMaps": [
+        "docs/integration/ANIMAL_BREEDING_BATCH_01.md"
       ]
     },
     {
@@ -4097,6 +4116,9 @@
         "ItemQueryResolver whole built-in query library and general Item/Utility engine methods are not complete",
         "Recipes, tools, names and ModData require instance inventory integration; current hosts reject unsupported variants",
         "Tree resource counter does not persist quality-separated stacks; fruit tree bank does"
+      ],
+      "additionalMethodMaps": [
+        "docs/integration/ANIMAL_BREEDING_BATCH_01.md"
       ]
     },
     {
@@ -4950,7 +4972,10 @@
       "destination": null,
       "verification": [],
       "bytes": 91815,
-      "sha256": "72f30c23ce3e2fef83be96aa98d577e1716f48ae480e8cc69c7544eb5c90873f"
+      "sha256": "72f30c23ce3e2fef83be96aa98d577e1716f48ae480e8cc69c7544eb5c90873f",
+      "additionalMethodMaps": [
+        "docs/integration/ANIMAL_BREEDING_BATCH_01.md"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Buildings/Coop.cs",
@@ -4983,7 +5008,7 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "partially-integrated",
+      "status": "partial-runtime-connected",
       "destination": [
         "game/ported/fishing/pond-rules.mjs",
         "game/ported/fishing/pond-view.mjs",
@@ -5000,7 +5025,8 @@
         "Peer method map merged from 045eaadf7df2338f94b7490029fc02353d5d1f93; integration checkout fishing and three new terrain/farming cores: 85 Node tests passed",
         "Formal farm schema10 owns fish, ponds, tanks, pending production and roe together; legacy fish keys immutable migration inputs with raw conflict guards",
         "One persisted pond chain: real material construction, inventory2->put1->nonempty demolition refused->take1->empty demolition refunds, changed legacy input rejected",
-        "One actual mobile pond build/put/take/reload chain passed with health sentinel unchanged and pageerrors0; indoor tank rule chain passed, full indoor browser chain still pending"
+        "One actual mobile pond build/put/take/reload chain passed with health sentinel unchanged and pageerrors0; indoor tank rule chain passed, full indoor browser chain still pending",
+        "Formal capacity4/6/8 with real carrot/pumpkin debit, roe -> actual machine -> aged roe ->40 game coins; legacy/health unchanged"
       ],
       "bytes": 41346,
       "sha256": "317fbc181deabe5aa1ea39a7fa9e194a84dad4f48022faee8c9ed078699be6d9",
@@ -5015,7 +5041,10 @@
         "behaviorProperties": 1,
         "anonymousCallbacks": 0,
         "dataFields": 0
-      }
+      },
+      "additionalMethodMaps": [
+        "docs/integration/fishing/FORMAL_MANAGEMENT_BATCH_03.md"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Buildings/GreenhouseBuilding.cs",
@@ -6310,11 +6339,23 @@
         "StardewValley.Buildings",
         "StardewValley.Menus"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/animals/animal-breeding.mjs",
+        "game/animal-breeding-host.mjs"
+      ],
+      "verification": [
+        "Source read in full; source hash verified",
+        "Synthetic formal farm store chain passed: actual egg and quality consumed once, material120/8/4 debited, six explicit days, named chick, duplicate rejection, health sentinel unchanged"
+      ],
       "bytes": 4191,
-      "sha256": "832d9b72d0435a027c67f76c4980a23c39dcfe3b07f9eb806b3179e39bfbb0d2"
+      "sha256": "832d9b72d0435a027c67f76c4980a23c39dcfe3b07f9eb806b3179e39bfbb0d2",
+      "methodMap": {
+        "path": "docs/integration/ANIMAL_BREEDING_BATCH_01.md"
+      },
+      "remaining": [
+        "Only livestock birth case2 connected; player pregnancy/dialogue event engine not adapted"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Events/SoundInTheNightEvent.cs",
@@ -16224,17 +16265,19 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "data-adapted",
+      "status": "data-runtime-connected",
       "destination": [
-        "game/ported/data/fish-ponds/fish-pond-data.mjs"
+        "game/ported/data/fish-ponds/fish-pond-data.mjs",
+        "game/fish-facility-host.mjs"
       ],
       "verification": [
-        "Source read in full; hash verified; all source fields/default/null values adapted into executable schema"
+        "Source read in full; hash verified; all source fields/default/null values adapted into executable schema",
+        "Formal fishery profiles normalize source fields; actual population gates and production consume schema; one pond-to-machine-to-sale chain passed"
       ],
       "bytes": 1771,
       "sha256": "625496deead08e4907407848ae59da0ea6be5fc2d3948ae4c1e821e83405fd67",
       "remaining": [
-        "Formal gameplay integration and unsupported branches remain; data conversion is not full gameplay completion"
+        "Whole FishPond engine not complete; spawn timing, incremental contributions and per-fish item instance details remain"
       ],
       "methodMap": {
         "path": "docs/integration/FISH_POND_DATA_BATCH_01.md",
@@ -16247,17 +16290,19 @@
       "imports": [
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "data-adapted",
+      "status": "data-runtime-connected",
       "destination": [
-        "game/ported/data/fish-ponds/fish-pond-reward.mjs"
+        "game/ported/data/fish-ponds/fish-pond-reward.mjs",
+        "game/fish-facility-host.mjs"
       ],
       "verification": [
-        "Source read in full; hash verified; all source fields/default/null values adapted into executable schema"
+        "Source read in full; hash verified; all source fields/default/null values adapted into executable schema",
+        "Formal fishery profiles normalize source fields; actual population gates and production consume schema; one pond-to-machine-to-sale chain passed"
       ],
       "bytes": 1153,
       "sha256": "e048f45789c1d8888d960345877dfd84ac62536e402f5148cc049cf457376775",
       "remaining": [
-        "Formal gameplay integration and unsupported branches remain; data conversion is not full gameplay completion"
+        "Whole FishPond engine not complete; spawn timing, incremental contributions and per-fish item instance details remain"
       ],
       "methodMap": {
         "path": "docs/integration/FISH_POND_DATA_BATCH_01.md",

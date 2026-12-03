@@ -3,6 +3,7 @@ import {ANIMAL_HOME_COSTS, ANIMAL_ADOPTION_COSTS} from './farm-calendar-store.mj
 import {EXPLORATION_ITEMS} from './exploration-rules.mjs';
 import {FARM_ANIMAL_DATA_CATALOG} from './farm-animal-data-host.mjs';
 import {ANIMAL_HARVEST_TOOLS,ANIMAL_HARVEST_TOOL_COSTS} from './ported/animals/animal-harvest-tools.mjs';
+import {ANIMAL_INCUBATOR_COST} from './animal-breeding-host.mjs';
 
 const PRODUCTS = {egg:'鸡蛋', milk:'牛奶', wool:'羊毛'};
 const FEEDS = {hay:'干草'};
@@ -16,9 +17,10 @@ const FEEDS = {hay:'干草'};
  * onSell(product, quantity) perform the respective persisted host operations.
  * The host validates costs and availability; this view creates no resources.
  */
-export function createAnimalView({state, inventory, coins, materials, onCommand, onMakeFeed, onSell, makeId, supportsAnimalHarvestTools=false, message = ''}) {
+export function createAnimalView({state, inventory, coins, materials, onCommand, onMakeFeed, onSell, makeId, supportsAnimalHarvestTools=false, supportsAnimalBreeding=false, message = ''}) {
   validateAnimalCare(state);
   const harvestToolsEnabled=supportsAnimalHarvestTools||state.schemaVersion>=3;
+  const breedingEnabled=supportsAnimalBreeding||state.schemaVersion>=4;
   if (!inventory || typeof inventory !== 'object' || Array.isArray(inventory)) throw new TypeError('农场库存无效');
   const root = document.createElement('div');
   root.className = 'animal-view';
@@ -76,6 +78,10 @@ export function createAnimalView({state, inventory, coins, materials, onCommand,
 
   root.append(el('p', 'animal-view__intro', `第 ${state.day} 天 · 干草 ${count('hay')} 份${hasBalance ? ` · 经营币 ${coins}` : ''}`));
   if(harvestToolsEnabled){const tools=el('div','animal-view__batch');for(const [tool,cost]of Object.entries(ANIMAL_HARVEST_TOOL_COSTS)){const owned=state.harvestTools?.[tool]===true,label=ANIMAL_HARVEST_TOOLS[tool].displayName;tools.append(button(owned?`${label} · 已拥有`:`制作${label} · ${costLabel(cost)}`,owned||!canAfford(cost),{type:'buyHarvestTool',tool}));}root.append(tools);}
+  if(breedingEnabled){const nursery=el('section','animal-view__adoption');nursery.append(el('h3','','迎接小生命'));
+    const naming=(label,command,disabled)=>{const form=el('form','animal-view__form'),input=el('input','');input.type='text';input.maxLength=24;input.required=true;input.placeholder='给新伙伴取个名字';const submit=el('button','animal-view__button',label);submit.type='submit';submit.disabled=disabled||typeof makeId!=='function'||typeof onCommand!=='function';form.append(input,submit);form.addEventListener('submit',e=>{e.preventDefault();if(!submit.disabled&&input.value.trim())dispatch({...command,id:makeId(),name:input.value.trim()});});return form;};
+    for(const [homeId,home]of homes){if(home.type!=='coop')continue;const inc=state.breeding?.incubators?.[homeId],full=animals.filter(([,a])=>a.homeId===homeId).length>=ANIMAL_HOMES.coop.capacity;nursery.append(el('p','animal-view__detail',homeNames.get(homeId)));if(!inc)nursery.append(button(`建造孵化器 · ${costLabel(ANIMAL_INCUBATOR_COST)}`,!canAfford(ANIMAL_INCUBATOR_COST),{type:'buildIncubator',homeId}));else if(!inc.machine.job)nursery.append(button('放入鸡蛋 × 1',count('egg')<1,{type:'loadEgg',homeId}));else if(!inc.machine.job.ready)nursery.append(el('p','animal-view__detail',`孵化中 · 约 ${Math.ceil(inc.machine.job.remainingMinutes/1600)} 个游戏日后见面`));else{nursery.append(el('p','animal-view__detail',full?'小鸡已经准备好了，住所满了也会安心等待。':'小鸡要出生了，给它取个名字吧。'));nursery.append(naming('迎接小鸡',{type:'nameHatch',homeId},full));}}
+    for(const offer of state.breeding?.birthOffers??[]){const full=animals.filter(([,a])=>a.homeId===offer.homeId).length>=ANIMAL_HOMES[state.homes[offer.homeId].type].capacity;nursery.append(naming(`迎接${ANIMAL_SPECIES[offer.species].name}宝宝`,{type:'nameBirth',offerId:offer.id},full));}root.append(nursery);}
   if (!homes.length) root.append(el('p', 'animal-view__empty', '还没有动物住所。建好鸡舍或畜舍后，就可以迎接新伙伴。'));
   else {
     const summary = el('p', 'animal-view__homes');
@@ -109,6 +115,7 @@ export function createAnimalView({state, inventory, coins, materials, onCommand,
     const article = el('article', 'animal-view__animal');
     const title = el('h3', 'animal-view__name', animal.name);
     const description = el('p', 'animal-view__detail', `${species.name} · ${homeNames.get(animal.homeId)}`);
+    if(animal.birth)description.textContent+=animal.lifecycle.age<animal.birth.maturityDays?` · 幼年 ${animal.lifecycle.age}/${animal.birth.maturityDays} 天`:' · 已长大';
     const fed = animal.fedDay === state.day, cared = animal.caredDay === state.day;
     const care = el('p', 'animal-view__detail', `${fed ? '已喂食' : '待喂食'} · ${cared ? '已陪伴' : '待陪伴'} · ${PRODUCTS[species.product]} ${animal.stored} 份`);
     const feedback = getAnimalCareFeedback(state, id);
@@ -130,6 +137,7 @@ export function createAnimalView({state, inventory, coins, materials, onCommand,
     if(!owned)collect.title=`请先制作${ANIMAL_HARVEST_TOOLS[tool].displayName}`;
     collect.setAttribute('aria-label', `收取${animal.name}的${PRODUCTS[species.product]}`);
     actions.append(feed, companion, collect);
+    if(breedingEnabled&&animal.species!=='hen'){const enabled=state.breeding?.reproduction?.[id]===true;actions.append(button(enabled?'已允许繁育 · 关闭':'允许自然繁育',false,{type:'setReproduction',id,enabled:!enabled}));}
     const settings = el('details', 'animal-view__settings');
     const settingsSummary = el('summary', '', '照护设置');
     settingsSummary.setAttribute('aria-label', `${animal.name}的照护设置`);

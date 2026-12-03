@@ -43,10 +43,10 @@ export function createKitchenView({onCook,onPicnic,onWorkshop,onProduct}){
  const picnic=document.createElement('button');picnic.type='button';picnic.className='kitchen-view__picnic';picnic.textContent='带料理去陪团团';picnic.addEventListener('click',()=>onPicnic?.());root.append(picnic);
  return {element:root,render(state,message=''){
   for(const {recipe,required,owned,button} of rows){const count=state.inventory[recipe.ingredient];required.textContent=`${recipe.ingredientName} ${count} / ${recipe.amount}`;owned.textContent=`背包已有 ${state.dishes[recipe.id]} 份`;button.disabled=count<recipe.amount;}
-  const names={strawberry:'草莓',carrot:'胡萝卜',pumpkin:'南瓜',wildBerry:'野莓（采集袋）',driftwood:'枯木（采集袋）',wildFiber:'野草纤维（采集袋）',pebble:'圆石（采集袋）',egg:'鸡蛋（动物手记）',milk:'牛奶（动物手记）'};
+  const names={pond_roe:'鱼塘鱼卵',strawberry:'草莓',carrot:'胡萝卜',pumpkin:'南瓜',wildBerry:'野莓（采集袋）',driftwood:'枯木（采集袋）',wildFiber:'野草纤维（采集袋）',pebble:'圆石（采集袋）',egg:'鸡蛋（动物手记）',milk:'牛奶（动物手记）'};
   for(const {id,recipe,stationId,required,owned,button,sell} of workshopRows){
    const station=state.workshop.stations[stationId],job=station?.job;
-   const inventory=recipe.source==='exploration'?state.exploration.inventory:recipe.source==='animal'?state.animalCare.inventory:state.inventory;
+   const inventory=recipe.source==='exploration'?state.exploration.inventory:recipe.source==='animal'?state.animalCare.inventory:recipe.source==='fishery'?(state.fishery?.produce??{}):state.inventory;
    const count=inventory[recipe.ingredient]??0;
    required.textContent=`${WORKSHOP_STATIONS[recipe.station].name} · ${names[recipe.ingredient]} ${count} / ${recipe.amount} · ${recipe.days} 天`;
    owned.textContent=`已收取 ${state.workshop.products[recipe.product]} 份`;

@@ -76,7 +76,7 @@ export function createPondManagementTransactions({read, commit, authorize, isCur
 
         ensureCurrent();
         try {
-          if (commit({pondId, type: requested.type, before, next}) !== true) fail('WRITE_UNCONFIRMED', '无法确认操作已保存。');
+          if (commit({pondId, type: requested.type, before, next,command:requested}) !== true) fail('WRITE_UNCONFIRMED', '无法确认操作已保存。');
         } catch (cause) {
           if (cause instanceof AquacultureCommandError) throw cause;
           fail('WRITE_UNCONFIRMED', '无法确认操作已保存，请重新打开鱼塘核对。', cause);

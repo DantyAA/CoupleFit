@@ -16,11 +16,11 @@ function validateRecords(records, validate, key) {
   }
 }
 
-function validate({ponds, tanks}) {
+function validate({ponds, tanks, habitats=[]}) {
   try {
     // Validate a stored pond on its own most recent action day, without loading the farm calendar.
     validateRecords(ponds, pond => fishPondView(pond, {
-      calendar: dateFromTotalDays(pond.lastCommandDay ?? 0),
+      calendar: dateFromTotalDays(pond.lastCommandDay ?? 0), capacity:habitats.find(h=>h.pondId===pond.id)?.capacity,
     }), pond => pond.id);
     validateRecords(tanks, fishTankView, tankKey);
   } catch (cause) {
@@ -51,7 +51,7 @@ function replaceRecord(records, record, key) {
 
 // The main host first authorizes the real facility and supplies the locked date.
 // Only the allowed command is accepted. Inventory and facility changes are recalculated here.
-function apply(state, {target, command, calendar, expectedRevision, expectedInventoryRevision}) {
+function apply(state, {target, command, calendar, expectedRevision, expectedInventoryRevision, pondCapacity}) {
   if (state.revision !== expectedInventoryRevision) {
     throw new FishingError('REVISION_CONFLICT', '钓鱼存档已更新，请重新读取。');
   }
@@ -60,7 +60,7 @@ function apply(state, {target, command, calendar, expectedRevision, expectedInve
   const ponds = state.ponds ?? [];
   const tanks = state.tanks ?? [];
   if (target.kind === 'pond') {
-    const next = applyFishPondCommand({pond: current, inventory}, command, {calendar, expectedRevision});
+    const next = applyFishPondCommand({pond: current, inventory}, command, {calendar, expectedRevision,capacity:pondCapacity});
     return {inventory: next.inventory, ponds: replaceRecord(ponds, next.pond, pond => pond.id), tanks};
   }
   const next = applyFishTankCommand({tank: current, inventory, inventoryRevision}, command, {

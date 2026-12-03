@@ -64,7 +64,7 @@ export function checkFirstFacilityRemoval({
     if (fishingSnapshot.schemaVersion === 3) aquacultureSaveRules.validate(fishingSnapshot);
     const stored = aquacultureSaveRules.read(fishingSnapshot, target);
     if (isPond) {
-      snapshot.pond = fishPondView(stored, {calendar});
+      snapshot.pond = fishPondView(stored, {calendar,capacity:fishingSnapshot.habitats?.find(h=>h.pondId===stored.id)?.capacity});
       snapshot.production = productionFor(pondProduction, target, calendar);
       if (pondProduction?.enabled === false && pondProduction.state == null) {
         options.expectedProductionRevision ??= 0;

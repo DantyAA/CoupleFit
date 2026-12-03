@@ -7,12 +7,12 @@ test.before(async () => {
 });
 
 const species = 'silverMinnow';
-const fallback = {id:'ordinary',species,requiredTags:[],precedence:0,productionItemIds:[]};
+const fallback = {id:'ordinary',species,requiredTags:[],precedence:10,productionItemIds:[]};
 const clearWater = {...fallback,id:'clear',requiredTags:['clear-water'],precedence:2};
 const aerated = {...fallback,id:'aerated',requiredTags:['aerated'],precedence:2};
-const spawning = {...fallback,id:'spawning',requiredTags:['clear-water','aerated'],precedence:3,productionItemIds:['pond_roe']};
+const spawning = {...fallback,id:'spawning',requiredTags:['clear-water','aerated'],precedence:1,productionItemIds:['pond_roe']};
 
-test('selects the highest eligible exact species profile regardless of config order', () => {
+test('selects the lowest eligible exact species profile as FishPond.GetRawData', () => {
   const tags = ['clear-water','aerated'];
   const profiles = [clearWater,aerated,spawning,fallback];
   const selected = selectPondSpeciesProfile({species,tags,profiles});
@@ -26,10 +26,9 @@ test('selects the highest eligible exact species profile regardless of config or
   assert.equal(selectPondSpeciesProfile({species:null,tags,profiles}),null);
 });
 
-test('rejects ambiguous winners, duplicate identities and invalid species or tags', () => {
+test('preserves first equal-precedence match and rejects duplicate identities and invalid species or tags', () => {
   for (const profiles of [[clearWater,aerated],[aerated,clearWater]]) {
-    assert.throws(() => selectPondSpeciesProfile({species,tags:['clear-water','aerated'],profiles}),
-      {code:'AMBIGUOUS_PROFILE'});
+    assert.equal(selectPondSpeciesProfile({species,tags:['clear-water','aerated'],profiles}).id,profiles[0].id);
   }
   assert.throws(() => selectPondSpeciesProfile({species,profiles:[fallback,{...fallback,species:'goldenCarp'}]}),
     {code:'DUPLICATE_PROFILE'});

@@ -106,7 +106,7 @@ function validate(state, version = [4,5,6,7,8,9,10].includes(state?.schemaVersio
   if (version >= 3) { try { state.workshop=upgradeWorkshop(state.workshop); validateWorkshop(state.workshop); } catch (cause) { throw new FarmCalendarError('CORRUPT_SAVE','工坊存档格式异常，原内容已保留。',cause); } }
   return state;
 }
-export function createFarmCalendarStore({storage,supportsCooperativeKitchen=false,supportsCropLifecycle=false,supportsUnifiedSoil=false,supportsIndoorPots=false,supportsGrass=false,supportsGiantCrops=false,supportsFarmAnimalLifecycle=false,supportsAnimalHarvestTools=false,supportsFishery=false} = {}) {
+export function createFarmCalendarStore({storage,supportsCooperativeKitchen=false,supportsCropLifecycle=false,supportsUnifiedSoil=false,supportsIndoorPots=false,supportsGrass=false,supportsGiantCrops=false,supportsFarmAnimalLifecycle=false,supportsAnimalHarvestTools=false,supportsAnimalBreeding=false,supportsFishery=false} = {}) {
   if (storage === undefined) { try { storage=globalThis.localStorage; } catch (cause) { throw new FarmCalendarError('STORAGE_UNAVAILABLE','本机存档不可用。',cause); } }
   if (!storage || typeof storage.getItem !== 'function' || typeof storage.setItem !== 'function') fail('STORAGE_UNAVAILABLE','本机存档不可用。');
   const read = key => { try { return storage.getItem(key); } catch (cause) { throw new FarmCalendarError('STORAGE_READ','读取存档失败。',cause); } };
@@ -116,6 +116,7 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
       let state; try { state = JSON.parse(raw); } catch(cause) { throw new FarmCalendarError('CORRUPT_SAVE','农场日历存档无法解析，原内容已保留。',cause); }
       validate(state);
       if(state.schemaVersion>=10){if(!supportsFishery)fail('FISHERY_NOT_READY','此版本暂不支持统一水产存档。');assertFisheryLegacy(state.fishery,storage);}
+      if(state.animalCare?.state.schemaVersion>=4&&!supportsAnimalBreeding)fail('ANIMAL_BREEDING_CAPABILITY_REQUIRED','此版本暂不支持孵化与繁育。');
       if(state.animalCare?.state.schemaVersion>=3&&!supportsAnimalHarvestTools)fail('ANIMAL_HARVEST_CAPABILITY_REQUIRED','此版本暂不支持家畜采收工具。');
       if(state.animalCare?.state.schemaVersion>=2&&!supportsFarmAnimalLifecycle)fail('ANIMAL_LIFECYCLE_CAPABILITY_REQUIRED','此版本暂不支持动物品质账本。');
       if(state.schemaVersion>=4&&supportsCropLifecycle!==true)fail('CROP_LIFECYCLE_NOT_READY','此版本暂不支持作物阶段存档，原内容已保留。');
@@ -197,7 +198,7 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
         const raw=read('couplefit-building-v1'),pathRaw=read(PLAYER_PATHS_SAVE_KEY),storageView={getItem:key=>read(key),setItem(){throw Error('read only');}};
         const buildings=createBuildingStore({storage:storageView,supportsCottageLayout:true,supportsInteriorLayout:true,supportsInteriorDecorations:true,supportsKitchenStations:true,supportsHouseDesign:true,supportsGarden:true,supportsResourceClumps:true,supportsFences:true,supportsTreeLifecycle:true,supportsFruitTrees:true,supportsGrassFacilities:true,supportsFishFacilities:true}).load();
         const paths=createPlayerPathStore({storage:storageView}).load();if(buildings.revision!==grassContext.buildingRevision||paths.revision!==grassContext.pathRevision)fail('REVISION_CONFLICT','农场建筑或道路已变化。');
-        if(grassBuildingRaw!==undefined&&grassBuildingRaw!==raw||grassPathsRaw!==undefined&&grassPathsRaw!==pathRaw)fail('REVISION_CONFLICT','农场布局已变化。');grassBuildingRaw=raw;grassPathsRaw=pathRaw;return {...grassContext,supportsFarmAnimalLifecycle,supportsAnimalHarvestTools,buildings,roadTiles:paths.tiles.map(t=>t.tileId)};
+        if(grassBuildingRaw!==undefined&&grassBuildingRaw!==raw||grassPathsRaw!==undefined&&grassPathsRaw!==pathRaw)fail('REVISION_CONFLICT','农场布局已变化。');grassBuildingRaw=raw;grassPathsRaw=pathRaw;return {...grassContext,supportsFarmAnimalLifecycle,supportsAnimalHarvestTools,supportsAnimalBreeding,buildings,roadTiles:paths.tiles.map(t=>t.tileId)};
       }
 
       function checkedRoom(context,{actor=false}={}){
@@ -284,8 +285,8 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
           state.eventMemories=participateInIslandEvent(state.eventMemories,state.calendar,command.eventId,command.choice); break;
         }
         case 'animalCommand': {
-          if (!exact(command,['type','command']) || !command.command || typeof command.command!=='object' || Array.isArray(command.command) || !['addHome','removeHome','adopt','rename','move','feed','care','collect','feedAll','careAll','collectAll','buyHarvestTool'].includes(command.command.type)) fail('INVALID_COMMAND','动物照护参数无效。');
-          const result=applyAnimalCareCommand(state.animalCare.state,state.animalCare.inventory,command.command,{supportsFarmAnimalLifecycle,supportsAnimalHarvestTools,toolEconomy:{coins:state.coins,materials:state.exploration.inventory}});
+          if (!exact(command,['type','command']) || !command.command || typeof command.command!=='object' || Array.isArray(command.command) || !['addHome','removeHome','adopt','rename','move','feed','care','collect','feedAll','careAll','collectAll','buyHarvestTool','buildIncubator','loadEgg','nameHatch','setReproduction','nameBirth'].includes(command.command.type)) fail('INVALID_COMMAND','动物照护参数无效。');
+          const result=applyAnimalCareCommand(state.animalCare.state,state.animalCare.inventory,command.command,{supportsFarmAnimalLifecycle,supportsAnimalHarvestTools,supportsAnimalBreeding,toolEconomy:{coins:state.coins,materials:state.exploration.inventory}});
           // Validate the animal operation first, then charge the same snapshot.
           // Neither failed validation nor a failed write consumes any resources.
           const action=command.command;
@@ -335,11 +336,12 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
           const start=command.type==='workshopStart';
           if (!(start ? exact(command,['type','id','recipe']) : exact(command,['type','id']))) fail('INVALID_COMMAND','工坊操作无效。');
           const source=start && Object.hasOwn(WORKSHOP_RECIPES,command.recipe) ? WORKSHOP_RECIPES[command.recipe].source : undefined;
-          const inventory=source==='exploration'?state.exploration.inventory:source==='animal'?state.animalCare.inventory:state.inventory;
+          const inventory=source==='exploration'?state.exploration.inventory:source==='animal'?state.animalCare.inventory:source==='fishery'?(state.fishery?.produce??{}):state.inventory;
           const result=applyWorkshopCommand(state.workshop,inventory,start?{type:'start',id:command.id,recipe:command.recipe}:{type:'collect',id:command.id},{season:state.calendar.season,isOutdoors:false,raining:weatherForDay(state.calendar)==='rain',location:{id:'cottage-workshop'},player:{id:'self'}});
           state.workshop=result.workshop;
           if(source==='exploration') state.exploration.inventory=result.farmInventory;
           else if(source==='animal') state.animalCare.inventory=result.farmInventory;
+          else if(source==='fishery'){if(!state.fishery)fail('FISHERY_NOT_READY','尚无已领取鱼卵。');state.fishery.produce=result.farmInventory;state.fishery.revision++;}
           else state.inventory=result.farmInventory;
           break;
         }
@@ -411,7 +413,7 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
           const advanced=applyExplorationCommand(exploration.state,exploration.inventory,{type:'advanceDay',day:exploration.state.day+1});
           state.exploration={state:advanced.state,inventory:advanced.inventory};
           state.workshop=applyWorkshopCommand(state.workshop,state.inventory,{type:'advanceDay'},{season:cal.season,isOutdoors:false,raining:weatherForDay(cal)==='rain',location:{id:'cottage-workshop'},player:{id:'self'}}).workshop;
-          const animals=applyAnimalCareCommand(state.animalCare.state,state.animalCare.inventory,{type:'advanceDay'},{supportsFarmAnimalLifecycle,supportsAnimalHarvestTools,grazing:state.grass?.ledger.grazing??{}});
+          const animals=applyAnimalCareCommand(state.animalCare.state,state.animalCare.inventory,{type:'advanceDay'},{supportsFarmAnimalLifecycle,supportsAnimalHarvestTools,supportsAnimalBreeding,grazing:state.grass?.ledger.grazing??{}});
           state.animalCare={state:animals.animalCare,inventory:animals.farmInventory};
           if(state.schemaVersion>=5){
             const wet=new Set(state.soil.watered);
