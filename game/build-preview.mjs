@@ -15,6 +15,7 @@
 import {BUILDINGS, checkBuildingPlacement} from './building-store.mjs';
 import {furnitureObstacles, furnitureOverlapsActor, validFurnitureOrientation} from './furniture-collision.mjs';
 import {treeObstacles} from './tree-planting.mjs';
+import {cottageLayoutFromBuilding} from './cottage-building-transition.mjs';
 
 const fail=(code,message)=>({ok:false,code,message});
 const validNumber=n=>Number.isSafeInteger(n)&&n>=0;
@@ -50,7 +51,10 @@ export function previewBuildPlacement({command,buildings,occupiedPlots,actors,re
     }else orientation=command.orientation??source.orientation;
   }
   if(!validFurnitureOrientation(kind,orientation))return fail('INVALID_COMMAND','家具方向无效。');
-  const placement=checkBuildingPlacement(tileId,{kind,orientation,objects,occupiedPlots,ignoreId,originalTrees:buildings.originalTrees,removedOriginalTiles});
+  let cottageLayout;
+  try { if(buildings.schemaVersion===6)cottageLayout=cottageLayoutFromBuilding(buildings); }
+  catch { return fail('INVALID_OCCUPANCY','无法确认主屋位置。'); }
+  const placement=checkBuildingPlacement(tileId,{kind,orientation,objects,occupiedPlots,ignoreId,originalTrees:buildings.originalTrees,removedOriginalTiles,cottageLayout});
   if(!placement.ok)return placement;
   const candidate={id:ignoreId??'preview',kind,tileId,orientation};
   try {

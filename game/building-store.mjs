@@ -9,7 +9,7 @@ import {TREE_TYPES,checkTreePlacement,treeObstacles,treeGrowthStage} from './tre
 import {ORIGINAL_FARM_TREES,readOriginalTreeState,removeOriginalTree,activeOriginalTreeResourceNodes} from './fixed-tree-layout.mjs';
 import {editOriginalPath,validateOriginalPathRemovals,originalPathTileRect} from './original-paths.mjs';
 import {createPlayerPathStore,PLAYER_PATHS_SAVE_KEY} from './player-paths.mjs';
-import {cottageLayoutFromBuilding} from './cottage-building-transition.mjs';
+import {cottageLayoutFromBuilding,prepareCottageBuildingMove} from './cottage-building-transition.mjs';
 
 export const BUILDING_SAVE_KEY = 'couplefit-building-v1';
 export const BUILDINGS = Object.freeze({
@@ -91,31 +91,45 @@ export function checkBuildingPlacement(tileId,{kind,orientation,objects=[],occup
   try{if(farmFurnitureOverlap(occupiedPlots,[{id:'candidate',kind,tileId,orientation}]))return {ok:false,code:'FARM_OCCUPIED',message:'这里靠近农田或作物，请选择其他草地。'};}catch{return {ok:false,code:'INVALID_OCCUPANCY',message:'无法确认当前土地是否空闲。'};}
   return {ok:true,tile};
 }
-export function createBuildingStore({storage}={}){
+export function createBuildingStore({storage,supportsCottageLayout=false}={}){
   if(storage===undefined){try{storage=globalThis.localStorage;}catch(cause){throw new BuildingError('STORAGE_UNAVAILABLE','本机建造存档不可用。',cause);}}
   if(!storage||typeof storage.getItem!=='function'||typeof storage.setItem!=='function')fail('STORAGE_UNAVAILABLE','本机建造存档不可用。');
   const read=()=>{try{return storage.getItem(BUILDING_SAVE_KEY);}catch(cause){throw new BuildingError('STORAGE_READ','读取建造存档失败。',cause);}};
   const decode=raw=>{if(raw===null)return initial();let state;try{state=JSON.parse(raw);}catch(cause){throw new BuildingError('CORRUPT_SAVE','建造存档无法解析，原内容已保留。',cause);}return validate(state);};
   return Object.freeze({
-    load(){const state=decode(read());if(state.schemaVersion===6)fail('COTTAGE_LAYOUT_NOT_READY','此版本暂不支持已移动主屋的农场，原存档已保留。');return clone(state);},
+    load(){const state=decode(read());if(state.schemaVersion===6&&supportsCottageLayout!==true)fail('COTTAGE_LAYOUT_NOT_READY','此版本暂不支持已移动主屋的农场，原存档已保留。');return clone(state);},
     // For original-road edits, playerPaths and originalOccupied must be fresh
     // snapshots acquired under the shared farm write lock by the caller.
-    commit(command,{expectedRevision,occupiedPlots,roadTiles,calendar,playerPosition,originalOccupied,playerPaths}={}){
-      const raw=read(),state=decode(raw);
-      // The current scene and the other farm stores still use the original
-      // position. Never let them overwrite a future relocated-house snapshot.
-      if(state.schemaVersion===6)fail('COTTAGE_LAYOUT_NOT_READY','此版本暂不支持修改已移动主屋的农场，原存档已保留。');
+    // Cottage moves require that same lock for cottageOccupancy: plots, paths,
+    // both actors and cat, resources, and a complete prepared v5/v6 buildings snapshot.
+    commit(command,{expectedRevision,occupiedPlots,roadTiles,calendar,playerPosition,originalOccupied,playerPaths,cottageOccupancy}={}){
+      const raw=read();let state=decode(raw);
+      // Clients must opt in only when their scene and all farm writers understand
+      // relocated-house geometry. Older clients cannot overwrite that layout.
+      if(state.schemaVersion===6&&supportsCottageLayout!==true)fail('COTTAGE_LAYOUT_NOT_READY','此版本暂不支持修改已移动主屋的农场，原存档已保留。');
       let checkedLegacyPathRaw; // Only set for initial-path edits; recheck before writing.
       if(expectedRevision!==undefined&&(!integer(expectedRevision)||expectedRevision!==state.revision))fail('REVISION_CONFLICT','建造存档已更新，请重新读取。');
       if(!command||typeof command!=='object'||Array.isArray(command))fail('INVALID_COMMAND','未知建造操作。');
       const requirePlacement=(tileId,kind,ignoreId,orientation)=>{
         // Explicitly require a farm snapshot; omitting it silently risks crops.
         if(!Array.isArray(occupiedPlots))fail('INVALID_OCCUPANCY','无法确认当前土地是否空闲。');
-        const result=checkBuildingPlacement(tileId,{kind,orientation,objects:state.objects,occupiedPlots,ignoreId,originalTrees:state.originalTrees,removedOriginalTiles:state.removedOriginalTiles});
+        const result=checkBuildingPlacement(tileId,{kind,orientation,objects:state.objects,occupiedPlots,ignoreId,originalTrees:state.originalTrees,removedOriginalTiles:state.removedOriginalTiles,cottageLayout:cottageLayoutFromBuilding(state)});
         if(!result.ok)fail(result.code,result.message);
         if(state.trees?.length){const [candidate]=furnitureObstacles([{id:'candidate',kind,tileId,orientation}]);if(treeObstacles(state.trees).some(r=>candidate.x<=r.x+r.width&&candidate.x+candidate.width>=r.x&&candidate.y<=r.y+r.height&&candidate.y+candidate.height>=r.y))fail('OCCUPIED','这里靠近种植的树木。');}
       };
-      if(command.type==='removeOriginalPath'||command.type==='restoreOriginalPath'){
+      if(command.type==='moveCottage'){
+        if(supportsCottageLayout!==true)fail('COTTAGE_LAYOUT_NOT_READY','此版本暂不支持移动主屋，原存档已保留。');
+        if(!exact(command,['type','anchor']))fail('INVALID_COMMAND','主屋位置参数无效。');
+        if(!integer(expectedRevision)||expectedRevision!==state.revision)fail('REVISION_CONFLICT','请先重新读取建造存档。');
+        const building=prepareBuildingSnapshotForCottage(state);
+        // A matching revision alone is insufficient: callers must supply the
+        // complete validated layout used for their occupancy decision. Compare
+        // structure rather than property insertion order, then trust our copy.
+        const equal=(a,b)=>a===b||!!a&&!!b&&typeof a==='object'&&typeof b==='object'&&Array.isArray(a)===Array.isArray(b)&&Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>Object.hasOwn(b,k)&&equal(a[k],b[k]));
+        if(!cottageOccupancy||![5,6].includes(cottageOccupancy.buildings?.schemaVersion)||!equal(cottageOccupancy.buildings,building))fail('REVISION_CONFLICT','农场布局已变化或不完整，请重新读取。');
+        try{state=prepareCottageBuildingMove(building,command.anchor,{expectedRevision,occupancy:{...cottageOccupancy,buildings:building}}).next;}
+        catch(cause){throw new BuildingError(cause.code??'INVALID_OCCUPANCY',cause.message,cause);}
+      }else if(command.type==='removeOriginalPath'||command.type==='restoreOriginalPath'){
         if(!exact(command,['type','tileId'])||typeof command.tileId!=='string')fail('INVALID_COMMAND','道路参数无效。');
         if(!integer(expectedRevision)||expectedRevision!==state.revision)fail('REVISION_CONFLICT','请先重新读取建造存档。');
         // Decode through the existing validator against the exact captured raw
@@ -139,7 +153,7 @@ export function createBuildingStore({storage}={}){
         state.trees??=[];state.originalTrees??=readOriginalTreeState(undefined);
       }else if(command.type==='plantTree'){
         if(!exact(command,['type','kind','tileId'])||!Object.hasOwn(TREE_TYPES,command.kind))fail('INVALID_COMMAND','树木类型无效。');
-        const result=checkTreePlacement(command.tileId,{trees:state.trees??[],objects:state.objects,occupiedPlots,roadTiles,originalTrees:state.originalTrees,removedOriginalTiles:state.removedOriginalTiles});if(!result.ok)fail(result.code,result.message);
+        const result=checkTreePlacement(command.tileId,{trees:state.trees??[],objects:state.objects,occupiedPlots,roadTiles,originalTrees:state.originalTrees,removedOriginalTiles:state.removedOriginalTiles,cottageLayout:cottageLayoutFromBuilding(state)});if(!result.ok)fail(result.code,result.message);
         const day=resourceDay(calendar),cost=TREE_TYPES[command.kind].woodCost;
         if(state.materials.wood<cost)fail('INSUFFICIENT_MATERIALS','材料不足。');
         if((state.trees?.length??0)>=1000||state.nextId>=999999999)fail('OBJECT_LIMIT','树木数量已达上限。');
@@ -209,8 +223,11 @@ export function createBuildingStore({storage}={}){
         state.objects.splice(i,1);
         state.materials.wood+=cost.wood;state.materials.stone+=cost.stone;
       }else fail('INVALID_COMMAND','未知建造操作。');
-      if(state.revision===Number.MAX_SAFE_INTEGER)fail('REVISION_LIMIT','建造存档版本已达上限。');
-      state.revision++;state.schemaVersion=state.removedOriginalTiles!==undefined?5:state.originalTrees!==undefined?4:state.trees===undefined?2:3;validate(state);
+      if(command.type!=='moveCottage'){
+        if(state.revision===Number.MAX_SAFE_INTEGER)fail('REVISION_LIMIT','建造存档版本已达上限。');
+        state.revision++;
+      }
+      state.schemaVersion=state.schemaVersion===6?6:state.removedOriginalTiles!==undefined?5:state.originalTrees!==undefined?4:state.trees===undefined?2:3;validate(state);
       if(read()!==raw)fail('REVISION_CONFLICT','建造存档已更新，请重试。');
       if(checkedLegacyPathRaw!==undefined){let current;try{current=storage.getItem(PLAYER_PATHS_SAVE_KEY);}catch(cause){throw new BuildingError('STORAGE_READ','读取旧道路存档失败。',cause);}if(current!==checkedLegacyPathRaw)fail('REVISION_CONFLICT','道路存档已更新，请重试。');}
       try{storage.setItem(BUILDING_SAVE_KEY,JSON.stringify(state));}catch(cause){throw new BuildingError('STORAGE_WRITE','建造保存失败，操作未保存。',cause);}

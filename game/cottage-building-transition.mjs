@@ -1,7 +1,6 @@
-/** Pure preparation for eventually storing the cottage in the same snapshot
- * as construction materials, trees, roads and furniture. Not wired to storage.
- * Schema 6 is a proposed format: it must not be written until building-store,
- * export, all farm writers and the live scene understand and validate it.
+/** Pure transition for storing the cottage in the same local snapshot
+ * as construction materials, trees, road edits and furniture. The updated
+ * scene opts into schema 6 through building-store; older clients reject it.
  * Local snapshots are not a multiplayer authority.
  */
 import {COTTAGE_LAYOUT,cottageLayoutAt} from './cottage-layout.mjs';
@@ -29,10 +28,10 @@ export function cottageLayoutFromBuilding(snapshot){
   return layout;
 }
 
-/** Compute an unpublished v6 snapshot. The caller must validate and reload
+/** Compute a v6 snapshot. The caller must validate and reload
  * all occupancy under the shared farm lock and pass that same building object
  * to the preview. This function does not perform I/O, debit resources, establish
- * authority, or grant permission to persist the proposed schema. */
+ * authority, or persist the result itself. */
 export function prepareCottageBuildingMove(building,anchor,{expectedRevision,occupancy}={}){
   if(!building||![5,6].includes(building.schemaVersion)||!Number.isSafeInteger(building.revision)||building.revision<0)
     fail('INVALID_SNAPSHOT','请先读取完整的建造存档。');

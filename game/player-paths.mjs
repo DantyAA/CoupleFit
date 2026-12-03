@@ -48,7 +48,7 @@ export function checkPathPlacement(tileId, {plots, furniture, obstacles, origina
   try {readOriginalTreeState(originalTrees);} catch {return {ok:false, code:'INVALID_OCCUPANCY', message:'无法确认原有树木状态。'};}
   try {if (removedOriginalTiles !== undefined) validateOriginalPathRemovals(removedOriginalTiles);}
   catch {return {ok:false, code:'INVALID_OCCUPANCY', message:'无法确认原有道路状态。'};}
-  if (!tile || !canTill(tile, originalTrees, removedOriginalTiles, cottageLayout)) return {ok:false, code:'INVALID_GROUND', message:'请选择空闲的草地铺路。'};
+  if (!tile || !canTill(tile, originalTrees, removedOriginalTiles, cottageLayout,{allowCottageEntrance:true})) return {ok:false, code:'INVALID_GROUND', message:'请选择空闲的草地铺路。'};
   if (!Array.isArray(plots) || !Array.isArray(furniture) || !Array.isArray(obstacles) ||
       plots.some(p => !p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) ||
       obstacles.some(r => !r || !Number.isFinite(r.x) || !Number.isFinite(r.y) || !Number.isFinite(r.width) || !Number.isFinite(r.height) || r.width < 0 || r.height < 0))
@@ -76,7 +76,7 @@ export function createPlayerPathStore({storage} = {}) {
     load() { return copy(decode(read())); },
     // Caller holds withFarmWriteLock and obtains all occupancy snapshots inside
     // that lock. This is local coordination, not a server transaction.
-    commit(command, {expectedRevision, plots, furniture, obstacles, originalTrees, removedOriginalTiles} = {}) {
+    commit(command, {expectedRevision, plots, furniture, obstacles, originalTrees, removedOriginalTiles, cottageLayout} = {}) {
       const raw = read(), state = decode(raw);
       if (expectedRevision !== undefined && (!validNumber(expectedRevision) || expectedRevision !== state.revision)) fail('REVISION_CONFLICT','道路已更新，请重新读取。');
       if (!command || !validTile(command.tileId) ||
@@ -85,7 +85,7 @@ export function createPlayerPathStore({storage} = {}) {
       const index = state.tiles.findIndex(t => t.tileId === command.tileId);
       if (command.type === 'place') {
         if (!validStyle(command.style)) fail('INVALID_COMMAND','道路样式无效。');
-        const result = checkPathPlacement(command.tileId,{plots,furniture,obstacles,originalTrees,removedOriginalTiles});
+        const result = checkPathPlacement(command.tileId,{plots,furniture,obstacles,originalTrees,removedOriginalTiles,cottageLayout});
         if (!result.ok) fail(result.code,result.message);
         if (index < 0) { if (state.tiles.length >= MAX_TILES) fail('PATH_LIMIT','道路数量已达上限。'); state.tiles.push({tileId:command.tileId,style:command.style}); }
         else state.tiles[index].style = command.style;

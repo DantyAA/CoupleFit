@@ -93,7 +93,7 @@ test('furniture placement checks actual footprints and preserves overlapping leg
 
 test('malformed and newer saves, storage failure and conflicting writes fail safely',async()=>{
  const {createBuildingStore,BUILDING_SAVE_KEY}=await modulePromise,storage=memory(),store=createBuildingStore({storage});
- for(const [raw,code] of [['{bad','CORRUPT_SAVE'],['{"schemaVersion":3}','UNSUPPORTED_SCHEMA']]){
+ for(const [raw,code] of [['{bad','CORRUPT_SAVE'],['{"schemaVersion":3}','CORRUPT_SAVE'],['{"schemaVersion":999}','UNSUPPORTED_SCHEMA']]){
   storage.setItem(BUILDING_SAVE_KEY,raw);assert.throws(()=>store.load(),{code});assert.throws(()=>store.commit({type:'remove',id:'object-1'}),{code});assert.equal(storage.getItem(BUILDING_SAVE_KEY),raw);
  }
  assert.throws(()=>createBuildingStore({storage:{getItem:()=>null,setItem(){throw Error('full')}}}).commit({type:'place',kind:'bench',tileId:'tile-10-15'},{occupiedPlots:[]}),{code:'STORAGE_WRITE'});
