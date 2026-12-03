@@ -56,3 +56,36 @@ test('the pet remembers real care and prioritizes a chosen outing on the next vi
   await expect(outings.getByLabel('下次想先去哪儿')).toHaveValue('kitchen-walk');
   await expect(outings.getByRole('button').first()).toHaveText('一起去厨房');
 });
+
+test('another tab saving a memory updates both the open wish and its journal',async({page})=>{
+  await page.addInitScript(()=>{
+    const key='couplefit-island-memories-v1';
+    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({schemaVersion:1,revision:1,saved:['garden_beginning']}));
+  });
+  await page.goto(url);
+  const room=await openCare(page);
+  await room.getByText('团团的农场心愿',{exact:true}).click();
+  const wish=room.locator('.pet-room-wishes article').filter({hasText:'种下一点期待'});
+  await wish.getByRole('button',{name:'选这个心愿'}).click();
+  await expect(wish.getByText('初次相伴 · 待收进手记')).toBeVisible();
+  const openJournal=wish.getByRole('button',{name:'查看陪伴手记'});
+  await openJournal.focus();
+
+  const peer=await page.context().newPage();
+  try {
+    await peer.goto(url);
+    await peer.evaluate(()=>{
+      localStorage.setItem('couplefit-island-memories-v1',JSON.stringify({
+        schemaVersion:1,revision:2,saved:['garden_beginning','first_hello']
+      }));
+    });
+    await page.bringToFront();
+    await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+    await expect(wish.getByText('初次相伴 · 已收进手记')).toBeVisible();
+    const journal=room.getByRole('region',{name:'小岛陪伴手记'});
+    await expect(journal.getByText('你与团团有了第一次相伴，小岛添了一份温柔。')).toBeVisible();
+    await expect(wish.getByRole('button',{name:'写进心愿册'})).toBeEnabled();
+  } finally {
+    await peer.close();
+  }
+});

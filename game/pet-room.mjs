@@ -3,6 +3,7 @@ import {ISLAND_MEMORIES_KEY,ISLAND_MEMORY_EVENTS_KEY,MEMORIES,availableMemories}
 import {createPetOutingPreference,PET_OUTING_DESTINATIONS,PET_OUTING_PREFERENCE_KEY} from './pet-outing-preference.mjs';
 import {createPetPortrait} from './pet-portrait.mjs';
 import {createPetSound} from './pet-sound.mjs';
+import {createAccountGrowthView} from './pet-account-growth-view.mjs';
 import {createFarmWishView} from './pet-farm-wish.mjs';
 import pondArt from '../assets/2d/farm-pond.webp';
 import cottageArt from '../assets/2d/cottage.webp';
@@ -12,6 +13,7 @@ import strawberryArt from '../assets/2d/inventory-strawberry.webp';
 import pumpkinArt from '../assets/2d/inventory-pumpkin.webp';
 import soupArt from '../assets/2d/inventory-carrot-soup.webp';
 import jamArt from '../assets/2d/inventory-strawberry-jam.webp';
+import catPortraitArt from '../assets/2d/silver-cat.png';
 
 const ACTIVITY_ART={'pond-walk':pondArt,'kitchen-walk':cottageArt,'garden-walk':seedlingArt,'farm-gift':carrotArt};
 const VISIT_LABELS={'pond-walk':'一起去池塘','kitchen-walk':'一起去厨房','garden-walk':'一起去菜园','water-time':'去看待浇水作物','harvest-time':'去看成熟作物'};
@@ -34,8 +36,9 @@ function roomWelcome(pet,memoryJournal){
 }
 
 /** A local care view; the caller owns persistence and action results. */
-export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJournal, onAction, onVisitPlot, onClose}={}) {
+export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, healthPetSource, memoryJournal, onAction, onVisitPlot, onClose}={}) {
   const opener = document.activeElement;
+  let currentState = state;
   const shade = document.createElement('div');
   shade.className = 'pet-room-shade';
   const dialog = document.createElement('section');
@@ -59,8 +62,8 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJo
     const sprite = document.createElement('div');sprite.className='pet-room-cat-sprite';
     sprite.setAttribute('role','img');sprite.setAttribute('aria-label','银渐层团团的近景');
     sprite.style.backgroundImage=`url(${JSON.stringify(catSheetUrl)})`;portrait.append(sprite);catSprite=sprite;
-  } else if (catUrl) {
-    const image = document.createElement('img'); image.src = catUrl; image.alt = '团团的近景'; image.decoding = 'async';
+  } else {
+    const image = document.createElement('img'); image.src = catUrl || catPortraitArt; image.alt = '团团的近景'; image.decoding = 'async';
     portrait.append(image);
   }
   const placedGift = document.createElement('span');
@@ -69,7 +72,7 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJo
   placedGift.hidden = true;
   portrait.append(placedGift);
   let placedGiftArt = null;
-  const photo = createPetPortrait({catUrl:catUrl || catArt,catSheetUrl,getGiftArt:()=>placedGiftArt});
+  const photo = createPetPortrait({catUrl:catUrl || catPortraitArt,catSheetUrl,getGiftArt:()=>placedGiftArt});
   const purr = createPetSound();
   photo.firstElementChild.after(purr.button);
   photo.append(purr.status);
@@ -137,6 +140,7 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJo
    }catch(error){growthStatus.textContent=error.message||'本机成长资料暂时不可用。';growthEnabled=false;try{growthEnabled=healthCatView?.readEnabled()===true}catch{}growthToggle.textContent=growthEnabled?'隐藏手帐成长':'显示手帐成长';growthToggle.disabled=!growthEnabled}}
   growthToggle.addEventListener('click',()=>{try{healthCatView.setEnabled(!growthEnabled);renderGrowth()}catch(error){growthStatus.textContent=error.message||'设置未保存。'}});
   renderGrowth();
+  const accountGrowth=healthPetSource?createAccountGrowthView(healthPetSource):null;
   const note = document.createElement('p'); note.className='pet-room-note'; note.textContent='基础照护免费 · 健康积分尚未接通';
   const activities = document.createElement('section'); activities.className='pet-room-activities';
   activities.setAttribute('aria-label','农场陪伴提示');
@@ -178,8 +182,10 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJo
     if(event.key===null||event.key===PET_OUTING_PREFERENCE_KEY)refreshOutingPreference();
     if(event.key===null||event.key===ISLAND_MEMORIES_KEY||event.key===ISLAND_MEMORY_EVENTS_KEY)refreshJournal();
   }
-  function onRoomFocus(){renderGrowth();refreshOutingPreference()}
+  function onRoomFocus(){renderGrowth();refreshOutingPreference();refreshJournal()}
+  function onRoomVisibility(){if(!document.hidden)onRoomFocus()}
   window.addEventListener('storage',onRoomStorage);window.addEventListener('focus',onRoomFocus);
+  document.addEventListener('visibilitychange',onRoomVisibility);
   function startVisit(id,status=feedback){
     if(busy||closed)return;
     try{
@@ -298,12 +304,13 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJo
   renderJournal(state);
   dialog.append(header,portrait,description,photo,bond,feedback,buttons,giftLabel,giftPreview,activities,journal,growth,note);
   if(wish)journal.before(wish.element);
+  if(accountGrowth)growth.after(accountGrowth.element);
   shade.append(dialog); document.body.append(shade);
   let closed = false, busy = false;
   function dismiss() {
     if (closed) return;
     purr.close();
-    closed = true; wish?.close(); document.removeEventListener('keydown',onKeydown);window.removeEventListener('storage',onRoomStorage);window.removeEventListener('focus',onRoomFocus);shade.remove();
+    closed = true; wish?.close(); accountGrowth?.close(); document.removeEventListener('keydown',onKeydown);window.removeEventListener('storage',onRoomStorage);window.removeEventListener('focus',onRoomFocus);document.removeEventListener('visibilitychange',onRoomVisibility);shade.remove();
     if (opener && typeof opener.focus === 'function' && opener.isConnected) opener.focus();
     if (typeof onClose === 'function') onClose();
   }
@@ -328,7 +335,7 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJo
       const nextState=await onAction(kind,giftItem?.id);
       if (!closed) {
         try {
-          if(nextState){renderBond(nextState);renderActivities(nextState);renderGiftChoices(nextState);renderJournal(nextState)}
+          if(nextState){currentState=nextState;renderBond(nextState);renderActivities(nextState);renderGiftChoices(nextState);renderJournal(nextState)}
           if(giftItem){
             const art=GIFT_ART[giftItem.id];
             placedGift.style.backgroundImage=art?`url(${JSON.stringify(art)})`:'';
