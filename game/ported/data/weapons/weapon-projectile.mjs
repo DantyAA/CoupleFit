@@ -1,0 +1,4 @@
+import {shape} from '../machines/schema-helpers.mjs';
+import {normalizeGenericSpawnItemData} from '../wild-trees/generic-spawn-item-data.mjs';
+export const WEAPON_PROJECTILE_DEFAULTS=Object.freeze({Id:null,Damage:10,Explodes:false,Bounces:0,MaxDistance:4,Velocity:10,RotationVelocity:32,TailLength:1,FireSound:'',BounceSound:'',CollisionSound:'',MinAngleOffset:0,MaxAngleOffset:0,SpriteIndex:11,Item:null});
+export function normalizeWeaponProjectile(input={}){const d=shape(input,WEAPON_PROJECTILE_DEFAULTS,{Id:'string',Damage:'int',Explodes:'bool',Bounces:'int',MaxDistance:'int',Velocity:'int',RotationVelocity:'int',TailLength:'int',FireSound:'string',BounceSound:'string',CollisionSound:'string',MinAngleOffset:'float',MaxAngleOffset:'float',SpriteIndex:'int'});if(d.Item!==null)d.Item=normalizeGenericSpawnItemData(d.Item);return d;}

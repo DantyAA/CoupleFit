@@ -1,0 +1,5 @@
+import {shape} from '../machines/schema-helpers.mjs';
+import {nullableList} from '../wild-trees/schema-utils.mjs';
+import {normalizeWeaponProjectile} from './weapon-projectile.mjs';
+export const WEAPON_DATA_DEFAULTS=Object.freeze({Name:null,DisplayName:null,Description:null,MinDamage:0,MaxDamage:0,Knockback:1,Speed:0,Precision:0,Defense:0,Type:0,MineBaseLevel:-1,MineMinLevel:-1,AreaOfEffect:0,CritChance:.02,CritMultiplier:3,CanBeLostOnDeath:true,Texture:null,SpriteIndex:0,Projectiles:null,CustomFields:null});
+export function normalizeWeaponData(input={}){const d=shape(input,WEAPON_DATA_DEFAULTS,{Name:'string',DisplayName:'string',Description:'string',MinDamage:'int',MaxDamage:'int',Knockback:'float',Speed:'int',Precision:'int',Defense:'int',Type:'int',MineBaseLevel:'int',MineMinLevel:'int',AreaOfEffect:'int',CritChance:'float',CritMultiplier:'float',CanBeLostOnDeath:'bool',Texture:'string',SpriteIndex:'int',CustomFields:'map'});d.Projectiles=nullableList(d.Projectiles,normalizeWeaponProjectile,'Projectiles');return d;}

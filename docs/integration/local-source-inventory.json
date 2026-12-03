@@ -5036,16 +5036,12 @@
         "Source sign/cracker/clear and animations are executable plans only; network events not implemented"
       ],
       "methodMap": {
-        "path": "docs/integration/fishing/methods/fish-pond.md",
-        "reviewedMembers": 44,
-        "explicitMethods": 43,
-        "behaviorProperties": 1,
-        "anonymousCallbacks": 0,
-        "dataFields": 0
+        "path": "docs/integration/fishing/FISH_POND_SOURCE_METHOD_MAP.md",
+        "reviewedMembers": 43
       },
       "additionalMethodMaps": [
         "docs/integration/fishing/FORMAL_MANAGEMENT_BATCH_03.md",
-        "docs/integration/fishing/FISH_POND_SOURCE_METHOD_MAP.md"
+        "docs/integration/fishing/methods/fish-pond.md"
       ]
     },
     {
@@ -17710,11 +17706,25 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/weapons/weapon-data.mjs",
+        "game/weapon-data-host.mjs",
+        "game/grass-farm-bridge.mjs"
+      ],
+      "verification": [
+        "Source146 combined lines read in full; defaults, nested GenericSpawn and field types validated",
+        "Existing scythe signature stays deeply equal and real grass bridge consumes host; no invented original weapon stats"
+      ],
       "bytes": 3465,
-      "sha256": "7c3ed703703848143dc25700add40ff5c99b0cbf119ca4e38c3938ef5af1cfd2"
+      "sha256": "7c3ed703703848143dc25700add40ff5c99b0cbf119ca4e38c3938ef5af1cfd2",
+      "methodMap": {
+        "path": "docs/integration/WEAPON_DATA_BATCH_01.md",
+        "reviewedMembers": 20
+      },
+      "remaining": [
+        "Actual weapon catalog/combat/projectile world entity/art not yet connected; existing scythe is current project signature only"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Weapons/WeaponProjectile.cs",
@@ -17722,11 +17732,25 @@
       "imports": [
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-adapted",
+      "destination": [
+        "game/ported/data/weapons/weapon-projectile.mjs",
+        "game/weapon-data-host.mjs",
+        "game/grass-farm-bridge.mjs"
+      ],
+      "verification": [
+        "Source146 combined lines read in full; defaults, nested GenericSpawn and field types validated",
+        "Existing scythe signature stays deeply equal and real grass bridge consumes host; no invented original weapon stats"
+      ],
       "bytes": 2885,
-      "sha256": "27e0161fcc34488fffca259304b09bf7c7dead5cb7fa7a4fc3d40aae9bacc6f0"
+      "sha256": "27e0161fcc34488fffca259304b09bf7c7dead5cb7fa7a4fc3d40aae9bacc6f0",
+      "methodMap": {
+        "path": "docs/integration/WEAPON_DATA_BATCH_01.md",
+        "reviewedMembers": 15
+      },
+      "remaining": [
+        "Actual weapon catalog/combat/projectile world entity/art not yet connected; existing scythe is current project signature only"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Weddings/WeddingAttendeeData.cs",

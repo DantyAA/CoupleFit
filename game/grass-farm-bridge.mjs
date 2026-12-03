@@ -1,3 +1,4 @@
+import {grassScytheTool} from './weapon-data-host.mjs';
 import {giantCropOccupiedPlots} from './giant-crop-host.mjs';
 /** Same-farm-snapshot bridge: actual grass, animals, paid supplies and built silos. */
 import {weatherForDay} from './weather.mjs';
@@ -28,7 +29,7 @@ export function applyGrassFarmCommand(state,command,{buildings,roadTiles,playerP
  if(command.type==='cut'&&!g.scythe)fail('SCYTHE_REQUIRED','先在草场用品中购入镰刀。');
  if(command.type==='withdrawHay'){const object=buildings.objects.find(o=>o.id===command.siloId&&o.kind==='silo'),p=object&&tileFromId(object.tileId);if(!p||!playerPosition||Math.hypot(playerPosition.x-p.x,playerPosition.y-p.y)>=100)fail('TOO_FAR','先走近储草仓。');}
  const canSpreadTo=tile=>{const id=`tile-${tile.x}-${tile.y}`;return checkTreePlacement(id,{...map,trees:buildings.trees??[],objects:buildings.objects,occupiedPlots:map.occupiedPlots.concat(grassOccupiedPlots(g.ledger)),originalTrees:buildings.originalTrees,removedOriginalTiles:buildings.removedOriginalTiles}).ok;};
- let result;try{result=applyGrassHostCommand(g.ledger,state.animalCare,command,{calendar:state.calendar,inventory,playerPosition,...map,animalPositions,canSpreadTo,supportsFarmAnimalLifecycle,supportsAnimalHarvestTools,supportsAnimalBreeding,tool:g.scythe?{kind:'melee',weaponType:0,itemId:'47',isScythe:true}:null,isRaining:weatherForDay(state.calendar)==='rain'});}catch(e){const messages={GRASS_OCCUPIED:'这里已有道路、农田或其他物品。',INSUFFICIENT_GRASS_STARTER:'草种不足，请先购买草种。',GRASS_NOT_FOUND:'这簇草已经消耗。',ANIMAL_NOT_ON_GRASS:'动物还没有走到草地。',GRASS_ADVANCE_ONE_DAY:'草场日期需要逐日更新。',INSUFFICIENT_SILO_HAY:'仓里没有足够的干草。'};if(messages[e.code])e.message=messages[e.code];throw e;}
+ let result;try{result=applyGrassHostCommand(g.ledger,state.animalCare,command,{calendar:state.calendar,inventory,playerPosition,...map,animalPositions,canSpreadTo,supportsFarmAnimalLifecycle,supportsAnimalHarvestTools,supportsAnimalBreeding,tool:grassScytheTool(g.scythe),isRaining:weatherForDay(state.calendar)==='rain'});}catch(e){const messages={GRASS_OCCUPIED:'这里已有道路、农田或其他物品。',INSUFFICIENT_GRASS_STARTER:'草种不足，请先购买草种。',GRASS_NOT_FOUND:'这簇草已经消耗。',ANIMAL_NOT_ON_GRASS:'动物还没有走到草地。',GRASS_ADVANCE_ONE_DAY:'草场日期需要逐日更新。',INSUFFICIENT_SILO_HAY:'仓里没有足够的干草。'};if(messages[e.code])e.message=messages[e.code];throw e;}
  g.ledger=result.grassLedger;for(const id of Object.keys(g.supplies))g.supplies[id]=result.inventory[id]??0;const returnedAnimals=result.animalCare??state.animalCare;state.animalCare={state:returnedAnimals.state,inventory:Object.fromEntries(Object.entries(result.inventory).filter(([id])=>['hay','egg','milk','wool'].includes(id)))};
  if(command.type==='graze'){const p=animalPositions[command.animalId];g.animalPositions[command.animalId]={x:p.x,y:p.y};}
  validateGrassFarm(g,state.animalCare);
