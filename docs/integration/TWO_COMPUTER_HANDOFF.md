@@ -157,3 +157,9 @@ CI补充：d1b56de 的Actions失败两项已定位并在负责层修复：本机
 实际锄地→种植→浇水/过日→收获+采集+cast/reel到最终领取一条必要检查通过；保存失败/重复领取/旧客户端/到期重接也在这条检查内。手机手记订单接单及切分类回看持久化一次检查通过。其余交付/捐赠/送礼、世界规则、非Money奖励、多人/原目录/地图美术仍未正式接入，详见各逐源文档；不要将194记录说成完整转换。另一端先fetch/merge后读写，不并行改这些模块。
 
 同步记录：已在a2720d5合并另一端main 2a688218cdcc100b064adadf750ebe1d62407d7c（仅宠物陪伴云端迁移/SQL用例/CI/验收文档4文件，与订单无冲突）。原生git fetch超时后通过GitHub API获取缺失tree/blob并逐对象SHA与完整commit SHA核对，未用内容快照冒充同一提交。新增陪伴SQL在隔离PGlite中沿既有fixture/迁移顺序跑其现有用例一次，通过所有权/RLS、重试幂等、favorite版本、服务器日期及钱包不变断言；未执行生产迁移，未触真实健康数据。此同步不代表云端陪伴UI已接或真实部署已完成。
+
+### 持久补给篮与菜单/增益批
+
+基于5aceb5ce36182da85af130091a817e2c5f45d282。主端拥有quest-delivery-basket-host/view、journal入口、farm-calendar-store与main能力启用。可选questDeliveryBasket schema1是同farm快照真实容器，supportsQuestDeliveryBasket:true并需supportsQuestJournal；篮非空禁止直接deliver，确认消费篮中物品不再扣背包，45经营币另行claim。旧客户端拒读，禁止删除字段。关闭/刷新保留，操作与健康/评分无关。详情与一次必要守恒/手机检查见QUEST_DELIVERY_BASKET_FORMAL_BATCH_01.md。
+
+新增InventoryMenu、SpecialOrdersBoard、BuffData、BuffEffects4源模型，198/1078有处理记录；Shops现8源已有实现，调查后直接复用未重复转写/计数。BuffAttributesData复用现有schema未重复计数。新4源均未正式游戏接入，不能标完成。另一端先fetch/merge后读写，不重复本批模块；继续只做必要检查，优先逐文件适配和实际接线。

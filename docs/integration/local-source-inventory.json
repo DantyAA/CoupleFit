@@ -5012,11 +5012,22 @@
         "Netcode",
         "StardewValley.GameData.Buffs"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/data/buffs/buff-effects.mjs"
+      ],
+      "verification": [
+        "Actual entire source read and exact SHA checked; focused pure provider or conservation proof passed."
+      ],
       "bytes": 7073,
-      "sha256": "c2c8a6d1484a47577f9fed76eacfd45aec7c3843d23a46c19338c42e98a08941"
+      "sha256": "c2c8a6d1484a47577f9fed76eacfd45aec7c3843d23a46c19338c42e98a08941",
+      "methodMap": {
+        "path": "docs/integration/BUFF_DATA_BATCH_01.md",
+        "reviewedMembers": 7
+      },
+      "remaining": [
+        "Pure executable model only; actual formal menu/player/world lifecycle, rendering, network ownership and source assets remain unintegrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Buffs/BuffManager.cs",
@@ -9541,11 +9552,22 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/inventory/inventory-menu.mjs"
+      ],
+      "verification": [
+        "Actual entire source read and exact SHA checked; focused pure provider or conservation proof passed."
+      ],
       "bytes": 18314,
-      "sha256": "ab907239dca5e77b61091d8d8703078ff94eb06f70d4f501342e61ff95855b10"
+      "sha256": "ab907239dca5e77b61091d8d8703078ff94eb06f70d4f501342e61ff95855b10",
+      "methodMap": {
+        "path": "docs/integration/INVENTORY_MENU_BATCH_01.md",
+        "reviewedMembers": 22
+      },
+      "remaining": [
+        "Pure executable model only; actual formal menu/player/world lifecycle, rendering, network ownership and source assets remain unintegrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/InventoryPage.cs",
@@ -10179,12 +10201,16 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "adapter-not-integrated",
+      "status": "partial-runtime-connected",
       "destination": [
-        "game/ported/quests/quest-container-menu.mjs"
+        "game/ported/quests/quest-container-menu.mjs",
+        "game/quest-delivery-basket-host.mjs",
+        "game/quest-delivery-basket-view.mjs",
+        "game/farm-calendar-store.mjs"
       ],
       "verification": [
-        "Full source read and exact SHA checked; one partial transfer/return/metadata conservation proof passed."
+        "Full source read and exact SHA checked; one partial transfer/return/metadata conservation proof passed.",
+        "Actual farm backpack↔persisted basket transfer and explicit confirmation uses this planner; count1005 conservation/write failure/reload/claim once passed; mobile actual close/reload/withdraw/confirm passed."
       ],
       "bytes": 6937,
       "sha256": "d782f2fc1f9167bc18f3e1b60f424464469c8640523dc19dfdbd5eda9976b9ff",
@@ -10193,7 +10219,7 @@
         "reviewedMembers": 9
       },
       "remaining": [
-        "Actual shared container CAS persistence, gamepad/base menu geometry and rendering remain unintegrated."
+        "Only ordinary carrot pantry commission is formally connected; arbitrary instance bank, gamepad, full original menu rendering and multiplayer donation lock remain unintegrated."
       ]
     },
     {
@@ -10428,11 +10454,22 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/quests/special-orders-board.mjs"
+      ],
+      "verification": [
+        "Actual entire source read and exact SHA checked; focused pure provider or conservation proof passed."
+      ],
       "bytes": 15457,
-      "sha256": "122e679ffe33e05dd75f7080cd55e50bb5f01c52efa600501d0f4782981d17a2"
+      "sha256": "122e679ffe33e05dd75f7080cd55e50bb5f01c52efa600501d0f4782981d17a2",
+      "methodMap": {
+        "path": "docs/integration/SPECIAL_ORDERS_BOARD_BATCH_01.md",
+        "reviewedMembers": 11
+      },
+      "remaining": [
+        "Pure executable model only; actual formal menu/player/world lifecycle, rendering, network ownership and source assets remain unintegrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/StorageContainer.cs",
@@ -14599,12 +14636,16 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "adapter-not-integrated",
+      "status": "partial-runtime-connected",
       "destination": [
-        "game/ported/quests/order-transfer-objectives.mjs"
+        "game/ported/quests/order-transfer-objectives.mjs",
+        "game/quest-delivery-basket-host.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/quest-delivery-basket-view.mjs"
       ],
       "verification": [
-        "Entire actual source read and SHA checked; focused pure lifecycle or conservation proof passed."
+        "Entire actual source read and SHA checked; focused pure lifecycle or conservation proof passed.",
+        "Actual pantry basket computes Donate counts and requires explicit confirmed/_complete before settlement; inventory/basket/quest journal saved in one farm snapshot."
       ],
       "bytes": 4062,
       "sha256": "a97f533a6a5f4e77806c8f282419722cc76b1fee13ef1527ab45c9c07eef9031",
@@ -14613,7 +14654,7 @@
         "reviewedMembers": 10
       },
       "remaining": [
-        "Pure adapter only; actual formal source event/side-effect host and corresponding rendering remain unintegrated."
+        "Only project pantry commission; original dropbox scene indicator, arbitrary goods, timed order donation returns and multiplayer remain unintegrated."
       ]
     },
     {
@@ -16593,11 +16634,22 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/data/buffs/buff-data.mjs"
+      ],
+      "verification": [
+        "Actual entire source read and exact SHA checked; focused pure provider or conservation proof passed."
+      ],
       "bytes": 2077,
-      "sha256": "7909318e06d1369277f09415f06ae1f0623acf6170eff7c0f75b8161edc8aabf"
+      "sha256": "7909318e06d1369277f09415f06ae1f0623acf6170eff7c0f75b8161edc8aabf",
+      "methodMap": {
+        "path": "docs/integration/BUFF_DATA_BATCH_01.md",
+        "reviewedMembers": 0
+      },
+      "remaining": [
+        "Pure executable model only; actual formal menu/player/world lifecycle, rendering, network ownership and source assets remain unintegrated."
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Buildings/BuildingActionTile.cs",
