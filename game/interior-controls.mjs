@@ -8,6 +8,8 @@ import {KITCHEN_STATIONS} from './interior-kitchen-stations.mjs';
 import {INTERIOR_RECIPES} from './building-store.mjs';
 import {INTERIOR_DECORATIONS,INTERIOR_DECORATION_RECIPES,getInteriorSurfaceSlots} from './interior-decorations.mjs';
 import {createDecorationIcon} from './interior-decoration-art.mjs';
+import {createGardenIcon} from './garden-art.mjs';
+import {validateGarden} from './garden-rules.mjs';
 import atlasUrl from '../assets/2d/interiors/cottage-furniture-atlas-v1.webp';
 import './interior-controls.css';
 
@@ -16,7 +18,7 @@ const decorationNames=Object.fromEntries(Object.entries(INTERIOR_DECORATIONS).ma
 const surfacePositions=['左上角','右上角','左下角','右下角'];
 const walls={cream:'奶油白',sage:'鼠尾草绿',blush:'蔷薇粉'},floors={oak:'暖橡木',maple:'浅枫木',stone:'石砖'};
 const atlasCells={bench:[0,0],chair:[1,0],table:[2,0],bed:[3,0],planter:[0,1],lantern:[1,1],rug:[2,1]};
-const messages={REVISION_CONFLICT:'住所或材料已经更新，请重新选择。',INVALID_STATE:'房间记录无法读取，原存档已保留。',HOME_MISMATCH:'住所已变化，请退出后重新进入。',INVALID_ACTORS:'暂时无法确认人物位置，请站到空闲地面。',ITEM_UNAVAILABLE:'先用材料制作这件家具。',OUT_OF_BOUNDS:'家具超出房间，请换个位置或旋转。',DOORWAY_BLOCKED:'这里是入口，请留出通路。',OVERLAP:'这里已有家具，请选择空闲位置。',ROOM_PARTITIONED:'这样会隔断房间，请留出相通的道路。',ACTOR_BLOCKED:'人物站在这里，请先退出装修并走开。',INVENTORY_LIMIT:'收纳数量已达上限。',NOT_FOUND:'家具已变化，请重新选择。',INVALID_COMMAND:'这项操作暂不可用。',ITEM_LIMIT:'房间的家具数量已达上限。',REVISION_LIMIT:'存档版本已达上限。',TOO_FAR:'请先走到这张餐桌旁。',OCCUPIED:'这里已经摆着物品，请先取回。',SLOT_OCCUPIED:'这里已经摆着物品，请先取回。',SURFACE_OCCUPIED:'这里已经摆着物品，请先取回。',SURFACE_UNAVAILABLE:'请先走到这张餐桌旁。',INVALID_KITCHEN_OCCUPANCY:'厨房状态正在读取，请稍后重试。',KITCHEN_OCCUPIED:'请先取走工位上的食物并结束料理，再移动或收回。',INSUFFICIENT_MATERIALS:'农场材料不足，先去收集一些吧。'};
+const messages={REVISION_CONFLICT:'住所或材料已经更新，请重新选择。',INVALID_STATE:'房间记录无法读取，原存档已保留。',HOME_MISMATCH:'住所已变化，请退出后重新进入。',INVALID_ACTORS:'暂时无法确认人物位置，请站到空闲地面。',ITEM_UNAVAILABLE:'先用材料制作这件家具。',OUT_OF_BOUNDS:'家具超出房间，请换个位置或旋转。',DOORWAY_BLOCKED:'这里是入口，请留出通路。',OVERLAP:'这里已有家具，请选择空闲位置。',ROOM_PARTITIONED:'这样会隔断房间，请留出相通的道路。',ACTOR_BLOCKED:'人物站在这里，请先退出装修并走开。',INVENTORY_LIMIT:'收纳数量已达上限。',NOT_FOUND:'家具已变化，请重新选择。',INVALID_COMMAND:'这项操作暂不可用。',ITEM_LIMIT:'房间的家具数量已达上限。',REVISION_LIMIT:'存档版本已达上限。',TOO_FAR:'请先走到这张餐桌旁。',OCCUPIED:'这里已经摆着物品，请先取回。',SLOT_OCCUPIED:'这里已经摆着物品，请先取回。',SURFACE_OCCUPIED:'这里已经摆着物品，请先取回。',SURFACE_UNAVAILABLE:'请先走到这张餐桌旁。',INVALID_KITCHEN_OCCUPANCY:'厨房状态正在读取，请稍后重试。',KITCHEN_OCCUPIED:'请先取走工位上的食物并结束料理，再移动或收回。',INSUFFICIENT_MATERIALS:'农场材料不足，先去收集一些吧。',INSUFFICIENT_BOUQUETS:'先用鲜花扎一束田园花束，再制作插花花瓶。'};
 const element=(tag,className,text)=>{const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;};
 const button=(text,label)=>{const node=element('button','',text);node.type='button';if(label)node.setAttribute('aria-label',label);return node;};
 const uint=n=>Number.isSafeInteger(n)&&n>=0;
@@ -109,7 +111,15 @@ export function mountInteriorControls({scene,load,onCommand,onCraft,onCraftDecor
   recipes.append(element('h4','','桌面小物'));
   for(const [kind,name] of Object.entries(decorationNames)){
    const cost=INTERIOR_DECORATION_RECIPES[kind],count=view.room.decorationInventory?.[kind]??0,row=element('div','cottage-ui-recipe'),text=element('span'),craft=button('制作',`制作${name}`);craft.dataset.interiorCraftDecoration=kind;
-   text.append(element('strong','',`${name} · 收纳 ${count}`),element('small','',`${cost.wood?'木材 '+cost.wood:''}${cost.stone?'石材 '+cost.stone:''}${kind==='fruit_bowl'?' · 仅作装饰':''}`));craft.disabled=busy||readOnly||typeof onCraftDecoration!=='function'||view.materials.wood<cost.wood||view.materials.stone<cost.stone;
+   const bouquetNeeded=cost.bouquet??0,gardenValid=view.garden!==undefined&&validateGarden(view.garden).ok,bouquetOwned=gardenValid?view.garden.inventory.bouquet:0;
+   const costLabels=[cost.wood?`木材 ${cost.wood}`:null,cost.stone?`石材 ${cost.stone}`:null,bouquetNeeded?`田园花束 ${bouquetNeeded}`:null,kind==='fruit_bowl'?'仅作装饰':null].filter(Boolean);
+   text.append(element('strong','',`${name} · 收纳 ${count}`),element('small','',costLabels.join(' · ')));
+   if(bouquetNeeded){
+    const flowers=element('small','cottage-ui-bouquet-cost');flowers.dataset.interiorBouquetCost=kind;
+    flowers.append(createGardenIcon('bouquet',{size:24}),element('span','',`花束持有 ${bouquetOwned} / 需要 ${bouquetNeeded}`));text.append(flowers);
+    if(bouquetOwned<bouquetNeeded)text.append(element('small','','先在花园收纳中用鲜花扎成花束。'));
+   }
+   craft.disabled=busy||readOnly||typeof onCraftDecoration!=='function'||view.materials.wood<cost.wood||view.materials.stone<cost.stone||bouquetOwned<bouquetNeeded;
    craft.onclick=()=>{if(closed||busy||readOnly||!editing||typeof onCraftDecoration!=='function')return;const revision=view.room.revision;perform(()=>onCraftDecoration(kind,revision),`${name}已制作，放入收纳。`);};row.append(createDecorationIcon(kind,{size:32}),text,craft);recipes.append(row);
   }
   reload.disabled=busy;renderSelection();renderTable();
