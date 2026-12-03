@@ -20,6 +20,6 @@ Blender 5.3.0 已在本机验证可后台运行。2026-12-03 用户确认使用�
 
 ## 动作素材复用
 
-旧男角色的二维网格与两根骨骼实验保存在 `assets/working/2d-rig/male-head-sway-experiment.blend`，原图已打包进工程；只验证小幅摆头，未接入游戏，也不是四肢行走或工具动作。后续需分离身体、四肢、头发和衣服，补绘遮挡并逐方向验证。
+旧人物的二维网格与两根骨骼工程保存在 `assets/working/2d-rig/`，原图已打包进工程。正面待机现以 Blender 烘焙出的 4 帧精灵图接入 Phaser；男角色待机从仓库内 Quaternius CC0 `Idle_Loop` 的躯干和头部采样并投影为受限二维形变，女角色待机为本地骨骼实验。游戏运行时播放渲染好的帧，并非实时运行骨骼。二者均只有小幅头部和躯干动作，不是四肢行走或工具动作；旧的行走和农作帧仍在使用。后续需分离身体、四肢、头发和衣服，补绘遮挡并逐方向验证后才能适配更多开源动作。
 
 用户要求优先使用合适的现成动作。候选为 [Quaternius Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html) 和 [第二套动作库](https://quaternius.com/packs/universalanimationlibrary2.html)：作者标明 CC0，分别涵盖移动动作及包括农作、钓鱼在内的其他动作；两个完整包均有付费版本，免费版本的具体动作须逐项核对，不将整包默认视为免费。动作重定向前先绑定角色并核实骨骼与静止姿态，之后逐帧检查脚部接地、穿模、工具接触及裙摆变形。猫的行为不能直接套用人形动作。
