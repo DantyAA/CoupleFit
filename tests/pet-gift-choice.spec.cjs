@@ -142,18 +142,32 @@ test('nearby care responds to feeding and play without using farm items',async({
  const inventory=await page.evaluate(()=>window.CoupleFit2D.getState().save.inventory);
  await page.locator('#pet-room').click();
  const sprite=page.locator('.pet-room-cat-sprite');
+ const ball=page.getByRole('button',{name:'拨动小布球',includeHidden:true});
+ await expect(ball).toBeHidden();
  await page.getByRole('button',{name:'喂一点点'}).click();
  await expect(sprite).toHaveCSS('animation-name','cat-care-feed');
  await expect(page.getByRole('status').filter({hasText:'团团低头吃了几口。'})).toBeVisible();
  await page.getByRole('button',{name:'陪团团玩'}).click();
- await expect.poll(()=>page.locator('.pet-room-portrait').evaluate(portrait=>[
-   getComputedStyle(portrait.querySelector('.pet-room-cat-sprite')).animationName,
-   getComputedStyle(portrait,'::after').animationName,
+ await expect.poll(()=>page.locator('.pet-room-portrait-stage').evaluate(stage=>[
+   getComputedStyle(stage.querySelector('.pet-room-cat-sprite')).animationName,
+   getComputedStyle(stage.querySelector('.pet-room-play-ball')).animationName,
  ])).toEqual(['cat-care-play','pet-room-ball-roll']);
  await expect(page.getByRole('status').filter({hasText:'你陪团团玩了一会儿。'})).toBeVisible();
  const saved=await page.evaluate(()=>window.CoupleFit2D.getState().save);
  expect(saved.inventory).toEqual(inventory);
  expect(saved.pet.interactions).toBe(2);
+ await expect(ball).toHaveCSS('animation-name','none');
+ await expect(ball).toBeVisible();
+ await expect(ball).toHaveCSS('width','44px');
+ await ball.focus();
+ await page.keyboard.press('Enter');
+ await expect(ball).toHaveCSS('animation-name','pet-room-ball-roll');
+ await expect(page.getByRole('status').filter({hasText:'你拨了拨小布球。'})).toBeVisible();
+ await expect(ball).toHaveCSS('animation-name','none');
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().save)).toEqual(saved);
+ await page.getByRole('button',{name:'喂一点点'}).click();
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.pet.interactions)).toBe(3);
+ await expect(ball).toBeHidden();
 });
 
 test('reduced motion keeps the saved care and skips the portrait animation',async({page})=>{
@@ -164,8 +178,15 @@ test('reduced motion keeps the saved care and skips the portrait animation',asyn
  await page.getByRole('button',{name:'陪团团玩'}).click();
  await expect(page.getByRole('status').filter({hasText:'你陪团团玩了一会儿。'})).toBeVisible();
  await expect(page.locator('.pet-room-cat-sprite')).toHaveCSS('animation-name','none');
- await expect.poll(()=>page.locator('.pet-room-portrait').evaluate(
-   portrait=>getComputedStyle(portrait,'::after').animationName
- )).toBe('pet-room-ball-still');
- expect(await page.evaluate(()=>window.CoupleFit2D.getState().save.pet.interactions)).toBe(1);
+ const ball=page.getByRole('button',{name:'拨动小布球'});
+ await expect(ball).toBeVisible();
+ await expect(ball).toHaveCSS('animation-name','none');
+ const saved=await page.evaluate(()=>window.CoupleFit2D.getState().save);
+ expect(saved.pet.interactions).toBe(1);
+ await ball.click();
+ await expect(page.getByRole('status').filter({hasText:'你拨了拨小布球。'})).toBeVisible();
+ await expect(ball).toBeVisible();
+ await expect(ball).toHaveCSS('animation-name','none');
+ await expect(page.locator('.pet-room-cat-sprite')).toHaveCSS('animation-name','none');
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().save)).toEqual(saved);
 });

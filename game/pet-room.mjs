@@ -73,6 +73,15 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, healthPe
   placedGift.setAttribute('aria-hidden','true');
   placedGift.hidden = true;
   portrait.append(placedGift);
+  const portraitStage = document.createElement('div');
+  portraitStage.className = 'pet-room-portrait-stage';
+  const playBall = document.createElement('button');
+  playBall.type = 'button';
+  playBall.className = 'pet-room-play-ball';
+  playBall.setAttribute('aria-label','拨动小布球');
+  playBall.hidden = true;
+  portraitStage.append(portrait,playBall);
+  const reducePlayMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let placedGiftArt = null;
   const photo = createPetPortrait({catUrl:catUrl || catPortraitArt,catSheetUrl,getGiftArt:()=>placedGiftArt});
   const purr = createPetSound();
@@ -307,13 +316,45 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, healthPe
     finally {wish?.refresh();}
   }
   renderJournal(state);
-  dialog.append(header,portrait,description,strokeHint,photo,bond,feedback,buttons,giftLabel,giftPreview,activities,journal,growth,note);
+  dialog.append(header,portraitStage,description,strokeHint,photo,bond,feedback,buttons,giftLabel,giftPreview,activities,journal,growth,note);
   if(wish)journal.before(wish.element);
   if(accountGrowth)growth.after(accountGrowth.element);
   shade.append(dialog); document.body.append(shade);
   let closed = false, busy = false;
+  function reactCat(reaction) {
+    if (!catSprite) return;
+    delete catSprite.dataset.reaction;
+    void catSprite.offsetWidth;
+    catSprite.dataset.reaction = reaction;
+  }
+  function stopBallRoll() {
+    delete playBall.dataset.rolling;
+  }
+  function finishBallRoll(event) {
+    if (event.animationName === 'pet-room-ball-roll') stopBallRoll();
+  }
+  function rollBall() {
+    playBall.hidden = false;
+    stopBallRoll();
+    if (!reducePlayMotion.matches) {
+      void playBall.offsetWidth;
+      playBall.dataset.rolling = '';
+    }
+    reactCat('play');
+  }
+  playBall.onclick = () => {
+    if (closed || busy || playBall.hidden || playBall.hasAttribute('data-rolling')) return;
+    rollBall();
+    feedback.textContent = '你拨了拨小布球。';
+  };
+  playBall.addEventListener('animationend',finishBallRoll);
+  reducePlayMotion.addEventListener?.('change',stopBallRoll);
   function dismiss() {
     if (closed) return;
+    playBall.onclick = null;
+    playBall.removeEventListener('animationend',finishBallRoll);
+    reducePlayMotion.removeEventListener?.('change',stopBallRoll);
+    stopBallRoll();
     stopStroke();
     purr.close();
     closed = true; wish?.close(); accountGrowth?.close(); document.removeEventListener('keydown',onKeydown);window.removeEventListener('storage',onRoomStorage);window.removeEventListener('focus',onRoomFocus);document.removeEventListener('visibilitychange',onRoomVisibility);shade.remove();
@@ -346,6 +387,11 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, healthPe
       const nextState=await onAction(kind,giftItem?.id);
       if (!closed) {
         try {
+          if (kind !== 'play') {
+            if (document.activeElement === playBall) close.focus({preventScroll:true});
+            playBall.hidden = true;
+            stopBallRoll();
+          }
           if(nextState){currentState=nextState;renderBond(nextState);renderActivities(nextState);renderGiftChoices(nextState);renderJournal(nextState)}
           if(giftItem){
             const art=GIFT_ART[giftItem.id];
@@ -353,11 +399,8 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, healthPe
             placedGift.hidden=!art;
             placedGiftArt = art || null;
           }
-          if (catSprite) {
-            delete catSprite.dataset.reaction;
-            void catSprite.offsetWidth;
-            catSprite.dataset.reaction = picnic ? 'picnic' : kind;
-          }
+          if (kind === 'play') rollBall();
+          else reactCat(picnic ? 'picnic' : kind);
           feedback.textContent = kind === 'pet' ? '团团收到了你的温柔抚摸。' : giftItem ? picnic?`准备了${giftItem.name}，记录了一次陪伴。`:`${giftItem.name}变成了一份陪伴礼物。` : kind === 'play' ? '你陪团团玩了一会儿。' : '团团低头吃了几口。';
         } catch(error) {
           refreshFailed=true;

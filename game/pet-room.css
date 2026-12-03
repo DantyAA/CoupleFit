@@ -1,9 +1,10 @@
 .pet-room-shade{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(32,43,31,.62);backdrop-filter:blur(5px)}
 .pet-room{box-sizing:border-box;width:min(100%,430px);max-height:min(92dvh,740px);overflow:auto;padding:22px;color:#334637;background:#f9f5e8;border:1px solid #fff9e8;border-radius:24px;box-shadow:0 20px 65px #1e2f2699;font-family:system-ui,-apple-system,sans-serif}
 .pet-room *{box-sizing:border-box}.pet-room-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.pet-room-eyebrow{margin:0 0 6px;color:#8a9479;font-size:10px;letter-spacing:.16em}.pet-room h2{margin:0;font-family:Georgia,serif;font-size:24px;font-weight:600}.pet-room-close{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:#e9ebda;color:#53674e;font-size:27px;cursor:pointer}
-.pet-room-portrait{height:clamp(150px,33dvh,280px);margin:16px 0 12px;overflow:hidden;border-radius:16px;background:#e8eadb}.pet-room-portrait img{width:100%;height:100%;display:block;object-fit:cover;object-position:center}
+.pet-room-portrait-stage{position:relative;margin:16px 0 12px;--pet-play-duration:1.65s}
+.pet-room-portrait{height:clamp(150px,33dvh,280px);margin:0;overflow:hidden;border-radius:16px;background:#e8eadb}.pet-room-portrait img{width:100%;height:100%;display:block;object-fit:cover;object-position:center}
 .pet-room-description,.pet-room-feedback,.pet-room-note{margin:0;text-align:center;line-height:1.5}.pet-room-description{font-size:14px;color:#536951}.pet-room-feedback{min-height:24px;margin-top:7px;color:#7d8d6c;font-size:13px}.pet-room-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:13px}.pet-room-action{min-height:48px;padding:10px;border:1px solid #587457;border-radius:13px;background:#587457;color:white;font:inherit;font-weight:600;cursor:pointer}.pet-room-action-secondary{background:#f6f4e8;color:#587457}.pet-room-action:disabled{opacity:.55;cursor:wait}.pet-room-note{margin-top:14px;color:#8a9280;font-size:12px}.pet-room button:focus-visible{outline:3px solid #bb8458;outline-offset:3px}
-@media(max-height:550px){.pet-room{padding:14px}.pet-room-portrait{height:130px;margin:8px 0}.pet-room-note{margin-top:8px}}
+@media(max-height:550px){.pet-room{padding:14px}.pet-room-portrait-stage{margin:8px 0}.pet-room-portrait{height:130px}.pet-room-note{margin-top:8px}}
 
 .pet-room-activities{margin-top:15px;padding:12px;border-radius:14px;background:#f0f1e5}.pet-room-activities h3{margin:0 0 8px;font-size:14px;color:#4e674f}.pet-room-activities p{margin:7px 0;font-size:12px;line-height:1.5}.pet-room-activities strong{display:block;color:#52684f}.pet-room-activities span{color:#7c8b72}
 
@@ -64,7 +65,6 @@
 
 /* Reuse the existing silver-cat blink sheet. These are short 2D responses. */
 .pet-room-cat-sprite[data-reaction] {transform-origin:50% 86%}
-.pet-room-portrait {--pet-play-duration:1.65s}
 @media (prefers-reduced-motion:no-preference) {
   .pet-room-cat-sprite[data-reaction="pet"] {animation:cat-care-pet 1.12s steps(1,end)}
   .pet-room-cat-sprite[data-reaction="feed"] {animation:cat-care-feed 1.15s ease-in-out}
@@ -120,32 +120,25 @@
 
 .pet-room-photo-button + .pet-room-photo-button { margin-inline-start:8px; }
 
-/* The ball rolls toward the original sprite's rear paws, then back across the floor. */
-.pet-room-portrait:has(.pet-room-cat-sprite[data-reaction="play"])::after {
-  content:""; position:absolute; z-index:2; left:23%; bottom:9%;
-  width:clamp(15px,6%,23px); aspect-ratio:1; border-radius:50%; pointer-events:none;
+/* Align the cloth ball's center with its 44px hit target on the cottage floor. */
+.pet-room-play-ball {
+  position:absolute; z-index:2; left:calc(23% - 12px); bottom:max(1px,calc(9% - 12px));
+  width:44px; height:44px; padding:0; border:0; border-radius:50%;
+  background:transparent; box-shadow:none; touch-action:manipulation;
+}
+.pet-room-play-ball::before {
+  content:""; display:block; margin:auto; width:20px; aspect-ratio:1; border-radius:50%;
   background:radial-gradient(circle at 31% 29%,#eaba76 0 12%,transparent 31%),
     repeating-linear-gradient(38deg,#b96645 0 3px,#c98052 3px 5px);
   box-shadow:inset -2px -3px 4px #743c38,1px 3px 4px #54322380;
-  opacity:0;
 }
 @media (prefers-reduced-motion:no-preference) {
-  .pet-room-portrait:has(.pet-room-cat-sprite[data-reaction="play"])::after {
+  .pet-room-play-ball[data-rolling] {
     animation:pet-room-ball-roll var(--pet-play-duration) ease-out;
   }
 }
-@media (prefers-reduced-motion:reduce) {
-  .pet-room-portrait:has(.pet-room-cat-sprite[data-reaction="play"])::after {
-    animation:pet-room-ball-still var(--pet-play-duration) steps(1,end);
-  }
-}
 @keyframes pet-room-ball-roll {
-  0% {opacity:1;left:23%;transform:rotate(0)}
-  42%,48% {opacity:1;left:42%;transform:rotate(270deg)}
-  85% {opacity:1;left:25%;transform:rotate(28deg)}
-  100% {opacity:0;left:23%;transform:rotate(0)}
-}
-@keyframes pet-room-ball-still {
-  from {opacity:1}
-  to {opacity:0}
+  0%,100% {left:calc(23% - 12px);transform:rotate(0)}
+  42%,48% {left:calc(42% - 12px);transform:rotate(270deg)}
+  85% {left:calc(25% - 12px);transform:rotate(28deg)}
 }
