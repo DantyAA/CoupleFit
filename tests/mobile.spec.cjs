@@ -971,3 +971,43 @@ test('mutual evidence confirmation displays exact revisions, is explicit and rec
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  await page.screenshot({path:test.info().outputPath('mutual-evidence-confirmation.png'),fullPage:true});
 });
+
+test('stage review uses paired composition, retains evidence and never rewards body change',async({page})=>{
+ await page.context().route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.clock.setFixedTime(new Date('2026-12-16T12:00:00Z'));
+ await page.goto('/');await page.locator('[data-tab=check]').click();await page.locator('#who').selectOption('男方');
+ const result=await page.evaluate(()=>{
+  const who='男方',start='2026-12-02',today='2026-12-16';
+  const days=['02','03','04','09','10','11'].map(d=>'2026-12-'+d);
+  const rows=days.map((date,i)=>({who,date,weight:i<3?160:158,fat:i<3?25:24,muscle:i<3?32:31.5}));
+  const base=JSON.parse(localStorage.getItem('cf-love-pet-v2'));
+  applyHealthHabit(base,healthHabitEvent(who,start,'rest',start));
+  const clone=x=>JSON.parse(JSON.stringify(x));
+  const disjoint=['02','03','04','05','06','07','09','10','11','12','13','14'].map((d,i)=>({who,date:'2026-12-'+d,weight:160,fat:i%6<3?25:null,muscle:i%6>=3?32:null}));
+  const variants=[rows,disjoint,[...rows,{...rows[0],date:'2026-12-05',unwell:true}],rows.map(r=>({...r,muscle:32})),rows.map(r=>({...r,who:'女方'}))];
+  const outcomes=variants.map(v=>{
+   const state=clone(base),original=JSON.stringify(v),report=assessStage(state,v,who,start,today);
+   const before=state.careTokens||0;
+   saveStageReview(state,v,who,start,'recover',today);
+   const saved=clone(state.stageReviews[report.key]);
+   const repeat=saveStageReview(state,v,who,start,'recover',today);
+   return {status:report.composition.status,oldReady:report.trend.review,saved:saved.composition,delta:state.careTokens-before,repeat,unchanged:JSON.stringify(v)===original};
+  });
+  const state=clone(base);saveStageReview(state,rows,who,start,'recover',today);
+  const prior=clone(state.stageReviews['stage-review|'+who+'|'+start]);
+  const after=assessStage(state,disjoint,who,start,today);
+  // Re-reading a changed data set cannot retroactively alter a saved review or grant.
+  const retained=JSON.stringify(prior)===JSON.stringify(after.saved);
+  // Populate the visible stage view without mutating the real test storage or invoking rewards.
+  healthRewardRows=rows;drawStage();
+  return {outcomes,retained,latest:after.composition.status};
+ });
+ expect(result.outcomes.map(x=>x.status)).toEqual(['muscle-review','insufficient','excluded','observe','insufficient']);
+ expect(result.outcomes[1].oldReady).toBe(true);
+ for(const x of result.outcomes){expect(x.delta).toBe(1);expect(x.repeat).toBe(false);expect(x.unchanged).toBe(true);expect(x.saved.status).toBe(x.status)}
+ expect(result.retained).toBe(true);expect(result.latest).toBe('insufficient');
+ await expect(page.locator('#stageTrend')).toContainText('骨骼肌读数下降');
+ await expect(page.locator('#stageTrend')).toContainText('体测变化不影响星徽');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.screenshot({path:test.info().outputPath('stage-composition-review.png'),fullPage:true});
+});
