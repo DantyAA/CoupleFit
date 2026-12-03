@@ -7,6 +7,34 @@ async function selectPlot(page){
  await page.mouse.click(point.x,point.y);
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().selectedPlot)).toBe('tile-10-15');
 }
+test('a queued farm action can leave a furniture clearance margin safely',async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem('couplefit-building-v1',JSON.stringify({schemaVersion:1,revision:1,nextId:2,materials:{wood:8,stone:8},objects:[{id:'object-1',kind:'bench',tileId:'tile-10-15'}]})));
+ await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+ await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');s.cameras.main.stopFollow();s.cameras.main.centerOn(408,900)});
+ const screen=await page.evaluate(()=>{const c=window.CoupleFit2D.game.scene.getScene('farm').cameras.main;return{x:408-c.scrollX,y:840-c.scrollY}});
+ await page.mouse.click(screen.x,screen.y);
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().selectedPlot)).toBe('tile-8-17');
+ const start=await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');s.player.body.reset(455,744);const c=s.player.body.center;s.player.body.reset(s.player.x+455-c.x,s.player.y+744-c.y);return s.navigator.isWalkable(s.player.body.center)});
+ expect(start).toBe(false);
+ await page.locator('#till').click();
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().pendingFarmAction?.type)).toBe('till');
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().terrain.tiles)).not.toContain('tile-8-17');
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().terrain.tiles),{timeout:15000}).toContain('tile-8-17');
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().buildings.objects)).toHaveLength(1);
+});
+test('being near a farm stance inside a clearance margin does not start work in place',async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem('couplefit-building-v1',JSON.stringify({schemaVersion:1,revision:1,nextId:2,materials:{wood:8,stone:8},objects:[{id:'object-1',kind:'bench',tileId:'tile-10-15'}]})));
+ await page.goto('/game/');await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+ await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');s.cameras.main.stopFollow();s.cameras.main.centerOn(408,800)});
+ const screen=await page.evaluate(()=>{const c=window.CoupleFit2D.game.scene.getScene('farm').cameras.main;return{x:408-c.scrollX,y:744-c.scrollY}});
+ await page.mouse.click(screen.x,screen.y);
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().selectedPlot)).toBe('tile-8-15');
+ await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');s.player.body.reset(455,744);const c=s.player.body.center;s.player.body.reset(s.player.x+455-c.x,s.player.y+744-c.y)});
+ await page.locator('#till').click();
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().pendingFarmAction?.type)).toBe('till');
+ expect(await page.evaluate(()=>Boolean(window.CoupleFit2D.game.scene.getScene('farm').actionSprite))).toBe(false);
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().terrain.tiles),{timeout:15000}).toContain('tile-8-15');
+});
 test('tapping nearby and distant empty grass moves to the tapped point while selecting land',async({page})=>{
  await page.goto('/game/');
  await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);

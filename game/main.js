@@ -89,7 +89,8 @@ const ACTOR_NAV_RADIUS=20;
 const BLOCKERS=[[525,492,300,38],[1480,475,380,165],[360,510,28,22],[870,540,28,22],[250,720,28,22],[920,750,28,22],[185,1010,28,22],[1000,1110,28,22],[1810,570,28,22],[2000,1090,28,22],[1700,1100,28,22],[1350,1300,28,22],[2200,1450,28,22],[360,1450,28,22]];
 function cancelNavigation(){target=null;destination=null;route=[];pendingFarmAction=null}
 function interruptWorkForMovement(){const interrupted=Boolean(pendingFarmAction||world?.actionSprite||pendingFarmWrite&&!pendingFarmWrite.cancelled);if(pendingFarmWrite)pendingFarmWrite.cancelled=true;if(world?.actionSprite)world.stopFarmAction();cancelNavigation();if(interrupted)toast('已取消操作，没有消耗物品。');}
-function navigateTo(point){if(!world?.navigator||!world.player?.body)return false;const body=world.player.body,offset={x:body.center.x-world.player.x,y:body.center.y-world.player.y};const start={x:body.center.x,y:body.center.y},end={x:point.x+offset.x,y:point.y+offset.y};let path=world.navigator.findPath(start,end);if(!path&&!world.navigator.isWalkable(start)){const exit=world.navigator.findClearanceExit(start);const onward=exit&&world.navigator.findPath(exit,end);if(onward)path=[exit,...onward]}if(!path){cancelNavigation();toast('那里暂时无法到达，请换个位置试试。');return false}destination={...point};route=path.map(p=>({x:p.x-offset.x,y:p.y-offset.y}));target=route.shift()||null;world.blockedFor=0;return true}
+function pathWithClearanceExit(nav,start,end){const direct=nav.findPath(start,end);if(direct||nav.isWalkable(start))return direct;const exit=nav.findClearanceExit(start),onward=exit&&nav.findPath(exit,end);return onward?[exit,...onward]:null}
+function navigateTo(point){if(!world?.navigator||!world.player?.body)return false;const body=world.player.body,offset={x:body.center.x-world.player.x,y:body.center.y-world.player.y};const start={x:body.center.x,y:body.center.y},end={x:point.x+offset.x,y:point.y+offset.y};const path=pathWithClearanceExit(world.navigator,start,end);if(!path){cancelNavigation();toast('那里暂时无法到达，请换个位置试试。');return false}destination={...point};route=path.map(p=>({x:p.x-offset.x,y:p.y-offset.y}));target=route.shift()||null;world.blockedFor=0;return true}
 try{save=store.load();terrain=terrainStore.load();legacySoil=legacySoilStore.load();buildings=buildingStore.load()}catch(e){$('notice').textContent=e.message;throw e}
 let profileReadSequence=0;
 async function reloadBodyProfiles(){
@@ -109,13 +110,13 @@ window.addEventListener('storage',e=>{if(e.key===BODY_PROFILES_KEY||e.key===WEIG
 window.addEventListener('focus',()=>reloadBodyProfiles());
 if(typeof BroadcastChannel==='function'){const channel=new BroadcastChannel('couplefit-local-health-changes');channel.onmessage=e=>{if(e.data==='records-changed')reloadBodyProfiles()}}
 function farmStances(plot){return [{x:plot.x-58,y:plot.y},{x:plot.x+58,y:plot.y}]}
-function isAtFarmStance(plot){return farmStances(plot).some(point=>Math.hypot(point.x-world.player.x,point.y-world.player.y)<16)}
+function isAtFarmStance(plot){return world.navigator.isWalkable(world.player.body.center)&&farmStances(plot).some(point=>Math.hypot(point.x-world.player.x,point.y-world.player.y)<16)}
 function approachPlot(plot){
  // The available frames face sideways; stand beside the plot so the tool reaches it.
  const points=farmStances(plot);
  points.sort((a,b)=>Math.hypot(a.x-world.player.x,a.y-world.player.y)-Math.hypot(b.x-world.player.x,b.y-world.player.y));
  const body=world.player.body,offset={x:body.center.x-world.player.x,y:body.center.y-world.player.y},start={x:body.center.x,y:body.center.y};
- for(const point of points){const path=world.navigator.findPath(start,{x:point.x+offset.x,y:point.y+offset.y});if(path){destination=point;route=path.map(p=>({x:p.x-offset.x,y:p.y-offset.y}));target=route.shift()||null;world.blockedFor=0;return true}}
+ for(const point of points){const path=pathWithClearanceExit(world.navigator,start,{x:point.x+offset.x,y:point.y+offset.y});if(path){destination=point;route=path.map(p=>({x:p.x-offset.x,y:p.y-offset.y}));target=route.shift()||null;world.blockedFor=0;return true}}
  cancelNavigation();toast('这块土地暂时无法到达，请换个位置试试。');return false
 }
 function toast(message){$('notice').textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('notice').textContent=localStateUnavailable?'本机存档无法读取，已暂停修改，请检查后重试。':'',3500)}
