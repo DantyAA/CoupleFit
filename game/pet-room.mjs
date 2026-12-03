@@ -1,4 +1,4 @@
-import {getPetGardenActivities} from './pet-adventures.mjs';
+import {getPetGardenActivities, getPetFarmGifts} from './pet-adventures.mjs';
 import {CROPS} from './overworld-systems.mjs';
 import {COOKING_RECIPES} from './farm-calendar-store.mjs';
 import {MEMORIES,availableMemories} from './island-memories.mjs';
@@ -60,14 +60,23 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJo
   buttons.append(pat,feed,play,gift);
   const giftLabel=document.createElement('label');giftLabel.className='pet-room-gift-label';giftLabel.textContent='选择农场礼物';
   const giftSelect=document.createElement('select');giftSelect.setAttribute('aria-label','选择农场礼物');giftLabel.append(giftSelect);
-  const giftHint=document.createElement('p');giftHint.className='pet-room-gift-hint';giftHint.textContent='料理用于准备野餐陪伴，基础照护始终免费。';
+  const giftHint=document.createElement('p');giftHint.className='pet-room-gift-hint';giftHint.textContent='先选择礼物；料理用于准备野餐，基础照护始终免费。';
+  let currentState=state;
+  function updateGiftHint(){
+    const item=getPetFarmGifts(currentState).find(entry=>entry.id===giftSelect.value);
+    giftHint.textContent=item?`${item.kind==='picnic'?'准备野餐':'送出礼物'}将消耗 1 份${item.name}，目前有 ${item.count} 份。`:'先选择礼物；料理用于准备野餐，基础照护始终免费。';
+    gift.disabled=!item;
+  }
   function renderGiftChoices(current){
     const previous=giftSelect.value;giftSelect.replaceChildren();
+    const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='请选择一份农场礼物';giftSelect.append(placeholder);
     for(const [id,crop] of Object.entries(CROPS)){const count=current.inventory[crop.produce];if(count>0){const option=document.createElement('option');option.value=crop.produce;option.textContent=`${crop.name} · ${count} 个`;giftSelect.append(option)}}
     for(const [id,recipe] of Object.entries(COOKING_RECIPES)){const count=current.dishes?.[id]??0;if(count>0){const option=document.createElement('option');option.value=id;option.textContent=`${recipe.name} · 野餐 ${count} 份`;giftSelect.append(option)}}
-    if(!giftSelect.options.length){const option=document.createElement('option');option.value='';option.textContent='暂时没有可送的收获';giftSelect.append(option)}
-    if(Array.from(giftSelect.options).some(option=>option.value===previous))giftSelect.value=previous;
+    if(giftSelect.options.length===1)placeholder.textContent='暂时没有可送的收获';
+    giftSelect.value=Array.from(giftSelect.options).some(option=>option.value===previous)?previous:'';
+    updateGiftHint();
   }
+  giftSelect.addEventListener('change',updateGiftHint);
   renderGiftChoices(state);
 
   const growth=document.createElement('section');growth.className='pet-room-growth';growth.setAttribute('aria-label','健康手帐的猫咪成长');
@@ -90,9 +99,19 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJo
   const activities = document.createElement('section'); activities.className='pet-room-activities';
   activities.setAttribute('aria-label','农场陪伴提示');
   function renderActivities(current) {
+    const showAllActivities = activities.querySelector('.pet-room-activity-more')?.open || false;
     activities.replaceChildren();
     const heading=document.createElement('h3');heading.textContent='和团团的农场时光';activities.append(heading);
-    for(const item of getPetGardenActivities(current).activities){
+    const gardenView=getPetGardenActivities(current);
+    const overview=document.createElement('p');
+    overview.textContent=gardenView.garden.planted
+      ? `菜园里 ${gardenView.garden.planted} 株作物 · ${gardenView.garden.thirsty} 株待浇水 · ${gardenView.garden.ready} 株已成熟`
+      : '菜园还没有种植，可以先带团团去池塘散步。';
+    activities.append(overview);
+    const more=document.createElement('details');more.className='pet-room-activity-more';more.open=showAllActivities;
+    const summary=document.createElement('summary');summary.textContent='看看其他陪伴提议';more.append(summary);
+    const sorted=[...gardenView.activities].sort((a,b)=>Number(b.available)-Number(a.available));
+    for(const item of sorted){
       const row=document.createElement('article');row.className='pet-room-activity';
       const art=document.createElement('img');art.className='pet-room-activity-art';art.src=ACTIVITY_ART[item.id];art.alt='';art.decoding='async';
       const content=document.createElement('div');content.className='pet-room-activity-content';const label=document.createElement('strong');label.textContent=item.title;
@@ -102,11 +121,14 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJo
         visit.addEventListener('click',()=>{if(busy||closed)return;try{if(onVisitPlot(item.id)!==false)dismiss()}catch(error){feedback.textContent=error.message||'暂时无法前往目的地。'}});content.append(visit);
       }
       if(item.id==='farm-gift'&&item.available){
+        const explanation=document.createElement('span');explanation.textContent='选择一份收获布置陪伴时光（消耗 1 份，亲密度最多增加 2）。';content.append(explanation);
         const choose=document.createElement('button');choose.type='button';choose.className='pet-room-visit';choose.textContent='选择一份礼物';
-        choose.addEventListener('click',()=>{if(!busy&&!closed&&!giftSelect.disabled)giftSelect.focus()});content.append(choose);
+        choose.addEventListener('click',()=>{giftSelect.scrollIntoView({block:'center',behavior:'smooth'});giftSelect.focus()});content.append(choose);
       }
-      activities.append(row);
+      if(item.id===gardenView.next){row.classList.add('pet-room-activity--suggested');activities.append(row)}
+      else more.append(row);
     }
+    activities.append(more);
   }
   renderActivities(state);
   const journal=document.createElement('section');journal.className='pet-room-journal';journal.setAttribute('aria-label','小岛陪伴手记');
@@ -133,25 +155,26 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJo
   function onKeydown(event) {
     if (event.key === 'Escape') { event.preventDefault(); dismiss(); return; }
     if (event.key !== 'Tab') return;
-    const focusable = Array.from(dialog.querySelectorAll('button:not(:disabled),select:not(:disabled)'));
+    const focusable = Array.from(dialog.querySelectorAll('button:not(:disabled),select:not(:disabled),summary')).filter(element => element.getClientRects().length);
     if (!focusable.length) { event.preventDefault(); return; }
     const first = focusable[0], last = focusable[focusable.length-1];
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   }
-  async function act(kind) {
+  async function act(kind, selectedGift) {
     if (busy || closed) return;
     if (typeof onAction !== 'function') { feedback.textContent='照护功能暂不可用。'; return; }
-    if(kind==='gift'&&!giftSelect.value){feedback.textContent='先去菜地收获，再选择一份礼物。';return}
-    const picnic=kind==='gift'&&Object.hasOwn(COOKING_RECIPES,giftSelect.value);
-    const giftName=kind==='gift'?(picnic?COOKING_RECIPES[giftSelect.value].name:Object.values(CROPS).find(c=>c.produce===giftSelect.value)?.name):null;
+    const giftItem=selectedGift || giftSelect.value;
+    if(kind==='gift'&&!giftItem){feedback.textContent='先去菜地收获，再选择一份礼物。';return}
+    const picnic=kind==='gift'&&Object.hasOwn(COOKING_RECIPES,giftItem);
+    const giftName=kind==='gift'?(picnic?COOKING_RECIPES[giftItem].name:Object.values(CROPS).find(c=>c.produce===giftItem)?.name):null;
     busy=true; portrait.disabled=true;pat.disabled=true; feed.disabled=true; play.disabled=true; gift.disabled=true;giftSelect.disabled=true;
     let refreshFailed=false;
     try {
-      const nextState=await onAction(kind,kind==='gift'?giftSelect.value:undefined);
+      const nextState=await onAction(kind,kind==='gift'?giftItem:undefined);
       if (!closed) {
         try {
-          if(nextState){renderBond(nextState);renderActivities(nextState);renderGiftChoices(nextState);renderJournal(nextState)}
+          if(nextState){currentState=nextState;renderBond(nextState);renderActivities(nextState);renderGiftChoices(nextState);renderJournal(nextState)}
           if(kind==='pet'&&catSprite){catSprite.classList.remove('pet-room-cat-sprite--response');void catSprite.offsetWidth;catSprite.classList.add('pet-room-cat-sprite--response')}
           feedback.textContent = kind === 'pet' ? '团团收到了你的温柔抚摸。' : kind === 'gift' ? picnic?`准备了${giftName}，记录了一次陪伴。`:`${giftName||'农场收获'}变成了一份陪伴礼物。` : kind === 'play' ? '你陪团团玩了一会儿。' : '团团享受了一次照护时光。';
         } catch(error) {
@@ -161,7 +184,7 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJo
       }
     } catch (error) {
       if (!closed) feedback.textContent = error.message || '这次照护没有保存成功，请稍后再试。';
-    } finally {busy=false; if(!closed){portrait.disabled=refreshFailed;pat.disabled=refreshFailed;feed.disabled=refreshFailed;play.disabled=refreshFailed;gift.disabled=refreshFailed;giftSelect.disabled=refreshFailed;}}
+    } finally {busy=false; if(!closed){portrait.disabled=refreshFailed;pat.disabled=refreshFailed;feed.disabled=refreshFailed;play.disabled=refreshFailed;giftSelect.disabled=refreshFailed;if(refreshFailed)gift.disabled=true;else updateGiftHint();}}
   }
   close.addEventListener('click',dismiss);
   shade.addEventListener('click',event=>{if(event.target===shade)dismiss();});

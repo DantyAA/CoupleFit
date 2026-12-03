@@ -63,6 +63,24 @@ export function createFarmTerrainStore({storage} = {}) {
       catch (cause) { throw new FarmTerrainError('STORAGE_WRITE', '保存土地失败，操作未保存。', cause); }
       return copy(state);
     },
+    tillMany(tileIds, {expectedRevision} = {}) {
+      if (!Array.isArray(tileIds) || tileIds.length < 1 || tileIds.length > 9
+          || !tileIds.every(validTile) || new Set(tileIds).size !== tileIds.length)
+        fail('INVALID_TILE', '批量开垦的位置无效。');
+      const raw = read(), state = decode(raw);
+      if (expectedRevision !== undefined && (!integer(expectedRevision) || expectedRevision !== state.revision))
+        fail('REVISION_CONFLICT', '土地存档已更新，请重新读取。');
+      if (tileIds.some(id => state.tiles.includes(id))) fail('ALREADY_TILLED', '部分土地已经开垦。');
+      if (state.tiles.length + tileIds.length > 1000) fail('TILE_LIMIT', '可开垦地块已达到上限。');
+      if (state.revision === Number.MAX_SAFE_INTEGER) fail('REVISION_LIMIT', '土地存档已达到版本上限，原内容已保留。');
+      state.tiles.push(...tileIds);
+      state.revision++;
+      validate(state);
+      if (read() !== raw) fail('REVISION_CONFLICT', '土地存档已更新，请重试。');
+      try { storage.setItem(FARM_TERRAIN_SAVE_KEY, JSON.stringify(state)); }
+      catch (cause) { throw new FarmTerrainError('STORAGE_WRITE', '保存土地失败，操作未保存。', cause); }
+      return copy(state);
+    },
     // The caller must load the crop store immediately before invoking this.
     // Separate localStorage records cannot provide an atomic cross-tab transaction.
     reclaim(tileId, options) {

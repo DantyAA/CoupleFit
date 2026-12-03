@@ -13,9 +13,12 @@ export function createCharacterMotion({stationaryGraceMs = 90} = {}) {
       const moved = Math.hypot(dx, dy) > 0.05;
       // Smooth physics-step jitter without mistaking a teleport or background-tab
       // resume for an extremely fast stride.
-      const dt = Math.max(0, Math.min(delta || 0, 100));
+      const elapsed = Number.isFinite(delta) ? Math.max(0, delta) : 0;
+      const dt = Math.min(elapsed, 100);
       if (movingIntent && moved && dt > 0) {
-        const measured = Math.min(175, Math.hypot(dx, dy) * 1000 / dt);
+        // Use the actual frame duration for velocity: clamping the divisor
+        // makes a slow frame look faster and causes a visible stride surge.
+        const measured = Math.min(175, Math.hypot(dx, dy) * 1000 / elapsed);
         speed += (measured - speed) * (1 - Math.exp(-dt / 100));
       }
       if (movingIntent && moved) {
@@ -91,7 +94,14 @@ export function steerManualVelocity(current, input, delta, speed = 175) {
   const desired = {x: input.x / length * speed, y: input.y / length * speed};
   const dx = desired.x - current.x, dy = desired.y - current.y;
   const distance = Math.hypot(dx, dy);
-  const step = 1400 * Math.max(0, Math.min(delta || 0, 50)) / 1000;
+  // Reversals decelerate faster than ordinary acceleration so the character
+  // does not continue sliding in the old direction after a deliberate turn.
+  const reversing = current.x * desired.x + current.y * desired.y < 0;
+  const elapsed = Number.isFinite(delta) ? Math.max(0, delta) : 0;
+  // Handle ordinary low frame rates using elapsed time; cap long background
+  // resumes separately so a suspended tab cannot trigger a sudden large step.
+  const frameMs = Math.min(elapsed, elapsed > 250 ? 50 : 100);
+  const step = (reversing ? 2200 : 1400) * frameMs / 1000;
   if (!distance || distance <= step) return desired;
   return {x: current.x + dx / distance * step, y: current.y + dy / distance * step};
 }

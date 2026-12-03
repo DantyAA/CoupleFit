@@ -4,10 +4,12 @@ import pumpkinImage from '../assets/2d/inventory-pumpkin.webp';
 import woodImage from '../assets/2d/inventory-wood.webp';
 import stoneImage from '../assets/2d/resource-stones.webp';
 import {FISH} from './fishing-store.mjs';
+import {EXPLORATION_ITEMS} from './exploration-rules.mjs';
 import soupImage from '../assets/2d/inventory-carrot-soup.webp';
 import jamImage from '../assets/2d/inventory-strawberry-jam.webp';
 import fishImage from '../assets/2d/inventory-fish.webp';
 import seedPacketImage from '../assets/2d/inventory-seed-packet.webp';
+import {MARKET_CATALOG} from './economy-rules.mjs';
 
 const crops = [
   {id: 'carrot', name: '胡萝卜', image: carrotImage},
@@ -19,7 +21,7 @@ const crops = [
  * Call again with fresh snapshots when inventory changes. The caller owns the
  * container, dialog, persistence, and the selected seed's game action.
  */
-export function createInventoryView({inventory, materials, fish, dishes, currentCrop, onSelectSeed, onSaveSeeds, onExchangeSeeds, onStarterSeeds, canGetStarterSeeds = false, message = ''}) {
+export function createInventoryView({inventory, materials, fish, dishes, exploration, coins=0, currentCrop, onSelectSeed, onSaveSeeds, onExchangeSeeds, onStarterSeeds, onTrade, canGetStarterSeeds = false, message = ''}) {
   const root = document.createElement('div');
   root.className = 'inventory-view';
 
@@ -102,6 +104,41 @@ export function createInventoryView({inventory, materials, fish, dishes, current
 
   const produceGrid = section('收获', '种植成熟后收获；现有作物也可作为宠物礼物。');
   for (const crop of crops) readonlyItem(produceGrid, crop.name, crop.image, inventory[crop.id]);
+  if (onTrade) {
+    const market = section('农场集市', `经营币 ${coins} · 卖出收获，购买种子。`);
+    for (const crop of crops) {
+      const sell = document.createElement('button');
+      sell.type='button'; sell.className='inventory-seed-making';
+      sell.textContent=`出售${crop.name} · +${MARKET_CATALOG[crop.id].sell}`;
+      sell.disabled=inventory[crop.id]<1;
+      sell.addEventListener('click',()=>onTrade('sell',crop.id));market.append(sell);
+      const sellAll=document.createElement('button');
+      sellAll.type='button';sellAll.className='inventory-seed-making';
+      const sellAllCount=inventory[crop.id];
+      const sellAllLabel=`全部出售${crop.name} · ${sellAllCount} 个 · +${sellAllCount * MARKET_CATALOG[crop.id].sell}`;
+      sellAll.textContent=sellAllLabel;
+      sellAll.disabled=inventory[crop.id]<1;
+      // Bulk sales consume the whole stack. Require a deliberate second tap,
+      // while keeping the actual trade and stale-state checks with the host.
+      let confirming=false;
+      const cancelSellAll=document.createElement('button');
+      cancelSellAll.type='button';cancelSellAll.className='inventory-seed-making';
+      cancelSellAll.textContent='取消全部出售';cancelSellAll.hidden=true;
+      cancelSellAll.setAttribute('aria-label',`取消全部出售${crop.name}`);
+      const resetSellAll=()=>{confirming=false;sellAll.textContent=sellAllLabel;cancelSellAll.hidden=true};
+      cancelSellAll.addEventListener('click',resetSellAll);
+      sellAll.addEventListener('click',()=>{
+        if(!confirming){confirming=true;sellAll.textContent=`确认出售全部 ${sellAllCount} 个${crop.name}？`;cancelSellAll.hidden=false;return}
+        resetSellAll();onTrade('sell',crop.id,sellAllCount);
+      });
+      market.append(sellAll,cancelSellAll);
+      const seed=`${crop.id}Seed`, buy=document.createElement('button');
+      buy.type='button'; buy.className='inventory-seed-making';
+      buy.textContent=`购买${crop.name}种子 · ${MARKET_CATALOG[seed].buy}`;
+      buy.disabled=coins<MARKET_CATALOG[seed].buy;
+      buy.addEventListener('click',()=>onTrade('buy',seed));market.append(buy);
+    }
+  }
   if (onSaveSeeds) {
     const seedMaking = section('农场留种', '用 1 个收获换取 2 个对应种子。');
     for (const crop of crops) {
@@ -142,6 +179,15 @@ export function createInventoryView({inventory, materials, fish, dishes, current
   const materialGrid = section('建造材料', '在岛上拾取，可用于建造家具。');
   readonlyItem(materialGrid, '木材', woodImage, materials.wood);
   readonlyItem(materialGrid, '石材', stoneImage, materials.stone);
+  if (exploration && Object.entries(exploration).some(([,count])=>count>0)) {
+    const gathered=section('采集袋','岛上采集到的材料，可在工坊中使用。');
+    gathered.classList.add('inventory-gathered');
+    for (const [id,count] of Object.entries(exploration)) {
+      if (!Object.hasOwn(EXPLORATION_ITEMS,id) || !count) continue;
+      const item=document.createElement('div');item.className='inventory-gathered__item';
+      item.textContent=`${EXPLORATION_ITEMS[id].name} × ${count}`;gathered.append(item);
+    }
+  }
   if (dishes) {
     const dishGrid = section('料理', '用农场收获制作，保存在本机。');
     readonlyItem(dishGrid, '胡萝卜汤', soupImage, dishes.carrot_soup, '份');

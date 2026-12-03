@@ -33,3 +33,11 @@
 .pet-room-activity-content span{display:block;margin-top:3px;color:#75836b}
 .pet-room-activities .pet-room-visit{margin-top:8px;min-height:44px}
 @media(max-width:340px){.pet-room-activity{gap:9px}.pet-room-activity-art{width:56px;height:56px}}
+
+/* Keep the suggested outing visible without filling the room with every option. */
+.pet-room-activity--suggested{padding:11px;border:1px solid #e3d5ba;border-radius:12px;background:#fffaf0}
+.pet-room-activity-more{margin-top:8px}
+.pet-room-activity-more summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:#705f49;font-size:12px;font-weight:700;list-style:none}
+.pet-room-activity-more summary::after{content:'+';margin-left:auto;font-size:19px;font-weight:400}
+.pet-room-activity-more[open] summary::after{content:'−'}
+.pet-room-activity-more summary:focus-visible{outline:3px solid #bb8458;outline-offset:2px}

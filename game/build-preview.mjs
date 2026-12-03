@@ -14,13 +14,14 @@
  */
 import {BUILDINGS, checkBuildingPlacement} from './building-store.mjs';
 import {furnitureObstacles, furnitureOverlapsActor, validFurnitureOrientation} from './furniture-collision.mjs';
+import {treeObstacles} from './tree-planting.mjs';
 
 const fail=(code,message)=>({ok:false,code,message});
 const validNumber=n=>Number.isSafeInteger(n)&&n>=0;
 const validActor=a=>a&&Number.isFinite(a.x)&&Number.isFinite(a.y)&&Number.isFinite(a.radius)&&a.radius>=0;
 const validObjectId=id=>typeof id==='string'&&/^object-[1-9]\d{0,8}$/.test(id);
 
-export function previewBuildPlacement({command,buildings,occupiedPlots,actors}={}){
+export function previewBuildPlacement({command,buildings,occupiedPlots,actors,removedOriginalTiles}={}){
   if(!command||typeof command!=='object'||!['place','move','rotate'].includes(command.type))
     return fail('INVALID_COMMAND','未知建造操作。');
   if(!buildings||!Array.isArray(buildings.objects)||!buildings.materials||
@@ -49,9 +50,14 @@ export function previewBuildPlacement({command,buildings,occupiedPlots,actors}={
     }else orientation=command.orientation??source.orientation;
   }
   if(!validFurnitureOrientation(kind,orientation))return fail('INVALID_COMMAND','家具方向无效。');
-  const placement=checkBuildingPlacement(tileId,{kind,orientation,objects,occupiedPlots,ignoreId});
+  const placement=checkBuildingPlacement(tileId,{kind,orientation,objects,occupiedPlots,ignoreId,originalTrees:buildings.originalTrees,removedOriginalTiles});
   if(!placement.ok)return placement;
   const candidate={id:ignoreId??'preview',kind,tileId,orientation};
+  try {
+    const [footprint]=furnitureObstacles([candidate]);
+    if (treeObstacles(buildings.trees??[]).some(r=>footprint.x<=r.x+r.width&&footprint.x+footprint.width>=r.x&&footprint.y<=r.y+r.height&&footprint.y+footprint.height>=r.y))
+      return fail('OCCUPIED','这里靠近种植的树木。');
+  } catch { return fail('INVALID_OCCUPANCY','无法确认树木位置。'); }
   if(['player','partner','cat'].some(name=>furnitureOverlapsActor([candidate],actors[name],actors[name].radius)))
     return fail('ACTOR_OCCUPIED','先让人物和团团离开家具位置。');
   if(command.type==='place'){

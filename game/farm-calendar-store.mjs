@@ -5,6 +5,26 @@
 import {CROPS, OVERWORLD_SAVE_KEY, createOverworldStore} from './overworld-systems.mjs';
 import {CALENDAR_SAVE_KEY, createCalendarStore, SEASONS, DAYS_PER_SEASON} from './calendar.mjs';
 import {weatherForDay} from './weather.mjs';
+import {trade} from './economy-rules.mjs';
+import {createExploration, validateExploration, applyExplorationCommand, EXPLORATION_ITEMS} from './exploration-rules.mjs';
+import {createWorkshop, upgradeWorkshop, validateWorkshop, applyWorkshopCommand, useWorkshopProduct, WORKSHOP_RECIPES} from './life-workshop.mjs';
+import {createAnimalCare, validateAnimalCare, applyAnimalCareCommand} from './animal-care.mjs';
+import {validateEventMemories, participateInIslandEvent} from './island-events.mjs';
+import {validateTools} from './tool-rules.mjs';
+
+export const ANIMAL_PRODUCT_PRICES=Object.freeze({egg:15,milk:28,wool:40});
+// Provisional local farm economy prices; health points are never consumed.
+export const ANIMAL_HOME_COSTS=Object.freeze({
+  coop:Object.freeze({coins:50,materials:Object.freeze({driftwood:4,pebble:2})}),
+  barn:Object.freeze({coins:100,materials:Object.freeze({driftwood:8,pebble:4})})
+});
+export const ANIMAL_ADOPTION_COSTS=Object.freeze({hen:30,cow:80,sheep:70});
+
+function initialWorkshop(){
+  let workshop=createWorkshop();
+  for(const [id,stationType] of [['jar','preserving_jar'],['mill','mill'],['craft','craft_bench']]) workshop=applyWorkshopCommand(workshop,{}, {type:'addStation',id,stationType}).workshop;
+  return workshop;
+}
 
 export const LEGACY_FARM_CALENDAR_SAVE_KEY = 'couplefit-farm-calendar-v2';
 export const FARM_CALENDAR_SAVE_KEY = 'couplefit-farm-calendar-v3';
@@ -27,8 +47,11 @@ const mockStorage = (key, state) => ({getItem: k => k === key ? JSON.stringify(s
 function validate(state, version = 3) {
   if (state && Number.isSafeInteger(state.schemaVersion) && state.schemaVersion !== version)
     fail('UNSUPPORTED_SCHEMA', '农场日历存档版本不支持，原内容已保留。');
-  if (!exact(state, version === 2 ? ['schemaVersion','revision','inventory','plots','pet','calendar'] : ['schemaVersion','revision','inventory','plots','pet','calendar','dishes','legacy']) || state.schemaVersion !== version
+  if (!state || typeof state !== 'object' || Array.isArray(state)) fail('CORRUPT_SAVE','农场日历存档格式异常，原内容已保留。');
+  const v3keys=['schemaVersion','revision','inventory','plots','pet','calendar','dishes','legacy'];
+  if (!(version === 2 ? exact(state,['schemaVersion','revision','inventory','plots','pet','calendar']) : (v3keys.every(key=>Object.hasOwn(state,key)) && Object.keys(state).every(key=>[...v3keys,'coins','workshop','exploration','animalCare','eventMemories','tools'].includes(key)))) || state.schemaVersion !== version
       || (version === 3 && (!exact(state.dishes,Object.keys(COOKING_RECIPES)) || !Object.values(state.dishes).every(integer)
+        || (Object.hasOwn(state,'coins') && !integer(state.coins))
         || !exact(state.legacy,['farm','world','calendar']) || !Object.values(state.legacy).every(v => v === null || typeof v === 'string')))
       || !integer(state.revision) || !state.plots || typeof state.plots !== 'object' || Array.isArray(state.plots)
       || !Object.entries(state.plots).every(([id, plot]) => validId(id) && exact(plot,['crop','watered','wateredToday'])
@@ -39,6 +62,20 @@ function validate(state, version = 3) {
     createOverworldStore({storage:mockStorage(OVERWORLD_SAVE_KEY,{schemaVersion:1,revision:state.revision,inventory:state.inventory,plots,pet:state.pet})}).load();
     createCalendarStore({storage:mockStorage(CALENDAR_SAVE_KEY,{schemaVersion:1,revision:0,...state.calendar})}).load();
   } catch (cause) { throw new FarmCalendarError('CORRUPT_SAVE','农场日历存档格式异常，原内容已保留。',cause); }
+  if (version === 3 && !Object.hasOwn(state,'eventMemories')) state.eventMemories=[];
+  if (version === 3) { try { validateEventMemories(state.eventMemories); } catch (cause) { throw new FarmCalendarError('CORRUPT_SAVE','活动纪念存档格式异常，原内容已保留。',cause); } }
+  if (version === 3 && !Object.hasOwn(state,'coins')) state.coins=0;
+  // Leave older snapshots untouched until a tool upgrade is actually requested.
+  if (version === 3 && Object.hasOwn(state,'tools')) { try { validateTools(state.tools); } catch (cause) { throw new FarmCalendarError('CORRUPT_SAVE','工具存档格式异常，原内容已保留。',cause); } }
+  if (version === 3 && !Object.hasOwn(state,'workshop')) state.workshop=initialWorkshop();
+  if (version === 3 && !Object.hasOwn(state,'exploration')) state.exploration={state:createExploration(),inventory:{}};
+  if (version === 3 && !Object.hasOwn(state,'animalCare')) state.animalCare={state:createAnimalCare(),inventory:{}};
+  if (version === 3) { try {
+    if (!exact(state.animalCare,['state','inventory']) || !state.animalCare.inventory || typeof state.animalCare.inventory!=='object' || Array.isArray(state.animalCare.inventory) || !Object.entries(state.animalCare.inventory).every(([key,n])=>['hay','egg','milk','wool'].includes(key)&&integer(n))) throw Error('Invalid animal inventory');
+    validateAnimalCare(state.animalCare.state);
+  } catch (cause) { throw new FarmCalendarError('CORRUPT_SAVE','动物照护存档格式异常，原内容已保留。',cause); } }
+  if (version === 3) { try { if (!exact(state.exploration,['state','inventory']) || !state.exploration.inventory || typeof state.exploration.inventory!=='object' || Array.isArray(state.exploration.inventory) || !Object.entries(state.exploration.inventory).every(([id,n])=>Object.hasOwn(EXPLORATION_ITEMS,id)&&integer(n))) throw Error('Invalid inventory'); validateExploration(state.exploration.state); } catch (cause) { throw new FarmCalendarError('CORRUPT_SAVE','探索存档格式异常，原内容已保留。',cause); } }
+  if (version === 3) { try { state.workshop=upgradeWorkshop(state.workshop); validateWorkshop(state.workshop); } catch (cause) { throw new FarmCalendarError('CORRUPT_SAVE','工坊存档格式异常，原内容已保留。',cause); } }
   return state;
 }
 export function createFarmCalendarStore({storage} = {}) {
@@ -77,34 +114,120 @@ export function createFarmCalendarStore({storage} = {}) {
       if (expectedRevision !== undefined && (!integer(expectedRevision) || expectedRevision !== state.revision)) fail('REVISION_CONFLICT','存档已更新，请重新读取。');
       if (!command || typeof command !== 'object' || Array.isArray(command)) fail('INVALID_COMMAND','未知操作。');
       switch(command.type) {
-        case 'plant': {
-          if (!exact(command,['type','plotId','crop']) || !validId(command.plotId) || !Object.hasOwn(CROPS,command.crop)) fail('INVALID_COMMAND','种植参数无效。');
-          if (Object.hasOwn(state.plots,command.plotId)) fail('PLOT_OCCUPIED','这块地已种植。');
-          if (Object.keys(state.plots).length >= 1000) fail('PLOT_LIMIT','当前种植地块已满。');
-          const def=CROPS[command.crop]; if (state.inventory[def.seed]<1) fail('INSUFFICIENT_SEEDS','种子不足。');
-          state.inventory[def.seed]--; state.plots[command.plotId]={crop:command.crop,watered:0,wateredToday:weatherForDay(state.calendar)==='rain'}; break;
+        case 'upgradeTool': {
+          if (!exact(command,['type','tool'])) fail('INVALID_COMMAND','工具升级参数无效。');
+          // Never charge until each upgrade has an observable gameplay effect.
+          fail('FEATURE_UNAVAILABLE','工具升级尚未开放。');
         }
-        case 'water': case 'harvest': {
-          if (!exact(command,['type','plotId']) || !validId(command.plotId)) fail('INVALID_COMMAND','地块参数无效。');
-          if (!Object.hasOwn(state.plots,command.plotId)) fail('EMPTY_PLOT','这块地还没有作物。');
-          const plot=state.plots[command.plotId], def=CROPS[plot.crop];
-          if (command.type === 'water') {
-            if (plot.watered >= def.waters) fail('CROP_READY','作物已经成熟，可以收获。');
-            if (plot.wateredToday) fail('ALREADY_WATERED','今天已经浇过水了。');
-            plot.wateredToday=true;
-          } else {
-            if (plot.watered < def.waters) fail('CROP_NOT_READY','作物还在生长，需要浇水并等到新的一天。');
-            const amount=harvestYield(plot.crop,state.calendar.season);
-            if (state.inventory[def.produce] > Number.MAX_SAFE_INTEGER-amount || (!def.regrowDays && state.inventory[def.seed] === Number.MAX_SAFE_INTEGER))
-              fail('INVENTORY_LIMIT','库存已达到上限，暂时无法收获。');
-            state.inventory[def.produce]+=amount;
-            if (def.regrowDays) {
-              // Regrowth uses existing fields, so old saves stay readable.
-              // Rain waters a newly regrowing plant just as it waters a new seed.
-              plot.watered=def.waters-def.regrowDays;
-              plot.wateredToday=weatherForDay(state.calendar)==='rain';
-            } else { state.inventory[def.seed]++; delete state.plots[command.plotId]; }
-          } break;
+        case 'participateEvent': {
+          if (!exact(command,['type','eventId','choice'])) fail('INVALID_COMMAND','活动参数无效。');
+          state.eventMemories=participateInIslandEvent(state.eventMemories,state.calendar,command.eventId,command.choice); break;
+        }
+        case 'animalCommand': {
+          if (!exact(command,['type','command']) || !command.command || typeof command.command!=='object' || Array.isArray(command.command) || !['addHome','removeHome','adopt','rename','move','feed','care','collect','feedAll','careAll','collectAll'].includes(command.command.type)) fail('INVALID_COMMAND','动物照护参数无效。');
+          const result=applyAnimalCareCommand(state.animalCare.state,state.animalCare.inventory,command.command);
+          // Validate the animal operation first, then charge the same snapshot.
+          // Neither failed validation nor a failed write consumes any resources.
+          const action=command.command;
+          const cost=action.type==='addHome' ? ANIMAL_HOME_COSTS[action.homeType] :
+            action.type==='adopt' ? {coins:ANIMAL_ADOPTION_COSTS[action.species],materials:{}} : null;
+          if (cost) {
+            if (state.coins<cost.coins) fail('INSUFFICIENT_COINS','经营币不足，请先出售农场物品。');
+            for (const [item,quantity] of Object.entries(cost.materials))
+              if ((state.exploration.inventory[item] || 0)<quantity) fail('INSUFFICIENT_MATERIALS',`${EXPLORATION_ITEMS[item].name}不足，请先采集材料。`);
+            state.coins-=cost.coins;
+            for (const [item,quantity] of Object.entries(cost.materials)) state.exploration.inventory[item]-=quantity;
+          }
+          state.animalCare={state:result.animalCare,inventory:result.farmInventory}; break;
+        }
+        case 'animalMakeFeed': {
+          if (!exact(command,['type','quantity']) || !Number.isSafeInteger(command.quantity) || command.quantity<1) fail('INVALID_COMMAND','饲料制作数量无效。');
+          const fiber=state.exploration.inventory.wildFiber || 0, hay=state.animalCare.inventory.hay || 0;
+          if (fiber<command.quantity) fail('INSUFFICIENT_INGREDIENTS','野草纤维不足。');
+          if (hay>Number.MAX_SAFE_INTEGER-command.quantity) fail('INVENTORY_LIMIT','饲料数量已达上限。');
+          state.exploration.inventory.wildFiber=fiber-command.quantity;
+          state.animalCare.inventory.hay=hay+command.quantity; break;
+        }
+        case 'animalSell': {
+          if (!exact(command,['type','product','quantity']) || !Object.hasOwn(ANIMAL_PRODUCT_PRICES,command.product) || !Number.isSafeInteger(command.quantity) || command.quantity<1) fail('INVALID_COMMAND','动物产物交易参数无效。');
+          const count=state.animalCare.inventory[command.product] || 0, total=ANIMAL_PRODUCT_PRICES[command.product]*command.quantity;
+          if (count<command.quantity) fail('INSUFFICIENT_ITEMS','动物产物不足。');
+          if (!Number.isSafeInteger(total) || state.coins>Number.MAX_SAFE_INTEGER-total) fail('COIN_LIMIT','经营币数量已达上限。');
+          state.animalCare.inventory[command.product]=count-command.quantity; state.coins+=total; break;
+        }
+        case 'explorationGather': {
+          if (!exact(command,['type','node'])) fail('INVALID_COMMAND','采集参数无效。');
+          const result=applyExplorationCommand(state.exploration.state,state.exploration.inventory,{type:'gather',node:command.node});
+          state.exploration={state:result.state,inventory:result.inventory};break;
+        }
+        case 'marketTrade': {
+          if (!exact(command,['type','side','item','quantity']) || !['buy','sell'].includes(command.side)) fail('INVALID_COMMAND','交易参数无效。');
+          const result=trade({coins:state.coins,inventory:state.inventory},{type:command.side,item:command.item,quantity:command.quantity});
+          state.coins=result.coins;state.inventory=result.inventory;break;
+        }
+        case 'workshopSell': {
+          if (!exact(command,['type','product','quantity'])) fail('INVALID_COMMAND','加工品交易参数无效。');
+          const result=useWorkshopProduct(state.workshop,state.coins,{type:'sell',product:command.product,quantity:command.quantity});
+          state.workshop=result.workshop;state.coins=result.coins;break;
+        }
+        case 'workshopStart': case 'workshopCollect': {
+          const start=command.type==='workshopStart';
+          if (!(start ? exact(command,['type','id','recipe']) : exact(command,['type','id']))) fail('INVALID_COMMAND','工坊操作无效。');
+          const source=start && Object.hasOwn(WORKSHOP_RECIPES,command.recipe) ? WORKSHOP_RECIPES[command.recipe].source : undefined;
+          const inventory=source==='exploration'?state.exploration.inventory:source==='animal'?state.animalCare.inventory:state.inventory;
+          const result=applyWorkshopCommand(state.workshop,inventory,start?{type:'start',id:command.id,recipe:command.recipe}:{type:'collect',id:command.id});
+          state.workshop=result.workshop;
+          if(source==='exploration') state.exploration.inventory=result.farmInventory;
+          else if(source==='animal') state.animalCare.inventory=result.farmInventory;
+          else state.inventory=result.farmInventory;
+          break;
+        }
+        case 'plant': case 'plantPlots': {
+          // The caller must verify each tile is tilled and reachable; this store
+          // owns crop and inventory state, not the map's geometry or soil layer.
+          const batch=command.type==='plantPlots';
+          if (!(batch ? exact(command,['type','plotIds','crop']) : exact(command,['type','plotId','crop'])) || !Object.hasOwn(CROPS,command.crop))
+            fail('INVALID_COMMAND','种植参数无效。');
+          const ids=batch ? command.plotIds : [command.plotId];
+          if (!Array.isArray(ids)||ids.length<1||ids.length>1000||!ids.every(validId)||new Set(ids).size!==ids.length)
+            fail('INVALID_COMMAND','种植参数无效。');
+          if (ids.some(id=>Object.hasOwn(state.plots,id))) fail('PLOT_OCCUPIED','所选地块中已有作物。');
+          if (Object.keys(state.plots).length+ids.length>1000) fail('PLOT_LIMIT','当前种植地块已满。');
+          const def=CROPS[command.crop]; if (state.inventory[def.seed]<ids.length) fail('INSUFFICIENT_SEEDS','种子不足。');
+          const wateredToday=weatherForDay(state.calendar)==='rain';
+          state.inventory[def.seed]-=ids.length;
+          for (const id of ids) state.plots[id]={crop:command.crop,watered:0,wateredToday};
+          break;
+        }
+        case 'water': case 'harvest': case 'waterPlots': case 'harvestPlots': {
+          // Batch operations are all-or-nothing: validate every plot and inventory
+          // change on this in-memory snapshot before writing the single save.
+          const batch=command.type.endsWith('Plots');
+          const watering=command.type==='water'||command.type==='waterPlots';
+          if (!(batch ? exact(command,['type','plotIds']) : exact(command,['type','plotId']))) fail('INVALID_COMMAND','地块参数无效。');
+          const ids=batch ? command.plotIds : [command.plotId];
+          if (!Array.isArray(ids) || ids.length<1 || ids.length>1000 || !ids.every(validId) || new Set(ids).size!==ids.length)
+            fail('INVALID_COMMAND','地块参数无效。');
+          for (const id of ids) {
+            if (!Object.hasOwn(state.plots,id)) fail('EMPTY_PLOT','所选地块中有空地。');
+            const plot=state.plots[id], def=CROPS[plot.crop];
+            if (watering) {
+              if (plot.watered>=def.waters) fail('CROP_READY','所选作物中有已成熟的作物。');
+              if (plot.wateredToday) fail('ALREADY_WATERED','所选作物中有今天已浇过水的作物。');
+              plot.wateredToday=true;
+            } else {
+              if (plot.watered<def.waters) fail('CROP_NOT_READY','所选作物中有尚未成熟的作物。');
+              const amount=harvestYield(plot.crop,state.calendar.season);
+              if (state.inventory[def.produce]>Number.MAX_SAFE_INTEGER-amount || (!def.regrowDays && state.inventory[def.seed]===Number.MAX_SAFE_INTEGER))
+                fail('INVENTORY_LIMIT','库存已达到上限，暂时无法收获。');
+              state.inventory[def.produce]+=amount;
+              if (def.regrowDays) {
+                plot.watered=def.waters-def.regrowDays;
+                plot.wateredToday=weatherForDay(state.calendar)==='rain';
+              } else { state.inventory[def.seed]++; delete state.plots[id]; }
+            }
+          }
+          break;
         }
         case 'clearCrop': {
           if (!exact(command,['type','plotId']) || !validId(command.plotId)) fail('INVALID_COMMAND','地块参数无效。');
@@ -117,6 +240,12 @@ export function createFarmCalendarStore({storage} = {}) {
           if (cal.day === DAYS_PER_SEASON && cal.season === 'winter' && cal.year === Number.MAX_SAFE_INTEGER) fail('CALENDAR_LIMIT','游戏日历已达到年份上限。');
           if (cal.day < DAYS_PER_SEASON) cal.day++;
           else { const index=SEASONS.indexOf(cal.season); cal.day=1; cal.season=SEASONS[(index+1)%SEASONS.length]; if (index===SEASONS.length-1) cal.year++; }
+          const exploration=state.exploration;
+          const advanced=applyExplorationCommand(exploration.state,exploration.inventory,{type:'advanceDay',day:exploration.state.day+1});
+          state.exploration={state:advanced.state,inventory:advanced.inventory};
+          state.workshop=applyWorkshopCommand(state.workshop,state.inventory,{type:'advanceDay'}).workshop;
+          const animals=applyAnimalCareCommand(state.animalCare.state,state.animalCare.inventory,{type:'advanceDay'});
+          state.animalCare={state:animals.animalCare,inventory:animals.farmInventory};
           for (const plot of Object.values(state.plots)) { if (plot.wateredToday) plot.watered=Math.min(CROPS[plot.crop].waters,plot.watered+1); plot.wateredToday=weatherForDay(cal)==='rain'&&plot.watered<CROPS[plot.crop].waters; }
           break;
         }

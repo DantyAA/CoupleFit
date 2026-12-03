@@ -5,16 +5,20 @@
 export const FISHING_SAVE_KEY = 'couplefit-fishing-v1';
 export const FISHING_SAVE_V2_KEY = 'couplefit-fishing-v2';
 export const FISH = Object.freeze({
-  silverMinnow: Object.freeze({name:'银光小鱼'}),
-  goldenCarp: Object.freeze({name:'金斑鲤'}),
-  moonGoby: Object.freeze({name:'月纹虾虎鱼'}),
+  silverMinnow: Object.freeze({name:'银光小鱼',difficulty:1}),
+  goldenCarp: Object.freeze({name:'金斑鲤',difficulty:2}),
+  moonGoby: Object.freeze({name:'月纹虾虎鱼',difficulty:3}),
+  reedPerch: Object.freeze({name:'苇叶鲈',difficulty:2}),
+  blossomDace: Object.freeze({name:'花溪鲮',difficulty:2}),
+  starlightEel: Object.freeze({name:'星光鳗',difficulty:3}),
 });
-const SEASON_ODDS=Object.freeze({spring:[60,30,10],summer:[55,35,10],autumn:[50,30,20],winter:[45,25,30]});
+const SEASON_ODDS=Object.freeze({spring:[30,22,10,13,20,5],summer:[28,25,10,20,10,7],autumn:[25,24,18,18,5,10],winter:[25,20,25,12,3,15]});
 export function fishingOdds(weather='clear',season='spring') {
   if(!['clear','rain'].includes(weather))fail('INVALID_WEATHER','天气无效，请重新打开池塘。');
   if(!Object.hasOwn(SEASON_ODDS,season))fail('INVALID_SEASON','季节无效，请重新打开池塘。');
-  const [silver,gold,moon]=SEASON_ODDS[season];
-  return {silverMinnow:silver-(weather==='rain'?15:0),goldenCarp:gold+(weather==='rain'?5:0),moonGoby:moon+(weather==='rain'?10:0)};
+  const weights=[...SEASON_ODDS[season]];
+  if(weather==='rain'){weights[0]-=8;weights[2]+=3;weights[3]+=2;weights[5]+=3;}
+  return Object.fromEntries(Object.keys(FISH).map((id,i)=>[id,weights[i]]));
 }
 export class FishingError extends Error {
   constructor(code, message, cause) { super(message, {cause}); this.name='FishingError'; this.code=code; }
@@ -24,8 +28,15 @@ const integer=n=>Number.isSafeInteger(n) && n>=0;
 const exact=(v,keys)=>v && typeof v==='object' && !Array.isArray(v) && Object.keys(v).sort().join(',')===[...keys].sort().join(',');
 const clone=v=>JSON.parse(JSON.stringify(v));
 const initial=()=>({schemaVersion:1,revision:0,inventory:{silverMinnow:0,goldenCarp:0,moonGoby:0},pending:null});
+function expandFishCounts(counts){
+  if(!counts||typeof counts!=='object'||Array.isArray(counts)||Object.keys(counts).some(id=>!Object.hasOwn(FISH,id))||!Object.values(counts).every(integer))fail('CORRUPT_SAVE','钓鱼存档格式异常，原内容已保留。');
+  for(const id of ['silverMinnow','goldenCarp','moonGoby'])if(!Object.hasOwn(counts,id))fail('CORRUPT_SAVE','钓鱼存档格式异常，原内容已保留。');
+  for(const id of Object.keys(FISH))if(!Object.hasOwn(counts,id))counts[id]=0;
+  return counts;
+}
 function validate(s) {
   if(s && Number.isSafeInteger(s.schemaVersion) && s.schemaVersion!==1) fail('UNSUPPORTED_SCHEMA','钓鱼存档版本不支持，原内容已保留。');
+  if(s?.inventory)expandFishCounts(s.inventory);
   if(!exact(s,['schemaVersion','revision','inventory','pending']) || s.schemaVersion!==1 || !integer(s.revision)
     || !exact(s.inventory,Object.keys(FISH)) || !Object.values(s.inventory).every(integer)
     || (s.pending!==null && (!exact(s.pending,['fish','castAt','readyAt']) || !Object.hasOwn(FISH,s.pending.fish)
@@ -42,12 +53,13 @@ export function createFishingStore({storage,random=Math.random}={}) {
     if(rawV2!==null){
       let v;try{v=JSON.parse(rawV2)}catch(cause){throw new FishingError('CORRUPT_SAVE','钓鱼存档无法解析，原内容已保留。',cause)}
       if(v&&Number.isSafeInteger(v.schemaVersion)&&v.schemaVersion!==2)fail('UNSUPPORTED_SCHEMA','钓鱼存档版本不支持，原内容已保留。');
-      if(!exact(v,['schemaVersion','revision','inventory','pending','released','legacy'])||v.schemaVersion!==2||!exact(v.released,Object.keys(FISH))||!Object.values(v.released).every(integer)||(typeof v.legacy!=='string'&&v.legacy!==null))fail('CORRUPT_SAVE','钓鱼存档格式异常，原内容已保留。');
+      if(!exact(v,['schemaVersion','revision','inventory','pending','released','legacy'])||v.schemaVersion!==2||(typeof v.legacy!=='string'&&v.legacy!==null))fail('CORRUPT_SAVE','钓鱼存档格式异常，原内容已保留。');
+      expandFishCounts(v.released);
       if(v.legacy!==raw)fail('LEGACY_CHANGED','旧钓鱼存档发生变化，已暂停修改，请检查存档。');
       validate({schemaVersion:1,revision:v.revision,inventory:v.inventory,pending:v.pending});
       return {raw,rawV2,state:v};
     }
-    if(raw===null) return {raw,rawV2,state:initial()};
+    if(raw===null) return {raw,rawV2,state:validate(initial())};
     let state; try {state=JSON.parse(raw);}catch(cause){throw new FishingError('CORRUPT_SAVE','钓鱼存档无法解析，原内容已保留。',cause);}
     return {raw,rawV2,state:validate(state)};
   }
@@ -68,9 +80,9 @@ export function createFishingStore({storage,random=Math.random}={}) {
       } else if(command.type==='cast') {
         const odds=fishingOdds(weather,season);
         if(state.pending!==null) fail('ALREADY_CAST','鱼竿已经抛出。');
-        const choice=roll()*100;
-        const silverLimit=odds.silverMinnow,goldLimit=odds.silverMinnow+odds.goldenCarp;
-        const fish=choice<silverLimit?'silverMinnow':choice<goldLimit?'goldenCarp':'moonGoby';
+        const choice=roll()*100;let cumulative=0,fish;
+        for(const [id,weight] of Object.entries(odds)){cumulative+=weight;if(choice<cumulative){fish=id;break}}
+        if(!fish)fail('INVALID_RANDOM','无法选择鱼种。');
         const delay=2500+Math.floor(roll()*2001);
         if(now>Number.MAX_SAFE_INTEGER-delay) fail('INVALID_TIME','钓鱼时间无效。');
         state.pending={fish,castAt:now,readyAt:now+delay};

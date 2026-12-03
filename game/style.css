@@ -76,3 +76,63 @@ dialog h2{color:#68442e;line-height:1.35;font-size:21px;margin:4px 30px 14px 0}d
 
 /* An empty live region remains available to assistive technology without covering the map. */
 #notice:empty{display:none}
+
+/* Compact HUD: tool groups open only when requested. */
+.actions{position:relative;align-items:center}.actions>.farm-tools,.actions>#bag{flex:1}.hud-group>summary{display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;border:2px solid #a77851;border-radius:9px;background:#f5dfb9;color:#704a32;box-shadow:inset 0 0 0 1px #fff0d6,0 2px 0 #755038;font-weight:700;font-size:12px;cursor:pointer;list-style:none}.hud-group>summary::-webkit-details-marker{display:none}.hud-group>summary:focus-visible{outline:3px solid #fff0a5;outline-offset:2px}.hud-group[open]>summary{background:#ffe8bb}.hud-panel{position:absolute;z-index:20;padding:8px;border:2px solid #87583c;border-radius:12px;background:#f8e7c9;box-shadow:inset 0 0 0 2px #fff0d6,0 5px 14px #35402166}.farm-tools-panel{left:0;right:0;bottom:calc(100% + 8px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.farm-tools-panel select{width:100%;grid-column:span 2}.farm-tools-panel button{width:100%}.more-tools{position:relative}.more-tools-panel{right:0;bottom:calc(100% + 8px);display:grid;grid-template-columns:repeat(2,minmax(86px,1fr));gap:5px;min-width:200px}.more-tools-panel button{width:100%;white-space:nowrap}.hud-group:not([open])>.hud-panel{display:none}.foot-actions{align-items:center}.foot-actions>.hud-group>summary{min-width:48px}.actions>#bag{max-width:120px}.actions>#bag::before{width:20px;height:20px}
+
+/* Keep the world visible; contextual information appears only after selection. */
+.bottom{display:flex;align-items:flex-end;gap:5px;padding:6px 8px calc(8px + env(safe-area-inset-bottom));background:none;pointer-events:none}.bottom>*{pointer-events:auto}.status{display:block;padding:0;border:0;background:none;box-shadow:none}.status>div{display:none}.status button{min-width:48px;min-height:48px;padding:6px 8px}.actions{flex:1;justify-content:flex-end;gap:5px;margin:0;padding:0;border:0;background:none;box-shadow:none}.actions>.farm-tools,.actions>#bag{flex:0 1 auto}.actions>#bag,.actions>#quick-farm-action{min-width:48px;max-width:none;padding:5px 8px}.actions>#quick-farm-action{min-width:58px;background:#ffe5ab}.actions>#quick-farm-action::before{display:none}.actions button[hidden],.plot-info[hidden]{display:none}.foot{margin:0;gap:0}.foot>span:first-child{display:none}.foot-actions{gap:5px}.foot-actions button{min-width:48px;min-height:48px}.hud-group>summary{min-height:48px;padding:7px 9px}.plot-info{position:absolute;right:8px;bottom:calc(65px + env(safe-area-inset-bottom));max-width:calc(100% - 16px);margin:0}.build-controls{position:absolute;left:8px;right:8px;bottom:calc(65px + env(safe-area-inset-bottom));max-height:42dvh;overflow:auto}.farm-tools-panel{left:auto;right:0;width:min(340px,calc(100vw - 16px))}.top>div:first-child small,.top>div:first-child p{display:none}.top{padding-bottom:8px}.top h1{font-size:20px}.dpad{bottom:calc(70px + env(safe-area-inset-bottom))}
+
+/* Warm, softer control surfaces sit lightly over the illustrated world. */
+.top-actions button,.top-actions a,.status button,.foot button,.hud-group>summary,.actions>button{border:1px solid #a67855;border-radius:19px;background:#fff0d8ed;box-shadow:inset 0 1px 0 #fff9e8,0 2px 5px #49301d38;color:#674734}
+.hud-panel,.build-controls,dialog{border:1px solid #a67855;border-radius:20px;box-shadow:inset 0 0 0 2px #fff5df,0 5px 18px #49301d40}
+.hud-panel button,.build-controls button,.build-category>summary,dialog button{border-radius:15px;box-shadow:inset 0 1px 0 #fff9e8,0 2px 4px #49301d2b}
+
+/* Building is a compact tool belt; the individual tools open only when needed. */
+.build-controls{display:block;max-height:none;overflow:visible;padding:6px 8px}
+.build-status{display:flex;align-items:center;gap:8px;min-width:0;line-height:1.3}
+.build-controls .build-status span{min-width:0;flex:0 0 auto}
+.build-controls .build-status #build-preview-info{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.build-categories{display:flex;gap:5px;margin-top:5px}
+.build-category{position:relative;flex:1;min-width:0}
+.build-category>summary{display:flex;justify-content:center;align-items:center;min-height:44px;padding:5px 6px;border:2px solid #a77851;border-radius:10px;background:#f5dfb9;color:#704a32;box-shadow:inset 0 0 0 1px #fff0d6,0 2px 0 #755038;cursor:pointer;list-style:none;white-space:nowrap}
+.build-category>summary::-webkit-details-marker{display:none}
+.build-category[open]>summary{background:#ffe8b6}
+.build-category-panel{position:absolute;bottom:calc(100% + 8px);right:0;display:flex;flex-wrap:wrap;gap:6px;width:min(270px,calc(100vw - 32px));max-height:35dvh;overflow:auto;padding:10px;border:2px solid #9d704e;border-radius:12px;background:#f6e4c6;box-shadow:0 4px 12px #513a2840}
+.build-category:first-child .build-category-panel{left:0;right:auto}
+.build-category-panel label{align-self:center}
+.build-category-panel button{flex:1 1 auto}
+.build-category-panel button[hidden],.build-category-panel label[hidden],.build-category-panel select[hidden]{display:none}
+.build-category-panel #gather-info{flex:1 0 100%}
+#app:has(#build-controls:not([hidden])) .dpad{bottom:calc(145px + env(safe-area-inset-bottom))}
+@media(max-width:360px){#app:has(#build-controls:not([hidden])) .dpad{bottom:calc(145px + env(safe-area-inset-bottom))}}
+
+/* Touch controls retain their current footprint so they do not obscure more
+   of the world. Native inputs and dialog text remain selectable and scrollable. */
+:where(.top-actions, .bottom, .dpad) :where(button, summary) {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.dpad button { touch-action: none; }
+:where(.hud-group, .build-category)>summary:focus-visible,
+.dpad button:focus-visible {
+  outline: 3px solid #704a32;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px #fff3d9;
+}
+.dpad button:active:not(:disabled),
+:where(.hud-group, .build-category)>summary:active {
+  background: #e8c79e;
+  box-shadow: inset 0 2px 5px #76523d70;
+}
+:where(.top-actions, .bottom, .dpad) button:disabled {
+  cursor: not-allowed;
+  opacity: .55;
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.top-actions, .bottom, .dpad) :where(button, summary) { transition: none; }
+}

@@ -34,6 +34,14 @@ export function createSharedHomePending({storage,locks,client,home}={}) {
  function write(value) {try {storage.setItem(KEY,JSON.stringify({schemaVersion:2,...value}));} catch(cause) {fail('STORAGE_UNAVAILABLE','无法保存待确认操作，未发送请求。',cause);}}
  function owned(value,id) {if(value && value.accountId!==id) fail('ACCOUNT_MISMATCH','请切回原账号确认之前的操作。');return value;}
  const locked=fn=>locks.request(LOCK,{mode:'exclusive'},fn);
+ function checkExpected(options, id, value) {
+  const {expectedUserId, expectedCoupleId}=options;
+  if(expectedUserId!==undefined && !uuid(expectedUserId)) fail('INVALID_ACCOUNT','账号无效。');
+  if(expectedCoupleId!==undefined && !uuid(expectedCoupleId)) fail('INVALID_COUPLE','情侣关系无效。');
+  if(expectedUserId && id!==expectedUserId.toLowerCase()) fail('ACCOUNT_CHANGED','账号已切换，请重新打开共享家园。');
+  if(value && expectedCoupleId && !value.legacy && value.coupleId!==expectedCoupleId.toLowerCase()) fail('COUPLE_MISMATCH','待确认操作属于另一段情侣关系，请在原关系下处理。');
+ }
+
  async function run(value,id) {
   // Bound apply is responsible for confirming the authenticated principal used
   // by the RPC itself; checking here alone would leave an account-switch race.
@@ -48,9 +56,9 @@ export function createSharedHomePending({storage,locks,client,home}={}) {
  }
  return Object.freeze({
   async read() {return locked(async()=>{const id=await identity();const value=owned(read(),id);return value?copyCommand(value.command):null;});},
-  async submit(command,{coupleId}={}) {if(!uuid(coupleId)) fail('INVALID_COUPLE','情侣关系无效。');if(!validCommand(command)) fail('INVALID_COMMAND','共享家园操作无效。');const snapshot=copyCommand(command);return locked(async()=>{const id=await identity();if(owned(read(),id)) fail('PENDING_EXISTS','请先确认之前的操作。');const value={accountId:id,coupleId:coupleId.toLowerCase(),command:snapshot};write(value);return run(value,id);});},
-  async resolve() {return locked(async()=>{
-   const id=await identity();const value=owned(read(),id);
+  async submit(command,{coupleId,expectedUserId}={}) {if(!uuid(coupleId)) fail('INVALID_COUPLE','情侣关系无效。');if(expectedUserId!==undefined&&!uuid(expectedUserId)) fail('INVALID_ACCOUNT','账号无效。');if(!validCommand(command)) fail('INVALID_COMMAND','共享家园操作无效。');const snapshot=copyCommand(command);return locked(async()=>{const id=await identity();if(expectedUserId&&id!==expectedUserId.toLowerCase())fail('ACCOUNT_CHANGED','账号已切换，请重新打开共享家园。');if(owned(read(),id)) fail('PENDING_EXISTS','请先确认之前的操作。');const value={accountId:id,coupleId:coupleId.toLowerCase(),command:snapshot};write(value);return run(value,id);});},
+  async resolve(options={}) {return locked(async()=>{
+   const id=await identity();const value=owned(read(),id);checkExpected(options,id,value);
    if(!value) fail('NO_PENDING','没有待确认的操作。');
    if(value.legacy) fail('LEGACY_UNBOUND','旧操作未绑定情侣关系，已保留，不能自动处理。');
    if(typeof home.resolveBound!=='function') fail('RESOLUTION_UNAVAILABLE','当前服务不支持安全处理待确认操作。');
@@ -63,6 +71,6 @@ export function createSharedHomePending({storage,locks,client,home}={}) {
    try{storage.removeItem(KEY)}catch{return {result,pendingCleared:false}}
    return {result,pendingCleared:true};
   });},
-  async retry() {return locked(async()=>{const id=await identity();const value=owned(read(),id);if(!value) fail('NO_PENDING','没有待确认的操作。');if(value.legacy) fail('LEGACY_UNBOUND','旧操作未绑定情侣关系，已保留，不能自动重试。');return run(value,id);});}
+  async retry(options={}) {return locked(async()=>{const id=await identity();const value=owned(read(),id);checkExpected(options,id,value);if(!value) fail('NO_PENDING','没有待确认的操作。');if(value.legacy) fail('LEGACY_UNBOUND','旧操作未绑定情侣关系，已保留，不能自动重试。');return run(value,id);});}
  });
 }
