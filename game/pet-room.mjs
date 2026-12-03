@@ -115,7 +115,8 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, healthPe
   const reducePlayMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let placedGiftArt = null;
   const photo = createPetPortrait({catUrl:catUrl || catPortraitArt,catSheetUrl,
-    getCatFrame:()=>readPetPortraitFrame(catSprite),getGiftArt:()=>placedGiftArt});
+    getCatFrame:()=>readPetPortraitFrame(catSprite),getGiftArt:()=>placedGiftArt,
+    getBowlArt:()=>foodBowl.hidden?null:foodBowlArt});
   const purr = createPetSound();
   photo.firstElementChild.after(purr.button);
   photo.append(purr.status);

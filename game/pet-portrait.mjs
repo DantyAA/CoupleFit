@@ -22,11 +22,12 @@ function loadPortraitImage(url) {
   });
 }
 
-async function renderPortrait({catUrl,catSheetUrl,catFrame,giftArt}) {
-  const [cottage, cat, gift] = await Promise.all([
+async function renderPortrait({catUrl,catSheetUrl,catFrame,giftArt,bowlArt}) {
+  const [cottage, cat, gift, bowl] = await Promise.all([
     loadPortraitImage(cottageArt),
     loadPortraitImage(catSheetUrl || catUrl),
     giftArt ? loadPortraitImage(giftArt) : null,
+    bowlArt ? loadPortraitImage(bowlArt) : null,
   ]);
   const canvas = document.createElement('canvas');
   canvas.width = WIDTH;
@@ -50,16 +51,20 @@ async function renderPortrait({catUrl,catSheetUrl,catFrame,giftArt}) {
   ctx.fill();
   ctx.drawImage(cat, sourceX, 0, sourceWidth, cat.naturalHeight, (WIDTH-catWidth)/2, HEIGHT*0.98-catHeight, catWidth, catHeight);
 
-  if (gift) {
-    const giftScale = 112 / Math.max(gift.naturalWidth,gift.naturalHeight);
-    const giftWidth = gift.naturalWidth * giftScale;
-    const giftHeight = gift.naturalHeight * giftScale;
-    ctx.drawImage(gift, WIDTH*0.88-giftWidth, HEIGHT*0.91-giftHeight, giftWidth, giftHeight);
+  for (const {image, size, x, anchor} of [
+    {image:bowl, size:74, x:.64, anchor:.5},
+    {image:gift, size:112, x:.88, anchor:1},
+  ]) {
+    if (!image) continue;
+    const scale = size / Math.max(image.naturalWidth,image.naturalHeight);
+    const width = image.naturalWidth * scale;
+    const height = image.naturalHeight * scale;
+    ctx.drawImage(image, WIDTH*x-width*anchor, HEIGHT*.91-height, width, height);
   }
   return canvas.toDataURL('image/png');
 }
 
-export function createPetPortrait({catUrl,catSheetUrl,getCatFrame,getGiftArt}) {
+export function createPetPortrait({catUrl,catSheetUrl,getCatFrame,getGiftArt,getBowlArt}) {
   const section = document.createElement('section');
   section.className = 'pet-room-photo';
   section.setAttribute('aria-label','团团留影');
@@ -91,7 +96,8 @@ export function createPetPortrait({catUrl,catSheetUrl,getCatFrame,getGiftArt}) {
     try {
       const catFrame = getCatFrame?.() ?? 0;
       const giftArt = getGiftArt();
-      const image = await renderPortrait({catUrl,catSheetUrl,catFrame,giftArt});
+      const bowlArt = getBowlArt?.();
+      const image = await renderPortrait({catUrl,catSheetUrl,catFrame,giftArt,bowlArt});
       if (!section.isConnected) return;
       capture = image;
       preview.src = image;

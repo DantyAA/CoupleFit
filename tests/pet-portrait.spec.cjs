@@ -17,8 +17,17 @@ const listPhotos=page=>page.evaluate(()=>new Promise((resolve,reject)=>{
   };
 }));
 
-test('a saved gift can be kept in a voluntary portrait without spending again',async({page})=>{
+test('a portrait includes the saved gift and the free feeding bowl without spending again',async({page})=>{
   await page.addInitScript(()=>{
+    window.petPortraitProps=[];
+    const draw=CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage=function(source,...args){
+      if(this.canvas.width===720&&this.canvas.height===480&&args.length===4){
+        const name=(source.currentSrc||source.src||'').match(/\b(pet-food-bowl|inventory-carrot)\b/)?.[1];
+        if(name)window.petPortraitProps.push(name);
+      }
+      return draw.call(this,source,...args);
+    };
     if (localStorage.getItem('couplefit-farm-calendar-v2')) return;
     localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify({
       schemaVersion:2,revision:1,inventory:{carrotSeed:4,strawberrySeed:3,pumpkinSeed:2,carrot:1,strawberry:0,pumpkin:0},
@@ -33,19 +42,24 @@ test('a saved gift can be kept in a voluntary portrait without spending again',a
   await expect(page.locator('.pet-room-placed-gift')).toBeVisible();
   const afterGift=await page.evaluate(()=>window.CoupleFit2D.getState().save);
   expect(afterGift.inventory.carrot).toBe(0);
+  await page.getByRole('button',{name:'喂一点点'}).click();
+  await expect(page.locator('.pet-room-food-bowl')).toBeVisible();
+  const beforePhoto=await page.evaluate(()=>window.CoupleFit2D.getState().save);
+  expect(beforePhoto.inventory).toEqual(afterGift.inventory);
 
   const photo=page.getByRole('region',{name:'团团留影'});
   await photo.getByRole('button',{name:'给团团留影'}).click();
   const image=photo.getByRole('img',{name:'团团的小屋留影'});
   await expect(image).toBeVisible();
   await expect.poll(()=>image.evaluate(img=>img.naturalWidth)).toBe(720);
+  expect(await page.evaluate(()=>window.petPortraitProps)).toEqual(['pet-food-bowl','inventory-carrot']);
   expect(await listPhotos(page)).toBe(0);
   const save=photo.getByRole('button',{name:'收入本机相册'});
   await save.click();
   await expect(photo.getByRole('status')).toHaveText('已收入本机相册。');
   await expect(save).toBeDisabled();
   expect(await listPhotos(page)).toBe(1);
-  expect(await page.evaluate(()=>window.CoupleFit2D.getState().save)).toEqual(afterGift);
+  expect(await page.evaluate(()=>window.CoupleFit2D.getState().save)).toEqual(beforePhoto);
   await page.reload();
   await readyGame(page);
   expect(await listPhotos(page)).toBe(1);
@@ -114,17 +128,18 @@ test('the shutter keeps Tuantuan’s visible blink frame from the original sheet
   await page.getByRole('button',{name:'抚摸团团'}).click();
   const sprite=page.locator('.pet-room-cat-sprite');
   await expect(sprite).toHaveAttribute('data-reaction','pet');
-  const atShutter=await sprite.evaluate(async node=>{
+  const shutter=await page.getByRole('button',{name:'给团团留影'}).elementHandle();
+  const atShutter=await sprite.evaluate(async (node,shutter)=>{
     const blink=node.getAnimations().find(animation=>animation.animationName==='cat-care-pet');
     blink.pause();
     await blink.ready;
     blink.currentTime=560;
     await new Promise(resolve=>requestAnimationFrame(resolve));
     const position=getComputedStyle(node).backgroundPositionX;
-    document.querySelector('.pet-room-photo-button').click();
+    shutter.click();
     blink.currentTime=0;
     return position;
-  });
+  },shutter);
   expect(parseFloat(atShutter)).toBeCloseTo(66.6667);
   await expect(page.getByRole('img',{name:'团团的小屋留影'})).toBeVisible();
   expect(await page.evaluate(()=>window.petPhotoFrames)).toEqual([{offset:1086,frameWidth:543}]);
