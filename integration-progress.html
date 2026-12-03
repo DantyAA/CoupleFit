@@ -12,7 +12,7 @@
 <p id="count"></p><div class="table"><table><thead><tr><th>来源文件</th><th>状态</th><th>实际接入 / 验证 / 缺口</th></tr></thead><tbody id="files"></tbody></table></div>
 <script type="module">
 const $=id=>document.getElementById(id);
-const names={'pending-analysis':'待解析','partially-integrated':'部分接入','partially-adapted-gameplay':'部分玩法适配','integrated-enum-adapter':'枚举完整接入','data-adapted':'数据已适配，待接入','adapter-not-integrated':'适配模块未接入','standalone-preview-not-integrated':'独立试玩，未正式接入','source-changed-needs-review':'来源变更，需复核','fully-integrated':'完整接入'};
+const names={'analysed-not-integrated':'已逐方法解析，待接入','pending-analysis':'待解析','partially-integrated':'部分接入','partially-adapted-gameplay':'部分玩法适配','integrated-enum-adapter':'枚举完整接入','data-adapted':'数据已适配，待接入','adapter-not-integrated':'适配模块未接入','standalone-preview-not-integrated':'独立试玩，未正式接入','source-changed-needs-review':'来源变更，需复核','fully-integrated':'完整接入'};
 const complete=f=>['integrated-enum-adapter','fully-integrated'].includes(f.status);
 let files=[],last='';
 function render(){

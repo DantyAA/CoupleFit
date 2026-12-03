@@ -12,7 +12,7 @@
 - `game/legacy-soil.mjs`：保留旧地块，收回前检查占用；与作物、土地是不同 localStorage 记录，不是跨记录原子事务。
 - `game/farm-geometry.mjs:19` 的 `canTill`：CoupleFit 自己的 48px 网格、道路/树/房屋/池塘/边界约束，不是原版种子位置规则。
 - `game/terrain-soil-edges.mjs:23` 的 `soilEdgeTopology` 与 `game/main.js` 的 `drawPlots`：已有四向连接和圆角土块，独立渲染算法；没有湿土邻接遮罩与稻田水面分组。
-- `game/farm-calendar-store.mjs`：schema 3/4 作物与库存事务；schema 4 有 lifecycle，调用者必须事先检查已开垦及可达性。此处看到支持生命周期后的最新代码，不把旧字段 `watered` 当源水态枚举。
+- `game/farm-calendar-store.mjs`：schema5已统一土地、水态、作物和库存事务；schema4有lifecycle，主场景现在启用统一土壤。地图几何和可达性仍由调用者检查。此处看到支持生命周期后的最新代码，不把旧字段 `watered` 当源水态枚举。
 - `game/ported/farming/crop-lifecycle.mjs`：普通阶段/再生/死亡/季节纯规则；`crop-data.mjs` 有元数据与种植规则解析器；`current-crop-adapter.mjs` 把当前目录适配为四季皆可种，不代表原作物季节资料齐全。
 - `game/crop-presentation.mjs`：`wateredToday` 变色及成熟提示，非原 SpriteBatch、原纹理或摇摆实现。`crop-harvest.mjs` 有独立品质数学规则，但肥料来源、品质背包仍未正式串联。
 
@@ -32,8 +32,8 @@
 | 334 `getBoundingBox()` | Tile×64 的 64×64 碰撞矩形。 | `farm-geometry.mjs` 的 48px 足迹；Phaser 碰撞。 | 引擎替代待验收；尚未统一为每类作物碰撞与工具范围契约。 |
 | 340 `doCollisionAction(Rectangle positionOfCollider, int speedOfCollision, Vector2 tileLocation, Character who)` | 发芽作物、可见、碰撞、速度触发摇摆；非农畜播放草声；奔跑农夫按 Book_Grass 临时减速。 | `main.js` 角色移动/土块绘制。 | 未接入；没有作物触碰摇摆、声音、书籍缓减速。 |
 | 363 `shake(float shake, float rate, bool left)` | 支架种子摇幅×0.6，其他×1.5；速率×0.5、归零角度并激活 tick。 | 无。 | 未接入；现有人物工具动画并非此作物动画。 |
-| 376 `needsWatering()` | 有 crop，未熟或可再生，且 CropData.NeedsWatering（缺省 true）才需要水。 | `crop-lifecycle.mjs`；`cropPresentation`；farm store 的 water。 | 部分对应；纯生命周期尊重 NeedsWatering，但正式 water 仍按旧 `watered >= waters` 拒绝，无法完整覆盖成熟再生需水等分支。 |
-| 387 `isWatered()` | 只认源 state == 1。 | plot.`wateredToday`。 | 部分对应；当前为当天布尔，不含 dry=0/watered=1/invisible=2 的持久土块状态。 |
+| 376 `needsWatering()` | 有 crop，未熟或可再生，且 CropData.NeedsWatering（缺省 true）才需要水。 | `crop-lifecycle.mjs`；`cropPresentation`；farm store 的 water。 | 当前三作物的正式上下文操作已使用 soilNeedsWatering；成熟再生株可预浇并继承到下次生长。完整目录和盆栽仍待接入。 |
+| 387 `isWatered()` | 只认源 state == 1。 | schema5的soil.watered和soil-water.mjs。 | 干/湿土独立于是否有作物并正式保存，wateredToday为校验投影；不可见state2仅纯规则，未接完整土块生命周期。 |
 | 392 `populateDrawGuide()` | 建立 16 个四向遮罩→纹理格索引映射。 | `soilEdgeTopology`；`main.js` soil-connected 纹理。 | 引擎替代待验收；已有四向连接，不使用原纹理格序；未含湿土/paddy 分组，不算原映射全部接入。 |
 | 413 `loadSprite()` | 分别尝试加载明土/暗土/雪土，吞资源异常；paddy 缓存重置、crop 更新 draw。 | Phaser preload/`assets/2d/soil.webp`。 | 部分对应；有自有土壤素材，无环境三套资源与原回退语义。 |
 | 449 `isPassable(Character c)` | 支架作物仅 JunimoHarvester 可通过；其余可通行。 | `main.js` 导航/碰撞。 | 未接入；无按 raised seed 与角色类型决定通行。 |
@@ -93,3 +93,7 @@
 实施前明确地块/作物/库存统一写入边界与旧存档迁移：读旧档不能发物或自动改写；UI完成工具动作后再按最新revision确认，施肥/扣物/阶段变化必须一次写入或有明确恢复协议。现有terrain与farm两记录不是原子事务，不能伪称联机安全。先用自有物品ID+来源映射，不把原物品编号或图集直接作为成品资源。
 
 验收至少覆盖：空土预浇后播种、成熟不可再生无须浇/再生继续需水、无须浇水作物、肥料重复/发芽限制/不消耗失败、加速阶段0与99999/最多3轮、paddy花盆/7×7角点/缓存重查、变干与相邻湿层断连、旧档原样读取、跨日错误不写入、健康键不触碰。此审计未运行这些新验收，也未将其记为通过。
+
+## 本批实际接线更新
+
+统一水态已在正式schema5接线，详见 SOIL_BATCH_01.md。空土预浇、播种继承、清株/收获留土水、恢复草地去水、跨日清湿及新日雨水均实际调用。保水肥和稻田条件虽然有纯接口，正式设施、物品和环境检测仍未接入，不提高文件完成状态。

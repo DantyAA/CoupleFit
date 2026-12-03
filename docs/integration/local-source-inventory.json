@@ -2350,11 +2350,22 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
+      "status": "analysed-not-integrated",
       "destination": null,
-      "verification": [],
+      "verification": [
+        "Full source read and source signature mapping completed by dedicated parallel agent; SHA verified"
+      ],
       "bytes": 25911,
-      "sha256": "6c592aeb08b57b43a1fd2770a49f3f622902dcda96c1f3fb8566976e3d040fe8"
+      "sha256": "6c592aeb08b57b43a1fd2770a49f3f622902dcda96c1f3fb8566976e3d040fe8",
+      "methodMap": {
+        "path": "docs/integration/FENCE_SOURCE_METHOD_MAP.md",
+        "reviewedMembers": 34,
+        "explicitMethods": 34,
+        "behaviorProperties": 0
+      },
+      "remaining": [
+        "Formal runtime integration, corresponding art and gameplay verification pending; existing similar systems are not full source conversion"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley/Friendship.cs",
@@ -12212,11 +12223,22 @@
         "System",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
+      "status": "analysed-not-integrated",
       "destination": null,
-      "verification": [],
+      "verification": [
+        "Full source read and member mapping completed by dedicated parallel agent; source SHA verified"
+      ],
       "bytes": 7910,
-      "sha256": "d1a65da88405bba556b3059077747f854ed7e93c2a2cdb463f0a18cc8db38282"
+      "sha256": "d1a65da88405bba556b3059077747f854ed7e93c2a2cdb463f0a18cc8db38282",
+      "methodMap": {
+        "path": "docs/integration/INDOOR_POT_SOURCE_METHOD_MAP.md",
+        "reviewedMembers": 15,
+        "explicitMethods": 12,
+        "behaviorProperties": 3
+      },
+      "remaining": [
+        "Method-by-method runtime implementation, formal scene integration, corresponding art and runtime verification pending; existing similar systems do not count as source conversion"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Objects/ItemPedestal.cs",
@@ -13835,11 +13857,22 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
+      "status": "analysed-not-integrated",
       "destination": null,
-      "verification": [],
+      "verification": [
+        "Full source read and member mapping completed by dedicated parallel agent; source SHA verified"
+      ],
       "bytes": 34661,
-      "sha256": "2ca8e07026d41f1804948eaed1473636f77742d8b15a464ab330403d604f4dcd"
+      "sha256": "2ca8e07026d41f1804948eaed1473636f77742d8b15a464ab330403d604f4dcd",
+      "methodMap": {
+        "path": "docs/integration/FRUIT_TREE_SOURCE_METHOD_MAP.md",
+        "reviewedMembers": 32,
+        "explicitMethods": 30,
+        "behaviorProperties": 2
+      },
+      "remaining": [
+        "Method-by-method runtime implementation, formal scene integration, corresponding art and runtime verification pending; existing similar systems do not count as source conversion"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.TerrainFeatures/GiantCrop.cs",
@@ -13877,11 +13910,22 @@
         "System",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
+      "status": "analysed-not-integrated",
       "destination": null,
-      "verification": [],
+      "verification": [
+        "Full source read and source signature mapping completed by dedicated parallel agent; SHA verified"
+      ],
       "bytes": 16322,
-      "sha256": "ab2f295e25f82429271662722218f24f5fa4185849b18a15c634938366461d43"
+      "sha256": "ab2f295e25f82429271662722218f24f5fa4185849b18a15c634938366461d43",
+      "methodMap": {
+        "path": "docs/integration/GRASS_SOURCE_METHOD_MAP.md",
+        "reviewedMembers": 23,
+        "explicitMethods": 23,
+        "behaviorProperties": 0
+      },
+      "remaining": [
+        "Formal runtime integration, corresponding art and gameplay verification pending; existing similar systems are not full source conversion"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.TerrainFeatures/HoeDirt.cs",
@@ -13905,19 +13949,23 @@
       "status": "partially-integrated",
       "destination": [
         "game/ported/farming/crop-growth.mjs",
-        "game/farm-calendar-store.mjs"
+        "game/farm-calendar-store.mjs",
+        "game/unified-soil.mjs",
+        "game/ported/farming/soil-water.mjs"
       ],
       "verification": [
         "node --test tests/ported-farming-data.test.cjs tests/calendar.test.cjs tests/crop-presentation.test.cjs tests/farm-calendar-store.test.cjs tests/overworld-systems.test.cjs: 33 passed",
         "tests/world.spec.cjs: 6/6 mobile cases passed on iPhone WebKit and Android Chromium; existing live catalog only",
         "npm run build: passed; no original texture/content catalog integrated",
-        "Complete source method audit: 42 methods, 5 constructors and 3 behavioral properties; runtime gaps retained"
+        "Complete source method audit: 42 methods, 5 constructors and 3 behavioral properties; runtime gaps retained",
+        "schema5 live soil membership/moisture and empty-soil watering integrated; 37 related Node cases passed; browser coverage recorded in SOIL_BATCH_01.md"
       ],
       "bytes": 33871,
       "sha256": "8129291fc535ae207dff209880823b3406252211ec31f24739263ccdf2e9da1b",
       "remaining": [
         "Only current crop daily growth and rain seam integrated",
-        "Fertilizer, water retention, paddy, source season death and engine effects not integrated"
+        "Fertilizer, water retention, paddy, source season death and engine effects not integrated",
+        "Fertilizer inventory, paddy environment detection and modifiers, invisible soil state, winter removal and full rendering remain pending"
       ],
       "methodMap": {
         "path": "docs/integration/HOEDIRT_SOURCE_METHOD_MAP.md",
@@ -13975,11 +14023,22 @@
         "System",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
+      "status": "analysed-not-integrated",
       "destination": null,
-      "verification": [],
+      "verification": [
+        "Full source read and source signature mapping completed by dedicated parallel agent; SHA verified"
+      ],
       "bytes": 16961,
-      "sha256": "920e5220c3b25dec1227530f1190de88fc63ede9f3566ea289bdfaec0d4e8ba5"
+      "sha256": "920e5220c3b25dec1227530f1190de88fc63ede9f3566ea289bdfaec0d4e8ba5",
+      "methodMap": {
+        "path": "docs/integration/RESOURCE_CLUMP_SOURCE_METHOD_MAP.md",
+        "reviewedMembers": 14,
+        "explicitMethods": 13,
+        "behaviorProperties": 1
+      },
+      "remaining": [
+        "Formal runtime integration, corresponding art and gameplay verification pending; existing similar systems are not full source conversion"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.TerrainFeatures/Tent.cs",
@@ -14032,11 +14091,22 @@
         "System.Xml.Serialization",
         "xTile.Dimensions"
       ],
-      "status": "pending-analysis",
+      "status": "analysed-not-integrated",
       "destination": null,
-      "verification": [],
+      "verification": [
+        "Full source read and member mapping completed by dedicated parallel agent; source SHA verified"
+      ],
       "bytes": 59033,
-      "sha256": "8edb56c7d8c16d5bf3a72aa02286e4e856c86598aa1cdf31bedd430cbfa4c5f8"
+      "sha256": "8edb56c7d8c16d5bf3a72aa02286e4e856c86598aa1cdf31bedd430cbfa4c5f8",
+      "methodMap": {
+        "path": "docs/integration/TREE_SOURCE_METHOD_MAP.md",
+        "reviewedMembers": 46,
+        "explicitMethods": 46,
+        "behaviorProperties": 0
+      },
+      "remaining": [
+        "Method-by-method runtime implementation, formal scene integration, corresponding art and runtime verification pending; existing similar systems do not count as source conversion"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.TokenizableStrings/TokenParser.cs",
