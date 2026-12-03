@@ -1,3 +1,4 @@
+import {foodBuffView} from './food-buff-host.mjs';
 import foliageImage from '../assets/2d/seedling.webp';
 import carrotImage from '../assets/2d/inventory-carrot.webp';
 import strawberryImage from '../assets/2d/inventory-strawberry.webp';
@@ -23,7 +24,7 @@ const crops = [
  * Call again with fresh snapshots when inventory changes. The caller owns the
  * container, dialog, persistence, and the selected seed's game action.
  */
-export function createInventoryView({inventory, itemInstances, ownedTools, onSelectOwnedTool, materials, fish, dishes, exploration, coins=0, currentCrop, onSelectSeed, onInstanceSell, onSaveSeeds, onExchangeSeeds, onStarterSeeds, onTrade, canGetStarterSeeds = false, message = ''}) {
+export function createInventoryView({inventory, itemInstances, ownedTools, onSelectOwnedTool, foodBuffs, onConsumeDish, materials, fish, dishes, exploration, coins=0, currentCrop, onSelectSeed, onInstanceSell, onSaveSeeds, onExchangeSeeds, onStarterSeeds, onTrade, canGetStarterSeeds = false, message = ''}) {
   const root = document.createElement('div');
   root.className = 'inventory-view';
 
@@ -222,9 +223,12 @@ export function createInventoryView({inventory, itemInstances, ownedTools, onSel
     }
   }
   if (dishes) {
-    const dishGrid = section('料理', '用农场收获制作，保存在本机。');
-    readonlyItem(dishGrid, '胡萝卜汤', soupImage, dishes.carrot_soup, '份');
-    readonlyItem(dishGrid, '草莓果酱', jamImage, dishes.strawberry_jam, '份');
+    const dishGrid = section('料理', '享用一份会消耗料理，获得当天屋外行走轻快 8% 的游戏效果；不影响现实健康记录。再次享用替换效果，不叠加。');
+    for(const[id,name,image]of[['carrot_soup','胡萝卜汤',soupImage],['strawberry_jam','草莓果酱',jamImage]]){
+      readonlyItem(dishGrid,name,image,dishes[id],'份');
+      if(onConsumeDish){const button=document.createElement('button');button.type='button';button.className='inventory-instance-select';button.dataset.consumeDish=id;button.textContent='享用 1 份';button.setAttribute('aria-label',`享用 1 份${name}`);button.disabled=dishes[id]<1;button.onclick=()=>onConsumeDish(id);dishGrid.lastElementChild.append(button);}
+    }
+    const active=foodBuffView(foodBuffs);if(active){const status=document.createElement('p');status.className='inventory-section__hint';status.textContent=active.name+' · '+active.description;dishGrid.parentElement.append(status);}
   }
   if (fish) {
     const fishGrid = section('鱼篓', '在池塘钓到的鱼，暂存于本机。');

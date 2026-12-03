@@ -1580,11 +1580,27 @@
         "StardewValley.Extensions",
         "StardewValley.TokenizableStrings"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/buffs/buff.mjs",
+        "game/food-buff-host.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/inventory-view.mjs",
+        "game/main.js"
+      ],
+      "verification": [
+        "Actual entire source read and exact SHA checked; one focused pure lifecycle or view model proof passed.",
+        "Actual cooking/one dish consumption/same-id replacement/day clear/save failure conservation passed; mobile actual physics measured175→189 after meal and reload persisted effect."
+      ],
       "bytes": 12164,
-      "sha256": "c044de4e206e3d88b2261db6ca4bbd3a2030b830fa739f06742eb9b0a1635a61"
+      "sha256": "c044de4e206e3d88b2261db6ca4bbd3a2030b830fa739f06742eb9b0a1635a61",
+      "methodMap": {
+        "path": "docs/integration/BUFF_CORE_BATCH_01.md",
+        "reviewedMembers": 6
+      },
+      "remaining": [
+        "Only own local food ENDLESS effect and outdoor Speed connected; timed host, real stamina/equipment, all source buffs/actions/visuals, multiplayer ownership and eating animations remain incomplete."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley/BuildingPaintColor.cs",
@@ -4999,11 +5015,22 @@
         "Netcode",
         "System"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/buffs/buffs-display.mjs"
+      ],
+      "verification": [
+        "Actual entire source read and exact SHA checked; one focused pure lifecycle or view model proof passed."
+      ],
       "bytes": 2466,
-      "sha256": "15b860a71cb2ea84e6f8367805e05402be9955a0093dc28c8dd3139a3b6b66d3"
+      "sha256": "15b860a71cb2ea84e6f8367805e05402be9955a0093dc28c8dd3139a3b6b66d3",
+      "methodMap": {
+        "path": "docs/integration/BUFFS_DISPLAY_BATCH_01.md",
+        "reviewedMembers": 2
+      },
+      "remaining": [
+        "Pure executable layout/description model only; original icon atlas, actual display geometry/hover/flash and game scene rendering remain unintegrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Buffs/BuffEffects.cs",
@@ -5012,12 +5039,16 @@
         "Netcode",
         "StardewValley.GameData.Buffs"
       ],
-      "status": "adapter-not-integrated",
+      "status": "partial-runtime-connected",
       "destination": [
-        "game/ported/data/buffs/buff-effects.mjs"
+        "game/ported/data/buffs/buff-effects.mjs",
+        "game/food-buff-host.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/main.js"
       ],
       "verification": [
-        "Actual entire source read and exact SHA checked; focused pure provider or conservation proof passed."
+        "Actual entire source read and exact SHA checked; focused pure provider or conservation proof passed.",
+        "Own all-day food data/effects normalize into source Buff and aggregate through Manager; actual outdoor Speed factor1.08 verified in Phaser."
       ],
       "bytes": 7073,
       "sha256": "c2c8a6d1484a47577f9fed76eacfd45aec7c3843d23a46c19338c42e98a08941",
@@ -5026,7 +5057,7 @@
         "reviewedMembers": 7
       },
       "remaining": [
-        "Pure executable model only; actual formal menu/player/world lifecycle, rendering, network ownership and source assets remain unintegrated."
+        "Only the project food Speed route is consumed; other stat effects, real stamina, equipment, timed buffs and full catalog remain unintegrated."
       ]
     },
     {
@@ -5039,11 +5070,27 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/buffs/buff-manager.mjs",
+        "game/food-buff-host.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/inventory-view.mjs",
+        "game/main.js"
+      ],
+      "verification": [
+        "Actual entire source read and exact SHA checked; one focused pure lifecycle or view model proof passed.",
+        "Actual cooking/one dish consumption/same-id replacement/day clear/save failure conservation passed; mobile actual physics measured175→189 after meal and reload persisted effect."
+      ],
       "bytes": 8489,
-      "sha256": "6aedcb8fd5d1ad438caf6db2bd49c656eec45379fc283411de52390412647f56"
+      "sha256": "6aedcb8fd5d1ad438caf6db2bd49c656eec45379fc283411de52390412647f56",
+      "methodMap": {
+        "path": "docs/integration/BUFF_MANAGER_BATCH_01.md",
+        "reviewedMembers": 29
+      },
+      "remaining": [
+        "Only own local food ENDLESS effect and outdoor Speed connected; timed host, real stamina/equipment, all source buffs/actions/visuals, multiplayer ownership and eating animations remain incomplete."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Buildings/Barn.cs",
@@ -8870,11 +8917,22 @@
         "System.Linq",
         "System.Text"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/buffs/buffs-display.mjs"
+      ],
+      "verification": [
+        "Actual entire source read and exact SHA checked; one focused pure lifecycle or view model proof passed."
+      ],
       "bytes": 9499,
-      "sha256": "1fea91566baf5fbc86d8a1a7a90c3069cb0c995adc64fe9fcbd823ac7b9e4b8f"
+      "sha256": "1fea91566baf5fbc86d8a1a7a90c3069cb0c995adc64fe9fcbd823ac7b9e4b8f",
+      "methodMap": {
+        "path": "docs/integration/BUFFS_DISPLAY_BATCH_01.md",
+        "reviewedMembers": 15
+      },
+      "remaining": [
+        "Pure executable layout/description model only; original icon atlas, actual display geometry/hover/flash and game scene rendering remain unintegrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/BuildingPaintMenu.cs",
@@ -16634,12 +16692,16 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "adapter-not-integrated",
+      "status": "partial-runtime-connected",
       "destination": [
-        "game/ported/data/buffs/buff-data.mjs"
+        "game/ported/data/buffs/buff-data.mjs",
+        "game/food-buff-host.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/main.js"
       ],
       "verification": [
-        "Actual entire source read and exact SHA checked; focused pure provider or conservation proof passed."
+        "Actual entire source read and exact SHA checked; focused pure provider or conservation proof passed.",
+        "Own all-day food data/effects normalize into source Buff and aggregate through Manager; actual outdoor Speed factor1.08 verified in Phaser."
       ],
       "bytes": 2077,
       "sha256": "7909318e06d1369277f09415f06ae1f0623acf6170eff7c0f75b8161edc8aabf",
@@ -16648,7 +16710,7 @@
         "reviewedMembers": 0
       },
       "remaining": [
-        "Pure executable model only; actual formal menu/player/world lifecycle, rendering, network ownership and source assets remain unintegrated."
+        "Only the project food Speed route is consumed; other stat effects, real stamina, equipment, timed buffs and full catalog remain unintegrated."
       ]
     },
     {

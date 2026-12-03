@@ -163,3 +163,9 @@ CI补充：d1b56de 的Actions失败两项已定位并在负责层修复：本机
 基于5aceb5ce36182da85af130091a817e2c5f45d282。主端拥有quest-delivery-basket-host/view、journal入口、farm-calendar-store与main能力启用。可选questDeliveryBasket schema1是同farm快照真实容器，supportsQuestDeliveryBasket:true并需supportsQuestJournal；篮非空禁止直接deliver，确认消费篮中物品不再扣背包，45经营币另行claim。旧客户端拒读，禁止删除字段。关闭/刷新保留，操作与健康/评分无关。详情与一次必要守恒/手机检查见QUEST_DELIVERY_BASKET_FORMAL_BATCH_01.md。
 
 新增InventoryMenu、SpecialOrdersBoard、BuffData、BuffEffects4源模型，198/1078有处理记录；Shops现8源已有实现，调查后直接复用未重复转写/计数。BuffAttributesData复用现有schema未重复计数。新4源均未正式游戏接入，不能标完成。另一端先fetch/merge后读写，不重复本批模块；继续只做必要检查，优先逐文件适配和实际接线。
+
+### 料理整日效果与Buff批
+
+基于9faae97e98cc5657d7a9eeee8c13da7acbb4954c。主端拥有food-buff-host、ported/buffs、inventory-view料理消费、farm/main/index/style中的效果接线。可选foodBuffs schema1需supportsFoodBuffs:true，当前日期校验且与料理consumeDish/advanceDay同农场事务；旧客户端拒读，禁止丢字段降级。
+
+实际享用1份现有料理→food同ID替换→本游戏日屋外Speed1映射行走1.08→睡觉换日Clear，不叠加、不发健康积分或经营币。ENDLESS整日模式避免逐帧farm revision打断正在进行动作；限时计时宿主、装备/真实体力/战斗/专属吃饭动画/多人仍待接。local-farm-avatar不代表认证账号。1条实际farm守恒测试、一次手机175→189实际速度/刷新证明通过。新增4源，202/1078有处理记录；BuffsDisplay/Attribute仅VM未正式接入。详见FOOD_BUFF_FORMAL_BATCH_01.md。另一端先fetch/merge后读写，不重复本批文件。
