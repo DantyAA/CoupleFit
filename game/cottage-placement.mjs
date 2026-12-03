@@ -15,7 +15,7 @@ const invalid=()=>({ok:false,code:'INVALID_OCCUPANCY',message:'无法确认农�
 const square=(x,y,r)=>({x:x-r,y:y-r,width:r*2,height:r*2});
 const point=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y);
 
-export function previewCottagePlacement(anchor,{plots,buildings,paths,actors,resources}={}) {
+export function previewCottagePlacement(anchor,{plots,buildings,paths,actors,resources,design=buildings?.houseDesign}={}) {
   if(!point(anchor)||!Number.isSafeInteger(anchor.x)||!Number.isSafeInteger(anchor.y)||
      !Array.isArray(plots)||plots.some(p=>!point(p))||!buildings||!Array.isArray(buildings.objects)||
      !Array.isArray(buildings.trees)||!Object.hasOwn(buildings,'originalTrees')||!Array.isArray(buildings.removedOriginalTiles)||
@@ -24,7 +24,7 @@ export function previewCottagePlacement(anchor,{plots,buildings,paths,actors,res
      !Array.isArray(resources)||resources.some(r=>!point(r)||!Number.isFinite(r.radius)||r.radius<=0))return invalid();
   try {
     validateOriginalPathRemovals(buildings.removedOriginalTiles);
-    const layout=cottageLayoutAt(anchor.x,anchor.y),r=layout.protectedArea;
+    const layout=cottageLayoutAt(anchor.x,anchor.y,design),r=layout.protectedArea;
     const pathRects=paths.tiles.map(entry=>{const tile=tileFromId(entry?.tileId);if(!tile)throw new TypeError('Invalid path');return square(tile.x,tile.y,FARM_CELL/2)});
     // Pond is conserved as an enclosing rectangle; this deliberately errs on
     // the side of leaving enough shore for the existing fishing interaction.

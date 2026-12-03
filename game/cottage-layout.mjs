@@ -1,3 +1,4 @@
+import {validateHouseDesign} from './house-design.mjs';
 /** Current local cottage anchor. Derived points share one source so future
  * placement can relocate rendering, collisions and interactions together.
  * This constant alone does not enable moving or persisting the house. */
@@ -11,14 +12,16 @@ export const COTTAGE_LAYOUT = Object.freeze({
 
 /** Return all linked world positions for a proposed sprite anchor. Does not
  * change the current scene or save, and does not authorize placement. */
-export function cottageLayoutAt(x,y) {
+export function cottageLayoutAt(x,y,design) {
   if(!Number.isSafeInteger(x)||!Number.isSafeInteger(y)) throw new TypeError('房屋位置无效。');
-  const dx=x-COTTAGE_LAYOUT.sprite.x,dy=y-COTTAGE_LAYOUT.sprite.y;
-  const shift=point=>Object.freeze({...point,x:point.x+dx,y:point.y+dy});
+  if(design!==undefined&&!validateHouseDesign(design))throw new TypeError('房屋设计无效。');
+  const sx=design?design.width/10:1,sy=design?design.depth/8:1,base=COTTAGE_LAYOUT.sprite;
+  const shift=point=>Object.freeze({...point,x:x+(point.x-base.x)*sx,y:y+(point.y-base.y)*sy,
+    ...(point.width!==undefined?{width:point.width*sx,height:point.height*sy}:{})});
   const r=COTTAGE_LAYOUT.protectedArea;
-  return Object.freeze({sprite:shift(COTTAGE_LAYOUT.sprite),blocker:shift(COTTAGE_LAYOUT.blocker),
+  return Object.freeze({sprite:shift(base),blocker:shift(COTTAGE_LAYOUT.blocker),
     kitchen:shift(COTTAGE_LAYOUT.kitchen),approach:shift(COTTAGE_LAYOUT.approach),
-    protectedArea:Object.freeze({left:r.left+dx,right:r.right+dx,top:r.top+dy,bottom:r.bottom+dy})});
+    protectedArea:Object.freeze({left:x+(r.left-base.x)*sx,right:x+(r.right-base.x)*sx,top:y+(r.top-base.y)*sy,bottom:y+(r.bottom-base.y)*sy})});
 }
 
 /** Advisory only: the caller must supply complete, fresh obstacle rectangles
