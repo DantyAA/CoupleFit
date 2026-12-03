@@ -1,6 +1,7 @@
 /** Local ornamental flowers. Pure rules; the building ledger owns persistence.
  * Reuses existing land classification and deterministic calendar/weather rules.
  * Cut flowers are decorations, never food or a health reward. */
+import {totalDays} from './ported/world-date.mjs';
 import {SEASONS,DAYS_PER_SEASON} from './calendar.mjs';
 import {weatherForDay} from './weather.mjs';
 import {tileFromId} from './farm-grid.mjs';
@@ -11,7 +12,7 @@ export const GARDEN_SEED_SOURCE=Object.freeze({x:1000,y:1180,radius:100,cooldown
 export const gardenReservedPlots=()=>[{id:'garden-seed-source',x:GARDEN_SEED_SOURCE.x,y:GARDEN_SEED_SOURCE.y}];
 const keys=['gazaniaSeed','heliophilaSeed','gazania','heliophila','bouquet'],exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).sort().join(',')===[...k].sort().join(','),integer=n=>Number.isSafeInteger(n)&&n>=0,clone=o=>JSON.parse(JSON.stringify(o));
 const error=(code,message)=>({ok:false,code,message});
-export function gardenDay(calendar){weatherForDay(calendar);const n=(calendar.year-1)*112+SEASONS.indexOf(calendar.season)*DAYS_PER_SEASON+calendar.day-1;if(!integer(n)||n>Number.MAX_SAFE_INTEGER-3)throw new TypeError('Invalid garden day');return n;}
+export function gardenDay(calendar){weatherForDay(calendar);let n;try{n=totalDays(calendar);}catch(error){if(!(error instanceof RangeError))throw error;throw new TypeError('Invalid garden day');}if(n>Number.MAX_SAFE_INTEGER-3)throw new TypeError('Invalid garden day');return n;}
 export function createGarden(calendar){return {schemaVersion:1,revision:0,nextId:1,lastDay:gardenDay(calendar),inventory:Object.fromEntries(keys.map(k=>[k,0])),plants:[],planterBeds:[],seedReadyDays:{gazania:0,heliophila:0}};}
 export function validateGarden(g){
  if(!exact(g,['schemaVersion','revision','nextId','lastDay','inventory','plants','planterBeds','seedReadyDays'])||g.schemaVersion!==1||!integer(g.revision)||!integer(g.nextId)||g.nextId<1||g.nextId>999999999||!integer(g.lastDay)||g.lastDay>Number.MAX_SAFE_INTEGER-3||!exact(g.inventory,keys)||!Object.values(g.inventory).every(integer)||!exact(g.seedReadyDays,['gazania','heliophila'])||!Object.values(g.seedReadyDays).every(integer)||!Array.isArray(g.planterBeds)||g.planterBeds.length>1000||new Set(g.planterBeds).size!==g.planterBeds.length||g.planterBeds.some(id=>typeof id!=='string'||!/^object-[1-9]\d{0,8}$/.test(id))||!Array.isArray(g.plants)||g.plants.length>1000)return error('INVALID_GARDEN','花园存档格式异常。');

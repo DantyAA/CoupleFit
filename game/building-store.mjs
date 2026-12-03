@@ -2,6 +2,7 @@
  * placed objects so a write cannot charge without placing. The caller supplies
  * a fresh snapshot of occupied farm plots; cross-key/tab checks are not atomic.
  */
+import {totalDays} from './ported/world-date.mjs';
 import {canTill, tileFromId} from './farm-geometry.mjs';
 import {furnitureObstacles, validFurnitureOrientation} from './furniture-collision.mjs';
 import {farmFurnitureOverlap} from './farm-furniture-geometry.mjs';
@@ -99,7 +100,7 @@ export function prepareBuildingSnapshotForCottage(snapshot){
 export function resourceDay(calendar){
   const seasons=['spring','summer','autumn','winter'];
   if(!calendar||!Number.isSafeInteger(calendar.year)||calendar.year<1||!seasons.includes(calendar.season)||!Number.isSafeInteger(calendar.day)||calendar.day<1||calendar.day>28)fail('INVALID_DAY','无法确认游戏日期。');
-  const day=(calendar.year-1)*112+seasons.indexOf(calendar.season)*28+calendar.day-1;
+  let day;try{day=totalDays(calendar);}catch(cause){if(!(cause instanceof RangeError))throw cause;fail('INVALID_DAY','游戏日期超出范围。');}
   if(!Number.isSafeInteger(day)||day>Number.MAX_SAFE_INTEGER-3)fail('INVALID_DAY','游戏日期超出范围。');
   return day;
 }

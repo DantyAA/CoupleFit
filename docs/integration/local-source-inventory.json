@@ -4063,11 +4063,27 @@
         "System",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partially-integrated",
+      "destination": [
+        "game/ported/world-date.mjs",
+        "game/calendar.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/weather.mjs",
+        "game/garden-rules.mjs",
+        "game/building-store.mjs"
+      ],
+      "verification": [
+        "38 focused calendar/weather/farm/garden/pond/date tests passed",
+        "50 building/interior/house/garden tests passed",
+        "npm run build passed with existing bundle-size warnings"
+      ],
       "bytes": 8409,
-      "sha256": "7930c95ad613570def8735c5310f56832e796e4b83d1cd6a8f451929fc089c6a"
+      "sha256": "7930c95ad613570def8735c5310f56832e796e4b83d1cd6a8f451929fc089c6a",
+      "remaining": [
+        "NetFields/INetObject multiplayer serialization not implemented",
+        "C# mutable properties/operator overloads replaced by pure date triple functions; XML and original localization not used",
+        "Fish pond date helper remains owned by second computer; shared helper integration pending"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Audio/AudioCategoryWrapper.cs",

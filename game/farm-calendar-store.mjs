@@ -4,6 +4,7 @@
  */
 import {CROPS, OVERWORLD_SAVE_KEY, createOverworldStore} from './overworld-systems.mjs';
 import {CALENDAR_SAVE_KEY, createCalendarStore, SEASONS, DAYS_PER_SEASON} from './calendar.mjs';
+import {advanceGameDate} from './ported/world-date.mjs';
 import {weatherForDay} from './weather.mjs';
 import {currentCropData,currentCropSeasonBonus} from './ported/farming/current-crop-adapter.mjs';
 import {cropHarvestQuantity,cropRegrowth} from './ported/farming/crop-harvest.mjs';
@@ -250,8 +251,7 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
           if (!exact(command,['type'])) fail('INVALID_COMMAND','日历操作无效。');
           const cal=state.calendar;
           if (cal.day === DAYS_PER_SEASON && cal.season === 'winter' && cal.year === Number.MAX_SAFE_INTEGER) fail('CALENDAR_LIMIT','游戏日历已达到年份上限。');
-          if (cal.day < DAYS_PER_SEASON) cal.day++;
-          else { const index=SEASONS.indexOf(cal.season); cal.day=1; cal.season=SEASONS[(index+1)%SEASONS.length]; if (index===SEASONS.length-1) cal.year++; }
+          Object.assign(cal,advanceGameDate(cal));
           const exploration=state.exploration;
           const advanced=applyExplorationCommand(exploration.state,exploration.inventory,{type:'advanceDay',day:exploration.state.day+1});
           state.exploration={state:advanced.state,inventory:advanced.inventory};
