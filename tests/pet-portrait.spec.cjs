@@ -144,3 +144,47 @@ test('the shutter keeps Tuantuan’s visible blink frame from the original sheet
   await expect(page.getByRole('img',{name:'团团的小屋留影'})).toBeVisible();
   expect(await page.evaluate(()=>window.petPhotoFrames)).toEqual([{offset:1086,frameWidth:543}]);
 });
+
+test('the shutter captures the visible approved tail frame',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.addInitScript(()=>{
+    window.petTailFrames=[];
+    const draw=CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage=function(source,...args){
+      if(this.canvas.width===720&&this.canvas.height===480&&args.length===8&&
+        (source.currentSrc||source.src||'').includes('silver-cat-tail-swish')){
+        window.petTailFrames.push({offset:args[0],frameWidth:args[2]});
+      }
+      return draw.call(this,source,...args);
+    };
+  });
+  await page.goto(gameUrl);
+  await readyGame(page);
+  await page.locator('#pet-room').click();
+  await expect.poll(()=>page.evaluate(()=>performance.getEntriesByType('resource')
+    .some(entry=>entry.name.includes('silver-cat-tail-swish')))).toBe(true);
+  await page.getByRole('button',{name:'陪团团玩'}).click();
+  const sprite=page.locator('.pet-room-cat-sprite');
+  await expect(sprite).toHaveCSS('background-image',/silver-cat-tail-swish/);
+  const shutter=await page.getByRole('button',{name:'给团团留影'}).elementHandle();
+  const {index,unapprovedFrame}=await sprite.evaluate(async (node,shutter)=>{
+    const {readPetPortraitFrame}=await import('/game/pet-portrait.mjs');
+    const tail=node.getAnimations().find(animation=>animation.animationName==='cat-tail-swish');
+    tail.pause();
+    await tail.ready;
+    tail.currentTime=630;
+    await new Promise(resolve=>requestAnimationFrame(resolve));
+    const {backgroundImage,backgroundPositionX}=getComputedStyle(node);
+    const index=Math.round(parseFloat(backgroundPositionX)*8/100);
+    shutter.click();
+    node.style.backgroundImage=backgroundImage.replace(/\.webp(?=["')])/,'.webp?unapproved=1');
+    const unapprovedFrame=readPetPortraitFrame(node);
+    node.style.removeProperty('background-image');
+    return {index,unapprovedFrame};
+  },shutter);
+  expect(index).toBeGreaterThan(0);
+  expect(index).toBeLessThan(8);
+  expect(unapprovedFrame).toBe(0);
+  await expect(page.getByRole('img',{name:'团团的小屋留影'})).toBeVisible();
+  expect(await page.evaluate(()=>window.petTailFrames)).toEqual([{offset:index*543,frameWidth:543}]);
+});

@@ -1,16 +1,28 @@
 import {createIslandAlbum} from './island-album.mjs';
 import cottageArt from '../assets/2d/pet-room-cottage-v1.webp';
+import tailSwishArt from '../assets/2d/silver-cat-tail-swish.webp';
 
 const WIDTH = 720;
 const HEIGHT = 480;
 const CAT_SHEET_FRAMES = 4;
+const TAIL_SHEET_FRAMES = 9;
 
-export function readPetPortraitFrame(sprite) {
-  if (!sprite || sprite.dataset.reaction==='play') return 0;
-  const position = getComputedStyle(sprite).backgroundPositionX;
+function frameAtPosition(position, frameCount) {
   if (!position.endsWith('%')) return 0;
   const offset = Number(position.slice(0,-1));
-  return offset >= 0 && offset <= 100 ? Math.round(offset*(CAT_SHEET_FRAMES-1)/100) : 0;
+  return offset >= 0 && offset <= 100 ? Math.round(offset*(frameCount-1)/100) : 0;
+}
+
+export function readPetPortraitFrame(sprite) {
+  if (!sprite) return 0;
+  const style = getComputedStyle(sprite);
+  if (sprite.dataset.reaction !== 'play') return frameAtPosition(style.backgroundPositionX,CAT_SHEET_FRAMES);
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;
+
+  const approved = new URL(tailSwishArt,sprite.ownerDocument.baseURI).href;
+  const approvedImage = [`url("${approved}")`,`url('${approved}')`,`url(${approved})`];
+  if (!approvedImage.includes(style.backgroundImage) || style.backgroundSize !== '900% 100%') return 0;
+  return {atlas:'tail',index:frameAtPosition(style.backgroundPositionX,TAIL_SHEET_FRAMES)};
 }
 
 function loadPortraitImage(url) {
@@ -22,11 +34,28 @@ function loadPortraitImage(url) {
   });
 }
 
+async function loadCatPortrait(catUrl,catSheetUrl,catFrame) {
+  const {atlas,index} = catFrame ?? {};
+  if (atlas === 'tail' && Number.isInteger(index) && index >= 0 && index < TAIL_SHEET_FRAMES) {
+    try {
+      // CSS only selects a frame. The actual image source is the imported atlas.
+      const image = await loadPortraitImage(tailSwishArt);
+      if (image.naturalWidth === 543*TAIL_SHEET_FRAMES && image.naturalHeight === 724) {
+        return {image,index,frameCount:TAIL_SHEET_FRAMES};
+      }
+    } catch {/* Fall back to the original portrait if the tail sheet is unavailable. */}
+  }
+  const image = await loadPortraitImage(catSheetUrl || catUrl);
+  const frameCount = catSheetUrl ? CAT_SHEET_FRAMES : 1;
+  const fallbackIndex = Number.isInteger(catFrame) && catFrame >= 0 && catFrame < frameCount ? catFrame : 0;
+  return {image,index:fallbackIndex,frameCount};
+}
+
 async function renderPortrait({catUrl,catSheetUrl,catFrame,giftArt,bowlArt}) {
   const giftUrl = typeof giftArt === 'string' ? giftArt : giftArt?.url;
-  const [cottage, cat, gift, bowl] = await Promise.all([
+  const [cottage, catPortrait, gift, bowl] = await Promise.all([
     loadPortraitImage(cottageArt),
-    loadPortraitImage(catSheetUrl || catUrl),
+    loadCatPortrait(catUrl,catSheetUrl,catFrame),
     giftUrl ? loadPortraitImage(giftUrl) : null,
     bowlArt ? loadPortraitImage(bowlArt) : null,
   ]);
@@ -40,9 +69,9 @@ async function renderPortrait({catUrl,catSheetUrl,catFrame,giftArt,bowlArt}) {
   const backgroundHeight = cottage.naturalHeight * backgroundScale;
   ctx.drawImage(cottage, (WIDTH-backgroundWidth)/2, (HEIGHT-backgroundHeight)*0.52, backgroundWidth, backgroundHeight);
 
-  const sourceWidth = cat.naturalWidth / (catSheetUrl ? CAT_SHEET_FRAMES : 1);
-  const sourceX = catSheetUrl && Number.isInteger(catFrame) && catFrame >= 0 && catFrame < CAT_SHEET_FRAMES
-    ? catFrame*sourceWidth : 0;
+  const {image:cat,index,frameCount} = catPortrait;
+  const sourceWidth = cat.naturalWidth / frameCount;
+  const sourceX = index*sourceWidth;
   const catScale = Math.min(WIDTH*0.62/sourceWidth, HEIGHT*0.96/cat.naturalHeight);
   const catWidth = sourceWidth * catScale;
   const catHeight = cat.naturalHeight * catScale;
