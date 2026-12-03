@@ -139,3 +139,7 @@ CI补充：d1b56de 的Actions失败两项已定位并在负责层修复：本机
 ### 合并主分支宠物记忆增量
 
 同时合并main `1ae70bcb1bf566ff55c7e229766f04add35a877f`的3笔提交。保留本端健康入口/账号检查/导出加载状态与actor-bound云接口。发现原照护 `memories` 数组与新增首次/最近日期同名冲突，正式将日期存入 `companionMemories`：兼容另一端已保存日期对象，保留本端照护回忆数组，不丢宠物喜好或旧记录。新增浏览器断言仍严格检查六种动作日期、XP/币/资源账本不增加，并额外检查照护数组四种回忆；修复后单项Android Chromium通过。纯迁移守恒一项通过，最终构建通过；不把另一端60项基线当作本次全套验证。
+
+### 交付与失物/讨伐批
+
+基于dfbb3f1新增LostItem/SecretLostItem/SlayMonster三源适配，166/1078有处理记录，地图/战斗/NPC消费意图未接不能算完成。主端在ItemDeliveryQuest抽共享stackplanner，原NPC check保留；现共同委托簿仅明确项目receiver，可交3胡萝卜消费后领45经营币一次。journal升级schema3保持schema1/2旧状态；未新增存档键/钱包，不触减脂。主端拥有ported/quests、journal host/view、farm store，另一端先merge本批再接续，不重复这些模块。

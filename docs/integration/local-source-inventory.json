@@ -13610,12 +13610,16 @@
         "System.Linq",
         "System.Xml.Serialization"
       ],
-      "status": "adapter-not-integrated",
+      "status": "partial-runtime-connected",
       "destination": [
-        "game/ported/quests/item-delivery-quest.mjs"
+        "game/ported/quests/item-delivery-quest.mjs",
+        "game/quest-journal-host.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/quest-journal-view.mjs"
       ],
       "verification": [
-        "Entire source read and SHA checked; one agent pure state/provider proof passed."
+        "Entire source read and SHA checked; one agent pure state/provider proof passed.",
+        "Original NPC method and project receiver share extracted metadata-safe quantity planner; real consume/claim farm chain and 430px UI observed."
       ],
       "bytes": 25818,
       "sha256": "46b8c818d40554f125595f8d6c4ba1cd158b6f3d189797b26bb0f932a33b0bdc",
@@ -13624,7 +13628,11 @@
         "reviewedMembers": 10
       },
       "remaining": [
-        "Actual NPC/world/asset/dialogue providers, complete original quest content and network authority remain."
+        "Actual NPC/world/asset/dialogue providers, complete original quest content and network authority remain.",
+        "Project shared-journal commission replaces recipient only; no original NPC map hand-in, instance-bank delivery or full randomized quest integration."
+      ],
+      "additionalMethodMaps": [
+        "docs/integration/DELIVERY_FORMAL_BATCH_01.md"
       ]
     },
     {
@@ -13670,11 +13678,22 @@
         "System",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/quests/lost-item-quest.mjs"
+      ],
+      "verification": [
+        "Entire actual source read and SHA checked; agent single pure lifecycle/provider proof passed."
+      ],
       "bytes": 5042,
-      "sha256": "51cb85e64e9d482389382faeb1629f86c37ba41799cd629a2e1f5cc3ecebabec"
+      "sha256": "51cb85e64e9d482389382faeb1629f86c37ba41799cd629a2e1f5cc3ecebabec",
+      "methodMap": {
+        "path": "docs/integration/LOST_ITEM_QUEST_BATCH_01.md",
+        "reviewedMembers": 6
+      },
+      "remaining": [
+        "Map/NPC/combat/inventory world intents, full original content and network authority remain unintegrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Quests/NetDescriptionElementList.cs",
@@ -13802,11 +13821,22 @@
         "Netcode",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/quests/secret-lost-item-quest.mjs"
+      ],
+      "verification": [
+        "Entire actual source read and SHA checked; agent single pure lifecycle/provider proof passed."
+      ],
       "bytes": 3498,
-      "sha256": "44c243e55ae4174ffb3f485398fc0797825c741dc1311c20c209b9e2aa74bef8"
+      "sha256": "44c243e55ae4174ffb3f485398fc0797825c741dc1311c20c209b9e2aa74bef8",
+      "methodMap": {
+        "path": "docs/integration/SECRET_LOST_ITEM_BATCH_01.md",
+        "reviewedMembers": 6
+      },
+      "remaining": [
+        "Map/NPC/combat/inventory world intents, full original content and network authority remain unintegrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Quests/SlayMonsterQuest.cs",
@@ -13820,11 +13850,22 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/quests/slay-monster-quest.mjs"
+      ],
+      "verification": [
+        "Entire actual source read and SHA checked; agent single pure lifecycle/provider proof passed."
+      ],
       "bytes": 10794,
-      "sha256": "4692587f6c95557a9b9b7b4630a0495f3e3ce51f862cf05e3a79d19decbd777f"
+      "sha256": "4692587f6c95557a9b9b7b4630a0495f3e3ce51f862cf05e3a79d19decbd777f",
+      "methodMap": {
+        "path": "docs/integration/SLAY_MONSTER_QUEST_BATCH_01.md",
+        "reviewedMembers": 7
+      },
+      "remaining": [
+        "Map/NPC/combat/inventory world intents, full original content and network authority remain unintegrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Quests/SocializeQuest.cs",

@@ -1,4 +1,4 @@
-import {validateQuestJournal,upgradeQuestJournal,createQuestJournal,applyQuestJournalAction,applyQuestJournalEvents} from './quest-journal-host.mjs';
+import {validateQuestJournal,upgradeQuestJournal,createQuestJournal,applyQuestJournalAction,applyQuestJournalDelivery,applyQuestJournalEvents} from './quest-journal-host.mjs';
 import * as itemInstanceRules from './ported/items/item.mjs';
 import {validateItemInstanceBank,applyInstanceBankCommand} from './item-instance-bank.mjs';
 import {initialSourceSoilTools,validateSourceSoilTools,planSourceSoilTool} from './source-soil-tool-host.mjs';
@@ -240,7 +240,8 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
         case 'questAction': {
           if(!supportsQuestJournal)fail('QUEST_JOURNAL_NOT_READY','请使用支持委托的游戏版本。');
           if(!integer(expectedRevision)||!exact(command,['type','action','id']))fail('INVALID_COMMAND','委托操作参数无效。');
-          const result=applyQuestJournalAction(state.questJournal??createQuestJournal(),command,state.coins);state.questJournal=result.journal;state.coins=result.coins;break;
+          if(command.action==='deliver'){const result=applyQuestJournalDelivery(state.questJournal??createQuestJournal(),command.id,state.inventory);state.questJournal=result.journal;state.inventory=result.inventory;}
+          else{const result=applyQuestJournalAction(state.questJournal??createQuestJournal(),command,state.coins);state.questJournal=result.journal;state.coins=result.coins;}break;
         }
         case 'sourceSoilTool':break; // validated empty swing or refill, water state still saved
         case 'fisheryAction':{
