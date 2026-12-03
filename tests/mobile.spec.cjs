@@ -731,3 +731,32 @@ test('independent management rubric uses explicit answers, keeps uncertainty pen
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  await page.screenshot({path:test.info().outputPath('independent-management-rubric.png'),fullPage:true});
 });
+
+test('paired body composition requires same-day complete samples and never decides prizes',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-12-15T12:00:00Z'));
+ await page.goto('/');
+ const result=await page.evaluate(()=>{
+  const today='2026-12-15',who='男方';
+  const dates=['02','03','04','09','10','11'].map(d=>'2026-12-'+d);
+  const rows=dates.map((date,i)=>({who,date,weight:i<3?160:158,fat:i<3?25:24,muscle:i<3?32:31.5}));
+  const original=JSON.stringify(rows),good=assessHealthTrend(rows,who,today);
+  const missing=rows.map((r,i)=>i===0?{...r,muscle:null}:r);
+  const mismatched=assessHealthTrend(missing,who,today);
+  const duplicate=assessHealthTrend([...rows,rows[0]],who,today);
+  const flagged=assessHealthTrend(rows.map((r,i)=>i===0?{...r,unwell:true}:r),who,today);
+  const other=assessHealthTrend(rows,'女方',today);
+  const female=dailyCareEvidence(JSON.parse(localStorage.getItem('cf-love-pet-v2')),rows.map(r=>({...r,who:'女方'})),'女方',today,today);
+  return {good:good.paired,missing:mismatched.paired,duplicate:duplicate.paired,flagged:flagged.paired,other:other.paired,female:female.trend.paired,unchanged:JSON.stringify(rows)===original};
+ });
+ expect(result.good.ready).toBe(true);
+ expect(result.good.metrics.fatMass.prior).toBe(20);
+ expect(result.good.metrics.fatMass.recent).toBeCloseTo(18.96);
+ expect(result.good.metrics.muscle.delta).toBe(-0.5);
+ for(const key of ['missing','duplicate','flagged','other','female'])expect(result[key].ready).toBe(false);
+ expect(result.unchanged).toBe(true);
+ await page.locator('[data-tab=race]').click();
+ await expect(page.locator('[data-daily-member="男方"] [data-paired-composition]')).toContainText('联合样本不足');
+ await expect(page.locator('#dailyJudgeVerdict')).toContainText('综合胜负待评');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.screenshot({path:test.info().outputPath('paired-composition-review.png'),fullPage:true});
+});

@@ -57,7 +57,7 @@ function drawTrend(){
 function assessHealthTrend(rows,who,today){
  const ms=86400000,parse=d=>{if(typeof d!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(d))return NaN;const t=Date.parse(d+'T00:00:00Z');return Number.isFinite(t)&&new Date(t).toISOString().slice(0,10)===d?t:NaN};
  const end=parse(today),ranges={weight:[1,600],fat:[1,75],muscle:[1,300],water:[1,100],sleep:[0,24]};
- const result={prior:0,recent:0,excluded:0,duplicates:0,metrics:{},review:false};
+ const result={prior:0,recent:0,excluded:0,duplicates:0,metrics:{},review:false,paired:{priorN:0,recentN:0,metrics:{},ready:false}};
  if(!Number.isFinite(end)||!['男方','女方'].includes(who))return result;
  const groups=new Map();
  for(const row of rows){if(!row||row.who!==who)continue;const t=parse(row.date);if(!Number.isFinite(t)||t>end||t<end-13*ms)continue;const list=groups.get(t)||[];list.push(row);groups.set(t,list)}
@@ -72,8 +72,38 @@ function assessHealthTrend(rows,who,today){
   const prior=enough?median(values[0]):null,recent=enough?median(values[1]):null;
   result.metrics[key]={priorN,recentN,prior,recent,delta:enough?recent-prior:null};
  }
+ // Joint composition evidence must use the same day for all three readings.
+ const paired=windows.map(w=>w.map(row=>{
+  const weight=number(row,'weight'),fat=number(row,'fat'),muscle=number(row,'muscle');
+  return [weight,fat,muscle].some(v=>v===null)?null:{weight,fat,muscle,fatMass:weight/2*fat/100};
+ }).filter(Boolean));
+ const [priorN,recentN]=paired.map(w=>w.length),ready=priorN>=3&&recentN>=3;
+ result.paired={priorN,recentN,ready,metrics:{}};
+ if(ready)for(const key of ['weight','fat','muscle','fatMass']){
+  const prior=median(paired[0].map(r=>r[key])),recent=median(paired[1].map(r=>r[key]));
+  result.paired.metrics[key]={prior,recent,delta:recent-prior};
+ }
  result.review=['weight','fat','muscle'].every(k=>result.metrics[k].delta!==null)&&result.excluded===0&&result.duplicates===0;
  return result;
+}
+function appendPairedComposition(panel,report){
+ const paired=report.paired;
+ const section=document.createElement('section');section.dataset.pairedComposition='';
+ const add=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;section.append(el)};
+ add('h4','独立身体成分复核 · 同日联合样本');
+ add('p','前7天 '+paired.priorN+' 日 / 后7天 '+paired.recentN+' 日（每个有效日须同时有体重、体脂率、骨骼肌）');
+ if(!paired.ready)add('p','联合样本不足，暂不评价减脂质量；无需为评分额外称重。');
+ else{
+  for(const [key,label,unit,deltaUnit] of [['weight','体重','斤','斤'],['fat','体脂率','%','个百分点'],['fatMass','估算脂肪量','kg','kg'],['muscle','骨骼肌读数','kg','kg']]){
+   const m=paired.metrics[key],delta=Number(m.delta.toFixed(2));
+   add('p',label+'：'+m.prior.toFixed(2)+' → '+m.recent.toFixed(2)+' '+unit+'（'+(delta>0?'+':'')+delta.toFixed(2)+' '+deltaUnit+'）');
+  }
+  const muscle=Number(paired.metrics.muscle.delta.toFixed(2));
+  add('p',muscle<0?'骨骼肌读数下降，建议复核测量条件、营养和恢复，不据此诊断肌肉流失。':'骨骼肌读数未见下降（按显示精度），仍不能证明肌肉已得到保护。');
+  if(report.excluded||report.duplicates)add('small','有特殊状态或重复日期被排除；仅展示其余联合样本，不作阶段判定。');
+ }
+ add('small','估算脂肪量按每日体重（斤÷2）×体脂率计算后取中位数。体脂秤存在测量噪声；此处不作医学评分、胜负判定或奖励依据。');
+ panel.append(section);
 }
 function drawHealthReview(){
  const host=$('healthReview');host.replaceChildren();
@@ -86,6 +116,7 @@ function drawHealthReview(){
   for(const [key,label,unit] of [['weight','体重','斤'],['fat','体脂','%'],['muscle','骨骼肌','kg'],['water','水分','%'],['sleep','睡眠','小时']]){
    const m=report.metrics[key],line=document.createElement('p');line.textContent=label+'：'+(m?.delta==null?'记录不足（'+(m?.priorN||0)+' / '+(m?.recentN||0)+' 日）':m.prior.toFixed(1)+' → '+m.recent.toFixed(1)+' '+unit+'（变化 '+(m.delta>0?'+':'')+m.delta.toFixed(1)+(unit==='%'?' 个百分点':' '+unit)+'）');panel.append(line)
   }
+  appendPairedComposition(panel,report);
   host.append(panel);
  }
 }
@@ -520,6 +551,7 @@ function drawDailyCareEvidence(){
   for(const [key,label,unit] of [['fat','体脂趋势','个百分点'],['muscle','骨骼肌趋势','kg']]){
    const m=metrics[key];add('p',label+'：'+(m?.delta!=null?(m.delta>0?'+':'')+m.delta.toFixed(2)+' '+unit:'样本不足')+'（观察项，不计分）');
   }
+  appendPairedComposition(panel,p.trend);
   appendManagement(panel,who,day,today);
   host.append(panel);
  }
