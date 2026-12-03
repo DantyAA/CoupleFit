@@ -10,7 +10,7 @@ function preserveLegacyPwaFiles(){
   for(const file of ['pet-care.js','manifest.json','icon.svg']) await copyFile(file,'dist/'+file);
   await mkdir('dist/docs/integration',{recursive:true});
   await copyFile('docs/integration/local-source-inventory.json','dist/docs/integration/local-source-inventory.json');
-  await copyFile('docs/integration/CROP_SOURCE_METHOD_MAP.md','dist/docs/integration/CROP_SOURCE_METHOD_MAP.md');
+  for(const file of ['CROP_SOURCE_METHOD_MAP.md','HOEDIRT_SOURCE_METHOD_MAP.md'])await copyFile('docs/integration/'+file,'dist/docs/integration/'+file);
   const assets=await readdir('dist/assets');
   const files=['index.html','game/index.html','pet-care.js','manifest.json','icon.svg',...assets.map(file=>'assets/'+file)].sort();
   const hash=createHash('sha256');

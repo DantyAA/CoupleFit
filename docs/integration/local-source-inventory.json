@@ -13910,14 +13910,21 @@
       "verification": [
         "node --test tests/ported-farming-data.test.cjs tests/calendar.test.cjs tests/crop-presentation.test.cjs tests/farm-calendar-store.test.cjs tests/overworld-systems.test.cjs: 33 passed",
         "tests/world.spec.cjs: 6/6 mobile cases passed on iPhone WebKit and Android Chromium; existing live catalog only",
-        "npm run build: passed; no original texture/content catalog integrated"
+        "npm run build: passed; no original texture/content catalog integrated",
+        "Complete source method audit: 42 methods, 5 constructors and 3 behavioral properties; runtime gaps retained"
       ],
       "bytes": 33871,
       "sha256": "8129291fc535ae207dff209880823b3406252211ec31f24739263ccdf2e9da1b",
       "remaining": [
         "Only current crop daily growth and rain seam integrated",
         "Fertilizer, water retention, paddy, source season death and engine effects not integrated"
-      ]
+      ],
+      "methodMap": {
+        "path": "docs/integration/HOEDIRT_SOURCE_METHOD_MAP.md",
+        "reviewedMembers": 50,
+        "explicitMethods": 47,
+        "behaviorProperties": 3
+      }
     },
     {
       "path": "Stardew Valley/StardewValley.TerrainFeatures/HoeDirtFertilizerApplyStatus.cs",
