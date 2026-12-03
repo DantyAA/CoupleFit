@@ -1,5 +1,6 @@
 import {INTERIOR_ITEM_NAMES} from './interior-item-names.mjs';
 import {createProjectFurnitureItemProvider} from './project-furniture-item-provider.mjs';
+import {createProjectRoomFinishItemProvider} from './project-room-finish-item-provider.mjs';
 import {createProjectItemRegistry} from './project-item-registry.mjs';
 /** Compact controls for the real Phaser cottage scene. Scene traversal remains
  * active outside these controls; the main adapter owns every lock and write.
@@ -22,7 +23,9 @@ const furnitureRegistry=createProjectItemRegistry({typeDefinitions:[createProjec
 const names=Object.fromEntries(Object.keys(INTERIOR_ITEM_NAMES).map(kind=>[kind,furnitureRegistry.getData('(F)'+kind).displayName]));
 const decorationNames=Object.fromEntries(Object.entries(INTERIOR_DECORATIONS).map(([kind,item])=>[kind,item.name]));
 const surfacePositions=['左上角','右上角','左下角','右下角'];
-const walls={cream:'奶油白',sage:'鼠尾草绿',blush:'蔷薇粉'},floors={oak:'暖橡木',maple:'浅枫木',stone:'石砖'};
+const roomFinishProvider=createProjectRoomFinishItemProvider();
+const finishNames=(prefix,values)=>Object.fromEntries(values.map(finish=>[finish,roomFinishProvider.dataForItemId(prefix+finish+':0').name]));
+const walls=finishNames('(WP)',INTERIOR_WALL_FINISHES),floors=finishNames('(FL)',INTERIOR_FLOOR_FINISHES);
 const atlasCells={bench:[0,0],chair:[1,0],table:[2,0],bed:[3,0],planter:[0,1],lantern:[1,1],rug:[2,1]};
 const messages={INVALID_FISH_TANK_OCCUPANCY:'正在核对展示缸里的鱼，请重新读取。',FISH_TANK_OCCUPIED:'先把展示缸里的鱼取回鱼篓，再收回家具。',REVISION_CONFLICT:'住所或材料已经更新，请重新选择。',INVALID_STATE:'房间记录无法读取，原存档已保留。',HOME_MISMATCH:'住所已变化，请退出后重新进入。',INVALID_ACTORS:'暂时无法确认人物位置，请站到空闲地面。',ITEM_UNAVAILABLE:'先用材料制作这件家具。',OUT_OF_BOUNDS:'家具超出房间，请换个位置或旋转。',DOORWAY_BLOCKED:'这里是入口，请留出通路。',OVERLAP:'这里已有家具，请选择空闲位置。',ROOM_PARTITIONED:'这样会隔断房间，请留出相通的道路。',ACTOR_BLOCKED:'人物站在这里，请先退出装修并走开。',INVENTORY_LIMIT:'收纳数量已达上限。',NOT_FOUND:'家具已变化，请重新选择。',INVALID_COMMAND:'这项操作暂不可用。',ITEM_LIMIT:'房间的家具数量已达上限。',REVISION_LIMIT:'存档版本已达上限。',TOO_FAR:'请先走到这张餐桌旁。',OCCUPIED:'这里已经摆着物品，请先取回。',SLOT_OCCUPIED:'这里已经摆着物品，请先取回。',SURFACE_OCCUPIED:'这里已经摆着物品，请先取回。',SURFACE_UNAVAILABLE:'请先走到这张餐桌旁。',INVALID_KITCHEN_OCCUPANCY:'厨房状态正在读取，请稍后重试。',KITCHEN_OCCUPIED:'请先取走工位上的食物并结束料理，再移动或收回。',INSUFFICIENT_MATERIALS:'农场材料不足，先去收集一些吧。',INSUFFICIENT_BOUQUETS:'先用鲜花扎一束田园花束，再制作插花花瓶。'};
 const element=(tag,className,text)=>{const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;};

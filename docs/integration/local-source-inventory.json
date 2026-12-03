@@ -2799,11 +2799,22 @@
         "Microsoft.Xna.Framework",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/furniture/furniture.mjs"
+      ],
+      "verification": [
+        "Interface reviewed with Furniture core; not yet consumed by actual seating."
+      ],
       "bytes": 534,
-      "sha256": "ef9be90c87715f25d3b1a22de8f91a29e1f694dda39fe0efb49238a61d724c00"
+      "sha256": "ef9be90c87715f25d3b1a22de8f91a29e1f694dda39fe0efb49238a61d724c00",
+      "methodMap": {
+        "path": "docs/integration/FURNITURE_SOURCE_METHOD_MAP.md",
+        "reviewedMembers": 10
+      },
+      "remaining": [
+        "Actual room seating bridge remains."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley/ISoundBank.cs",
@@ -7067,11 +7078,25 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/items/flooring-data-definition.mjs",
+        "game/project-room-finish-item-provider.mjs",
+        "game/interior-controls.mjs"
+      ],
+      "verification": [
+        "Existing room floor finish selector consumes actual FL metadata; no physical ownership is minted.",
+        "Root verified six existing finish options, read-only ownership rejection and Vite build; no new atlas claimed."
+      ],
       "bytes": 5046,
-      "sha256": "6c8c0f3ce2a6f79cdf85747f61528f10ecaca53dfeffdebf1c2e9b8beaa86ed7"
+      "sha256": "6c8c0f3ce2a6f79cdf85747f61528f10ecaca53dfeffdebf1c2e9b8beaa86ed7",
+      "methodMap": {
+        "path": "docs/integration/ROOM_FINISH_DEFINITION_BATCH_01.md",
+        "reviewedMembers": 10
+      },
+      "remaining": [
+        "Physical flooring placement/consumption and licensed atlas remain unavailable."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.ItemTypeDefinitions/FurnitureDataDefinition.cs",
@@ -7388,11 +7413,25 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/items/wallpaper-data-definition.mjs",
+        "game/project-room-finish-item-provider.mjs",
+        "game/interior-controls.mjs"
+      ],
+      "verification": [
+        "Existing room wall finish selector consumes actual WP metadata; no physical ownership is minted.",
+        "Root verified six existing finish options, read-only ownership rejection and Vite build; no new atlas claimed."
+      ],
       "bytes": 5042,
-      "sha256": "070f6545ddc974aceff2e704326be210829452f62089e24cf44a9f7b01491419"
+      "sha256": "070f6545ddc974aceff2e704326be210829452f62089e24cf44a9f7b01491419",
+      "methodMap": {
+        "path": "docs/integration/ROOM_FINISH_DEFINITION_BATCH_01.md",
+        "reviewedMembers": 10
+      },
+      "remaining": [
+        "Physical wallpaper placement/consumption and licensed atlas remain unavailable."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.ItemTypeDefinitions/WeaponDataDefinition.cs",
@@ -12764,11 +12803,22 @@
         "System.Linq",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/furniture/furniture.mjs"
+      ],
+      "verification": [
+        "Agent read full source and verified one conservation/rotation chain."
+      ],
       "bytes": 57947,
-      "sha256": "a67d31219065554eabab7c296a41d43e5668b760d677868e0042902ec79cacf9"
+      "sha256": "a67d31219065554eabab7c296a41d43e5668b760d677868e0042902ec79cacf9",
+      "methodMap": {
+        "path": "docs/integration/FURNITURE_SOURCE_METHOD_MAP.md",
+        "reviewedMembers": 88
+      },
+      "remaining": [
+        "Root must connect core to existing four-slot tables and seat/world geometry; light/special rendering providers remain."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Objects/Hat.cs",
@@ -14906,11 +14956,23 @@
       "path": "Stardew Valley/StardewValley.Tools/ErrorTool.cs",
       "namespace": "StardewValley.Tools",
       "imports": [],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/tools/error-tool.mjs",
+        "game/item-instance-bank.mjs"
+      ],
+      "verification": [
+        "Pure copy/presentation proof by agent; bank now rejects diagnostic/inventoryForbidden records."
+      ],
       "bytes": 869,
-      "sha256": "5d0ab7923da1bdde938ffb6c941f3a0cd83c593a2f11d51fa8a3e967a891f3dd"
+      "sha256": "5d0ab7923da1bdde938ffb6c941f3a0cd83c593a2f11d51fa8a3e967a891f3dd",
+      "methodMap": {
+        "path": "docs/integration/ERROR_GENERIC_TOOL_BATCH_01.md",
+        "reviewedMembers": 5
+      },
+      "remaining": [
+        "Tool definition error seam and diagnostic UI remain; no usable equipment granted."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Tools/FishingRod.cs",
@@ -14974,11 +15036,22 @@
       "path": "Stardew Valley/StardewValley.Tools/GenericTool.cs",
       "namespace": "StardewValley.Tools",
       "imports": [],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/tools/generic-tool.mjs"
+      ],
+      "verification": [
+        "Agent verified getOne copy preserves identity without copying physical attachments."
+      ],
       "bytes": 285,
-      "sha256": "9fabfcf5a56ef51955c56880ddf7fad8ae580d91efd69eb2f370c88e06a960f0"
+      "sha256": "9fabfcf5a56ef51955c56880ddf7fad8ae580d91efd69eb2f370c88e06a960f0",
+      "methodMap": {
+        "path": "docs/integration/ERROR_GENERIC_TOOL_BATCH_01.md",
+        "reviewedMembers": 1
+      },
+      "remaining": [
+        "No actual generic tool upgrade/claim host is integrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Tools/Hoe.cs",

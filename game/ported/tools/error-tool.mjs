@@ -1,0 +1,16 @@
+/** ErrorTool.cs: broken tool identity and registry-driven presentation only.
+ * Safety flags are a target adapter policy: this record is not owned equipment. */
+import {createSourceTool,copySourceToolFrom} from './tool.mjs';
+import {sourceItemBaseCopy,qualifiedItemId} from '../items/item.mjs';
+export class ErrorToolAdapterError extends Error{constructor(code){super(code);this.name='ErrorToolAdapterError';this.code=code;}}
+const fail=code=>{throw new ErrorToolAdapterError(code);};
+export function createSourceErrorTool({itemId='ErrorTool',upgradeLevel=0,numAttachmentSlots=0}={}){if(typeof itemId!=='string'||!itemId)fail('ERROR_TOOL_ITEM_ID_REQUIRED');const local=itemId.startsWith('(T)')?itemId.slice(3):itemId;if(!local)fail('ERROR_TOOL_ITEM_ID_REQUIRED');return{...createSourceTool({type:'errorTool',baseName:'Error Item',upgradeLevel,parentTileIndex:0,menuIndex:0,numAttachmentSlots}),itemId:local,qualifiedItemId:'(T)'+local,runtimeType:'ErrorTool',name:'Error Item',count:1,quality:0,modData:{},objectType:false,toolType:true,maxStack:1,isErrorItem:true,diagnosticOnly:true,inventoryForbidden:true,usable:false,renderable:false};}
+/** Source GetOneNew only: constructor carries id/upgrade/slot count, no contents. */
+export function newSourceErrorToolCopy(source){return createSourceErrorTool({itemId:source.itemId,upgradeLevel:source.upgradeLevel,numAttachmentSlots:source.numAttachmentSlots});}
+/** Actual Item.getOne -> Item.GetOneCopyFrom -> Tool.GetOneCopyFrom chain. */
+export function getOneSourceErrorTool(source){const item=sourceItemBaseCopy(source,newSourceErrorToolCopy(source)),result=copySourceToolFrom(source,item);return{...result,tool:{...result.tool,qualifiedItemId:qualifiedItemId(result.tool),isErrorItem:true,diagnosticOnly:true,inventoryForbidden:true,usable:false,renderable:false},requiresBaseItemCopy:false};}
+function errorData(source,{registry,getErrorData}={}){if(typeof getErrorData==='function'){const data=getErrorData(source.itemId);if(!data)fail('ERROR_TOOL_DATA_UNAVAILABLE');return data;}const requireType=registry?.requireTypeDefinition??registry?.RequireTypeDefinition;if(typeof requireType!=='function')fail('ERROR_TOOL_REGISTRY_REQUIRED');const type=requireType.call(registry,'(T)'),get=type?.getErrorData??type?.GetErrorData;if(typeof get!=='function')fail('ERROR_TOOL_DATA_PROVIDER_REQUIRED');const data=get.call(type,source.itemId);if(!data)fail('ERROR_TOOL_DATA_UNAVAILABLE');return data;}
+export function sourceErrorToolDescription(source,context={}){const data=errorData(source,context),description=data.description??data.Description;if(typeof description!=='string')fail('ERROR_TOOL_DESCRIPTION_UNAVAILABLE');return description;}
+export function sourceErrorToolDisplayName(source,context={}){const data=errorData(source,context),displayName=data.displayName??data.DisplayName;if(typeof displayName!=='string')fail('ERROR_TOOL_DISPLAY_NAME_UNAVAILABLE');return displayName;}
+export function sourceErrorToolPresentation(source,context={}){return{itemId:source.itemId,qualifiedItemId:source.qualifiedItemId,displayName:sourceErrorToolDisplayName(source,context),description:sourceErrorToolDescription(source,context),usable:false,renderable:false,inventoryForbidden:true};}
+export const isSourceErrorTool=tool=>tool?.runtimeType==='ErrorTool'||tool?.type==='errorTool';
