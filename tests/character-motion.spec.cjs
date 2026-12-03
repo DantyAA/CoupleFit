@@ -159,6 +159,22 @@ test('planting scatters seeds toward the plot from either side', async ({page}) 
   ]);
 });
 
+test('hoe and watering actions return through a recovery pose before completing', async ({page}) => {
+  await page.goto('http://127.0.0.1:5173/game/');
+  await expect.poll(() => page.evaluate(() => Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+  for (const [action, expected] of [['till', [0,1,2,3,2,0]], ['water', [0,1,2,1,3]]]) {
+    const result = await page.evaluate(action => new Promise(resolve => {
+      const s = window.CoupleFit2D.game.scene.getScene('farm');
+      const seen = [];
+      s.playFarmAction(action, {x:s.player.x+40,y:s.player.y}, () => resolve({seen, visible:s.player.visible}));
+      seen.push(Number(s.actionSprite.frame.name));
+      s.actionSprite.on('animationupdate', (_animation, frame) => seen.push(Number(frame.frame.name)));
+    }), action);
+    expect(result.seen).toEqual(expected);
+    expect(result.visible).toBe(true);
+  }
+});
+
 test('initial hint clears without hiding later action feedback', async ({page}) => {
   await page.goto('http://127.0.0.1:5173/game/');
   await expect(page.locator('#notice')).toHaveText('点击草地选择，走近后锄地种植。');
