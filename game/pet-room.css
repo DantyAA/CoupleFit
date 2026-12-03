@@ -65,16 +65,17 @@
 /* Reuse the existing silver-cat blink sheet. These are short 2D responses. */
 .pet-room-cat-sprite[data-reaction] {transform-origin:50% 86%}
 @media (prefers-reduced-motion:no-preference) {
-  .pet-room-cat-sprite[data-reaction="pet"] {animation:cat-care-pet .7s steps(1,end)}
+  .pet-room-cat-sprite[data-reaction="pet"] {animation:cat-care-pet 1.12s steps(1,end)}
   .pet-room-cat-sprite[data-reaction="feed"] {animation:cat-care-feed 1.15s ease-in-out}
   .pet-room-cat-sprite[data-reaction="play"] {animation:cat-care-play .95s ease-in-out}
   .pet-room-cat-sprite[data-reaction="gift"],
   .pet-room-cat-sprite[data-reaction="picnic"] {animation:cat-care-gift 1.05s ease-in-out}
 }
 @keyframes cat-care-pet {
-  0%,100% {background-position:0 0}
-  20%,80% {background-position:33.3333% 0}
-  40%,65% {background-position:66.6667% 0}
+  0%,87%,100% {background-position:0 0}
+  12% {background-position:33.3333% 0}
+  28% {background-position:66.6667% 0}
+  75% {background-position:100% 0}
 }
 @keyframes cat-care-feed {
   24%,62% {transform:translateY(3%) scaleY(.96)}
