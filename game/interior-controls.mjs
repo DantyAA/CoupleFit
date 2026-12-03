@@ -22,6 +22,7 @@ export function mountInteriorControls({scene,load,onCommand,onCraft,onExit}={}){
  const title=element('div','cottage-ui-title');title.append(element('strong','','我们的主屋'),element('small','','走到门口，回到农场'));
  const toolbar=element('div','cottage-ui-toolbar'),edit=button('装修','切换住所装修'),exit=button('出门','离开住所'),retry=button('重试','重新读取住所');
  edit.id='interior-edit';edit.setAttribute('aria-expanded','false');edit.setAttribute('aria-controls','interior-drawer');exit.id='interior-exit';exit.hidden=typeof onExit!=='function';retry.id='interior-retry';retry.hidden=true;toolbar.append(edit,retry,exit);
+ const follow=button('回到人物','将镜头移回人物');follow.id='interior-follow';follow.className='cottage-ui-follow';follow.hidden=true;
  const drawer=element('section','cottage-ui-drawer');drawer.id='interior-drawer';drawer.hidden=true;drawer.setAttribute('aria-label','装修工具');
  const materials=element('p','cottage-ui-materials');materials.id='interior-materials';
  const inventory=element('div','cottage-ui-inventory');inventory.id='interior-inventory';
@@ -38,7 +39,7 @@ export function mountInteriorControls({scene,load,onCommand,onCraft,onExit}={}){
  const actionBar=element('div','cottage-ui-actions'),confirm=button('确认摆放'),move=button('移动'),rotate=button('旋转'),reclaim=button('收回'),cancel=button('取消');
  confirm.id='interior-place';move.id='interior-move';rotate.id='interior-rotate';reclaim.id='interior-reclaim';cancel.id='interior-cancel';actionBar.append(confirm,move,rotate,reclaim,cancel);selection.append(previewText,actionBar);
  const feedback=element('p','cottage-ui-feedback');feedback.id='interior-feedback';feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');feedback.hidden=true;
- root.append(title,toolbar,drawer,selection,feedback);document.body.append(root);
+ root.append(title,toolbar,follow,drawer,selection,feedback);document.body.append(root);
  let view=null,scope=null,editing=false,busy=false,closed=false,readOnly=true,activePanel=null,generation=0,mode='inspect',selectedId=null,selectedKind=null,target=null,rotation=0;
  const selected=()=>view?.room.furniture.find(item=>item.id===selectedId);
  const say=message=>{feedback.textContent=message;feedback.hidden=!message;};
@@ -113,14 +114,16 @@ export function mountInteriorControls({scene,load,onCommand,onCraft,onExit}={}){
  collapse.onclick=()=>{if(closed||busy)return;activePanel=null;render();};
  edit.onclick=()=>{if(closed||busy||readOnly||!view)return;editing=!editing;activePanel=null;resetSelection();scene.setEditing(editing);say('');render();};
  exit.onclick=()=>{if(!closed&&typeof onExit==='function')onExit();};
+ const cameraFree=free=>{if(!closed)follow.hidden=free!==true;};
+ follow.onclick=()=>{if(!closed)scene.events.emit('interior-recenter');};
  confirm.onclick=()=>{const command=candidate();if(command)commit(command);};
  move.onclick=()=>{if(busy||!selected())return;mode='move';target=null;renderSelection();};
  rotate.onclick=()=>{if(busy)return;if(mode==='place'&&selectedKind){rotation=(rotation+90)%360;renderSelection();}else if(selected())commit({type:'rotate',id:selectedId,rotation:(selected().rotation+90)%360});};
  reclaim.onclick=()=>{if(selected())commit({type:'reclaim',id:selectedId});};
  cancel.onclick=()=>{if(busy)return;resetSelection();render();};
  const refresh=next=>perform(()=>next===undefined?load():next,'已读取房间。');reload.onclick=retry.onclick=()=>refresh();
- scene.events.on('interior-cell',selectCell);scene.events.on('interior-select',selectItem);scene.events.on('interior-drag-cell',dragCell);
- function close(){if(closed)return;closed=true;generation++;scene.events.off('interior-cell',selectCell);scene.events.off('interior-select',selectItem);scene.events.off('interior-drag-cell',dragCell);root.remove();try{scene.showPreview(null,null);scene.setEditing(false);}catch{/* The scene may already have shut down. */}}
+ scene.events.on('interior-cell',selectCell);scene.events.on('interior-select',selectItem);scene.events.on('interior-drag-cell',dragCell);scene.events.on('interior-camera-free',cameraFree);
+ function close(){if(closed)return;closed=true;generation++;scene.events.off('interior-cell',selectCell);scene.events.off('interior-select',selectItem);scene.events.off('interior-drag-cell',dragCell);scene.events.off('interior-camera-free',cameraFree);root.remove();try{scene.showPreview(null,null);scene.setEditing(false);}catch{/* The scene may already have shut down. */}}
  edit.disabled=true;refresh();
  return Object.freeze({close,refresh});
 }

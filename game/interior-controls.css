@@ -8,6 +8,7 @@ body[data-game-scene="interior"] #notice{display:none}
 .cottage-ui-title{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;padding:9px 14px;border:1px solid #d2b896;border-radius:18px;background:#fff5e5ed;box-shadow:0 3px 12px #54351e24}
 .cottage-ui-title strong,.cottage-ui-title small{display:block}.cottage-ui-title strong{font:600 17px Georgia,"Songti SC",serif}.cottage-ui-title small{margin-top:4px;color:#8a735c;font-size:10px}
 .cottage-ui-toolbar{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;display:flex;gap:6px}
+.cottage-ui .cottage-ui-follow{position:absolute;right:12px;top:calc(62px + env(safe-area-inset-top));min-height:32px;padding:5px 10px;font-size:11px;pointer-events:auto}
 .cottage-ui button{font:inherit;min-height:40px;padding:8px 12px;border:1px solid #c3a27b;border-radius:13px;background:#fbecd2;color:#664a32;box-shadow:inset 0 1px 0 #fff9ec,0 2px 5px #513c2421;cursor:pointer}
 .cottage-ui button:disabled{opacity:.48;cursor:default}.cottage-ui button:focus-visible,.cottage-ui summary:focus-visible{outline:3px solid #927650;outline-offset:2px}.cottage-ui button[aria-pressed="true"]{background:#e5ebd7;border-color:#879b75}
 .cottage-ui [hidden]{display:none!important}
