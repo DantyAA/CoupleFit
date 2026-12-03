@@ -65,3 +65,26 @@ applyStorageChestAction({ledger,bank,materials},command,{
 Main enables supportsStorageChests. Ground context creates a chest for 4 exploration driftwood; placed chest supports approach/open and 36-slot instance storage. Ledger, instance bank and materials save in one farm write. Organize consumes ItemGrabMenu.organizeItemGrabItems preserving metadata. Full chest only takes accepted quantity; full bank rejects withdrawal; nonempty reclaim rejects, empty reclaim refunds 4. Real layout revisions/actors authorize placement and access. Chest collision and soil/grass occupancy connected. Missing old field is a read-only empty projection.
 
 One bounded real farm/mobile lifecycle passed: create, deposit, organize, withdraw, reload; synthetic failed write retains ownership; health sentinel unchanged. Build passed. Interface screenshot inspected. Count inventories, multiplayer mutex, color, original lid animation and complete ItemGrab session remain unconnected.
+
+## 第二批：箱内指定目标格移动（源 ItemGrabMenu 正式消费）
+
+本次只改本 host 与 `storage-chest-view.mjs/.css`；不改 main/store/共享台账。现有源 `ItemGrabMenu` 与 `MenuWithInventory` 已适配冻结，本批直接复用，不再次计数源文件。
+
+新增闭合事务命令：
+
+```js
+{type:'transferSlots',chestId,fromSlot,toSlot,mode:'all'|'half'|'one',expectedRevision?}
+// UI回调省略chestId与expectedRevision，由现正式main桥补充。
+```
+
+源 `createMenuWithInventory` 显式传入viewport、bank容量/行数，`menuWithInventoryLayout`结果作为 `createItemGrabMenu` 的实际layout；host默认1280×720只用于初始化纯语义session（可由context.viewport覆盖），不渲染虚拟窗口、不把视窗坐标当作物品权限。view使用真实浏览器viewport，同样直接消费源构造与布局。
+
+host随后调用 `transferItemGrabSlots`，两个area均为`container`，没有第二套移动/拆栈算法。mode=half使用源右键shift语义（奇数向上取一半），one取1，all取整组。相同metadata栈按源合并，放不下的余量回原格；不同实例整组可交换；半组或单个不能在原格重新结清被交换的异类实例时，源明确拒绝整个事务。所有成功命令均要求源返回heldItem为null；不保存鼠标持有物、不留下跨命令未结算所有权。
+
+source session中的player数组仅构造所需，不参与任何转移；host再次核对其原始槽和补齐空格未变化，返回的真实bank（包括revision、lastTickSlotChanged）与materials保持原值。箱ledger revision仅成功后推进一次，源新增的36格null补齐是箱slot投影，不生成物品。from/to必须为0..35安全整数；源空格/同格/模式不符按其规则拒绝。root仍在既有farm锁内保存同一ledger，不引入额外key。
+
+UI交互：选择箱内物品后才出现“移动整组 / 交换”“拆出一半”“移动1个”；选择数量模式后，箱内其他格（包括空格）成为目标，可点击移动；“取消移动”仅取消本地选格，无保存。随身背包仍沿既有存入/取出入口，不因箱内移动扣背包。按钮busy期间禁用；成功后等待主端fresh快照重新绘制，不乐观删除物品。未知物品仍保留名称/品质与metadata，未添加免费素材或道具。
+
+唯一新增必要证明：`node /tmp/couplefit-chest-slot-proof.mjs` PASS。单链9个金品质实例→拆5→移1合并→整组交换异类→同类全合并，逐字段metadata与总数保持；bank/materials逐字节JSON相同；半组交换不兼容目标时整笔拒绝且原状态不变。host/view语法检查通过。不追加浏览器矩阵；主端可在既有正式按钮流程直接消费新命令。主端成功提示文案若仍只区分deposit/withdraw，应为transferSlots增加“箱内物品已移动”描述，避免提示为取回背包（实际bank没有变化）。
+
+Formal target-slot movement was exercised through real mobile controls (select item, one-item mode, empty destination, withdraw, reload). A single durable resource-ownership check is tests/storage-chest.test.cjs: actual farm create/deposit/half transfer/failed write/nonempty refusal/withdraw/reclaim, metadata and material conservation, unchanged synthetic health sentinel. Build and focused checks passed; no full local suite repeated.

@@ -9209,11 +9209,22 @@
         "Microsoft.Xna.Framework.Graphics",
         "System"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/inventory/clickable-components.mjs"
+      ],
+      "verification": [
+        "Entire source read with original SHA checked. One focused executable model proof and syntax passed."
+      ],
       "bytes": 1242,
-      "sha256": "410262337d8d18b2c1a1291733a568d5f87f0cf3170973a17cd94bdda667175d"
+      "sha256": "410262337d8d18b2c1a1291733a568d5f87f0cf3170973a17cd94bdda667175d",
+      "methodMap": {
+        "path": "docs/integration/CLICKABLE_COMPONENT_BATCH_01.md",
+        "reviewedMembers": 5
+      },
+      "remaining": [
+        "Texture/sprite/font plans and callbacks remain unconnected to formal GUI renderer."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/ClickableComponent.cs",
@@ -9222,11 +9233,24 @@
         "Microsoft.Xna.Framework",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/inventory/clickable-components.mjs",
+        "game/ported/inventory/inventory-menu.mjs"
+      ],
+      "verification": [
+        "Entire source read with original SHA checked. One focused executable model proof and syntax passed.",
+        "Real mobile chest transfer/organize/reload passed after source slot integration; no health writes."
+      ],
       "bytes": 3130,
-      "sha256": "eb1d6a0371a67d9467a8beb2f1a233345775a21a0bbec10c13399897fe6cb6b5"
+      "sha256": "eb1d6a0371a67d9467a8beb2f1a233345775a21a0bbec10c13399897fe6cb6b5",
+      "methodMap": {
+        "path": "docs/integration/CLICKABLE_COMPONENT_BATCH_01.md",
+        "reviewedMembers": 9
+      },
+      "remaining": [
+        "Actual InventoryMenu slot constructor and source point hit are connected; global cursor intents, generic gamepad focus and all IClickableMenu behavior remain incomplete."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/ClickableTextureComponent.cs",
@@ -9236,11 +9260,22 @@
         "Microsoft.Xna.Framework.Graphics",
         "System"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/inventory/clickable-components.mjs"
+      ],
+      "verification": [
+        "Entire source read with original SHA checked. One focused executable model proof and syntax passed."
+      ],
       "bytes": 3628,
-      "sha256": "9c62e633e23bdfa112da3411fc900c9226c9b6cfd4707ff90d5bb989cf50c999"
+      "sha256": "9c62e633e23bdfa112da3411fc900c9226c9b6cfd4707ff90d5bb989cf50c999",
+      "methodMap": {
+        "path": "docs/integration/CLICKABLE_COMPONENT_BATCH_01.md",
+        "reviewedMembers": 9
+      },
+      "remaining": [
+        "Texture/sprite/font plans and callbacks remain unconnected to formal GUI renderer."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/CollectionsPage.cs",
@@ -9732,7 +9767,8 @@
       "imports": [],
       "status": "adapter-not-integrated",
       "destination": [
-        "game/ported/inventory/menu-with-inventory.mjs"
+        "game/ported/inventory/menu-with-inventory.mjs",
+        "game/ported/inventory/item-grab-menu.mjs"
       ],
       "verification": [
         "Entire source read with exact SHA checked; one focused executable model proof and syntax passed."
@@ -9744,7 +9780,7 @@
         "reviewedMembers": 1
       },
       "remaining": [
-        "Four enum values defined; full exit lifecycle not connected to formal held-item session."
+        "Four policies consumed by source base and ItemGrab exit adapters. Formal closed transactions have no held cursor; world drop/Farmer providers not connected."
       ]
     },
     {
@@ -9770,7 +9806,9 @@
       "verification": [
         "Entire local source read with exact SHA; focused executable model proof and syntax passed.",
         "Real farm/mobile chest organize, deposit/withdraw, metadata, failed-write refusal, reload and health sentinel passed in one bounded proof.",
-        "Formal chest view creates the source dual-inventory model with real snapshot capacities and MenuWithInventory base layout."
+        "Formal chest view creates the source dual-inventory model with real snapshot capacities and MenuWithInventory base layout.",
+        "Formal chest target slot all/half/one command consumes source closed transfer; focused conservation and actual mobile target-slot move/reload passed.",
+        "Exit adapter now delegates source MenuWithInventory four-policy rescue; ReturnToMenu uses player GUI, ReturnToPlayer/emergency use explicit real Farmer provider. Focused conservation proof passed."
       ],
       "bytes": 51096,
       "sha256": "2aa6ba20808e97ec0af328d6c54cd7e3729929b8cb29dadf6878878744255ac3",
@@ -9779,7 +9817,7 @@
         "reviewedMembers": 32
       },
       "remaining": [
-        "Constructor and source organize consumed by formal chest view/transaction; full held-item session/exits, shipping, color, world providers and multiplayer remain incomplete."
+        "Formal chest closed transactions connected; held-item exit adapter is executable but formal UI has no persisted cursor. Shipping, color, real world callbacks and multiplayer remain incomplete."
       ]
     },
     {
@@ -12913,11 +12951,22 @@
         "System",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/objects/cask.mjs"
+      ],
+      "verification": [
+        "Entire source read with original SHA checked. One focused executable model proof and syntax passed."
+      ],
       "bytes": 5284,
-      "sha256": "687c634a0cdb33542ece574464ffb766e5a1e9fa508eded6262f5de807c35efa"
+      "sha256": "687c634a0cdb33542ece574464ffb766e5a1e9fa508eded6262f5de807c35efa",
+      "methodMap": {
+        "path": "docs/integration/CASK_BATCH_01.md",
+        "reviewedMembers": 12
+      },
+      "remaining": [
+        "Actual farm cask state, real allowed cellar/map property, input/fairy-dust debit, machine state settlement and art not connected."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Objects/Chest.cs",
@@ -13643,11 +13692,22 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/objects/workbench.mjs"
+      ],
+      "verification": [
+        "Entire source read with original SHA checked. One focused executable model proof and syntax passed."
+      ],
       "bytes": 3354,
-      "sha256": "766aadf26cdf64a75f450a6b44caed6496907d8addfc2bd2827f69156ed9c075"
+      "sha256": "766aadf26cdf64a75f450a6b44caed6496907d8addfc2bd2827f69156ed9c075",
+      "methodMap": {
+        "path": "docs/integration/WORKBENCH_BATCH_01.md",
+        "reviewedMembers": 5
+      },
+      "remaining": [
+        "Real placed workbench, network mutex authority, actor permissions and formal multi-inventory craft transaction not connected."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Pathfinding/LocationWarpRoute.cs",

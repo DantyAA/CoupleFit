@@ -1,7 +1,8 @@
 /** Ordinary local storage chests in the SAME farm authority as instance slots.
  * No plain-count inventory mirroring, network authority, or storage I/O here. */
 import {createChest,getChestActualCapacity,addChestItem,isChestEmpty} from './ported/objects/chest.mjs';
-import {organizeItemGrabItems} from './ported/inventory/item-grab-menu.mjs';
+import {organizeItemGrabItems,createItemGrabMenu,transferItemGrabSlots} from './ported/inventory/item-grab-menu.mjs';
+import {createMenuWithInventory,menuWithInventoryLayout} from './ported/inventory/menu-with-inventory.mjs';
 import * as itemRules from './ported/items/item.mjs';
 import {validateItemInstance,validateItemInstanceBank,applyInstanceBankCommand} from './item-instance-bank.mjs';
 import {tileFromId} from './farm-grid.mjs';
@@ -55,6 +56,19 @@ export function applyStorageChestAction({ledger,bank,materials},command,context=
   const index=l.chests.findIndex(chest=>chest.id===command.chestId);if(index<0)fail('CHEST_NOT_FOUND');const chest=l.chests[index];
   if(command.type==='organize'){
    commandShape(command,['type','chestId']);chest.items=organizeItemGrabItems(chest.items,context);outcome={type:'organize',chestId:chest.id};
+  }else if(command.type==='transferSlots'){
+   commandShape(command,['type','chestId','fromSlot','toSlot','mode']);
+   if(!integer(command.fromSlot)||!integer(command.toSlot)||command.fromSlot>=STORAGE_CHEST_CAPACITY||command.toSlot>=STORAGE_CHEST_CAPACITY||!['all','half','one'].includes(command.mode))fail('INVALID_CHEST_SLOT_TRANSFER');
+   // Layout exists only to initialize the source session; no cursor state or
+   // screen coordinates cross the farm transaction boundary.
+   const viewport=context.viewport??{width:1280,height:720},rows=b.capacity%3===0?3:1;
+   const base=createMenuWithInventory({viewport,playerItems:b.slots,capacity:b.capacity,maxItems:b.capacity,rows});
+   const session=createItemGrabMenu({layout:menuWithInventoryLayout(base.state),containerItems:chest.items,playerItems:b.slots,containerCapacity:STORAGE_CHEST_CAPACITY,playerCapacity:b.capacity,playerRows:rows},{viewport}).state;
+   const transfer=transferItemGrabSlots(session,{fromArea:'container',fromSlot:command.fromSlot,toArea:'container',toSlot:command.toSlot,mode:command.mode},context);
+   if(transfer.heldItem!==null||transfer.state.heldItem!==null)fail('CHEST_CURSOR_NOT_SETTLED');
+   if(JSON.stringify(transfer.state.player.actualInventory.slice(0,b.slots.length))!==JSON.stringify(b.slots)||transfer.state.player.actualInventory.slice(b.slots.length).some(Boolean))fail('CHEST_BANK_CHANGED');
+   chest.items=transfer.state.container.actualInventory;
+   outcome={type:'transferSlots',chestId:chest.id,fromSlot:command.fromSlot,toSlot:command.toSlot,mode:command.mode};
   }else if(command.type==='deposit'||command.type==='withdraw'){
    commandShape(command,['type','chestId','slot','count']);
    if(!integer(command.slot)||!integer(command.count)||command.count<1)fail('INVALID_CHEST_TRANSFER');

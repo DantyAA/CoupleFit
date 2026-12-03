@@ -1,0 +1,27 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+test('placed chest keeps materials and exact item ownership in one farm transaction',async()=>{
+ const {createFarmCalendarStore,FARM_CALENDAR_SAVE_KEY}=await import('../game/farm-calendar-store.mjs');
+ const {createBuildingStore}=await import('../game/building-store.mjs');
+ const {createPlayerPathStore}=await import('../game/player-paths.mjs');
+ const data=new Map([['synthetic-health-sentinel','unchanged']]);let reject=false;
+ const storage={getItem:k=>data.get(k)??null,setItem(k,v){if(reject)throw Error('synthetic write failure');data.set(k,v);}};
+ const store=createFarmCalendarStore({storage,supportsCropLifecycle:true,supportsUnifiedSoil:true,supportsItemInstances:true,supportsStorageChests:true});
+ let state=store.load();state.exploration.inventory.driftwood=4;
+ const item={itemId:'strawberry_preserve',quality:2,count:7,maxStack:999,modData:{flavor:'strawberry'},color:{r:210,g:120,b:130}};
+ state.itemInstances={schemaVersion:1,revision:0,capacity:24,slots:[item],lastTickSlotChanged:'0'};
+ storage.setItem(FARM_CALENDAR_SAVE_KEY,JSON.stringify(state));
+ const buildings=createBuildingStore({storage}).load(),paths=createPlayerPathStore({storage}).load();
+ const context={buildingRevision:buildings.revision,pathRevision:paths.revision,player:{x:900,y:1000},actors:[{x:900,y:1000,radius:14},{x:1000,y:1000,radius:14},{x:1100,y:1000,radius:10}]};
+ const act=command=>store.commit({type:'storageChestAction',command},{expectedRevision:state.revision,storageChestContext:context});
+ state=act({type:'create',tileId:'tile-17-19'});assert.equal(state.exploration.inventory.driftwood,0);
+ const chestId=state.storageChests.chests[0].id;
+ state=act({type:'deposit',chestId,slot:0,count:7});assert.equal(state.itemInstances.slots[0],null);
+ const bank=structuredClone(state.itemInstances);
+ state=act({type:'transferSlots',chestId,fromSlot:0,toSlot:5,mode:'half'});
+ assert.deepEqual(state.itemInstances,bank);assert.deepEqual(state.storageChests.chests[0].items[0],{...item,count:3});assert.deepEqual(state.storageChests.chests[0].items[5],{...item,count:4});
+ const raw=data.get(FARM_CALENDAR_SAVE_KEY);reject=true;assert.throws(()=>act({type:'withdraw',chestId,slot:5,count:4}));assert.equal(data.get(FARM_CALENDAR_SAVE_KEY),raw);reject=false;
+ assert.throws(()=>act({type:'reclaim',chestId}),e=>e.code==='CHEST_NOT_EMPTY');assert.equal(data.get(FARM_CALENDAR_SAVE_KEY),raw);
+ state=act({type:'withdraw',chestId,slot:5,count:4});state=act({type:'withdraw',chestId,slot:0,count:3});assert.deepEqual(state.itemInstances.slots[0],item);
+ state=act({type:'reclaim',chestId});assert.equal(state.storageChests.chests.length,0);assert.equal(state.exploration.inventory.driftwood,4);assert.deepEqual(store.load(),state);assert.equal(data.get('synthetic-health-sentinel'),'unchanged');
+});

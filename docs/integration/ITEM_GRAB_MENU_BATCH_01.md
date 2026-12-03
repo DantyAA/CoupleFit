@@ -50,17 +50,39 @@
 |1277 update(GameTime)|`updateItemGrabMenu`，source4首tick434单次食用/剩余overflow、已放置源箱消失紧急关、sprite到期|sourceChestExistsAt真位置provider；poof/base动画由宿主消费，不造在线世界|
 |1333 performHoverAction(x,y)|`hoverItemGrabMenu`，按钮、容器hover、Junimo正弦pulse；保留 hoverText非null（包括空串）提前return|描述/名字/按钮文案provider；basehover意图不冒充已执行|
 |1413 draw(SpriteBatch)|`itemGrabMenuView` + 复用InventoryMenu/picker VM，背景/框/来源/运输/按钮/tooltip/held/鼠标顺序|主题化render plans不复制原atlas；原sourcebadge/箭头/poof像素绘制细节留renderer；非图形完成|
-|1498 cleanupBeforeExit()|`closeItemGrabMenu`，base清理意图、superEssential掉落|cursor按显式policy结算，重复close无重复落物|
-|1507 emergencyShutDown()|`closeItemGrabMenu({emergency:true})`，essential先收玩家再剩余debris|源旧UI被丢弃后仍持list引用；目标清瞬时容器并置ownershipSettled防重复回放，需宿主原子提交|
+|1498 cleanupBeforeExit()|`closeItemGrabMenu`，委托现MenuWithInventory标准四策略结算、base清理意图、superEssential掉落|cursor按显式policy结算，重复close无重复落物|
+|1507 emergencyShutDown()|`closeItemGrabMenu({emergency:true})`，先base held结算，essential再逐项经真实Farmer provider收玩家、剩余debris|源旧UI被丢弃后仍持list引用；目标清瞬时容器并置ownershipSettled防重复回放，需宿主原子提交|
 
 ## 状态、保守差异与尚未正式接入
 
 源主类33字段（含委托/组件/poof）、嵌套sprite4字段、13常量均已核查：实际物品容器在两个InventoryMenu，delegate用registered+provider，UI部件进buttons/picker，`poof`为显式视觉意图而非保留原TemporaryAnimatedSprite实例。网络锁、箱owner权限、schema/revision、跨客户端 CAS **不由本UI模型伪造**。
 
-本批不修改主线箱子入口或farm存储。root接入必须：读取两侧最新权威快照→闭合transfer→同快照保存→提交后才执行声音/世界副作用；capacity满/不兼容/锁冲突时不保存、不执行意图。普通计数库存不能再把相同份额镜像为实例。退出时 ReturnToPlayer/ThrowOut/Trash 策略显式处理；未知策略拒绝。
+本批不修改主线箱子入口或farm存储。root接入必须：读取两侧最新权威快照→闭合transfer→同快照保存→提交后才执行声音/世界副作用；capacity满/不兼容/锁冲突时不保存、不执行意图。普通计数库存不能再把相同份额镜像为实例。退出时仅消费源 ReturnToPlayer/ReturnToMenu/Drop/Discard 四策略；早期错误的ThrowOut/Trash已移除，未知策略拒绝。
 
 运输撤回、NPC事件、JunimoHut、学配方/102神器/326语言/434食用、overflow后续菜单、位置存在性、渲染纹理仍是明确宿主依赖，**adapter-not-integrated**。没有数据便不会假造这些场景。关闭所有权结算和禁止空源移动为本项目安全补充；不是声称原版完全相同的持久化协议。
 
 ## 唯一必要纯证明
 
 单次 Node 链通过：同品质2、颜色/风味/modData/未知嵌套metadata 的3+4，fill变5+2；半取3进入另一侧；共8件（含pear1）始终守恒；不兼容半取和空源均拒绝且原快照不变；200ms转移sprite到期；close重复无新增意图。`node --check` 启动检查通过。没有新增测试矩阵，没有运行浏览器，没有声称上述引擎接线已经验证。
+
+
+## 后续即时消费：MenuWithInventory 标准出口已接入
+
+本次仅修改本模块与本文档，复用 `menu-with-inventory.mjs` 的 `closeMenuWithInventory`，未复制其Rescue逻辑。这里继承的 `inventory` **是玩家InventoryMenu**：源ItemGrab两构造器调用MenuWithInventory基类（161/241附近），从未把继承inventory替换成ItemsToGrabMenu。因此 `ReturnToMenu` 经GUI.tryToAddItem回的是state.player；不能误读枚举注释把cursor丢回source container。
+
+标准出口按顺序：base Rescue（含剩余drop）→base cleanup/emergency意图→ItemGrab superEssential/dropRemaining 或 essential emergency回收→ownershipSettled。normal非super时source container完全保留。四策略可用源整数0/1/2/3或同名字符串：ReturnToPlayer、ReturnToMenu、Drop、Discard。Discard就是显式丢弃，未伪装成trash回收金。
+
+真实Farmer provider契约：
+
+```js
+addItemToPlayer(detachedItem, latestActualPlayerSlots)
+  // -> { inventory: nextActualPlayerSlots,
+  //      remaining: null | remainingDetachedItem,
+  //      intents: actualPlayerReceiveEffects }
+```
+
+它同时供ReturnToPlayer和essential emergency每个容器物品使用，不再用InventoryMenu.tryAdd伪装Farmer。调用时输入均clone；provider需纯计划，不能先写游戏或执行全局副作用。由宿主把返回state.player/container/heldItem及后续drop计划在同一所有权事务保存后消费。ReturnToMenu则复用真实state.player的GUI添加（playerInventoryProviders），不需要Farmer provider。没有held且非essential时无需提供Farmer依赖。
+
+`playerFacingDirection`在真实drop时须由宿主给出；base的ItemGrab+LibraryMuseum特例保留方向2（真实context.runtimeType或显式contextIsLibraryMuseum）。紧急容器剩余物按原Farmer面向落地，不套博物馆held特殊方向，也不额外产生DropHeldItem声音/onAdd回调。superEssential普通关闭仍保留源DropRemainingItems流程。
+
+一次有界出口证明PASS：ReturnToMenu把玩家3+held2变5，source梨1保持，且不调用Farmer；整数0调用Farmer真实玩家快照；Drop保留metadata与博物馆方向2；Discard不伪造掉落或trash钱；essential emergency先把held2收成玩家5，再Farmer尝试source梨1、满仓掉落1，总6件守恒；重复emergency无新回收/掉落，原输入不变；旧ThrowOut显式拒绝。未新增测试矩阵，不改主端接线或InventoryMenu。
