@@ -15,6 +15,7 @@ export function getFurniturePetInterests(navigator) {
 // Bench is displayed at 74 x 50 with origin (.5, .8). The remaining shapes
 // reserve space for catalogued items whose final visual proportions may change.
 export const FURNITURE_FOOTPRINTS = Object.freeze({
+  silo: Object.freeze({width:40,height:34,offsetY:0}),
   bench: Object.freeze({width:60, height:18, offsetY:0}),
   lantern: Object.freeze({width:22, height:18, offsetY:0}),
   planter: Object.freeze({width:40, height:22, offsetY:0})

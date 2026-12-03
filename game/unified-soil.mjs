@@ -15,7 +15,7 @@ export function createUnifiedSoil({tiles=[],legacyPlots=[],plots={},terrainRaw=n
  return validateUnifiedSoil(soil,plots);
 }
 export function createUnifiedSoilStores({store,onCommit=()=>{}}){
- const view=kind=>{const {soil,revision,schemaVersion,sourceRevisions}=store.soilView();return {schemaVersion:1,revision:schemaVersion===5?revision:sourceRevisions[kind],[kind==='terrain'?'tiles':'plots']:[...(kind==='terrain'?soil.tiles:soil.legacyPlots)]};};
+ const view=kind=>{const {soil,revision,schemaVersion,sourceRevisions}=store.soilView();return {schemaVersion:1,revision:schemaVersion>=5?revision:sourceRevisions[kind],[kind==='terrain'?'tiles':'plots']:[...(kind==='terrain'?soil.tiles:soil.legacyPlots)]};};
  const commit=(command,options,kind)=>{
   const before=store.soilView(),current=view(kind);
   if(options?.expectedRevision!==undefined&&options.expectedRevision!==current.revision)throw Object.assign(Error('土地已变化，请重新读取。'),{code:'REVISION_CONFLICT'});

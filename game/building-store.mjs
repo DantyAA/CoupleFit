@@ -1,3 +1,4 @@
+import {grassOccupiedPlots,validateGrassLedger} from './grass-host.mjs';
 /** Local construction prototype. One storage key contains both materials and
  * placed objects so a write cannot charge without placing. The caller supplies
  * a fresh snapshot of occupied farm plots; cross-key/tab checks are not atomic.
@@ -29,6 +30,7 @@ import {createGarden,validateGarden,applyGardenCommand,gardenOccupiedPlots,garde
 
 export const BUILDING_SAVE_KEY = 'couplefit-building-v1';
 export const BUILDINGS = Object.freeze({
+  silo: Object.freeze({name:'饲草仓',cost:Object.freeze({wood:8,stone:6})}),
   bench: Object.freeze({name:'木长椅', cost:Object.freeze({wood:4,stone:0})}),
   lantern: Object.freeze({name:'庭院灯', cost:Object.freeze({wood:2,stone:2})}),
   planter: Object.freeze({name:'花箱', cost:Object.freeze({wood:3,stone:2})})
@@ -136,12 +138,13 @@ export function checkBuildingPlacement(tileId,{kind,orientation,objects=[],occup
   try{if(farmFurnitureOverlap(occupiedPlots,[{id:'candidate',kind,tileId,orientation}]))return {ok:false,code:'FARM_OCCUPIED',message:'这里靠近农田或作物，请选择其他草地。'};}catch{return {ok:false,code:'INVALID_OCCUPANCY',message:'无法确认当前土地是否空闲。'};}
   return {ok:true,tile};
 }
-export function createBuildingStore({storage,supportsCottageLayout=false,supportsInteriorLayout=false,supportsInteriorDecorations=false,supportsKitchenStations=false,supportsHouseDesign=false,supportsGarden=false,supportsResourceClumps=false,supportsFences=false,supportsTreeLifecycle=false,supportsFruitTrees=false,resourceClumpSeeds=DEFAULT_RESOURCE_CLUMP_SEEDS}={}){
+export function createBuildingStore({storage,supportsCottageLayout=false,supportsInteriorLayout=false,supportsInteriorDecorations=false,supportsKitchenStations=false,supportsHouseDesign=false,supportsGarden=false,supportsResourceClumps=false,supportsFences=false,supportsTreeLifecycle=false,supportsFruitTrees=false,supportsGrassFacilities=false,resourceClumpSeeds=DEFAULT_RESOURCE_CLUMP_SEEDS}={}){
   if(storage===undefined){try{storage=globalThis.localStorage;}catch(cause){throw new BuildingError('STORAGE_UNAVAILABLE','本机建造存档不可用。',cause);}}
   if(!storage||typeof storage.getItem!=='function'||typeof storage.setItem!=='function')fail('STORAGE_UNAVAILABLE','本机建造存档不可用。');
   const read=()=>{try{return storage.getItem(BUILDING_SAVE_KEY);}catch(cause){throw new BuildingError('STORAGE_READ','读取建造存档失败。',cause);}};
   const decode=raw=>{if(raw===null)return initial();let state;try{state=JSON.parse(raw);}catch(cause){throw new BuildingError('CORRUPT_SAVE','建造存档无法解析，原内容已保留。',cause);}return validate(state);};
   const requireCapabilities=state=>{
+    if(state.objects.some(o=>o.kind==='silo')&&!supportsGrassFacilities)fail('GRASS_FACILITIES_NOT_READY','此版本暂不支持饲草仓。');
     if(state.schemaVersion>=13&&supportsFruitTrees!==true)fail('FRUIT_TREES_NOT_READY','此版本暂不支持果树存档，原内容已保留。');
     if(state.schemaVersion>=12&&supportsTreeLifecycle!==true)fail('TREE_LIFECYCLE_NOT_READY','此版本暂不支持树木生长存档，原内容已保留。');
     if(state.schemaVersion>=11&&supportsFences!==true)fail('FENCES_NOT_READY','此版本暂不支持围栏存档，原内容已保留。');
@@ -166,6 +169,7 @@ export function createBuildingStore({storage,supportsCottageLayout=false,support
       // Clients must opt in only when their scene and all farm writers understand
       // relocated-house geometry. Older clients cannot overwrite that layout.
       requireCapabilities(state);
+      let grassFarmRaw;
       let checkedLegacyPathRaw; // Only set for initial-path edits; recheck before writing.
       if(expectedRevision!==undefined&&(!integer(expectedRevision)||expectedRevision!==state.revision))fail('REVISION_CONFLICT','建造存档已更新，请重新读取。');
       if(!command||typeof command!=='object'||Array.isArray(command))fail('INVALID_COMMAND','未知建造操作。');
@@ -179,6 +183,8 @@ export function createBuildingStore({storage,supportsCottageLayout=false,support
         state.trees=state.trees.map(t=>upgradePlayerTreeState(t,calendar));state.schemaVersion=Math.max(12,state.schemaVersion);
       }
       if(fruitCommand){if(!exact(command,['type','command']))fail('INVALID_COMMAND','果树操作参数无效。');state.fruitTrees??=createFruitTreeLedger(calendar);state.schemaVersion=13;}
+      try{grassFarmRaw=storage.getItem('couplefit-farm-calendar-v3');const farm=grassFarmRaw===null?null:JSON.parse(grassFarmRaw);if(farm?.grass){validateGrassLedger(farm.grass.ledger);if(Array.isArray(occupiedPlots))occupiedPlots=[...occupiedPlots,...grassOccupiedPlots(farm.grass.ledger)];if(command.type==='remove'){const object=state.objects.find(o=>o.id===command.id);if(object?.kind==='silo'&&farm.grass.ledger.silos.some(s=>s.id===object.id&&s.hay>0))fail('SILO_NOT_EMPTY','先取出仓内干草，再拆除饲草仓。');}}}catch(cause){if(cause instanceof BuildingError)throw cause;throw new BuildingError('INVALID_GRASS_STATE','无法确认草场与储草仓库存，未保存。',cause);}
+      if((command.type==='place'&&command.kind==='silo'||state.objects.some(o=>o.id===command.id&&o.kind==='silo'))&&!supportsGrassFacilities)fail('GRASS_FACILITIES_NOT_READY','此版本暂不支持饲草仓。');
       const flowerPlots=gardenOccupiedPlots(state.garden),clumpPlots=resourceClumpOccupiedPlots(state.resourceClumps);
       if(Array.isArray(occupiedPlots)&&!fruitCommand)occupiedPlots=[...occupiedPlots,...fruitTreeOccupiedPlots(state.fruitTrees)];
       if(Array.isArray(occupiedPlots)&&command.type!=='fenceAction')occupiedPlots=[...occupiedPlots,...fenceOccupiedPlots(state.fences)];
@@ -434,6 +440,7 @@ export function createBuildingStore({storage,supportsCottageLayout=false,support
         state.revision++;
       }
       state.schemaVersion=state.schemaVersion>=6?state.schemaVersion:state.removedOriginalTiles!==undefined?5:state.originalTrees!==undefined?4:state.trees===undefined?2:3;validate(state);
+      if(storage.getItem('couplefit-farm-calendar-v3')!==grassFarmRaw)fail('REVISION_CONFLICT','草场库存已变化，建筑未保存。');
       if(read()!==raw)fail('REVISION_CONFLICT','建造存档已更新，请重试。');
       if(checkedLegacyPathRaw!==undefined){let current;try{current=storage.getItem(PLAYER_PATHS_SAVE_KEY);}catch(cause){throw new BuildingError('STORAGE_READ','读取旧道路存档失败。',cause);}if(current!==checkedLegacyPathRaw)fail('REVISION_CONFLICT','道路存档已更新，请重试。');}
       try{storage.setItem(BUILDING_SAVE_KEY,JSON.stringify(state));}catch(cause){throw new BuildingError('STORAGE_WRITE','建造保存失败，操作未保存。',cause);}

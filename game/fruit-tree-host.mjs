@@ -1,6 +1,7 @@
 /** One-snapshot fruit tree adapter, for building-store integration. All recipes
  * and names below are CoupleFit content, not a copied original-game catalog. */
 import {createFruitTree,validateFruitTree,normalizeFruitTreeData,fruitTreeTooClose,fruitTreeGrowthBlocked,fruitTreeDayUpdate,fruitTreeSeasonUpdate,fruitTreeUseAction,fruitTreeToolAction,finishFruitTreeFall,fruitTreeBoundingBox,fruitTreeDrawIntent} from './ported/terrain/fruit-tree.mjs';
+import {resolveSpawnItem} from './ported/items/item-query-resolver.mjs';
 import {totalDays,dateFromTotalDays} from './ported/world-date.mjs';
 import {FARM_CELL,tileFromId} from './farm-grid.mjs';
 import {canTill,originalTreeObstacles} from './farm-geometry.mjs';
@@ -11,6 +12,22 @@ import {gardenOccupiedPlots,gardenReservedPlots} from './garden-rules.mjs';
 import {resourceClumpObstacles} from './resource-clump-host.mjs';
 import {fenceReservedRects} from './fence-host.mjs';
 export const FRUIT_TREE_CATALOG=Object.freeze({cherry:Object.freeze({DisplayName:'庭院樱桃树',Seasons:Object.freeze(['spring','summer']),Fruit:Object.freeze([Object.freeze({ItemId:'cherry',Chance:1})]),Texture:'couplefit-fruit-tree-cherry',TextureSpriteRow:0})});
+/** Actual own registry entries. Unknown literal IDs cannot mint generic items. */
+export const FRUIT_TREE_ITEM_CATALOG=Object.freeze({cherry:Object.freeze({itemId:'cherry',count:1,quality:0,objectType:true,maxStack:999})});
+export function createFruitTreeRegistryItem(id){const item=Object.hasOwn(FRUIT_TREE_ITEM_CATALOG,id)?FRUIT_TREE_ITEM_CATALOG[id]:null;return item?structuredClone(item):null;}
+/** Shared ISpawnItemData evaluation; fruit quality is overwritten by the
+ * terrain's GetQuality rule after this returns, exactly as TryCreateFruit. */
+export function resolveFruitTreeSpawnItem(drop,{rng,checkCondition,queryResolvers={},createItem=createFruitTreeRegistryItem,location,onError}={}){
+ try{
+  const item=resolveSpawnItem(drop,{rng,selectionRng:rng,createItem:id=>{const item=createItem(id);if(item===null)throw new FruitTreeHostError('FRUIT_ITEM_NOT_REGISTERED',`未登记的果树产物：${id}`);return item;},queryResolvers,avoidRepeat:false,inputItem:null,checkCondition:checkCondition?(query,extra)=>checkCondition(query,{...extra,location,player:null}):undefined});
+  if(item===null)return null;
+  // The present bank stores itemId@quality counts, not instance metadata.
+  // Refuse variants now rather than silently destroy names/modData/recipes.
+  if(item.isRecipe||item.modData&&Object.keys(item.modData).length||item.internalName!==undefined||item.displayNameFormat!==undefined||item.toolType||item.ringType||item.objectType===false)throw new FruitTreeHostError('FRUIT_INSTANCE_INVENTORY_REQUIRED','当前果树仓储不能保存配方、工具或自定义实例信息。');
+  if(!/^[A-Za-z0-9:_-]+$/.test(item.itemId)||!Number.isSafeInteger(item.count)||item.count<1)throw new FruitTreeHostError('INVALID_FRUIT_QUERY_RESULT','果树物品查询产生了无效物品。');
+  return{id:item.itemId,stack:item.count,quality:item.quality};
+ }catch(error){if(typeof onError==='function')onError({type:'fruit-item-query-error',query:drop.ItemId??drop.RandomItemId??null,code:error.code??'INVALID_FRUIT_QUERY',message:error.message});else throw error;return null;}
+}
 export const FRUIT_TREE_RECIPES=Object.freeze({cherry:Object.freeze({wood:4})});
 const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x),int=(x,min=0)=>Number.isSafeInteger(x)&&x>=min,clone=x=>structuredClone(x),exact=(x,k)=>record(x)&&Object.keys(x).sort().join(',')===[...k].sort().join(',');
 export class FruitTreeHostError extends Error{constructor(code,message){super(message);this.name='FruitTreeHostError';this.code=code;}}
@@ -35,12 +52,12 @@ function near(tree,playerPosition){const p={x:(tree.tile.x+.5)*48,y:(tree.tile.y
 function addInventory(ledger,materials,drops){for(const drop of drops){if(!record(drop.item)||!int(drop.count,1)||![0,1,2,4].includes(drop.item.quality))fail('INVALID_FRUIT_DROP','果树产物无效。');if(drop.itemId==='wood'){if(materials.wood>Number.MAX_SAFE_INTEGER-drop.count)fail('MATERIAL_LIMIT','木材已满，操作未保存。');materials.wood+=drop.count;}else{const id=fruitId(drop.itemId,drop.item.quality);if(!/^[A-Za-z0-9:_-]+@[0124]$/.test(id)||(ledger.inventory[id]??0)>Number.MAX_SAFE_INTEGER-drop.count)fail('INVENTORY_LIMIT','果树收纳已满，操作未保存。');ledger.inventory[id]=(ledger.inventory[id]??0)+drop.count;}}}
 /** occupiedPlots includes all soil/crops; emptySoilTileIds identifies bare soil
  * for the source's growth exception. Actors do not block daily growth. */
-export function applyFruitTreeHostCommand(input,materials,command,{calendar,buildings,cottageLayout,occupiedPlots,emptySoilTileIds=[],roadTiles,playerPosition,actors,checkCondition}={}){
+export function applyFruitTreeHostCommand(input,materials,command,{calendar,buildings,cottageLayout,occupiedPlots,emptySoilTileIds=[],roadTiles,playerPosition,actors,checkCondition,itemQueryResolvers,createFruitItem}={}){
  const l=clone(input??createFruitTreeLedger(calendar));validateFruitTreeLedger(l);if(!exact(materials,['wood','stone'])||!Object.values(materials).every(n=>int(n))||!record(command))fail('INVALID_COMMAND','果树操作参数无效。');const currentDay=day(calendar);if(currentDay<l.lastDay)fail('DAY_ROLLBACK','果树日期早于上次处理日期。');const nextMaterials={...materials},effects=[],drops=[];
  if(!Array.isArray(occupiedPlots)||occupiedPlots.some(p=>!record(p)||![p.x,p.y].every(Number.isFinite))||!Array.isArray(roadTiles)||roadTiles.some(id=>!tileFromId(id))||!Array.isArray(emptySoilTileIds)||emptySoilTileIds.some(id=>!tileFromId(id)))fail('INVALID_OCCUPANCY','请确认农田、道路和空土状态。');
  const ctx=date=>({season:date.season,ignoreSeasons:false}),rects=staticRects(buildings),emptySoil=new Set(emptySoilTileIds);
  function occupancyAt(x,y){const t=tileFromId(`tile-${x}-${y}`);if(!t)return {occupied:true,emptyHoeDirt:false,itemId:null};const b=boxForTile(t),otherTrees=l.trees.filter(t=>t.health>-99).map(t=>fruitTreeBoundingBox(t,{cellSize:48}));return {occupied:rects.some(r=>intersects(b,r))||otherTrees.some(r=>intersects(b,r))||occupiedPlots.some(p=>intersects(b,boxForTile(p)))||roadTiles.includes(t.id),emptyHoeDirt:emptySoil.has(t.id)&&!rects.some(r=>intersects(b,r))&&!otherTrees.some(r=>intersects(b,r))&&!roadTiles.includes(t.id),itemId:null};}
- function settle(){const delta=currentDay-l.lastDay;if(delta>4096)fail('DAY_LIMIT','果树跨日过多，请分批同步游戏日期。');for(let d=l.lastDay+1;d<=currentDay;d++){const date=dateFromTotalDays(d),previous=dateFromTotalDays(d-1);for(const tree of [...l.trees]){let s=tree;if(previous.season!==date.season)s=fruitTreeSeasonUpdate(s,FRUIT_TREE_CATALOG[s.dataId],{ctx:ctx(date)}).state;const result=fruitTreeDayUpdate(s,FRUIT_TREE_CATALOG[s.dataId],{ctx:ctx(date),growthBlocked:fruitTreeGrowthBlocked(s.tile,occupancyAt),rng:rngFor(`fruit:${s.id}:${d}`),checkCondition,resolveItem:drop=>({id:drop.ItemId,stack:1,quality:0})});effects.push(...result.effects);const index=l.trees.findIndex(t=>t.id===s.id);if(result.state.destroy)l.trees.splice(index,1);else l.trees[index]=result.state;}l.lastDay=d;}}
+ function settle(){const delta=currentDay-l.lastDay;if(delta>4096)fail('DAY_LIMIT','果树跨日过多，请分批同步游戏日期。');for(let d=l.lastDay+1;d<=currentDay;d++){const date=dateFromTotalDays(d),previous=dateFromTotalDays(d-1);for(const tree of [...l.trees]){let s=tree;if(previous.season!==date.season)s=fruitTreeSeasonUpdate(s,FRUIT_TREE_CATALOG[s.dataId],{ctx:ctx(date)}).state;const result=fruitTreeDayUpdate(s,FRUIT_TREE_CATALOG[s.dataId],{ctx:ctx(date),growthBlocked:fruitTreeGrowthBlocked(s.tile,occupancyAt),rng:rngFor(`fruit:${s.id}:${d}`),checkCondition,resolveItem:(drop,{rng,location})=>resolveFruitTreeSpawnItem(drop,{rng,location,checkCondition,queryResolvers:itemQueryResolvers,createItem:createFruitItem,onError:error=>effects.push({...error,id:s.id,day:d})})});effects.push(...result.effects);const index=l.trees.findIndex(t=>t.id===s.id);if(result.state.destroy)l.trees.splice(index,1);else l.trees[index]=result.state;}l.lastDay=d;}}
  settle();let target=null;
  if(command.type==='advanceDay'){if(!exact(command,['type']))fail('INVALID_COMMAND','果树日期操作无效。');}
  else if(command.type==='plant'){

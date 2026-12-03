@@ -2904,11 +2904,28 @@
         "System.Text",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partially-integrated",
+      "destination": [
+        "game/ported/items/item-query-resolver.mjs",
+        "game/tree-growth-host.mjs",
+        "game/fruit-tree-host.mjs"
+      ],
+      "verification": [
+        "Source SHA verified; full data source or explicitly scoped engine methods read as documented",
+        "Shared executable spawn evaluator now called by formal tree and fruit-tree hosts",
+        "Single synthetic quantity/random/quality/drop conservation chains passed; no persistent writes in checks"
+      ],
       "bytes": 26821,
-      "sha256": "e89c8c5d0fb4501ef912470d37d8cc90234a1c8883c68999857c7d4419882e69"
+      "sha256": "e89c8c5d0fb4501ef912470d37d8cc90234a1c8883c68999857c7d4419882e69",
+      "methodMap": {
+        "path": "docs/integration/GENERIC_SPAWN_BATCH_01.md",
+        "reviewedMembers": 2
+      },
+      "remaining": [
+        "ItemQueryResolver whole built-in query library and general Item/Utility engine methods are not complete",
+        "Recipes, tools, names and ModData require instance inventory integration; current hosts reject unsupported variants",
+        "Tree resource counter does not persist quality-separated stacks; fruit tree bank does"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley/ItemContextTagManager.cs",
@@ -4027,11 +4044,28 @@
         "xTile.Dimensions",
         "xTile.Layers"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partially-integrated",
+      "destination": [
+        "game/ported/data/wild-trees/quantity-modifier.mjs",
+        "game/tree-growth-host.mjs",
+        "game/fruit-tree-host.mjs"
+      ],
+      "verification": [
+        "Source SHA verified; full data source or explicitly scoped engine methods read as documented",
+        "Shared executable spawn evaluator now called by formal tree and fruit-tree hosts",
+        "Single synthetic quantity/random/quality/drop conservation chains passed; no persistent writes in checks"
+      ],
       "bytes": 246831,
-      "sha256": "45cf2f8c96db1c23df79001e106bb8db3952f55a1603f4067fd43bc412f9b579"
+      "sha256": "45cf2f8c96db1c23df79001e106bb8db3952f55a1603f4067fd43bc412f9b579",
+      "methodMap": {
+        "path": "docs/integration/GENERIC_SPAWN_BATCH_01.md",
+        "reviewedMembers": 1
+      },
+      "remaining": [
+        "ItemQueryResolver whole built-in query library and general Item/Utility engine methods are not complete",
+        "Recipes, tools, names and ModData require instance inventory integration; current hosts reject unsupported variants",
+        "Tree resource counter does not persist quality-separated stacks; fruit tree bank does"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley/Vector2Reader.cs",
@@ -6464,11 +6498,28 @@
         "System.Linq",
         "System.Reflection"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partially-integrated",
+      "destination": [
+        "game/ported/items/item-query-resolver.mjs",
+        "game/tree-growth-host.mjs",
+        "game/fruit-tree-host.mjs"
+      ],
+      "verification": [
+        "Source SHA verified; full data source or explicitly scoped engine methods read as documented",
+        "Shared executable spawn evaluator now called by formal tree and fruit-tree hosts",
+        "Single synthetic quantity/random/quality/drop conservation chains passed; no persistent writes in checks"
+      ],
       "bytes": 43633,
-      "sha256": "7280a10834955f3c3bc56c792ddd586e9bc8d1dc2909ee1d6e435f8b24803286"
+      "sha256": "7280a10834955f3c3bc56c792ddd586e9bc8d1dc2909ee1d6e435f8b24803286",
+      "methodMap": {
+        "path": "docs/integration/GENERIC_SPAWN_BATCH_01.md",
+        "reviewedMembers": 4
+      },
+      "remaining": [
+        "ItemQueryResolver whole built-in query library and general Item/Utility engine methods are not complete",
+        "Recipes, tools, names and ModData require instance inventory integration; current hosts reject unsupported variants",
+        "Tree resource counter does not persist quality-separated stacks; fruit tree bank does"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Internal/ItemQueryResult.cs",
@@ -14029,14 +14080,22 @@
         "System",
         "System.Xml.Serialization"
       ],
-      "status": "adapter-not-integrated",
+      "status": "partially-integrated",
       "destination": [
         "game/ported/terrain/grass.mjs",
-        "game/grass-host.mjs"
+        "game/grass-host.mjs",
+        "game/grass-farm-bridge.mjs",
+        "game/grass-scene.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/building-store.mjs",
+        "game/main.js"
       ],
       "verification": [
         "Full source read and source signature mapping completed by dedicated parallel agent; SHA verified",
-        "Executable single-cell grass core, source world spreading and animal/silo transaction plan delivered; one synthetic cut/capacity/withdraw/animal grazing conservation flow passed without a new test matrix"
+        "Executable single-cell grass core, source world spreading and animal/silo transaction plan delivered; one synthetic cut/capacity/withdraw/animal grazing conservation flow passed without a new test matrix",
+        "Formal schema8 same-farm transaction connects paid seeds/scythe, planted grass, hay silos and adopted animal grazing; one persisted conservation chain passed",
+        "One actual Chromium scene: animal navigated to grass, grass4->2, fedDay1, hay1 unchanged, stored position matches, pageerrors empty and synthetic health sentinel unchanged",
+        "Fixed unified-soil revision routing for schema6+; repeated only the failed startup path successfully"
       ],
       "bytes": 16322,
       "sha256": "ab2f295e25f82429271662722218f24f5fa4185849b18a15c634938366461d43",
@@ -14047,9 +14106,9 @@
         "behaviorProperties": 0
       },
       "remaining": [
-        "Formal map grass entities, actual silo construction, starter items and farm snapshot binding pending",
-        "Existing background grass and fiber-to-hay recipe are not this source integration",
-        "Final art, movement slowdown, multiplayer authority and full animal navigation pending"
+        "Temporary Graphics grass/silo/animal art needs final assets; source sound, cut particles and full atlas pending",
+        "Full cave grass scenes, tool/enchantment/skill producers, complete animal housing and multiplayer authority pending",
+        "Cross-key CAS and shared local lock are not a server-authoritative transaction"
       ]
     },
     {
@@ -14870,11 +14929,28 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/wild-trees/generic-spawn-item-data.mjs",
+        "game/tree-growth-host.mjs",
+        "game/fruit-tree-host.mjs"
+      ],
+      "verification": [
+        "Source SHA verified; full data source or explicitly scoped engine methods read as documented",
+        "Shared executable spawn evaluator now called by formal tree and fruit-tree hosts",
+        "Single synthetic quantity/random/quality/drop conservation chains passed; no persistent writes in checks"
+      ],
       "bytes": 3133,
-      "sha256": "51d1704e47da1e1c9bb329f969e935491fb04bc97086699348232c698cfab609"
+      "sha256": "51d1704e47da1e1c9bb329f969e935491fb04bc97086699348232c698cfab609",
+      "methodMap": {
+        "path": "docs/integration/GENERIC_SPAWN_BATCH_01.md",
+        "reviewedMembers": 18
+      },
+      "remaining": [
+        "ItemQueryResolver whole built-in query library and general Item/Utility engine methods are not complete",
+        "Recipes, tools, names and ModData require instance inventory integration; current hosts reject unsupported variants",
+        "Tree resource counter does not persist quality-separated stacks; fruit tree bank does"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData/GenericSpawnItemDataWithCondition.cs",
@@ -14882,11 +14958,28 @@
       "imports": [
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/wild-trees/generic-spawn-item-data.mjs",
+        "game/tree-growth-host.mjs",
+        "game/fruit-tree-host.mjs"
+      ],
+      "verification": [
+        "Source SHA verified; full data source or explicitly scoped engine methods read as documented",
+        "Shared executable spawn evaluator now called by formal tree and fruit-tree hosts",
+        "Single synthetic quantity/random/quality/drop conservation chains passed; no persistent writes in checks"
+      ],
       "bytes": 581,
-      "sha256": "e3c3eb6f08d176f435f26ba84de744693e3770ee05164a7018bda5da89851a2c"
+      "sha256": "e3c3eb6f08d176f435f26ba84de744693e3770ee05164a7018bda5da89851a2c",
+      "methodMap": {
+        "path": "docs/integration/GENERIC_SPAWN_BATCH_01.md",
+        "reviewedMembers": 1
+      },
+      "remaining": [
+        "ItemQueryResolver whole built-in query library and general Item/Utility engine methods are not complete",
+        "Recipes, tools, names and ModData require instance inventory integration; current hosts reject unsupported variants",
+        "Tree resource counter does not persist quality-separated stacks; fruit tree bank does"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData/ISpawnItemData.cs",
@@ -14894,11 +14987,28 @@
       "imports": [
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/wild-trees/generic-spawn-item-data.mjs",
+        "game/tree-growth-host.mjs",
+        "game/fruit-tree-host.mjs"
+      ],
+      "verification": [
+        "Source SHA verified; full data source or explicitly scoped engine methods read as documented",
+        "Shared executable spawn evaluator now called by formal tree and fruit-tree hosts",
+        "Single synthetic quantity/random/quality/drop conservation chains passed; no persistent writes in checks"
+      ],
       "bytes": 3987,
-      "sha256": "c24c7858d7d92da2ab8c6a66141164ecd78742f67fde11c13602cb6ac4083448"
+      "sha256": "c24c7858d7d92da2ab8c6a66141164ecd78742f67fde11c13602cb6ac4083448",
+      "methodMap": {
+        "path": "docs/integration/GENERIC_SPAWN_BATCH_01.md",
+        "reviewedMembers": 16
+      },
+      "remaining": [
+        "ItemQueryResolver whole built-in query library and general Item/Utility engine methods are not complete",
+        "Recipes, tools, names and ModData require instance inventory integration; current hosts reject unsupported variants",
+        "Tree resource counter does not persist quality-separated stacks; fruit tree bank does"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData/IncomingPhoneCallData.cs",
@@ -15073,11 +15183,28 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/wild-trees/quantity-modifier.mjs",
+        "game/tree-growth-host.mjs",
+        "game/fruit-tree-host.mjs"
+      ],
+      "verification": [
+        "Source SHA verified; full data source or explicitly scoped engine methods read as documented",
+        "Shared executable spawn evaluator now called by formal tree and fruit-tree hosts",
+        "Single synthetic quantity/random/quality/drop conservation chains passed; no persistent writes in checks"
+      ],
       "bytes": 3375,
-      "sha256": "5d5c1707468bd7e923b6fda68915c0a37409a1b40767df493044cb50c669bbcf"
+      "sha256": "5d5c1707468bd7e923b6fda68915c0a37409a1b40767df493044cb50c669bbcf",
+      "methodMap": {
+        "path": "docs/integration/GENERIC_SPAWN_BATCH_01.md",
+        "reviewedMembers": 6
+      },
+      "remaining": [
+        "ItemQueryResolver whole built-in query library and general Item/Utility engine methods are not complete",
+        "Recipes, tools, names and ModData require instance inventory integration; current hosts reject unsupported variants",
+        "Tree resource counter does not persist quality-separated stacks; fruit tree bank does"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData/StatIncrement.cs",

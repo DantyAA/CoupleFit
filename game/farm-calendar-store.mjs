@@ -1,3 +1,7 @@
+import {createGrassFarm,validateGrassFarm,applyGrassFarmCommand} from './grass-farm-bridge.mjs';
+import {createBuildingStore} from './building-store.mjs';
+import {createPlayerPathStore,PLAYER_PATHS_SAVE_KEY} from './player-paths.mjs';
+import {grassOccupiedPlots} from './grass-host.mjs';
 /** Atomic local farm/calendar snapshot. Migration reads but never deletes old keys.
  * All farm, pet and calendar mutations must use this store after cutover. Separate
  * localStorage keys and cross-tab writes cannot provide transactional concurrency.
@@ -56,12 +60,12 @@ const integer = value => Number.isSafeInteger(value) && value >= 0;
 const validId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,40}$/.test(value)
   && !['__proto__','constructor','prototype'].includes(value);
 const mockStorage = (key, state) => ({getItem: k => k === key ? JSON.stringify(state) : null, setItem() { throw Error('read only'); }});
-function validate(state, version = [4,5,6,7].includes(state?.schemaVersion)?state.schemaVersion:3) {
+function validate(state, version = [4,5,6,7,8].includes(state?.schemaVersion)?state.schemaVersion:3) {
   if (state && Number.isSafeInteger(state.schemaVersion) && state.schemaVersion !== version)
     fail('UNSUPPORTED_SCHEMA', '农场日历存档版本不支持，原内容已保留。');
   if (!state || typeof state !== 'object' || Array.isArray(state)) fail('CORRUPT_SAVE','农场日历存档格式异常，原内容已保留。');
   const v3keys=['schemaVersion','revision','inventory','plots','pet','calendar','dishes','legacy'];
-  if (!(version === 2 ? exact(state,['schemaVersion','revision','inventory','plots','pet','calendar']) : (v3keys.every(key=>Object.hasOwn(state,key)) && Object.keys(state).every(key=>[...v3keys,...(version>=5?['soil']:[]),...(version>=6?['indoorPots']:[]),'coins','workshop','exploration','animalCare','eventMemories','tools','kitchen'].includes(key)))) || state.schemaVersion !== version
+  if (!(version === 2 ? exact(state,['schemaVersion','revision','inventory','plots','pet','calendar']) : (v3keys.every(key=>Object.hasOwn(state,key)) && Object.keys(state).every(key=>[...v3keys,...(version>=5?['soil']:[]),...(version>=6?['indoorPots']:[]),...(version>=8?['grass']:[]),'coins','workshop','exploration','animalCare','eventMemories','tools','kitchen'].includes(key)))) || state.schemaVersion !== version
       || (version >= 3 && (!exact(state.dishes,Object.keys(COOKING_RECIPES)) || !Object.values(state.dishes).every(integer)
         || (Object.hasOwn(state,'coins') && !integer(state.coins))
         || !exact(state.legacy,['farm','world','calendar']) || !Object.values(state.legacy).every(v => v === null || typeof v === 'string')))
@@ -79,6 +83,7 @@ function validate(state, version = [4,5,6,7].includes(state?.schemaVersion)?stat
   if(version>=4){try{for(const plot of Object.values(state.plots)){const data=currentCropData(plot.crop);validateCropLifecycle(plot.lifecycle,data);if(cropLifecycleProgress(plot.lifecycle,data)!==plot.watered)throw new TypeError('Crop progress disagrees with lifecycle');}}catch(cause){throw new FarmCalendarError('CORRUPT_SAVE','作物阶段存档格式异常，原内容已保留。',cause);}}
   if(version>=5){try{validateUnifiedSoil(state.soil,state.plots);}catch(cause){throw new FarmCalendarError('CORRUPT_SAVE','土地与作物水态存档异常，原内容已保留。',cause);}}
   if(version>=6){try{if(!state.indoorPots||typeof state.indoorPots!=='object'||Array.isArray(state.indoorPots)||Object.keys(state.indoorPots).length>32)throw Error('Invalid pot homes');for(const [homeId,ledger]of Object.entries(state.indoorPots)){validateIndoorPotLedger(ledger);if(homeId!==ledger.homeId||!validId(homeId))throw Error('Invalid pot home');}}catch(cause){throw new FarmCalendarError('CORRUPT_SAVE','室内种植存档异常，原内容已保留。',cause);}}
+  if(version>=8){try{validateGrassFarm(state.grass,state.animalCare);}catch(cause){throw new FarmCalendarError('CORRUPT_SAVE','草场与饲草库存异常。',cause);}}
   if (version >= 3 && !Object.hasOwn(state,'eventMemories')) state.eventMemories=[];
   if (version >= 3) { try { validateEventMemories(state.eventMemories); } catch (cause) { throw new FarmCalendarError('CORRUPT_SAVE','活动纪念存档格式异常，原内容已保留。',cause); } }
   if (version >= 3 && !Object.hasOwn(state,'coins')) state.coins=0;
@@ -96,7 +101,7 @@ function validate(state, version = [4,5,6,7].includes(state?.schemaVersion)?stat
   if (version >= 3) { try { state.workshop=upgradeWorkshop(state.workshop); validateWorkshop(state.workshop); } catch (cause) { throw new FarmCalendarError('CORRUPT_SAVE','工坊存档格式异常，原内容已保留。',cause); } }
   return state;
 }
-export function createFarmCalendarStore({storage,supportsCooperativeKitchen=false,supportsCropLifecycle=false,supportsUnifiedSoil=false,supportsIndoorPots=false} = {}) {
+export function createFarmCalendarStore({storage,supportsCooperativeKitchen=false,supportsCropLifecycle=false,supportsUnifiedSoil=false,supportsIndoorPots=false,supportsGrass=false} = {}) {
   if (storage === undefined) { try { storage=globalThis.localStorage; } catch (cause) { throw new FarmCalendarError('STORAGE_UNAVAILABLE','本机存档不可用。',cause); } }
   if (!storage || typeof storage.getItem !== 'function' || typeof storage.setItem !== 'function') fail('STORAGE_UNAVAILABLE','本机存档不可用。');
   const read = key => { try { return storage.getItem(key); } catch (cause) { throw new FarmCalendarError('STORAGE_READ','读取存档失败。',cause); } };
@@ -107,6 +112,7 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
       validate(state);
       if(state.schemaVersion>=4&&supportsCropLifecycle!==true)fail('CROP_LIFECYCLE_NOT_READY','此版本暂不支持作物阶段存档，原内容已保留。');
       if(state.schemaVersion>=5&&supportsUnifiedSoil!==true)fail('UNIFIED_SOIL_NOT_READY','此版本暂不支持统一土壤存档。');
+      if(state.schemaVersion>=8&&supportsGrass!==true)fail('GRASS_NOT_READY','此版本暂不支持草场存档。');
       if(state.schemaVersion>=6&&supportsIndoorPots!==true)fail('INDOOR_POTS_NOT_READY','此版本暂不支持室内花盆存档。');
       if(Object.hasOwn(state,'kitchen')&&supportsCooperativeKitchen!==true)fail('COOPERATIVE_KITCHEN_NOT_READY','此版本暂不支持合作厨房，原存档已保留。');
       if (read(LEGACY_FARM_CALENDAR_SAVE_KEY)!==state.legacy.farm || read(OVERWORLD_SAVE_KEY)!==state.legacy.world || read(CALENDAR_SAVE_KEY)!==state.legacy.calendar)
@@ -147,19 +153,31 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
   return Object.freeze({
     load(){ return clone(readState().state); },
     soilView(){if(!supportsUnifiedSoil)fail('UNIFIED_SOIL_NOT_READY','未启用统一土壤。');const snapshot=readState();return {schemaVersion:snapshot.state.schemaVersion,revision:snapshot.state.revision,sourceRevisions:snapshot.sourceRevisions??null,soil:clone(snapshot.soilCandidate)};},
-    commit(command,{expectedRevision,expectedKitchenRevision,kitchenContext,expectedSoilSources,expectedPotRevision,indoorPotContext,indoorPotRooms}={}) {
+    commit(command,{expectedRevision,expectedKitchenRevision,kitchenContext,expectedSoilSources,expectedPotRevision,indoorPotContext,indoorPotRooms,grassContext}={}) {
       const snapshot=readState(), state=snapshot.state;
       if (expectedRevision !== undefined && (!integer(expectedRevision) || expectedRevision !== state.revision)) fail('REVISION_CONFLICT','存档已更新，请重新读取。');
       if (!command || typeof command !== 'object' || Array.isArray(command)) fail('INVALID_COMMAND','未知操作。');
       if(expectedSoilSources!==undefined&&(!supportsUnifiedSoil||!exact(expectedSoilSources,['terrain','soil'])||expectedSoilSources.terrain!==snapshot.terrainRaw||expectedSoilSources.soil!==snapshot.soilRaw))fail('REVISION_CONFLICT','土地已变化，请重新读取。');
-      if(supportsCropLifecycle===true&&state.schemaVersion===3&&['plant','plantPlots','water','waterPlots','harvest','harvestPlots','advanceDay','clearCrop','tillSoil','reclaimSoil','indoorPotAction'].includes(command.type)){
+      if(supportsCropLifecycle===true&&state.schemaVersion===3&&['plant','plantPlots','water','waterPlots','harvest','harvestPlots','advanceDay','clearCrop','tillSoil','reclaimSoil','indoorPotAction','grassAction'].includes(command.type)){
         for(const plot of Object.values(state.plots))plot.lifecycle=createCropLifecycle(currentCropData(plot.crop),{completedDays:plot.watered});
         state.schemaVersion=4;
       }
-      if(supportsUnifiedSoil&&state.schemaVersion===4&&['plant','plantPlots','water','waterPlots','harvest','harvestPlots','advanceDay','clearCrop','tillSoil','reclaimSoil','indoorPotAction'].includes(command.type)){
+      if(supportsUnifiedSoil&&state.schemaVersion===4&&['plant','plantPlots','water','waterPlots','harvest','harvestPlots','advanceDay','clearCrop','tillSoil','reclaimSoil','indoorPotAction','grassAction'].includes(command.type)){
         state.soil=clone(snapshot.soilCandidate);state.schemaVersion=5;
       }
-      let roomRaw;
+      if(command.type==='grassAction'){
+        if(!supportsGrass||!supportsIndoorPots||!supportsUnifiedSoil||!supportsCropLifecycle)fail('GRASS_NOT_READY','请使用支持完整草场的版本。');
+        state.inventory={teaSapling:0,teaLeaf:0,...state.inventory};state.indoorPots??={};state.grass??=createGrassFarm(state.calendar);state.schemaVersion=8;
+      }
+      let roomRaw,grassBuildingRaw,grassPathsRaw;
+      function checkedGrassContext(){
+        if(!grassContext||!integer(grassContext.buildingRevision)||!integer(grassContext.pathRevision))fail('INVALID_GRASS_CONTEXT','请在农场锁内重新读取建筑和道路。');
+        const raw=read('couplefit-building-v1'),pathRaw=read(PLAYER_PATHS_SAVE_KEY),storageView={getItem:key=>read(key),setItem(){throw Error('read only');}};
+        const buildings=createBuildingStore({storage:storageView,supportsCottageLayout:true,supportsInteriorLayout:true,supportsInteriorDecorations:true,supportsKitchenStations:true,supportsHouseDesign:true,supportsGarden:true,supportsResourceClumps:true,supportsFences:true,supportsTreeLifecycle:true,supportsFruitTrees:true,supportsGrassFacilities:true}).load();
+        const paths=createPlayerPathStore({storage:storageView}).load();if(buildings.revision!==grassContext.buildingRevision||paths.revision!==grassContext.pathRevision)fail('REVISION_CONFLICT','农场建筑或道路已变化。');
+        if(grassBuildingRaw!==undefined&&grassBuildingRaw!==raw||grassPathsRaw!==undefined&&grassPathsRaw!==pathRaw)fail('REVISION_CONFLICT','农场布局已变化。');grassBuildingRaw=raw;grassPathsRaw=pathRaw;return {...grassContext,buildings,roadTiles:paths.tiles.map(t=>t.tileId)};
+      }
+
       function checkedRoom(context,{actor=false}={}){
         if(!context||!validateInteriorLayout(context.room).ok||context.expectedRoomRevision!==context.room.revision)fail('ROOM_REVISION_CONFLICT','住宅布局已经变化，请重新读取。');
         const raw=read('couplefit-building-v1');let building;try{building=JSON.parse(raw);}catch{fail('INVALID_POT_CONTEXT','无法确认真实住宅。');}
@@ -173,6 +191,10 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
         return{flowers};
       }
       switch(command.type) {
+        case 'grassAction':{
+          if(!exact(command,['type','command'])||!command.command||typeof command.command.type!=='string'||!['buy','plant','cut','graze','withdrawHay'].includes(command.command.type))fail('INVALID_COMMAND','草场操作参数无效。');
+          applyGrassFarmCommand(state,command.command,checkedGrassContext());break;
+        }
         case 'indoorPotAction':{
           if(!supportsIndoorPots)fail('INDOOR_POTS_NOT_READY','未启用室内种植。');
           if(!integer(expectedRevision)||!integer(expectedPotRevision)||!exact(command,['type','command'])||!command.command||!['register','plant','water','harvest','inspect','tool','buyTeaSapling'].includes(command.command.type))fail('INVALID_COMMAND','花盆操作参数无效。');
@@ -200,6 +222,7 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
           if(state.schemaVersion<5||!exact(command,['type','plotIds'])||!Array.isArray(command.plotIds)||command.plotIds.length<1||!command.plotIds.every(soilTile)||new Set(command.plotIds).size!==command.plotIds.length)fail('INVALID_COMMAND','开垦参数无效。');
           if(command.plotIds.some(id=>soilIds(state.soil).includes(id)))fail('ALREADY_TILLED','所选土地已经开垦。');
           if(state.soil.tiles.length+command.plotIds.length>1000)fail('TILE_LIMIT','开垦土地已满。');
+          if(state.grass&&grassOccupiedPlots(state.grass.ledger).some(p=>command.plotIds.includes(`tile-${Math.floor(p.x/48)}-${Math.floor(p.y/48)}`)))fail('GRASS_OCCUPIED','先用镰刀清理草簇，再开垦。');
           state.soil.tiles.push(...command.plotIds);
           if(weatherForDay(state.calendar)==='rain')state.soil.watered.push(...command.plotIds);
           break;
@@ -375,6 +398,7 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
             const next=advanceCropProgress({completedDays:plot.watered,wateredToday:plot.wateredToday},{requiredDays:CROPS[plot.crop].waters,needsWatering:data.NeedsWatering,rainTomorrow:weatherForDay(cal)==='rain'});
             plot.watered=next.completedDays;plot.wateredToday=next.wateredToday;
           }
+          if(state.schemaVersion>=8)applyGrassFarmCommand(state,{type:'day'},checkedGrassContext());
           if(state.schemaVersion>=6){
             if(!Array.isArray(indoorPotRooms)||new Set(indoorPotRooms.map(c=>c?.room?.homeId)).size!==indoorPotRooms.length)fail('INVALID_POT_CONTEXT','过日需要所有已登记住宅的最新布局。');
             for(const [homeId,ledger]of Object.entries(state.indoorPots)){
@@ -432,6 +456,7 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
       if (read(FARM_CALENDAR_SAVE_KEY)!==snapshot.raw || (read(LEGACY_FARM_CALENDAR_SAVE_KEY)!==state.legacy.farm || read(OVERWORLD_SAVE_KEY)!==state.legacy.world || read(CALENDAR_SAVE_KEY)!==state.legacy.calendar))
         fail('REVISION_CONFLICT','存档已更新，请重新读取。');
       if(supportsUnifiedSoil&&(read(FARM_TERRAIN_SAVE_KEY)!==snapshot.terrainRaw||read(LEGACY_SOIL_SAVE_KEY)!==snapshot.soilRaw))fail('REVISION_CONFLICT','土地已变化，请重试。');
+      if(grassBuildingRaw!==undefined&&(read('couplefit-building-v1')!==grassBuildingRaw||read(PLAYER_PATHS_SAVE_KEY)!==grassPathsRaw))fail('REVISION_CONFLICT','草场设施或道路已变化，未保存。');
       if(roomRaw!==undefined&&read('couplefit-building-v1')!==roomRaw)fail('ROOM_REVISION_CONFLICT','住宅布局已变化，操作未保存。');
       try { storage.setItem(FARM_CALENDAR_SAVE_KEY,JSON.stringify(state)); } catch(cause) { throw new FarmCalendarError('STORAGE_WRITE','保存失败，操作未保存。',cause); }
       return clone(state);
