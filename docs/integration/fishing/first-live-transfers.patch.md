@@ -112,6 +112,6 @@ const transfers = createAquacultureCommands({
 });
 ```
 
-面板继续传本次确认时持有的设施、鱼篓和内容修订。鱼塘命令为 `{type:'stock',fish}`、`{type:'withdraw'}`、`{type:'collect'}`，展示缸为 `{type:'place',slot,fish}` 与 `{type:'take',slot}`。宿主用 `transfers.execute` 的实存回读渲染鱼塘或缸。现有写锁涵盖读取、重新计算、保存和回读。用当前鱼塘面板时，首批不传 `onManage`，只开放鱼相关动作。 [命令外层](../../../game/ported/fishing/aquaculture-commands.mjs) · [鱼塘面板](../../../game/ported/fishing/pond-view.mjs) · [展示缸面板](../../../game/ported/fishing/tank-view.mjs)
+现有写锁涵盖读取、重新计算、保存和回读。正式弹层可使用 `mountFishFacilityPanel({target,lifecycle,commands:transfers,read:readCurrentFacility,signal,onSaved})`，其中 `readCurrentFacility` 是创建 `transfers` 时使用的同一同步读取。把返回的 `element` 放进正式弹层，在跨标签或日期更新时调用 `refresh()`，关闭时调用 `close()` 或终止父级 `signal`。`onSaved(view)` 用已读回的同一份状态刷新场景。此首批入口提供鱼塘投放、取回和幼鱼领取、展示缸精确槽位放入和取回。Chromium 合成宿主验证了这些控件和关闭时取消待锁操作，正式挂点仍待接入。 [面板挂接层](../../../game/ported/fishing/facility-panel-mount.mjs) · [命令外层](../../../game/ported/fishing/aquaculture-commands.mjs)
 
 受保护存档文件未修改。补丁副本的两个定向检查通过：一次真实投放只写当前钓鱼键一次并保留竿与放生记录；带伪造数量的投放命令被拒绝，存档字节未变。安装正式补丁后，最小现场验收是用南岸实际鱼获走正式建塘投放、收回和室内指定槽取放，重载核对同一鱼篓。
