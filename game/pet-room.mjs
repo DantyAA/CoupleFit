@@ -142,14 +142,22 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJo
     const picnic=kind==='gift'&&Object.hasOwn(COOKING_RECIPES,giftSelect.value);
     const giftName=kind==='gift'?(picnic?COOKING_RECIPES[giftSelect.value].name:Object.values(CROPS).find(c=>c.produce===giftSelect.value)?.name):null;
     busy=true; portrait.disabled=true;pat.disabled=true; feed.disabled=true; play.disabled=true; gift.disabled=true;giftSelect.disabled=true;
+    let refreshFailed=false;
     try {
       const nextState=await onAction(kind,kind==='gift'?giftSelect.value:undefined);
-      if (!closed && nextState) {renderBond(nextState);renderActivities(nextState);renderGiftChoices(nextState);renderJournal(nextState)}
-      if (!closed && kind==='pet' && catSprite) {catSprite.classList.remove('pet-room-cat-sprite--response');void catSprite.offsetWidth;catSprite.classList.add('pet-room-cat-sprite--response')}
-      if (!closed) feedback.textContent = kind === 'pet' ? '团团收到了你的温柔抚摸。' : kind === 'gift' ? picnic?`准备了${giftName}，记录了一次陪伴。`:`${giftName||'农场收获'}变成了一份陪伴礼物。` : kind === 'play' ? '你陪团团玩了一会儿。' : '团团享受了一次照护时光。';
+      if (!closed) {
+        try {
+          if(nextState){renderBond(nextState);renderActivities(nextState);renderGiftChoices(nextState);renderJournal(nextState)}
+          if(kind==='pet'&&catSprite){catSprite.classList.remove('pet-room-cat-sprite--response');void catSprite.offsetWidth;catSprite.classList.add('pet-room-cat-sprite--response')}
+          feedback.textContent = kind === 'pet' ? '团团收到了你的温柔抚摸。' : kind === 'gift' ? picnic?`准备了${giftName}，记录了一次陪伴。`:`${giftName||'农场收获'}变成了一份陪伴礼物。` : kind === 'play' ? '你陪团团玩了一会儿。' : '团团享受了一次照护时光。';
+        } catch(error) {
+          refreshFailed=true;
+          feedback.textContent='照护已保存，画面暂未更新。请关闭后重新打开查看。';
+        }
+      }
     } catch (error) {
       if (!closed) feedback.textContent = error.message || '这次照护没有保存成功，请稍后再试。';
-    } finally {busy=false; if(!closed){portrait.disabled=false;pat.disabled=false;feed.disabled=false;play.disabled=false;gift.disabled=false;giftSelect.disabled=false;}}
+    } finally {busy=false; if(!closed){portrait.disabled=refreshFailed;pat.disabled=refreshFailed;feed.disabled=refreshFailed;play.disabled=refreshFailed;gift.disabled=refreshFailed;giftSelect.disabled=refreshFailed;}}
   }
   close.addEventListener('click',dismiss);
   shade.addEventListener('click',event=>{if(event.target===shade)dismiss();});

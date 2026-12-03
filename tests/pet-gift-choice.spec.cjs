@@ -1,5 +1,17 @@
 const {test,expect}=require('@playwright/test');
 const gameUrl=process.env.CF_GAME_TEST_URL||'http://127.0.0.1:5173/game/';
+test('a saved gift is not reported as failed when the care view cannot refresh',async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify({schemaVersion:2,revision:1,inventory:{carrotSeed:4,strawberrySeed:3,pumpkinSeed:2,carrot:2,strawberry:0,pumpkin:0},plots:{},pet:{affection:0,interactions:0,lastAction:null},calendar:{year:1,season:'spring',day:1}})));
+ await page.goto(gameUrl);await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+ await page.locator('#pet-room').click();await page.getByLabel('选择农场礼物').selectOption('carrot');
+ await page.evaluate(()=>{const activities=document.querySelector('.pet-room-activities');activities.replaceChildren=()=>{throw Error('synthetic render failure')}});
+ const gift=page.getByRole('button',{name:'送收获礼物'});await gift.click();
+ await expect(page.getByRole('status').filter({hasText:'照护已保存，画面暂未更新'})).toBeVisible();
+ await expect(gift).toBeDisabled();
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().save.inventory.carrot)).toBe(1);
+ await page.getByRole('button',{name:'关闭宠物照护'}).click();await page.locator('#pet-room').click();
+ await expect(page.getByLabel('选择农场礼物').locator('option')).toHaveText('胡萝卜 · 1 个');
+});
 test('choose a farm harvest to give the cat',async({page})=>{
  await page.addInitScript(()=>{if(!localStorage.getItem('couplefit-farm-calendar-v2'))localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify({schemaVersion:2,revision:1,inventory:{carrotSeed:4,strawberrySeed:3,pumpkinSeed:2,carrot:1,strawberry:2,pumpkin:0},plots:{},pet:{affection:0,interactions:0,lastAction:null},calendar:{year:1,season:'spring',day:1}}))});
  await page.goto(gameUrl);await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
