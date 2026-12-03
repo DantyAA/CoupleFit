@@ -23,6 +23,7 @@ export const FURNITURE_FOOTPRINTS = Object.freeze({
 // Local farm facilities are not entries in the shared-home furniture catalog.
 // Keep that existing catalog aligned with its server geometry contract.
 export const FARM_FACILITY_FOOTPRINTS = Object.freeze({
+  fish_pond:Object.freeze({width:132,height:70,offsetY:0}),
   silo:Object.freeze({width:40,height:34,offsetY:0})
 });
 const placedFootprints=Object.freeze({...FURNITURE_FOOTPRINTS,...FARM_FACILITY_FOOTPRINTS});

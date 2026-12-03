@@ -7,14 +7,15 @@
  * Kitchen edits additionally require fresh occupied furniture IDs from the
  * food ledger; the adapter must gather them under the same shared write lock.
  */
+import {validFishTankOccupiedFurnitureIds} from './interior-fish-tanks.mjs';
 import {KITCHEN_STATIONS,isKitchenStationKind,validKitchenOccupiedFurnitureIds} from './interior-kitchen-stations.mjs';
 import {INTERACTION_CAPABILITIES} from './furniture-interactions.mjs';
 import {INTERIOR_DECORATIONS,upgradeInteriorDecorations} from './interior-decorations.mjs';
 const definition=(kind,width,height,layer='solid')=>Object.freeze({width,height,layer,...(INTERACTION_CAPABILITIES[kind]??{seats:0,slots:0})});
-export const INTERIOR_CATALOG=Object.freeze({bench:definition('bench',2,1),chair:definition('chair',1,1),table:definition('table',2,2),bed:definition('bed',2,3),planter:definition('planter',1,1),lantern:definition('lantern',1,1),rug:definition('rug',3,2,'rug'),...Object.fromEntries(Object.entries(KITCHEN_STATIONS).map(([kind,spec])=>[kind,definition(kind,spec.width,spec.height)]))});
+export const INTERIOR_CATALOG=Object.freeze({bench:definition('bench',2,1),chair:definition('chair',1,1),table:definition('table',2,2),bed:definition('bed',2,3),planter:definition('planter',1,1),lantern:definition('lantern',1,1),rug:definition('rug',3,2,'rug'),fish_tank:definition('fish_tank',2,1),...Object.fromEntries(Object.entries(KITCHEN_STATIONS).map(([kind,spec])=>[kind,definition(kind,spec.width,spec.height)]))});
 export const INTERIOR_WALL_FINISHES=Object.freeze(['cream','sage','blush']);
 export const INTERIOR_FLOOR_FINISHES=Object.freeze(['oak','maple','stone']);
-const kinds=Object.keys(INTERIOR_CATALOG),legacyKinds=kinds.filter(kind=>!isKitchenStationKind(kind)),rotations=[0,90,180,270],maxItems=256,maxInventory=999,maxId=999999999;
+const kinds=Object.keys(INTERIOR_CATALOG),kitchenKinds=kinds.filter(kind=>kind!=='fish_tank'),legacyKinds=kitchenKinds.filter(kind=>!isKitchenStationKind(kind)),rotations=[0,90,180,270],maxItems=256,maxInventory=999,maxId=999999999;
 const object=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 const exact=(o,keys)=>object(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
 const integer=n=>Number.isSafeInteger(n)&&n>=0;
@@ -38,9 +39,9 @@ function geometry(s){
 }
 function validate(s){
  const fields=['schemaVersion','homeId','revision','nextId','width','height','doorway','inventory','furniture','wallFinish','floorFinish'];
- if(!s||![1,2,3].includes(s.schemaVersion)||!exact(s,s.schemaVersion>=2?[...fields,'decorationInventory','surfaceItems']:fields)||!homeId(s.homeId)||!integer(s.revision)||!integer(s.nextId)||s.nextId<1||s.nextId>maxId||!integer(s.width)||!integer(s.height)||s.width<4||s.height<4||s.width>32||s.height>32||!point(s.doorway,s)||![0,s.width-1].includes(s.doorway.x)&&![0,s.height-1].includes(s.doorway.y)||!exact(s.inventory,s.schemaVersion>=3?kinds:legacyKinds)||!Object.values(s.inventory).every(n=>integer(n)&&n<=maxInventory)||!Array.isArray(s.furniture)||s.furniture.length>maxItems||!INTERIOR_WALL_FINISHES.includes(s.wallFinish)||!INTERIOR_FLOOR_FINISHES.includes(s.floorFinish))return 'INVALID_STATE';
+ if(!s||![1,2,3,4].includes(s.schemaVersion)||!exact(s,s.schemaVersion>=2?[...fields,'decorationInventory','surfaceItems']:fields)||!homeId(s.homeId)||!integer(s.revision)||!integer(s.nextId)||s.nextId<1||s.nextId>maxId||!integer(s.width)||!integer(s.height)||s.width<4||s.height<4||s.width>32||s.height>32||!point(s.doorway,s)||![0,s.width-1].includes(s.doorway.x)&&![0,s.height-1].includes(s.doorway.y)||!exact(s.inventory,s.schemaVersion>=4?kinds:s.schemaVersion>=3?kitchenKinds:legacyKinds)||!Object.values(s.inventory).every(n=>integer(n)&&n<=maxInventory)||!Array.isArray(s.furniture)||s.furniture.length>maxItems||!INTERIOR_WALL_FINISHES.includes(s.wallFinish)||!INTERIOR_FLOOR_FINISHES.includes(s.floorFinish))return 'INVALID_STATE';
  const ids=new Set();
- for(const f of s.furniture){if(!exact(f,['id','kind','x','y','rotation'])||typeof f.id!=='string'||!/^interior-[1-9]\d{0,8}$/.test(f.id)||Number(f.id.slice(9))>=s.nextId||ids.has(f.id)||!Object.hasOwn(INTERIOR_CATALOG,f.kind)||s.schemaVersion<3&&isKitchenStationKind(f.kind)||!integer(f.x)||!integer(f.y)||!rotations.includes(f.rotation))return 'INVALID_STATE';ids.add(f.id)}
+ for(const f of s.furniture){if(!exact(f,['id','kind','x','y','rotation'])||typeof f.id!=='string'||!/^interior-[1-9]\d{0,8}$/.test(f.id)||Number(f.id.slice(9))>=s.nextId||ids.has(f.id)||!Object.hasOwn(INTERIOR_CATALOG,f.kind)||s.schemaVersion<3&&isKitchenStationKind(f.kind)||s.schemaVersion<4&&f.kind==='fish_tank'||!integer(f.x)||!integer(f.y)||!rotations.includes(f.rotation))return 'INVALID_STATE';ids.add(f.id)}
  if(s.schemaVersion>=2){
   if(!exact(s.decorationInventory,Object.keys(INTERIOR_DECORATIONS))||!Object.values(s.decorationInventory).every(n=>integer(n)&&n<=maxInventory)||!Array.isArray(s.surfaceItems)||s.surfaceItems.length>maxItems*4)return 'INVALID_STATE';
   const slots=new Set();for(const item of s.surfaceItems){const id=`${item?.furnitureId}:${item?.slot}`;if(!exact(item,['furnitureId','slot','kind'])||!Object.hasOwn(INTERIOR_DECORATIONS,item.kind)||!integer(item.slot)||item.slot>3||slots.has(id)||!s.furniture.some(f=>f.id===item.furnitureId&&f.kind==='table'))return 'INVALID_STATE';slots.add(id);}
@@ -68,7 +69,7 @@ export function createInteriorLayout({homeId,width=10,height=8,doorway,inventory
  * reclaim {id}; wall/floor {finish}. homeId is an explicit scope check, not auth.
  * Pure failures and discarded previews cannot write or consume external items.
  */
-export function applyInteriorLayout(snapshot,command,{homeId:scope,expectedRevision,actors,kitchenOccupiedFurnitureIds}={}){
+export function applyInteriorLayout(snapshot,command,{homeId:scope,expectedRevision,actors,kitchenOccupiedFurnitureIds,occupiedFishTankFurnitureIds}={}){
  const valid=validate(snapshot);if(typeof valid==='string')return error('INVALID_STATE');
  if(scope!==snapshot.homeId)return error('HOME_MISMATCH');
  if(!integer(expectedRevision)||expectedRevision!==snapshot.revision)return error('REVISION_CONFLICT');
@@ -99,7 +100,7 @@ export function applyInteriorLayout(snapshot,command,{homeId:scope,expectedRevis
  }else if(command.type==='wall'||command.type==='floor'){
   const wall=command.type==='wall';if(!(wall?INTERIOR_WALL_FINISHES:INTERIOR_FLOOR_FINISHES).includes(command.finish))return error('INVALID_FINISH');next[wall?'wallFinish':'floorFinish']=command.finish;
  }else if(command.type==='place'){
-  if(!Object.hasOwn(INTERIOR_CATALOG,command.kind)||next.schemaVersion<3&&isKitchenStationKind(command.kind)||!integer(command.x)||!integer(command.y)||!rotations.includes(command.rotation))return error('INVALID_COMMAND');
+  if(!Object.hasOwn(INTERIOR_CATALOG,command.kind)||next.schemaVersion<3&&isKitchenStationKind(command.kind)||next.schemaVersion<4&&command.kind==='fish_tank'||!integer(command.x)||!integer(command.y)||!rotations.includes(command.rotation))return error('INVALID_COMMAND');
   if(next.furniture.length>=maxItems||next.nextId===maxId)return error('ITEM_LIMIT');
   if(next.inventory[command.kind]<1)return error('ITEM_UNAVAILABLE');
   next.inventory[command.kind]--;next.furniture.push({id:`interior-${next.nextId++}`,kind:command.kind,x:command.x,y:command.y,rotation:command.rotation});
@@ -109,6 +110,7 @@ export function applyInteriorLayout(snapshot,command,{homeId:scope,expectedRevis
    if(!validKitchenOccupiedFurnitureIds(kitchenOccupiedFurnitureIds,snapshot))return error('INVALID_KITCHEN_OCCUPANCY');
    if(kitchenOccupiedFurnitureIds.includes(item.id))return error('KITCHEN_OCCUPIED');
   }
+  if(command.type==='reclaim'&&item.kind==='fish_tank'){if(!validFishTankOccupiedFurnitureIds(occupiedFishTankFurnitureIds,snapshot))return error('INVALID_FISH_TANK_OCCUPANCY');if(occupiedFishTankFurnitureIds.includes(item.id))return error('FISH_TANK_OCCUPIED');}
   if(command.type==='reclaim'){if(next.inventory[item.kind]===maxInventory)return error('INVENTORY_LIMIT');if(next.schemaVersion>=2){const returned=next.surfaceItems.filter(surface=>surface.furnitureId===item.id);for(const kind of Object.keys(INTERIOR_DECORATIONS)){const count=returned.filter(surface=>surface.kind===kind).length;if(next.decorationInventory[kind]+count>maxInventory)return error('INVENTORY_LIMIT');next.decorationInventory[kind]+=count;}next.surfaceItems=next.surfaceItems.filter(surface=>surface.furnitureId!==item.id);}next.inventory[item.kind]++;next.furniture.splice(i,1)}
   else if(command.type==='move'){if(!integer(command.x)||!integer(command.y))return error('INVALID_COMMAND');item.x=command.x;item.y=command.y}
   else{if(!rotations.includes(command.rotation))return error('INVALID_COMMAND');item.rotation=command.rotation}

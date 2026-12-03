@@ -3154,11 +3154,22 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partially-integrated",
+      "destination": [
+        "game/machine-runtime.mjs"
+      ],
+      "verification": [
+        "Exact source hash verified; actual read/method coverage and executable destination recorded in linked batch map"
+      ],
       "bytes": 17892,
-      "sha256": "81351dae7c76c5fd5286df3fd6a79323ccb7eb4c728fac6729a2e6ab87209794"
+      "sha256": "81351dae7c76c5fd5286df3fd6a79323ccb7eb4c728fac6729a2e6ab87209794",
+      "methodMap": {
+        "path": "docs/integration/MACHINE_SOURCE_METHOD_MAP.md",
+        "reviewedMembers": 12
+      },
+      "remaining": [
+        "Engine source coverage is scoped as documented; complete Object lifecycle, stats/effects/world factories and all machine producers pending"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley/MapSeat.cs",
@@ -3526,11 +3537,22 @@
         "System.Xml.Serialization",
         "xTile.Dimensions"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partially-integrated",
+      "destination": [
+        "game/machine-runtime.mjs"
+      ],
+      "verification": [
+        "Exact source hash verified; actual read/method coverage and executable destination recorded in linked batch map"
+      ],
       "bytes": 233266,
-      "sha256": "bf0b6f546207ac857f6d655f87debda6568e73bedaea0798ad3d4342b699b233"
+      "sha256": "bf0b6f546207ac857f6d655f87debda6568e73bedaea0798ad3d4342b699b233",
+      "methodMap": {
+        "path": "docs/integration/MACHINE_SOURCE_METHOD_MAP.md",
+        "reviewedMembers": 3
+      },
+      "remaining": [
+        "Engine source coverage is scoped as documented; complete Object lifecycle, stats/effects/world factories and all machine producers pending"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley/Options.cs",
@@ -4961,24 +4983,30 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "standalone-preview-not-integrated",
+      "status": "partially-integrated",
       "destination": [
         "game/ported/fishing/pond-rules.mjs",
         "game/ported/fishing/pond-view.mjs",
-        "game/ported/fishing/pond-preview.mjs"
+        "game/ported/fishing/pond-preview.mjs",
+        "game/fish-facility-host.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/fish-facility-scene.mjs",
+        "game/interior-fish-tanks.mjs"
       ],
       "verification": [
         "Remote source 1e70534866c67115eead2eea64e5afb3b50b0c6e merged preserving ancestry",
         "Integration checkout: fishing attempt/session/store/pond related 22 unit tests passed",
         "Second computer reports preview-only browser verification; main scene and real inventory not yet connected",
-        "Peer method map merged from 045eaadf7df2338f94b7490029fc02353d5d1f93; integration checkout fishing and three new terrain/farming cores: 85 Node tests passed"
+        "Peer method map merged from 045eaadf7df2338f94b7490029fc02353d5d1f93; integration checkout fishing and three new terrain/farming cores: 85 Node tests passed",
+        "Formal farm schema10 owns fish, ponds, tanks, pending production and roe together; legacy fish keys immutable migration inputs with raw conflict guards",
+        "One persisted pond chain: real material construction, inventory2->put1->nonempty demolition refused->take1->empty demolition refunds, changed legacy input rejected",
+        "One actual mobile pond build/put/take/reload chain passed with health sentinel unchanged and pageerrors0; indoor tank rule chain passed, full indoor browser chain still pending"
       ],
       "bytes": 41346,
       "sha256": "317fbc181deabe5aa1ea39a7fa9e194a84dad4f48022faee8c9ed078699be6d9",
       "remaining": [
-        "Facility construction/placement/ownership not integrated",
-        "Pond and real fish basket must share one atomic snapshot before stocking is enabled",
-        "Original pond production variety, capacity upgrades, population gates and associated art remain pending"
+        "Source-specific complete upgrades/request handling, full source effects/animation and server authority remain partial",
+        "Tank accessories and full indoor browser interaction remain pending"
       ],
       "methodMap": {
         "path": "docs/integration/fishing/methods/fish-pond.md",
@@ -12283,21 +12311,27 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "standalone-preview-not-integrated",
+      "status": "partially-integrated",
       "destination": [
         "game/ported/fishing/fish-tank-rules.mjs",
-        "game/ported/fishing/tank-view.mjs"
+        "game/ported/fishing/tank-view.mjs",
+        "game/fish-facility-host.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/fish-facility-scene.mjs",
+        "game/interior-fish-tanks.mjs"
       ],
       "verification": [
         "Second computer commit 3f6fcba merged; related Node tests passed in main integration checkout",
-        "Peer method map merged from 045eaadf7df2338f94b7490029fc02353d5d1f93; integration checkout fishing and three new terrain/farming cores: 85 Node tests passed"
+        "Peer method map merged from 045eaadf7df2338f94b7490029fc02353d5d1f93; integration checkout fishing and three new terrain/farming cores: 85 Node tests passed",
+        "Formal farm schema10 owns fish, ponds, tanks, pending production and roe together; legacy fish keys immutable migration inputs with raw conflict guards",
+        "One persisted pond chain: real material construction, inventory2->put1->nonempty demolition refused->take1->empty demolition refunds, changed legacy input rejected",
+        "One actual mobile pond build/put/take/reload chain passed with health sentinel unchanged and pageerrors0; indoor tank rule chain passed, full indoor browser chain still pending"
       ],
       "bytes": 17964,
       "sha256": "dd1af59d57bafedd68bed558d37dedae48b3a418a921b84e105c949344433194",
       "remaining": [
-        "Current three-slot implementation is not the full source behavior",
-        "Category-specific capacities, deposit filtering, decoration placement, dynamic fish simulation pending",
-        "Formal interior furniture, permissions and atomic fish inventory transaction not connected"
+        "Source-specific complete upgrades/request handling, full source effects/animation and server authority remain partial",
+        "Tank accessories and full indoor browser interaction remain pending"
       ],
       "methodMap": {
         "path": "docs/integration/fishing/methods/fish-tank-furniture.md",
@@ -14578,11 +14612,24 @@
         "System",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partially-integrated",
+      "destination": [
+        "game/ported/animals/animal-harvest-tools.mjs"
+      ],
+      "verification": [
+        "Exact source hash verified; actual read/method coverage and executable destination recorded in linked batch map",
+        "Formal farm capability schema3, real tool purchase/economy, correct-tool harvest and quality index saved in one snapshot",
+        "One persistent farm chain passed: actual barn/cow/sheep, three days care,170 coins+3driftwood+3pebble paid, correct tools collect milk1/wool1, quality indexed, old writer rejected, health unchanged"
+      ],
       "bytes": 4082,
-      "sha256": "a3530c3054f32457ac8c07176c1f4dbd5bcfbfd2ce3e4a2c527617087c663ba1"
+      "sha256": "a3530c3054f32457ac8c07176c1f4dbd5bcfbfd2ce3e4a2c527617087c663ba1",
+      "methodMap": {
+        "path": "docs/integration/ANIMAL_HARVEST_TOOLS_BATCH_01.md",
+        "reviewedMembers": 8
+      },
+      "remaining": [
+        "Source spatial animal picking, avatar four-frame tool animation, sounds, stamina and network events remain intents or pending"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Tools/Pan.cs",
@@ -14642,11 +14689,24 @@
         "System",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partially-integrated",
+      "destination": [
+        "game/ported/animals/animal-harvest-tools.mjs"
+      ],
+      "verification": [
+        "Exact source hash verified; actual read/method coverage and executable destination recorded in linked batch map",
+        "Formal farm capability schema3, real tool purchase/economy, correct-tool harvest and quality index saved in one snapshot",
+        "One persistent farm chain passed: actual barn/cow/sheep, three days care,170 coins+3driftwood+3pebble paid, correct tools collect milk1/wool1, quality indexed, old writer rejected, health unchanged"
+      ],
       "bytes": 3118,
-      "sha256": "305b82e75b5415d95a3358bc8e4efa7e6c7e8fbb80dba2666d0e5f6e437901e5"
+      "sha256": "305b82e75b5415d95a3358bc8e4efa7e6c7e8fbb80dba2666d0e5f6e437901e5",
+      "methodMap": {
+        "path": "docs/integration/ANIMAL_HARVEST_TOOLS_BATCH_01.md",
+        "reviewedMembers": 9
+      },
+      "remaining": [
+        "Source spatial animal picking, avatar four-frame tool animation, sounds, stamina and network events remain intents or pending"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Tools/Slingshot.cs",
@@ -15309,11 +15369,22 @@
         "Microsoft.Xna.Framework",
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-adapted",
+      "destination": [
+        "game/ported/data/machines/schema-helpers.mjs"
+      ],
+      "verification": [
+        "Exact source hash verified; actual read/method coverage and executable destination recorded in linked batch map"
+      ],
       "bytes": 2706,
-      "sha256": "bc50e3e4f83f3eb86aefba7c8f16fb3341a264aad03b2f4baa2dfc7d9082e699"
+      "sha256": "bc50e3e4f83f3eb86aefba7c8f16fb3341a264aad03b2f4baa2dfc7d9082e699",
+      "methodMap": {
+        "path": "docs/integration/MACHINE_SOURCE_METHOD_MAP.md",
+        "reviewedMembers": 19
+      },
+      "remaining": [
+        "Data/registry or sprite adapter exists; full gameplay item effects, sprite art, buffs/geodes and complete world consumers still pending"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData/TriggerActionData.cs",
@@ -15360,11 +15431,22 @@
       "imports": [
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/data/objects/buff-attributes-data.mjs"
+      ],
+      "verification": [
+        "Exact source hash verified; actual read/method coverage and executable destination recorded in linked batch map"
+      ],
       "bytes": 1629,
-      "sha256": "a8bdc06a72854ef4d360527ab89c8d0cc5c1c2947d639fc2c24e84482671d344"
+      "sha256": "a8bdc06a72854ef4d360527ab89c8d0cc5c1c2947d639fc2c24e84482671d344",
+      "methodMap": {
+        "path": "docs/integration/OBJECT_DATA_BATCH_01.md",
+        "reviewedMembers": 10
+      },
+      "remaining": [
+        "Data/registry or sprite adapter exists; full gameplay item effects, sprite art, buffs/geodes and complete world consumers still pending"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Buffs/BuffData.cs",
@@ -17050,11 +17132,22 @@
         "StardewValley.GameData.Buffs",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/data/objects/object-buff-data.mjs"
+      ],
+      "verification": [
+        "Exact source hash verified; actual read/method coverage and executable destination recorded in linked batch map"
+      ],
       "bytes": 2467,
-      "sha256": "ecf173464f7004a582152f8023f7ba52179d40e283a7e5af31064fe2a16edeec"
+      "sha256": "ecf173464f7004a582152f8023f7ba52179d40e283a7e5af31064fe2a16edeec",
+      "methodMap": {
+        "path": "docs/integration/OBJECT_DATA_BATCH_01.md",
+        "reviewedMembers": 9
+      },
+      "remaining": [
+        "Data/registry or sprite adapter exists; full gameplay item effects, sprite art, buffs/geodes and complete world consumers still pending"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Objects/ObjectData.cs",
@@ -17063,11 +17156,26 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/objects/object-data.mjs",
+        "game/object-data-host.mjs",
+        "game/machine-runtime.mjs"
+      ],
+      "verification": [
+        "Exact source hash verified; actual read/method coverage and executable destination recorded in linked batch map",
+        "Formal workshop registry now projects actual crop/product definitions into ObjectData and shared ItemQuery",
+        "One source registry machine chain: real catalog base price40 preserved through production and count inventory, customized price override rejected; no fabricated unknown prices"
+      ],
       "bytes": 4520,
-      "sha256": "83a5bd7b229261374c2960aba646c1659e875e3cd58639becd52b34fd5b6a006"
+      "sha256": "83a5bd7b229261374c2960aba646c1659e875e3cd58639becd52b34fd5b6a006",
+      "methodMap": {
+        "path": "docs/integration/OBJECT_DATA_BATCH_01.md",
+        "reviewedMembers": 21
+      },
+      "remaining": [
+        "Data/registry or sprite adapter exists; full gameplay item effects, sprite art, buffs/geodes and complete world consumers still pending"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Objects/ObjectGeodeDropData.cs",
@@ -17075,11 +17183,22 @@
       "imports": [
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/data/objects/object-geode-drop-data.mjs"
+      ],
+      "verification": [
+        "Exact source hash verified; actual read/method coverage and executable destination recorded in linked batch map"
+      ],
       "bytes": 1115,
-      "sha256": "0e962d352e3951a2a7b5a3bc90c92393fb19f7baeb0d989d3e9607eb559c9fc1"
+      "sha256": "0e962d352e3951a2a7b5a3bc90c92393fb19f7baeb0d989d3e9607eb559c9fc1",
+      "methodMap": {
+        "path": "docs/integration/OBJECT_DATA_BATCH_01.md",
+        "reviewedMembers": 3
+      },
+      "remaining": [
+        "Data/registry or sprite adapter exists; full gameplay item effects, sprite art, buffs/geodes and complete world consumers still pending"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Pants/PantsData.cs",

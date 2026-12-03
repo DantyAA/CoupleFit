@@ -1,6 +1,8 @@
 import {ANIMAL_HOMES, ANIMAL_SPECIES, getAnimalCareFeedback, validateAnimalCare} from './animal-care.mjs';
 import {ANIMAL_HOME_COSTS, ANIMAL_ADOPTION_COSTS} from './farm-calendar-store.mjs';
 import {EXPLORATION_ITEMS} from './exploration-rules.mjs';
+import {FARM_ANIMAL_DATA_CATALOG} from './farm-animal-data-host.mjs';
+import {ANIMAL_HARVEST_TOOLS,ANIMAL_HARVEST_TOOL_COSTS} from './ported/animals/animal-harvest-tools.mjs';
 
 const PRODUCTS = {egg:'鸡蛋', milk:'牛奶', wool:'羊毛'};
 const FEEDS = {hay:'干草'};
@@ -14,8 +16,9 @@ const FEEDS = {hay:'干草'};
  * onSell(product, quantity) perform the respective persisted host operations.
  * The host validates costs and availability; this view creates no resources.
  */
-export function createAnimalView({state, inventory, coins, materials, onCommand, onMakeFeed, onSell, makeId, message = ''}) {
+export function createAnimalView({state, inventory, coins, materials, onCommand, onMakeFeed, onSell, makeId, supportsAnimalHarvestTools=false, message = ''}) {
   validateAnimalCare(state);
+  const harvestToolsEnabled=supportsAnimalHarvestTools||state.schemaVersion>=3;
   if (!inventory || typeof inventory !== 'object' || Array.isArray(inventory)) throw new TypeError('农场库存无效');
   const root = document.createElement('div');
   root.className = 'animal-view';
@@ -67,11 +70,12 @@ export function createAnimalView({state, inventory, coins, materials, onCommand,
     const node = el('button', 'animal-view__button', label);
     node.type = 'button';
     node.disabled = disabled || typeof onCommand !== 'function';
-    node.addEventListener('click', () => dispatch(command));
+    node.addEventListener('click', () => {if(command.type==='collect'&&command.tool){const card=node.closest('.animal-view__animal');card?.animate?.([{transform:'translateY(0)'},{transform:'translateY(-3px)'},{transform:'translateY(0)'}],{duration:200});status.textContent=command.tool==='MilkPail'?'正在挤奶…':'正在剪毛…';}dispatch(command);});
     return node;
   };
 
   root.append(el('p', 'animal-view__intro', `第 ${state.day} 天 · 干草 ${count('hay')} 份${hasBalance ? ` · 经营币 ${coins}` : ''}`));
+  if(harvestToolsEnabled){const tools=el('div','animal-view__batch');for(const [tool,cost]of Object.entries(ANIMAL_HARVEST_TOOL_COSTS)){const owned=state.harvestTools?.[tool]===true,label=ANIMAL_HARVEST_TOOLS[tool].displayName;tools.append(button(owned?`${label} · 已拥有`:`制作${label} · ${costLabel(cost)}`,owned||!canAfford(cost),{type:'buyHarvestTool',tool}));}root.append(tools);}
   if (!homes.length) root.append(el('p', 'animal-view__empty', '还没有动物住所。建好鸡舍或畜舍后，就可以迎接新伙伴。'));
   else {
     const summary = el('p', 'animal-view__homes');
@@ -83,7 +87,7 @@ export function createAnimalView({state, inventory, coins, materials, onCommand,
     const batch = el('div', 'animal-view__batch');
     const unfed = animals.filter(([, animal]) => animal.fedDay !== state.day);
     const uncared = animals.filter(([, animal]) => animal.caredDay !== state.day);
-    const ready = animals.some(([, animal]) => animal.stored > 0);
+    const ready = animals.some(([, animal]) => animal.stored > 0&&(!harvestToolsEnabled||FARM_ANIMAL_DATA_CATALOG[animal.species].HarvestType===0));
     const needed = Object.create(null);
     for (const [, animal] of unfed) {
       const feed = ANIMAL_SPECIES[animal.species].feed;
@@ -94,7 +98,7 @@ export function createAnimalView({state, inventory, coins, materials, onCommand,
     if (unfed.length && !enoughFeed) feedAll.title = '干草不足，请先制作或逐只喂食';
     batch.append(feedAll,
       button(`全部陪伴${uncared.length ? ` · ${uncared.length}` : ''}`, !uncared.length, {type:'careAll'}),
-      button('全部收取', !ready, {type:'collectAll'}));
+      button(harvestToolsEnabled?'收取所有鸡蛋':'全部收取', !ready, {type:'collectAll'}));
     root.append(batch);
   }
 
@@ -120,7 +124,10 @@ export function createAnimalView({state, inventory, coins, materials, onCommand,
     if (!fed && count(species.feed) < 1) feed.title = `${FEEDS[species.feed]}不足`;
     const companion = button(cared ? '已陪伴' : '陪伴', cared, {type:'care', id});
     companion.setAttribute('aria-label', `${companion.textContent}：${animal.name}`);
-    const collect = button('收取', !animal.stored, {type:'collect', id});
+    const tool=harvestToolsEnabled?FARM_ANIMAL_DATA_CATALOG[animal.species].HarvestTool:null;
+    const owned=!tool||state.harvestTools?.[tool]===true;
+    const collect = button(tool?(tool==='MilkPail'?'挤奶':'剪毛'):'收取', !animal.stored||!owned, {type:'collect', id,...(tool?{tool}:{})});
+    if(!owned)collect.title=`请先制作${ANIMAL_HARVEST_TOOLS[tool].displayName}`;
     collect.setAttribute('aria-label', `收取${animal.name}的${PRODUCTS[species.product]}`);
     actions.append(feed, companion, collect);
     const settings = el('details', 'animal-view__settings');
