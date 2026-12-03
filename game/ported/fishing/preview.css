@@ -1,0 +1,99 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, "Microsoft YaHei", sans-serif;
+  color: #263d33;
+  background: #f4efdc;
+  font-synthesis: none;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  min-height: 100svh;
+  background: radial-gradient(ellipse at 14% 0%, #f8f6e5 10%, transparent 60%), #efead6;
+}
+button, a { -webkit-tap-highlight-color: transparent; }
+button { font: inherit; }
+:focus-visible { outline: 3px solid #98551e; outline-offset: 4px; }
+
+.pond-preview { width: min(100% - 36px, 740px); margin: auto; padding: clamp(22px, 6vw, 56px) 0 24px; }
+.preview-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 15px; }
+.preview-heading h1 { margin: 0 0 4px; font-size: clamp(26px, 6.5vw, 42px); letter-spacing: .03em; line-height: 1.1; }
+.preview-heading p, .preview-note { color: #56634c; font-size: 13px; margin: 0; }
+.back-link { display: inline-grid; place-content: center; min-height: 44px; color: #385745; font-size: 14px; white-space: nowrap; text-underline-offset: 4px; }
+.fishing-board { overflow: hidden; border: 1px solid #b9b89d; border-radius: 19px; background: #fdfbef; box-shadow: 0 12px 30px #473f201c; }
+
+.pond { position: relative; aspect-ratio: 2; overflow: hidden; background: #628e7b; }
+.pond-picture { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cast-line {
+  position: absolute;
+  left: 26%;
+  top: 77%;
+  width: var(--line-length, 36%);
+  height: 1px;
+  transform: rotate(-14deg);
+  transform-origin: left center;
+  background: linear-gradient(90deg, #fffbdc25, #fffbdce0 45%, #fffde8);
+  box-shadow: 0 1px 1px #193e3e50;
+}
+.float-ripple { position: absolute; right: 0; top: 0; transform: translate(50%, -70%) rotate(14deg); }
+.float-ripple::before { position: absolute; inset: 65% -55% -24%; border-radius: 50%; border: 1px solid #f9fff3bd; content: ""; }
+.float-art {
+  display: block;
+  width: clamp(14px, 3vw, 25px);
+  animation: float-rock 2s ease-in-out infinite alternate;
+}
+[data-phase="bite"] .float-ripple::before { inset: 40% -95% -32%; border: 2px solid #fffcee; }
+[data-phase="bite"] .float-art { animation: float-dip .4s ease-in-out infinite alternate; }
+@keyframes float-rock { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+@keyframes float-dip { to { transform: translateY(48%) rotate(12deg); } }
+.catch {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  left: 44%;
+  top: 23%;
+  width: clamp(56px, 15vw, 108px);
+  aspect-ratio: 1;
+  border: 1px solid #fffae7;
+  border-radius: 50%;
+  background: #f9edcbed;
+  box-shadow: 0 6px 20px #183e3755;
+}
+.catch img { width: 74%; height: 74%; object-fit: contain; }
+
+.play-area { display: grid; gap: 15px; padding: clamp(15px, 3.6vw, 26px); }
+.phase-status h2 { margin: 0 0 5px; font-size: 21px; }
+.phase-status p { margin: 0; color: #4e604c; font-size: 14px; line-height: 1.55; }
+.fight-meters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.fight-meters label { display: grid; gap: 6px; color: #445742; font-size: 13px; }
+progress, meter { display: block; width: 100%; height: 14px; accent-color: #3a725b; }
+progress { appearance: none; overflow: hidden; border: 0; border-radius: 20px; background: #e6e2ce; }
+progress::-webkit-progress-bar { background: #e6e2ce; }
+progress::-webkit-progress-value { border-radius: 20px; background: #438168; }
+progress::-moz-progress-bar { border-radius: 20px; background: #438168; }
+
+.controls { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
+.controls button {
+  min-height: 48px;
+  padding: 7px 14px;
+  border: 1px solid #b4b69e;
+  border-radius: 12px;
+  background: #f6f3e5;
+  color: #2e493c;
+  font-weight: 650;
+  cursor: pointer;
+}
+#action { background: #2f6550; color: #fffdf2; border-color: #24553e; user-select: none; touch-action: none; }
+#action:active { background: #244e3f; }
+#action[aria-disabled="true"], #action:disabled { background: #e5e8d9; color: #465c4a; border-color: #c1c8b7; cursor: default; }
+[data-phase="bite"] #action { background: #98501f; border-color: #824017; }
+[data-holding] #action { background: #1f5047; border-color: #1a4a40; }
+.preview-note { margin-top: 14px; line-height: 1.55; }
+
+@media (prefers-reduced-motion: reduce) {
+  .float-art,
+  [data-phase="bite"] .float-art { animation: none; }
+  [data-phase="bite"] .float-art { transform: translateY(28%); }
+}

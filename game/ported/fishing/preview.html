@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f5f0df">
+  <title>池边钓鱼 · CoupleFit</title>
+  <link rel="stylesheet" href="./preview.css">
+  <script type="module" src="./preview.mjs"></script>
+</head>
+<body>
+  <main class="pond-preview" data-phase="ready">
+    <header class="preview-heading">
+      <div>
+        <h1>池边钓鱼</h1>
+        <p>CoupleFit 本地试玩</p>
+      </div>
+      <a class="back-link" href="../../">返回农场</a>
+    </header>
+
+    <section class="fishing-board" aria-label="钓鱼练习">
+      <div class="pond" aria-hidden="true">
+        <img class="pond-picture" src="../../../assets/2d/fishing-pond-illustration-v1.png" alt="" width="1774" height="887">
+        <div class="cast-line" hidden>
+          <div class="float-ripple"><img class="float-art" src="../../../assets/2d/fishing/cork-float.webp" alt=""></div>
+        </div>
+        <div class="catch" hidden><img src="../../../assets/2d/inventory-fish.webp" alt=""></div>
+      </div>
+
+      <div class="play-area">
+        <div class="phase-status" role="status" aria-atomic="true">
+          <h2 id="phase-title">鱼竿已就绪</h2>
+          <p id="phase-hint">抛竿后留意浮标，鱼咬钩时及时提竿。</p>
+        </div>
+        <div class="fight-meters" hidden>
+          <label>收线进度 <progress id="progress" max="1" value="0"></progress></label>
+          <label>鱼线张力 <meter id="tension" max="1" low=".65" high=".83" optimum=".2" value="0"></meter></label>
+        </div>
+        <div class="controls">
+          <button id="action" type="button" aria-describedby="phase-hint" disabled>抛竿</button>
+          <button id="cancel" type="button" hidden>收起鱼竿</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="preview-note">键盘可用空格或回车操作，Esc 收竿。试玩鱼获只在本页显示。</footer>
+  </main>
+</body>
+</html>
