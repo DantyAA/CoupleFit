@@ -1,0 +1,8 @@
+import {shape} from '../machines/schema-helpers.mjs';
+import {nullableList} from '../wild-trees/schema-utils.mjs';
+import {normalizeWorldMapTextureData} from './world-map-texture-data.mjs';
+import {normalizeWorldMapAreaData} from './world-map-area-data.mjs';
+function ordinalKey(value,options={}){if(/^[\x00-\x7f]*$/.test(value))return value.toUpperCase();if(typeof options.foldOrdinalIgnoreCase!=='function')throw new TypeError('WORLD_MAP_ORDINAL_IGNORE_CASE_PROVIDER_REQUIRED');const key=options.foldOrdinalIgnoreCase(value);if(typeof key!=='string')throw new TypeError('WORLD_MAP_ORDINAL_IGNORE_CASE_STRING_REQUIRED');return key;}
+export function normalizeWorldMapRegionData(input={},options={}){const d=shape(input,{BaseTexture:[],MapNeighborIdAliases:{},MapAreas:[]},{MapNeighborIdAliases:'map'},options);d.BaseTexture=nullableList(d.BaseTexture,v=>normalizeWorldMapTextureData(v),'BaseTexture');d.MapAreas=nullableList(d.MapAreas,v=>normalizeWorldMapAreaData(v),'MapAreas');if(d.MapNeighborIdAliases!==null){const seen=new Set();for(const key of Object.keys(d.MapNeighborIdAliases)){const normalized=ordinalKey(key,options);if(seen.has(normalized))throw new TypeError('WORLD_MAP_DUPLICATE_ORDINAL_IGNORE_CASE_ALIAS:'+key);seen.add(normalized);}}return d;}
+/** Source dictionary has StringComparer.OrdinalIgnoreCase; resolve once, never recursively expand aliases. */
+export function getWorldMapNeighborAlias(data,id,options={}){if(typeof id!=='string')throw new TypeError('WORLD_MAP_ALIAS_ID_REQUIRED');const aliases=data.MapNeighborIdAliases;if(aliases===null)return null;const key=Object.keys(aliases).find(key=>ordinalKey(key,options)===ordinalKey(id,options));return key===undefined?null:aliases[key];}

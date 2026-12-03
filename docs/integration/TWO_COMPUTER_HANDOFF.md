@@ -183,3 +183,7 @@ CI补充：d1b56de 的Actions失败两项已定位并在负责层修复：本机
 基于fc37a3981363f973847021aeb128cd6c88537863。新增BedFurniture(29成员)/RandomizedPlantFurniture(13成员)，209/1078有记录。床边通路已经bed-access-host与正式interior-layout统一校验；旋转坐标映射、旧堵床不误伤无关编辑，BED_SIDE_BLOCKED不扣家具。睡眠/睡姿/联网锁未接。随机盆栽仅模型，需自有分段图集。主端持有这些文件，勿重复。
 
 main最新56b83adf42e1927031e069b9283dad5770db9df7的云端陪伴3提交已获取SHA核验，但merge因actor-bound接口与旧未绑定写法/fixture冲突撤回，不能称已合并。另一端需先基于本端账号绑定RPC/快照/账号变更保护对齐，再合入陪伴UI，详见BED_ACCESS_FORMAL_BATCH_01.md。无需重复云端SQL测试或部署生产。Chest agent仍在同一主端独占处理中。
+
+### 箱子与地图模型滚动交付
+
+基于696843ac3bc802793a29932c24cd081b45a67226。新增Chest(1390行/38显式方法+5属性/递归)、MapPage(370行/14行为)及WorldMaps目录6数据源，共8源，累计217/1078有处理记录。Chest复用Item/ManagedInventory，global/Junimo/分账明确单一inventoryRef，锁/世界/完整图集仍待实际宿主。MapPage复用新6数据类型，现真实农场概览与图像、位置求值/玩家小头像需后续接；原MapPage无warp或拖拽滚动，不能凭空称已传送或新场景上线。各批唯一纯证明与语法通过，未跑额外整套测试。主端独占ported/objects/{chest,storage-furniture,bed-furniture,randomized-plant-furniture}与ported/world-map、data/world-maps；另一端先fetch/merge，勿重复转写。不要将217记录写成217完整接入。

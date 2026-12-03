@@ -9905,11 +9905,22 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/world-map/map-page.mjs"
+      ],
+      "verification": [
+        "Entire source read with exact SHA checked; agent focused pure state/schema proof and syntax passed."
+      ],
       "bytes": 12675,
-      "sha256": "10ddf80975b530963bdd8f7ac6d48120193d3ff201128d63658437c130eceeee"
+      "sha256": "10ddf80975b530963bdd8f7ac6d48120193d3ff201128d63658437c130eceeee",
+      "methodMap": {
+        "path": "docs/integration/MAP_PAGE_BATCH_01.md",
+        "reviewedMembers": 14
+      },
+      "remaining": [
+        "Current farm overview host, actual map image, player renderer and WorldMapManager position/condition evaluation remain unconnected; no new scene or warp."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/MasteryTrackerMenu.cs",
@@ -12852,11 +12863,22 @@
         "System.Xml.Serialization",
         "xTile.Dimensions"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/objects/chest.mjs"
+      ],
+      "verification": [
+        "Entire source read with exact SHA checked; agent focused pure state/schema proof and syntax passed."
+      ],
       "bytes": 45983,
-      "sha256": "662c24b4a594a4856de4bc0b2e4b197cc0a3cc27ac626ffd27caaf2ef1f1093c"
+      "sha256": "662c24b4a594a4856de4bc0b2e4b197cc0a3cc27ac626ffd27caaf2ef1f1093c",
+      "methodMap": {
+        "path": "docs/integration/CHEST_BATCH_01.md",
+        "reviewedMembers": 38
+      },
+      "remaining": [
+        "Actual placed chest art, same-farm transfer UI, authenticated team/global/separate-wallet authority, network mutex and world actions remain unconnected."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Objects/Clothing.cs",
@@ -19508,11 +19530,22 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/data/world-maps/world-map-area-data.mjs"
+      ],
+      "verification": [
+        "Entire source read with exact SHA checked; agent focused pure state/schema proof and syntax passed."
+      ],
       "bytes": 2024,
-      "sha256": "066fae96db18a9283863f0c000baa3137d6145cb6eed226ecda60890119b6d36"
+      "sha256": "066fae96db18a9283863f0c000baa3137d6145cb6eed226ecda60890119b6d36",
+      "methodMap": {
+        "path": "docs/integration/WORLD_MAP_DATA_BATCH_01.md",
+        "reviewedMembers": 8
+      },
+      "remaining": [
+        "Data definitions and normalization only; actual map assets/region directory/position/condition runtime awaits formal map host."
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.WorldMaps/WorldMapAreaPositionData.cs",
@@ -19523,11 +19556,22 @@
         "System.Collections.Generic",
         "System.Linq"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/data/world-maps/world-map-area-position-data.mjs"
+      ],
+      "verification": [
+        "Entire source read with exact SHA checked; agent focused pure state/schema proof and syntax passed."
+      ],
       "bytes": 4115,
-      "sha256": "8b0751170b3cc93980cac5d8761ec38f228611b5a22ee653aebb1114fec072ff"
+      "sha256": "8b0751170b3cc93980cac5d8761ec38f228611b5a22ee653aebb1114fec072ff",
+      "methodMap": {
+        "path": "docs/integration/WORLD_MAP_DATA_BATCH_01.md",
+        "reviewedMembers": 10
+      },
+      "remaining": [
+        "Data definitions and normalization only; actual map assets/region directory/position/condition runtime awaits formal map host."
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.WorldMaps/WorldMapAreaPositionScrollTextZoneData.cs",
@@ -19536,11 +19580,22 @@
         "Microsoft.Xna.Framework",
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/data/world-maps/world-map-area-position-scroll-text-zone-data.mjs"
+      ],
+      "verification": [
+        "Entire source read with exact SHA checked; agent focused pure state/schema proof and syntax passed."
+      ],
       "bytes": 937,
-      "sha256": "192ee9195366f63549a5e6094762b3ba664faa442f61069906d335ede4b1cc8f"
+      "sha256": "192ee9195366f63549a5e6094762b3ba664faa442f61069906d335ede4b1cc8f",
+      "methodMap": {
+        "path": "docs/integration/WORLD_MAP_DATA_BATCH_01.md",
+        "reviewedMembers": 3
+      },
+      "remaining": [
+        "Data definitions and normalization only; actual map assets/region directory/position/condition runtime awaits formal map host."
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.WorldMaps/WorldMapRegionData.cs",
@@ -19550,11 +19605,22 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/data/world-maps/world-map-region-data.mjs"
+      ],
+      "verification": [
+        "Entire source read with exact SHA checked; agent focused pure state/schema proof and syntax passed."
+      ],
       "bytes": 1327,
-      "sha256": "757e2a05fae390e873b5b9eae59265c748dfc29a3de64690c8fe2ad01b97c538"
+      "sha256": "757e2a05fae390e873b5b9eae59265c748dfc29a3de64690c8fe2ad01b97c538",
+      "methodMap": {
+        "path": "docs/integration/WORLD_MAP_DATA_BATCH_01.md",
+        "reviewedMembers": 3
+      },
+      "remaining": [
+        "Data definitions and normalization only; actual map assets/region directory/position/condition runtime awaits formal map host."
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.WorldMaps/WorldMapTextureData.cs",
@@ -19563,11 +19629,22 @@
         "Microsoft.Xna.Framework",
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/data/world-maps/world-map-texture-data.mjs"
+      ],
+      "verification": [
+        "Entire source read with exact SHA checked; agent focused pure state/schema proof and syntax passed."
+      ],
       "bytes": 1484,
-      "sha256": "3a04f20f246d8edb6d42243a886daf8e472f89c2b5e7e564cbe98a6c5a053471"
+      "sha256": "3a04f20f246d8edb6d42243a886daf8e472f89c2b5e7e564cbe98a6c5a053471",
+      "methodMap": {
+        "path": "docs/integration/WORLD_MAP_DATA_BATCH_01.md",
+        "reviewedMembers": 5
+      },
+      "remaining": [
+        "Data definitions and normalization only; actual map assets/region directory/position/condition runtime awaits formal map host."
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.WorldMaps/WorldMapTooltipData.cs",
@@ -19576,11 +19653,22 @@
         "Microsoft.Xna.Framework",
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/data/world-maps/world-map-tooltip-data.mjs"
+      ],
+      "verification": [
+        "Entire source read with exact SHA checked; agent focused pure state/schema proof and syntax passed."
+      ],
       "bytes": 2565,
-      "sha256": "8b5178efcbbe1dae0ab1e144cc72f240b3096f7f1de41d5c2de9897e71ee99e4"
+      "sha256": "8b5178efcbbe1dae0ab1e144cc72f240b3096f7f1de41d5c2de9897e71ee99e4",
+      "methodMap": {
+        "path": "docs/integration/WORLD_MAP_DATA_BATCH_01.md",
+        "reviewedMembers": 9
+      },
+      "remaining": [
+        "Data definitions and normalization only; actual map assets/region directory/position/condition runtime awaits formal map host."
+      ]
     }
   ],
   "removedSources": []
