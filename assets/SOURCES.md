@@ -161,3 +161,5 @@ Khronos validator 结果：两款 **0 errors，各 6 warnings**，报告已保�
 ## 女性角色正面行走候选帧（2026-12-03）
 
 `2d/avatar-female-walk-front-v2.png` 使用内置 imagegen 参考项目既有 `2d/avatar-female-walk-front.webp` 编辑生成，四帧透明图用于替代正面行走时整张人物镜像；保留旧素材以便比对。此素材为过渡候选，不代表最终动画验收。
+
+`2d/fishing-pond-illustration-v1.png` 为 2026-12-03 使用内置 imagegen 参考项目已有 `2d/farm-pond.webp` 生成的钓鱼面板背景；`2d/fishing-pond-winter-v1.png` 以该候选图为参考编辑生成冬季版本。两张为过渡美术素材；夏、秋及雨天专属面板背景尚未制作，非最终美术验收。

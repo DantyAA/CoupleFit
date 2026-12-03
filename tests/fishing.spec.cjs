@@ -99,6 +99,8 @@ test('winter pond displays the odds actually used for a cast',async({page})=>{
  await page.evaluate(()=>{Math.random=()=>0.55;const s=window.CoupleFit2D.game.scene.getScene('farm');s.player.body.reset(1480,630)});
  await page.locator('#fish').click();await page.getByText('看看鱼篓与放生记录').click();
  await expect(page.locator('.fishing-view__weather')).toContainText('冬季晴天 · 下次抛竿：银光小鱼 45% · 金斑鲤 25% · 月纹虾虎鱼 30%');
+ await expect(page.locator('.fishing-view__scene')).toHaveAttribute('data-season','winter');
+ expect(await page.locator('.fishing-view__scene').evaluate(el=>getComputedStyle(el).backgroundImage)).toContain('fishing-pond-winter-v1');
  await page.screenshot({path:test.info().outputPath('winter-pond.png')});
  await page.getByRole('button',{name:'抛竿',exact:true}).click();
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('couplefit-fishing-v1')).pending.fish)).toBe('goldenCarp');
