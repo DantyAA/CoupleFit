@@ -12948,11 +12948,22 @@
         "System.Text",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/objects/boots.mjs"
+      ],
+      "verification": [
+        "Entire source read with SHA verified; one necessary metadata/equipment/draw-plan chain and syntax passed."
+      ],
       "bytes": 8640,
-      "sha256": "4856344be995e2e55bb0c8ba494570ad3144afc3b464b4e62704b1c4425982a1"
+      "sha256": "4856344be995e2e55bb0c8ba494570ad3144afc3b464b4e62704b1c4425982a1",
+      "methodMap": {
+        "path": "docs/integration/BOOTS_BATCH_01.md",
+        "reviewedMembers": 23
+      },
+      "remaining": [
+        "Actual project outfit/equipment catalog, owning bank/equipment slots, avatar rendering and related art are not connected. No source directory or assets included."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Objects/BreakableContainer.cs",
@@ -13064,11 +13075,22 @@
         "System",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/objects/clothing.mjs"
+      ],
+      "verification": [
+        "Entire source read with SHA verified; one necessary metadata/equipment/draw-plan chain and syntax passed."
+      ],
       "bytes": 8174,
-      "sha256": "928f5a6f28b8608397995a781543e1e2e0331679050ded045dd542c6ff21492b"
+      "sha256": "928f5a6f28b8608397995a781543e1e2e0331679050ded045dd542c6ff21492b",
+      "methodMap": {
+        "path": "docs/integration/CLOTHING_BATCH_01.md",
+        "reviewedMembers": 13
+      },
+      "remaining": [
+        "Actual project outfit/equipment catalog, owning bank/equipment slots, avatar rendering and related art are not connected. No source directory or assets included."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Objects/ColoredObject.cs",
@@ -13081,12 +13103,14 @@
         "System",
         "System.Xml.Serialization"
       ],
-      "status": "adapter-not-integrated",
+      "status": "partial-runtime-connected",
       "destination": [
-        "game/ported/objects/colored-object.mjs"
+        "game/ported/objects/colored-object.mjs",
+        "game/ported/items/flavored-items.mjs"
       ],
       "verification": [
-        "Entire source read, SHA verified; one focused executable behavior chain and syntax passed."
+        "Entire source read, SHA verified; one focused executable behavior chain and syntax passed.",
+        "Formal farm crop -> machine -> ColoredObject constructor -> instance bank -> reload passed, preserving materials and synthetic health sentinel."
       ],
       "bytes": 10651,
       "sha256": "c0831c8fd06a66f8bf4cb01448952798e86efff48c750cf018231d3f218af1c9",
@@ -13095,7 +13119,7 @@
         "reviewedMembers": 9
       },
       "remaining": [
-        "Actual owned inventory catalog and scene providers remain unbound; no source atlas or ownership grant included."
+        "Menu/held/world rendering and smoked fish scene assets not yet consumed; no source art/catalog included."
       ]
     },
     {
@@ -13282,11 +13306,22 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/objects/hat.mjs"
+      ],
+      "verification": [
+        "Entire source read with SHA verified; one necessary metadata/equipment/draw-plan chain and syntax passed."
+      ],
       "bytes": 7444,
-      "sha256": "47b8183fec2e548b7da6ea43f55fa519f3641fee4843afb7b251ba7f6c4d7f92"
+      "sha256": "47b8183fec2e548b7da6ea43f55fa519f3641fee4843afb7b251ba7f6c4d7f92",
+      "methodMap": {
+        "path": "docs/integration/HAT_BATCH_01.md",
+        "reviewedMembers": 12
+      },
+      "remaining": [
+        "Actual project outfit/equipment catalog, owning bank/equipment slots, avatar rendering and related art are not connected. No source directory or assets included."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Objects/IPhoneHandler.cs",

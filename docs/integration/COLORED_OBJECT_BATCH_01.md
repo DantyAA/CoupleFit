@@ -62,3 +62,9 @@ VM sprite 主要字段为 `texture/sourceRect/position/origin/scale/tint/rotatio
 一次纯 Node 综合链通过：真实 ParsedItemData 测试纹理 → 7份彩色物品 source getOne 新份额1、品质/preserve/modData/颜色与索引标志保留、输入仍7 → 不同颜色不堆叠 → 单层与双层 alpha 差异/原层索引 → 事件非农场隐藏 → 5条熏鱼 VM 与烟旋转。输出 `PASS ColoredObject getOne/color metadata + ParsedItemData overlay/alpha + event gating + smoke VM`。随后 `node --check` 通过。未新增测试矩阵。
 
 本批是可执行纯核心，尚未注册正式 registry subtype 构造/机器风味工厂或 scene renderer；现有实例保存/Item 颜色堆叠继续沿项目实现。Net/XML 世界复制、基类 Object 全实现、原纹理和 Farmer/场景实际动画不是本文件完成范围。没有新增库存、货币、时间账本或健康写入。
+
+## 即时消费：已有果酱加工产物
+
+`game/ported/items/flavored-items.mjs` 的实际非蜂蜜风味产物构造现调用 `createColoredObject`，底层 `createBaseObject` 来自该流程已解析的真实项目模板，不发明原目录或再次扣料。保留同一份物品的价格、品质、口味、原料、名称和 modData，补齐源构造器默认的颜色索引标记；蜂蜜仍是普通 Object。现有旧物品不改写、不丢元数据，库存仍按完整元数据区分实例。
+
+一次必要正式链已运行：真实 FarmCalendarStore 草莓2份→workshopStart→两次游戏日更新→workshopCollect→实例背包→reload。材料只扣一次，收获1个 ColoredObject，Jelly/草莓原料/RGBA/默认颜色索引字段保留，健康合成哨兵不变。模块因此仅升级为部分运行态接入；菜单/手持/地图分层绘制和熏鱼图集仍未正式消费，不标完整完成。

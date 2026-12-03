@@ -213,3 +213,7 @@ Highest priority remains all-file executable adaptation plus immediate formal in
 ### Wallpaper、ColoredObject、Lantern交付，2026-12-04
 
 新增3个源文件完整逐成员适配，累计242/1078有处理记录。Wallpaper已即时接入现住所wall/floor事务，不新增收费或卷材库存；墙地选项常量抽至interior-finishes.mjs，原公开导出不变。ColoredObject与Lantern尚是可执行适配器，不等于染色渲染/随身灯具已上线。主端agents继续独占ported/objects/{boots,hat,clothing}.mjs，另一台勿重复解析。核心健康流程未改；保持先完成一个接一个、减少重复测试的优先级。
+
+### 服装基础与加工正式消费，2026-12-04
+
+Boots、Hat、Clothing新增3源，共245/1078有记录，仍是adapter-only：真实装备目录/装备槽/人物换装渲染尚未接，不能标“衣柜完成”。ColoredObject已被现果酱加工构造正式消费，保留原料/品质/颜色并由同一机器/背包事务保存；分层渲染仍未接。旧实例不被批量改写。下一批主端独占SpecialItem、CrabPot、Ring、CombinedRing的ported/objects适配文件，另一端请避免重复。最高优先级仍为逐文件适配与立即接线，不堆叠重复测试。
