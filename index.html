@@ -415,6 +415,86 @@ function openWorld(screen){document.body.dataset.screen=screen;document.querySel
  const trend=assessHealthTrend(competitionRows,who,day);
  return {slots,confirmedPoints,complete,score:complete?100:null,protectedDay,special,measurements:matches.length,trend};
 }
+
+/* Product rubric v1: self-reported health management, not clinical health or competition points. */
+const managementRubric=[
+ ['nutrition','均衡营养',30,'规律进食、充足营养；不以少吃或节食为达成。'],
+ ['activity','活动与恢复',30,'按个人安排适量活动，或在需要时主动休息；不以运动量加分。'],
+ ['sleep','睡眠照护',25,'按个人需要安排睡眠；合理调整同样有效。'],
+ ['adaptation','安全计划调整',15,'根据身体状态适当调整，不强行减重、脱水或带病运动。']
+];
+const managementStates={met:['达成或合理调整',1],partial:['部分达成',0.5],notMet:['尚未达成',0],review:['需复核或不确定',null]};
+function managementScore(answers){
+ const parts=managementRubric.map(([key,label,weight,hint])=>{
+  const state=answers?.[key],valid=typeof state==='string'&&Object.hasOwn(managementStates,state);
+  const value=valid?managementStates[state][1]:null;
+  return {key,label,weight,hint,state:valid?state:'',points:value===null?null:weight*value};
+ });
+ const coverage=parts.reduce((sum,p)=>sum+(p.points===null?0:p.weight),0);
+ const score=coverage===100?parts.reduce((sum,p)=>sum+p.points,0):null;
+ return {parts,coverage,score,needsReview:parts.some(p=>p.state==='review')};
+}
+function managementKey(who,day,today){
+ return ['男方','女方'].includes(who)&&validHealthDay(day,today)&&day>='2026-12-02'?'cf-management-v1|'+who+'|'+day:null;
+}
+function readManagement(key){
+ if(!key)return {raw:null,answers:{},unavailable:true};
+ try{
+  const raw=localStorage.getItem(key),entry=raw===null?null:JSON.parse(raw);
+  if(raw!==null&&(entry?.rule!==1||!entry.answers||typeof entry.answers!=='object'||Array.isArray(entry.answers)))return {raw,answers:{},unavailable:true};
+  return {raw,answers:entry?.answers||{},unavailable:false};
+ }catch{return {raw:null,answers:{},unavailable:true}}
+}
+function saveManagement(who,day,today,answers,expected){
+ const key=managementKey(who,day,today);
+ if(!key||!answers||typeof answers!=='object')return 'invalid';
+ const clean={};
+ for(const [id] of managementRubric){
+  const v=answers[id];
+  if(v==='')continue;
+  if(typeof v!=='string'||!Object.hasOwn(managementStates,v))return 'invalid';
+  clean[id]=v;
+ }
+ const previous=readManagement(key);
+ if(previous.unavailable)return 'unavailable';
+ if(previous.raw!==expected)return 'conflict';
+ try{localStorage.setItem(key,JSON.stringify({rule:1,answers:clean}));return 'saved'}catch{return 'unavailable'}
+}
+function appendManagement(panel,who,day,today){
+ const key=managementKey(who,day,today),stored=readManagement(key),report=managementScore(stored.answers);
+ const form=document.createElement('form');form.dataset.managementMember=who;
+ const heading=document.createElement('h4');heading.textContent='独立健康管理评分 · 规则 V1';form.append(heading);
+ const result=document.createElement('p');result.dataset.managementScore='';
+ result.textContent=report.score===null?'健康管理评分待评 · 有效覆盖 '+report.coverage+'/100': '健康管理评分 '+report.score+'/100';
+ form.append(result);
+ const context=document.createElement('small');context.textContent='依据当天实际行为，不读取体脂秤评分。症状、休息或体重变化本身不扣分；本机自我记录，由规则计算，非医学健康分或比赛分。';form.append(context);
+ const selects={};
+ for(const part of report.parts){
+  const label=document.createElement('label');label.textContent=part.label+'（'+part.weight+'分） · '+(part.points===null?'待评':part.points+'分');
+  const hint=document.createElement('small');hint.textContent=part.hint;label.append(hint);
+  const select=document.createElement('select');select.dataset.managementField=part.key;
+  for(const [value,name] of [['','尚未记录'],...Object.entries(managementStates).map(([k,v])=>[k,v[0]])]){
+   const opt=document.createElement('option');opt.value=value;opt.textContent=name;select.append(opt)
+  }
+  select.value=part.state;select.disabled=stored.unavailable;label.append(select);form.append(label);selects[part.key]=select;
+ }
+ const save=document.createElement('button');save.type='submit';save.textContent='保存健康管理评价';save.disabled=stored.unavailable;form.append(save);
+ const status=document.createElement('p');status.setAttribute('role','status');status.dataset.managementStatus='';
+ status.textContent=stored.unavailable?'本机记录不可读取，未覆盖原记录。':report.needsReview?'存在待复核项目，暂不计算总分。':'可按实际情况填写，未知项目不计零分。';form.append(status);
+ form.onsubmit=e=>{
+  e.preventDefault();
+  const answers=Object.fromEntries(Object.entries(selects).map(([id,select])=>[id,select.value]));
+  const currentDay=petDay();
+  if($('dailyJudgeDate').value!==day){status.textContent='日期已变化，请重新选择。';return}
+  const outcome=saveManagement(who,day,currentDay,answers,stored.raw);
+  if(outcome!=='saved'){status.textContent=outcome==='conflict'?'另一页面已更新，请重新打开裁判后再编辑。':'未保存，原记录保留。';return}
+  drawDailyCareEvidence();
+  const next=document.querySelector('[data-management-member="'+who+'"] [data-management-status]');
+  if(next)next.textContent='已保存。'+(managementScore(answers).needsReview?'存在待复核项目，暂不计算总分。':'未改变宠物资源或比赛奖金。');
+ };
+ panel.append(form);
+}
+
 function drawDailyCareEvidence(){
  const today=petDay(),date=$('dailyJudgeDate'),host=$('dailyJudgeReport');
  date.max=today;
@@ -440,6 +520,7 @@ function drawDailyCareEvidence(){
   for(const [key,label,unit] of [['fat','体脂趋势','个百分点'],['muscle','骨骼肌趋势','kg']]){
    const m=metrics[key];add('p',label+'：'+(m?.delta!=null?(m.delta>0?'+':'')+m.delta.toFixed(2)+' '+unit:'样本不足')+'（观察项，不计分）');
   }
+  appendManagement(panel,who,day,today);
   host.append(panel);
  }
  summary.textContent=reports.every(([,p])=>p.complete)?'双方习惯记录均完整；综合比赛胜负仍待健康趋势、个人目标及双方确认。':'综合胜负待评：未确认项目不计零分，不按已确认分数排胜负。';

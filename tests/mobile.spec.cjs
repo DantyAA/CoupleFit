@@ -696,3 +696,38 @@ test('local recovery protects saved stage and persisted symptoms, rest-only mile
  await expect(page.locator('[data-daily-member="女方"]')).toContainText('公平观察或特殊状态排除 1 日');
  await page.screenshot({path:test.info().outputPath('local-recovery-fairness.png'),fullPage:true});
 });
+
+test('independent management rubric uses explicit answers, keeps uncertainty pending and never spends resources',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-12-06T12:00:00Z'));
+ await page.goto('/');await page.locator('[data-tab=race]').click();
+ const male=page.locator('[data-management-member="男方"]'),female=page.locator('[data-management-member="女方"]');
+ const score=p=>p.locator('[data-management-score]'),field=(p,k)=>p.locator('[data-management-field='+k+']');
+ const before=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await expect(score(male)).toHaveText('健康管理评分待评 · 有效覆盖 0/100');
+ await field(female,'nutrition').selectOption('met');
+ await field(female,'activity').selectOption('met');
+ await field(female,'sleep').selectOption('partial');
+ await field(female,'adaptation').selectOption('review');
+ await female.locator('button[type=submit]').click();
+ await expect(score(female)).toHaveText('健康管理评分待评 · 有效覆盖 85/100');
+ await expect(female.locator('[data-management-status]')).toContainText('待复核');
+ await field(female,'adaptation').selectOption('met');
+ await female.locator('button[type=submit]').click();
+ await expect(score(female)).toHaveText('健康管理评分 87.5/100');
+ await expect(score(male)).toContainText('待评');
+ await expect(page.locator('#dailyJudgeVerdict')).toContainText('综合胜负待评');
+ await page.locator('#dailyJudgeDate').fill('2026-12-05');
+ await expect(score(female)).toContainText('0/100');
+ await page.locator('#dailyJudgeDate').fill('2026-12-06');
+ await expect(score(female)).toContainText('87.5/100');
+ await page.reload();await page.locator('[data-tab=race]').click();
+ await expect(score(female)).toContainText('87.5/100');
+ await page.evaluate(()=>localStorage.setItem('cf-management-v1|女方|2026-12-06',JSON.stringify({rule:1,answers:{nutrition:'met',activity:'met',sleep:'met',adaptation:'met'}})));
+ await field(female,'sleep').selectOption('notMet');
+ await female.locator('button[type=submit]').click();
+ await expect(female.locator('[data-management-status]')).toContainText('另一页面已更新');
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('cf-management-v1|女方|2026-12-06')).answers.sleep)).toBe('met');
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(before);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.screenshot({path:test.info().outputPath('independent-management-rubric.png'),fullPage:true});
+});
