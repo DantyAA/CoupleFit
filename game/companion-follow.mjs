@@ -14,7 +14,7 @@ export function createCompanionFollow({speed = 105, stopDistance = 85, resumeDis
   if (typeof autonomous !== 'boolean' || typeof farmCuriosity !== 'boolean' || typeof rng !== 'function') throw new TypeError('Invalid companion autonomy options');
   let navigator, route = [], lastLeader, lastPlan = -Infinity, following = false, blocked = false, travelSpeed = 0;
   let curiosityRoute = [], curiosityDelay = 2, curiositySpeed = 0;
-  const farm = farmCuriosity ? createPetFarmCuriosity({rng}) : null;
+  const farm = farmCuriosity ? createPetFarmCuriosity({rng, ownerRadius: resumeDistance}) : null;
   let farmRoute = [], farmGoal = null, farmSpeed = 0;
   function resetFarm() { farm?.reset(); farmRoute = []; farmGoal = null; farmSpeed = 0; }
 
@@ -30,7 +30,7 @@ export function createCompanionFollow({speed = 105, stopDistance = 85, resumeDis
       farmRoute = (nav.findPath(position, farmGoal) || []).map(p => ({...p}));
     }
     const current = {...position}, dt = Math.min(delta, 100) / 1000;
-    // Ease into the approach and slow down near the plant rather than stopping
+    // Ease into the approach and slow down near the plant before stopping
     // abruptly. This controls movement only; it does not create new artwork.
     const lastDistance = farmRoute.length === 1 ? distance(current, farmRoute[0]) : Infinity;
     const desiredSpeed = Math.min(speed * 0.4, Math.max(12, lastDistance * 2.5));
@@ -38,7 +38,7 @@ export function createCompanionFollow({speed = 105, stopDistance = 85, resumeDis
     let remaining = farmSpeed * dt;
     while (farmRoute.length && remaining > 0) {
       const next = farmRoute[0];
-      if (!nav.segmentClear(current, next) || distance(next, leader) > 130) { resetFarm(); return null; }
+      if (!nav.segmentClear(current, next) || distance(next, leader) > resumeDistance) { resetFarm(); return null; }
       const d = distance(current, next);
       if (d < 0.001) { farmRoute.shift(); continue; }
       const step = Math.min(d, remaining);

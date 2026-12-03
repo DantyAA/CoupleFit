@@ -115,3 +115,46 @@ test('a stale route cannot move a companion through the leader personal space', 
   const stopped=follow.update({position:next.position,leader,now:200,delta:100,navigator:nav});
   assert.equal(stopped.moving,false);
 });
+
+test('the cat inspects a crop from within its follow radius and leaves when the player moves away', () => {
+  const nav = {isWalkable:()=>true, segmentClear:()=>true, findPath:(_start,goal)=>[goal]};
+  const follow = createCompanionFollow({speed:130,stopDistance:60,resumeDistance:90,farmCuriosity:true,rng:()=>0});
+  const farmInterests = Object.freeze([Object.freeze({id:'carrot',kind:'ready',x:202,y:100})]);
+  let position = {x:160,y:100};
+  const leader = {x:100,y:100};
+  let result;
+  let frame = 0;
+  for (;frame<150;frame++) {
+    result = follow.update({position,leader,now:frame*100,delta:100,navigator:nav,farmInterests});
+    position = result.position;
+    assert.ok(Math.hypot(position.x-leader.x,position.y-leader.y) <= 90);
+    if (result.lookAt) break;
+  }
+  assert.equal(result.farmPose,'look');
+  assert.deepEqual(result.lookAt,{x:202,y:100});
+  assert.ok(Math.hypot(position.x-202,position.y-100) >= 19);
+  const next = follow.update({position,leader:{x:25,y:100},now:(frame+1)*100,delta:100,navigator:nav,farmInterests});
+  assert.equal(next.farmPose,undefined);
+  assert.ok(next.moving && next.position.x < position.x);
+});
+
+test('the cat skips a crop that would require leaving the leash and stops when its target changes', () => {
+  const nav = {isWalkable:()=>true,segmentClear:()=>true,findPath:(_start,goal)=>goal.x>100?[{x:260,y:100},goal]:[goal]};
+  const follow = createCompanionFollow({speed:130,stopDistance:60,resumeDistance:90,farmCuriosity:true,rng:()=>0});
+  const leader = {x:100,y:100};
+  const farmInterests = [{id:'blocked',kind:'ready',x:150,y:100},{id:'watered',kind:'watered',x:60,y:100}];
+  let position = {x:84,y:100};
+  let result;
+  let frame = 0;
+  for (;frame<110;frame++) {
+    result = follow.update({position,leader,now:frame*100,delta:100,navigator:nav,farmInterests});
+    position = result.position;
+    if (result.lookAt) break;
+    assert.notEqual(result.interestId,'blocked');
+  }
+  assert.equal(result.farmPose,'sniff');
+  assert.equal(result.interestId,'watered');
+  const afterHarvest = follow.update({position,leader,now:(frame+1)*100,delta:100,navigator:nav,farmInterests:[]});
+  assert.equal(afterHarvest.farmPose,undefined);
+  assert.deepEqual(afterHarvest.position,position);
+});
