@@ -1,4 +1,13 @@
 const {test,expect}=require('@playwright/test');
+test('cat steps safely out of a furniture clearance margin',async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem('couplefit-building-v1',JSON.stringify({schemaVersion:1,revision:1,nextId:2,materials:{wood:8,stone:8},objects:[{id:'object-1',kind:'bench',tileId:'tile-10-15'}]})));
+ await page.goto('http://127.0.0.1:5173/game/');
+ await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+ await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');s.cat.setPosition(455,726);s.player.body.reset(350,744)});
+ await expect.poll(()=>page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');return s.navigator.isWalkable({x:s.cat.x,y:s.cat.y+18})})).toBe(true);
+ const state=await page.evaluate(()=>{const s=window.CoupleFit2D.game.scene.getScene('farm');return {catX:s.cat.x,objects:window.CoupleFit2D.getState().buildings.objects}});
+ expect(state.catX).toBeLessThan(454);expect(state.objects).toHaveLength(1);
+});
 test('cat follows around a tree without walking through its collision area',async({page})=>{
  await page.goto('http://127.0.0.1:5173/game/');
  await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);

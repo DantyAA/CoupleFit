@@ -44,6 +44,28 @@ test('a new obstacle invalidates the route before movement and an invalid start 
   assert.deepEqual(inside.position,{x:200,y:200}); assert.equal(inside.blocked,true);
 });
 
+test('a follower can step out of a new clearance margin without crossing a solid object', () => {
+  const nav=createNavigator({width:400,height:400,radius:20,obstacles:[{x:200,y:180,width:40,height:40}]});
+  const follow=createCompanionFollow();let position={x:181,y:200};const leader={x:80,y:200};
+  for(let i=0;i<20&&!nav.isWalkable(position);i++){
+    const next=follow.update({position,leader,now:i*50,delta:50,navigator:nav});
+    assert.ok(Math.hypot(next.position.x-position.x,next.position.y-position.y)<=2.251);
+    assert.ok(next.position.x<200);
+    position=next.position;
+  }
+  assert.ok(nav.isWalkable(position));
+  const blocked=createNavigator({width:400,height:400,radius:20,obstacles:[{x:200,y:180,width:40,height:40}]});
+  assert.equal(blocked.findClearanceExit({x:210,y:200}),null);
+});
+
+test('clearance recovery never crosses a different obstacle',()=>{
+  const nav=createNavigator({width:400,height:400,radius:20,obstacles:[
+    {x:200,y:180,width:40,height:40}, {x:160,y:150,width:15,height:100},
+    {x:180,y:140,width:80,height:15}, {x:180,y:245,width:80,height:15}
+  ]});
+  assert.equal(nav.findClearanceExit({x:181,y:200}),null);
+});
+
 test('target changes are rate limited, long frame times cannot cause jumps', () => {
   const real=createNavigator({width:1000,height:1000}); let calls=0;
   const nav={...real,findPath(...args){calls++;return real.findPath(...args)}};

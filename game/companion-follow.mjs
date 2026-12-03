@@ -34,7 +34,18 @@ export function createCompanionFollow({speed = 105, stopDistance = 85, resumeDis
       throw new TypeError('Invalid companion follow input');
     const current = {...position};
     if (navigator !== nav) { navigator = nav; route = []; lastPlan = -Infinity; lastLeader = undefined; blocked = false; }
-    if (!nav.isWalkable(current)) { route = []; blocked = true; travelSpeed = 0; return {position:current, moving:false, blocked:true}; }
+    if (!nav.isWalkable(current)) {
+      route = []; blocked = true; travelSpeed = 0;
+      const exit = nav.findClearanceExit?.(current);
+      if (exit) {
+        const d=distance(current,exit), step=Math.min(d,45*Math.min(delta,100)/1000);
+        if (step>0) {
+          current.x+=(exit.x-current.x)*step/d;current.y+=(exit.y-current.y)*step/d;
+          return {position:current,moving:true,blocked:true};
+        }
+      }
+      return {position:current, moving:false, blocked:true};
+    }
     const separation = distance(current, leader);
     if (separation <= stopDistance || (!following && separation <= resumeDistance)) {
       following = false; route = []; blocked = false; travelSpeed = 0;

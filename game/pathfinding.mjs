@@ -7,18 +7,18 @@ function validPoint(p) { return p && Number.isFinite(p.x) && Number.isFinite(p.y
 
 export function createNavigator({width, height, obstacles = [], radius = 0, cellSize = 32}) {
   if (![width, height, radius, cellSize].every(Number.isFinite) || width <= 0 || height <= 0 || radius < 0 || cellSize <= 0 || radius * 2 >= Math.min(width, height) || !Array.isArray(obstacles)) throw new TypeError('Invalid navigation dimensions');
+  const solidRects = [];
   const rects = obstacles.map(r => {
     if (!r || ![r.x, r.y, r.width, r.height].every(Number.isFinite) || r.width < 0 || r.height < 0) throw new TypeError('Invalid navigation obstacle');
+    solidRects.push({left:r.x,top:r.y,right:r.x+r.width,bottom:r.y+r.height});
     return {left:r.x-radius, top:r.y-radius, right:r.x+r.width+radius, bottom:r.y+r.height+radius};
   });
   function isWalkable(p) {
     return !!validPoint(p) && p.x >= radius && p.x <= width-radius && p.y >= radius && p.y <= height-radius && !rects.some(r => p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom);
   }
   // Liang–Barsky: contact with a blocker is treated as collision.
-  function segmentClear(a,b) {
-    if (!isWalkable(a) || !isWalkable(b)) return false;
+  function intersects(r,a,b) {
     const dx=b.x-a.x, dy=b.y-a.y;
-    return !rects.some(r => {
       let lo=0, hi=1;
       for (const [p,q] of [[-dx,a.x-r.left],[dx,r.right-a.x],[-dy,a.y-r.top],[dy,r.bottom-a.y]]) {
         if (p === 0) { if (q < 0) return false; continue; }
@@ -27,7 +27,26 @@ export function createNavigator({width, height, obstacles = [], radius = 0, cell
         if (lo>hi) return false;
       }
       return true;
-    });
+  }
+  function segmentClear(a,b) {
+    if (!isWalkable(a) || !isWalkable(b)) return false;
+    return !rects.some(r => intersects(r,a,b));
+  }
+  // Recover only from a clearance margin, never from inside a solid object.
+  // A straight exit must not enter any other expanded obstacle or cross solid
+  // geometry. Returns null when safe recovery cannot be established.
+  function findClearanceExit(start) {
+    if (!validPoint(start) || isWalkable(start) || start.x<radius || start.x>width-radius || start.y<radius || start.y>height-radius) return null;
+    const contains=(r,p)=>p.x>=r.left&&p.x<=r.right&&p.y>=r.top&&p.y<=r.bottom;
+    if (solidRects.some(r=>contains(r,start))) return null;
+    const containing=rects.filter(r=>contains(r,start)), candidates=[];
+    for (const r of containing) {
+      candidates.push({x:r.left-.01,y:start.y},{x:r.right+.01,y:start.y},{x:start.x,y:r.top-.01},{x:start.x,y:r.bottom+.01});
+    }
+    return candidates.filter(p=>isWalkable(p)&&
+      !solidRects.some(r=>intersects(r,start,p))&&
+      !rects.some(r=>!contains(r,start)&&intersects(r,start,p)))
+      .sort((a,b)=>Math.hypot(a.x-start.x,a.y-start.y)-Math.hypot(b.x-start.x,b.y-start.y))[0] ?? null;
   }
   const cols=Math.floor((width-2*radius)/cellSize)+1, rows=Math.floor((height-2*radius)/cellSize)+1;
   const point = id => ({x:radius+(id%cols)*cellSize,y:radius+Math.floor(id/cols)*cellSize});
@@ -68,5 +87,5 @@ export function createNavigator({width, height, obstacles = [], radius = 0, cell
     while(i<raw.length){let j=raw.length-1;while(j>i&&!segmentClear(current,raw[j]))j--;result.push(raw[j]);current=raw[j];i=j+1;}
     return result;
   }
-  return {isWalkable, segmentClear, findPath};
+  return {isWalkable, segmentClear, findPath, findClearanceExit};
 }
