@@ -21,6 +21,9 @@ const validInterest = item => validPoint(item) &&
   (typeof item.id === 'string' || typeof item.id === 'number') && observations.has(item.kind);
 const rugOwnerClearance = 24;
 const lookBack = (position, owner) => ({phase:'observe', goal:{...position}, lookAt:{...owner}, pose:'look'});
+// Furniture targets deliberately point into their solid footprints.
+const clearView = (navigator, position, interest) => isFurniture(interest.kind) ||
+  typeof navigator.segmentClear !== 'function' || navigator.segmentClear(position, interest);
 
 function goalNearOwner(kind, goal, owner, radius) {
   const separation = distance(goal, owner);
@@ -109,7 +112,8 @@ export function createPetFarmCuriosity({rng = Math.random, interval = 8, ownerRa
           return lookBack(position, owner);
         }
         if (!interest || !goalNearOwner(active.kind, active.goal, owner, ownerRadius) || !navigator.isWalkable(active.goal) ||
-            distance(interest, active.source) > 1) { stopVisit(); return null; }
+            distance(interest, active.source) > 1 ||
+            !clearView(navigator, poseRemaining > 0 ? position : active.goal, interest)) { stopVisit(); return null; }
         if (poseRemaining > 0) {
           poseRemaining -= elapsed;
           if (poseRemaining <= 0) { lastId = active.id; stopVisit(); return null; }
@@ -117,7 +121,7 @@ export function createPetFarmCuriosity({rng = Math.random, interval = 8, ownerRa
         }
         active.kind = interest.kind;
         active.pose = observations.get(active.kind).pose;
-        if (distance(position, active.goal) <= 5) {
+        if (distance(position, active.goal) <= 5 && clearView(navigator, position, interest)) {
           poseRemaining = observations.get(active.kind).seconds + sample() * 0.8;
           return {phase: 'observe', goal: {...active.goal}, lookAt: {...active.source}, pose: active.pose, interestId: active.id};
         }
@@ -150,7 +154,8 @@ export function createPetFarmCuriosity({rng = Math.random, interval = 8, ownerRa
       for (const selected of ordered.slice(0, 4)) {
         for (const goal of approachGoals(selected, position, approachDistance)) {
           if ((isFurniture(selected.kind) && distance(goal, position) > searchRadius) ||
-              !goalNearOwner(selected.kind, goal, owner, ownerRadius) || !navigator.isWalkable(goal)) continue;
+              !goalNearOwner(selected.kind, goal, owner, ownerRadius) || !navigator.isWalkable(goal) ||
+              !clearView(navigator, goal, selected)) continue;
           if (distance(position, goal) > 5) {
             const path = navigator.findPath(position, goal);
             if (!path?.length || path.some(point => distance(point, owner) > ownerRadius)) continue;

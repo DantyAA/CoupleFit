@@ -138,6 +138,33 @@ test('the cat inspects a crop from within its follow radius and leaves when the 
   assert.ok(next.moving && next.position.x < position.x);
 });
 
+test('the cat visits a visible crop instead of looking through solid scenery', () => {
+  const navigator = createNavigator({width:300,height:240,radius:2,cellSize:12,obstacles:[
+    {x:138,y:88,width:24,height:4}, {x:138,y:108,width:24,height:4},
+    {x:138,y:92,width:4,height:16}, {x:158,y:92,width:4,height:16},
+  ]});
+  const hidden = {id:'hidden',kind:'ready',x:150,y:100};
+  const visible = {id:'visible',kind:'seedling',x:116,y:146};
+  const leader = {x:100,y:100};
+  let position = {x:118,y:100};
+  const blockedView = {x:126,y:100};
+  assert.ok(navigator.findPath(position,blockedView)?.length);
+  assert.ok(navigator.isWalkable(hidden));
+  assert.equal(navigator.segmentClear(blockedView,hidden),false);
+
+  const follow = createCompanionFollow({speed:130,stopDistance:60,resumeDistance:90,farmCuriosity:true,rng:()=>0});
+  let observation;
+  for (let now=0;now<13000;now+=100) {
+    const frame = follow.update({position,leader,now,delta:100,navigator,farmInterests:[hidden,visible]});
+    assert.notEqual(frame.interestId,'hidden');
+    position = frame.position;
+    if (frame.lookAt) { observation = frame; break; }
+  }
+  assert.equal(observation?.interestId,'visible');
+  assert.deepEqual(observation.lookAt,{x:visible.x,y:visible.y});
+  assert.ok(navigator.segmentClear(observation.position,visible));
+});
+
 test('the cat skips routes outside its leash and only looks back after an observed crop disappears', () => {
   const nav = {isWalkable:()=>true,segmentClear:()=>true,findPath:(_start,goal)=>goal.x>100?[{x:260,y:100},goal]:[goal]};
   const follow = createCompanionFollow({speed:130,stopDistance:60,resumeDistance:90,farmCuriosity:true,rng:()=>0});
