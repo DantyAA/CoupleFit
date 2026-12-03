@@ -3,10 +3,10 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
 
  // Independent cloud pet adoption, profile editing and deterministic keepsake redemption. No localStorage writes or automatic rewards.
  // A successful health login does not imply the game migrations are deployed.
- let gameReadVersion=0, gameAccountVersion=0, gameSnapshot=null, gameBusy=false;
+ let gameReadVersion=0, gameAccountVersion=0, gameSnapshot=null, gameBusy=false, stagePreview=null;
  const gameNames={'1f430':'兔兔','1f431':'猫咪','1f436':'小狗','1f43b':'小熊','1f43c':'熊猫','1f98a':'狐狸','1f427':'企鹅','1f439':'仓鼠','1f9a6':'水獭'};
  function clearGamePreview(message,canRefresh=false){
-   gameSnapshot=null;$('cloudStageForm').hidden=true;$('cloudStageSummary').textContent='';$('cloudAdoptForm').hidden=true;$('cloudPetData').hidden=true;$('cloudPetWallet').textContent='';
+   gameSnapshot=null;clearStageReview();$('cloudReviewPanel').hidden=true;$('cloudReviewStage').replaceChildren();$('cloudStageForm').hidden=true;$('cloudStageSummary').textContent='';$('cloudAdoptForm').hidden=true;$('cloudPetData').hidden=true;$('cloudPetWallet').textContent='';
    $('cloudPetList').replaceChildren();$('cloudCreditForm').hidden=true;$('cloudCareProgress').textContent='';$('cloudDailyCredits').replaceChildren();$('cloudClaimCare').disabled=true;$('cloudClaimCare').dataset.locked='true';$('cloudPetStatus').textContent=message;
    $('cloudPetRefresh').disabled=!canRefresh;
  }
@@ -70,6 +70,104 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
      if(current()){try{await refreshGamePreview()}finally{if(current())setGameBusy(false)}}
    }
  };
+
+ const stageActions={continue:'继续当前安排',adjust:'调整个人安排',recover:'优先休息恢复',consult:'咨询专业人士'};
+ const stageMetrics={weight:['体重','斤'],fat:['体脂率','个百分点'],muscle:['骨骼肌量','kg'],water:['身体水分率','个百分点'],sleep:['睡眠','小时']};
+ const stageDayMs=86400000,stageAnchor=Date.parse('2026-12-02');
+ function clearStageReview(message=''){
+   stagePreview=null;$('cloudReviewForm').hidden=true;$('cloudReviewStatus').textContent=message;
+   $('cloudReviewMetrics').replaceChildren();$('cloudReviewAction').value='';
+ }
+ function renderStageReviewSelector(s){
+   const select=$('cloudReviewStage');select.replaceChildren();clearStageReview();
+   const current=validStageGoal(s)?Date.parse(s.stage_goal.stage_start):stageAnchor;
+   // Completed periods only; no automatic read or write.
+   const stages=(current-stageAnchor)/(14*stageDayMs);
+   $('cloudReviewPanel').hidden=!(Number.isSafeInteger(stages)&&stages>0);
+   if($('cloudReviewPanel').hidden)return;
+   for(let i=stages-1;i>=0;i--){
+     const from=stageAnchor+i*14*stageDayMs,option=document.createElement('option');
+     option.value=new Date(from).toISOString().slice(0,10);
+     option.textContent=option.value+' 至 '+new Date(from+13*stageDayMs).toISOString().slice(0,10);
+     select.append(option);
+   }
+ }
+ function validStagePreview(p,stage){
+   const r=p?.report;
+   if(!r||r.rule_version!==1||r.stage_start!==stage||Date.parse(r.stage_end)-Date.parse(stage)!==13*stageDayMs||
+      !validCount(p.revision)||typeof p.awarded!=='boolean'||
+      (p.revision===0?(p.action!==null||p.awarded):!Object.hasOwn(stageActions,p.action))||
+      !Object.hasOwn(stageModes,r.goal_mode)||!validCount(r.goal_version)||!Number.isInteger(r.goal_target)||r.goal_target<1||r.goal_target>14||
+      ![r.care_days,r.rest_days,r.special_days].every(n=>validCount(n)&&n<=14)||r.rest_days>r.care_days||
+      typeof r.met!=='boolean'||r.met!==(r.care_days>=r.goal_target)||typeof r.trend_available!=='boolean')return false;
+   return Object.keys(stageMetrics).every(k=>{
+     const m=r.metrics?.[k];if(!m||![m.prior_n,m.recent_n].every(n=>validCount(n)&&n<=7))return false;
+     return m.prior_n>=3&&m.recent_n>=3?[m.prior,m.recent,m.delta].every(Number.isFinite):[m.prior,m.recent,m.delta].every(v=>v===null);
+   });
+ }
+ function renderStagePreview(p){
+   stagePreview=p;const r=p.report;
+   $('cloudReviewStatus').textContent='有效健康日 '+r.care_days+' / '+r.goal_target+' 天 · 恢复 '+r.rest_days+' 天 · 特殊状态 '+r.special_days+' 天 · '+(p.revision?'上次决定：'+stageActions[p.action]:'尚未确认')+' · '+(p.awarded?'已获得阶段星徽':'尚未获得阶段星徽')+'。'+(r.trend_available?'可观察多日趋势，不等同实际减脂或医学结论。':'趋势不足或有特殊状态，不作减脂结果判定。');
+   const list=$('cloudReviewMetrics');list.replaceChildren();
+   for(const [key,[label,unit]] of Object.entries(stageMetrics)){
+     const m=r.metrics[key],li=document.createElement('li');
+     li.textContent=label+'：'+(m.delta===null?'样本不足，暂不评价':(m.delta>0?'+':'')+m.delta.toFixed(1)+' '+unit)+'（有效日 '+m.prior_n+' / '+m.recent_n+'）';
+     list.append(li);
+   }
+   $('cloudReviewAction').value='';$('cloudReviewForm').hidden=false;
+ }
+ function selectedCompletedStage(stage){
+   return !!gameSnapshot&&validStageGoal(gameSnapshot)&&!$('cloudReviewPanel').hidden&&Array.from($('cloudReviewStage').options).some(o=>o.value===stage)&&Date.parse(stage)<Date.parse(gameSnapshot.stage_goal.stage_start);
+ }
+ async function loadStagePreview(stage,current){
+   clearStageReview('正在读取本人阶段报告…');
+   try{
+     const {data,error}=await sb.rpc('cf_stage_review_preview',{p_start:stage});
+     if(!current()||$('cloudReviewStage').value!==stage)return;
+     if(error)throw error;
+     if(!validStagePreview(data,stage))throw Error('unexpected stage preview');
+     renderStagePreview(data);
+   }catch(error){
+     if(current())clearStageReview(['PGRST202','42883'].includes(error?.code)?'云端复核服务尚未部署。':'阶段报告暂不可用，请重新读取。');
+   }
+ }
+ $('cloudReviewStage').onchange=()=>clearStageReview('请读取所选阶段。');
+ $('cloudReviewRead').onclick=async()=>{
+   const stage=$('cloudReviewStage').value;
+   if(gameBusy||!user||!member||!selectedCompletedStage(stage))return;
+   const owner=user.id,account=gameAccountVersion,current=()=>account===gameAccountVersion&&user?.id===owner&&!!member;
+   setGameBusy(true);
+   try{await loadStagePreview(stage,current)}finally{if(current())setGameBusy(false)}
+ };
+ $('cloudReviewForm').onsubmit=async e=>{
+   e.preventDefault();
+   const p=stagePreview,stage=$('cloudReviewStage').value,action=$('cloudReviewAction').value;
+   if(gameBusy||!user||!member||!selectedCompletedStage(stage)||!validStagePreview(p,stage)||!Object.hasOwn(stageActions,action))return;
+   const owner=user.id,account=gameAccountVersion,current=()=>account===gameAccountVersion&&user?.id===owner&&!!member;
+   setGameBusy(true);$('cloudPetActionStatus').textContent='正在确认本人阶段复核…';
+   try{
+     const {data,error}=await sb.rpc('cf_confirm_stage_review',{p_start:stage,p_action:action,p_revision:p.revision,p_report:p.report});
+     if(!current())return;if(error)throw error;
+     const review=data?.review;
+     if(![0,1].includes(data?.new_tokens)||review?.user_id!==owner||review.stage_start!==stage||review.action!==action||
+        !validCount(review.revision)||review.revision<Math.max(1,p.revision))throw Error('unexpected review confirmation');
+     $('cloudPetActionStatus').textContent=data.new_tokens?'本人阶段复核已确认，获得1枚星徽。':'本人阶段复核已确认，无新增星徽；已有奖励保留。';
+   }catch(error){
+     if(!current())return;
+     $('cloudPetActionStatus').textContent=error?.code==='40001'?'阶段报告或另一设备的决定已变化；请核对新报告后自行确认。':'未能确认阶段复核结果，正在核对报告及钱包；不会自动重试。';
+   }finally{
+     if(current()){
+       try{
+         await refreshGamePreview();
+         if(current()&&selectedCompletedStage(stage)){
+           $('cloudReviewStage').value=stage;
+           await loadStagePreview(stage,current);
+         }
+       }finally{if(current())setGameBusy(false)}
+     }
+   }
+ };
+
  async function refreshGamePreview(){
    const version=++gameReadVersion, owner=user?.id;
    if(!owner||!member){clearGamePreview('登录并绑定账号后可查看云端档案。');return;}
@@ -117,6 +215,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
      $('cloudCreditKind').value='';$('cloudCreditForm').hidden=!data.pets.length;
      renderDailyCredits(data);
      renderStageGoal(data);
+     renderStageReviewSelector(data);
      const days=data.care.care_days;
      $('cloudCareProgress').textContent=validCount(days)?'累计有效健康日 '+days+' 天 · 每7天可获1枚星徽；不限连续或领取期限。':'累计健康日暂不可用。';
      const available=validCount(data.care_available)&&validCount(days)&&data.care_available<=Math.floor(days/7)?data.care_available:null;

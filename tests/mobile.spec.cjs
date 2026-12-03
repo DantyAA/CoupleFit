@@ -28,6 +28,19 @@ export function createClient(){
  if(!g.version||g.mode!==args.p_mode||g.target!==args.p_target){g.version++;g.mode=args.p_mode;g.target=args.p_target;}
  if(window.cfMockStageLost)return {error:{code:'network'}};
  return {data:{...g,user_id:user.id}};
+
+ }if(name==='cf_stage_review_preview'){
+ const p=window.cfMockReview;if(!p||p.report.stage_start!==args.p_start)return {error:{code:'22023'}};
+ return {data:structuredClone(p)};
+ }if(name==='cf_confirm_stage_review'){
+ const p=window.cfMockReview;
+ if(!p||p.report.stage_start!==args.p_start)return {error:{code:'22023'}};
+ if(p.revision!==args.p_revision||JSON.stringify(p.report)!==JSON.stringify(args.p_report))return {error:{code:'40001'}};
+ let new_tokens=0;
+ if(!p.awarded&&(p.report.met||(args.p_action==='recover'&&p.report.rest_days>0))){p.awarded=true;new_tokens=1;window.cfMockSnapshot.data.care.tokens++;}
+ if(!p.revision||p.action!==args.p_action){p.revision++;p.action=args.p_action;}
+ if(window.cfMockReviewLost)return {error:{code:'network'}};
+ return {data:{new_tokens,review:{user_id:user.id,stage_start:args.p_start,action:p.action,revision:p.revision}}};
  }if(name==='cf_claim_pet_credit'){
  const s=window.cfMockSnapshot.data;
  if(args.p_day!==s.server_day||window.cfMockCreditReject)return {error:{code:'22023'}};
@@ -559,4 +572,44 @@ test('cloud personal stage goal recovers ambiguous saves and protects other devi
  expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(localBefore);
  expect(await page.evaluate(()=>window.cfMockRpcCalls)).toEqual(['cf_game_snapshot','cf_save_current_stage_goal','cf_game_snapshot','cf_save_current_stage_goal','cf_game_snapshot','cf_save_current_stage_goal','cf_game_snapshot','cf_game_snapshot']);
  await page.screenshot({path:test.info().outputPath('cloud-stage-goal.png'),fullPage:true});
+});
+
+test('completed stage review is explicit, read-only until confirm and reconciles conflicts',async({page})=>{
+ await mockSdk(page,true);
+ await page.addInitScript(()=>{
+   window.cfMockSnapshot={data:{schema_version:1,server_day:'2026-12-16',coins:3,food:1,care:{tokens:0},stage_goal:{stage_start:'2026-12-16',stage_end:'2026-12-29',version:0,mode:'observe',target:7},pets:[]}};
+   const absent={prior_n:0,recent_n:0,prior:null,recent:null,delta:null};
+   window.cfMockReview={revision:0,action:null,awarded:false,report:{rule_version:1,stage_start:'2026-12-02',stage_end:'2026-12-15',goal_mode:'observe',goal_version:1,goal_target:7,care_days:1,rest_days:1,special_days:1,met:false,trend_available:false,metrics:{weight:absent,fat:{prior_n:3,recent_n:3,prior:25,recent:24.5,delta:-.5},muscle:absent,water:absent,sleep:absent}}};
+ });
+ await page.goto('/');await page.locator('[data-destination=garden]').click();
+ const panel=page.locator('#cloudReviewPanel'),form=page.locator('#cloudReviewForm'),status=page.locator('#cloudReviewStatus'),action=page.locator('#cloudReviewAction');
+ await expect(panel).toBeVisible();await expect(form).toBeHidden();
+ await expect(page.locator('#cloudReviewStage option')).toHaveCount(1);
+ expect(await page.evaluate(()=>window.cfMockRpcCalls)).toEqual(['cf_game_snapshot']);
+ const localBefore=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await page.locator('#cloudReviewRead').click();
+ await expect(status).toContainText('有效健康日 1 / 7 天');
+ await expect(status).toContainText('不作减脂结果判定');
+ await expect(page.locator('#cloudReviewMetrics')).toContainText('体脂率：-0.5 个百分点');
+ await expect(page.locator('#cloudReviewMetrics')).toContainText('骨骼肌量：样本不足');
+ await expect(action).toHaveValue('');
+ await expect(page.locator('#cloudPetWallet')).toContainText('星徽 0');
+ await page.evaluate(()=>{window.cfMockReviewLost=true});
+ await action.selectOption('recover');await form.locator('button').click();
+ await expect(page.locator('#cloudPetActionStatus')).toContainText('不会自动重试');
+ await expect(status).toContainText('已获得阶段星徽');
+ await expect(page.locator('#cloudPetWallet')).toContainText('星徽 1');
+ await page.evaluate(()=>{window.cfMockReviewLost=false;window.cfMockReview.revision++;window.cfMockReview.action='consult'});
+ await action.selectOption('adjust');await form.locator('button').click();
+ await expect(page.locator('#cloudPetActionStatus')).toContainText('另一设备的决定已变化');
+ await expect(status).toContainText('上次决定：咨询专业人士');
+ await expect(action).toHaveValue('');
+ await action.selectOption('adjust');await form.locator('button').click();
+ await expect(page.locator('#cloudPetActionStatus')).toContainText('无新增星徽');
+ await expect(status).toContainText('上次决定：调整个人安排');
+ await expect(page.locator('#cloudPetWallet')).toContainText('星徽 1');
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(localBefore);
+ expect(await page.evaluate(()=>window.cfMockRpcCalls)).toEqual(['cf_game_snapshot','cf_stage_review_preview','cf_confirm_stage_review','cf_game_snapshot','cf_stage_review_preview','cf_confirm_stage_review','cf_game_snapshot','cf_stage_review_preview','cf_confirm_stage_review','cf_game_snapshot','cf_stage_review_preview']);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.screenshot({path:test.info().outputPath('cloud-stage-review.png'),fullPage:true});
 });
