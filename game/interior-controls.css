@@ -33,3 +33,5 @@ body[data-game-scene="interior"] #notice{display:none}
 .cottage-ui:has(.cottage-ui-tabletop:not([hidden])) .cottage-ui-feedback{top:calc(77px + env(safe-area-inset-top))}
 @media(max-height:500px){.cottage-ui-tabletop{max-height:65dvh;width:390px}.cottage-ui-surface-slots{grid-template-columns:repeat(4,1fr)}.cottage-ui-tabletop-header{margin-bottom:5px}}
 .cottage-ui .cottage-ui-decoration{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}.cottage-ui-decoration .interior-decoration-icon,.cottage-ui-surface-slot .interior-decoration-icon{pointer-events:none}
+
+.cottage-ui-recipe .cottage-ui-bouquet-cost{display:flex;align-items:center;gap:5px}.cottage-ui-bouquet-cost .garden-art-icon{flex-shrink:0}
