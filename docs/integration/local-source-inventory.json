@@ -10179,11 +10179,22 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/quests/quest-container-menu.mjs"
+      ],
+      "verification": [
+        "Full source read and exact SHA checked; one partial transfer/return/metadata conservation proof passed."
+      ],
       "bytes": 6937,
-      "sha256": "d782f2fc1f9167bc18f3e1b60f424464469c8640523dc19dfdbd5eda9976b9ff"
+      "sha256": "d782f2fc1f9167bc18f3e1b60f424464469c8640523dc19dfdbd5eda9976b9ff",
+      "methodMap": {
+        "path": "docs/integration/QUEST_CONTAINER_BATCH_01.md",
+        "reviewedMembers": 9
+      },
+      "remaining": [
+        "Actual shared container CAS persistence, gamepad/base menu geometry and rendering remain unintegrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/QuestLog.cs",
@@ -10199,11 +10210,27 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/quests/quest-log-menu.mjs",
+        "game/quest-journal-navigation.mjs",
+        "game/quest-journal-host.mjs",
+        "game/quest-journal-view.mjs"
+      ],
+      "verification": [
+        "Actual full source read by assigned agent; exact SHA checked.",
+        "Actual mobile journal list → select → accept → consume 3 carrots → claim 45 once → removed from active list passed with synthetic storage; health sentinel unchanged."
+      ],
       "bytes": 27543,
-      "sha256": "26d04879377936ff70318954d9c8d5014b60cb7fdb7fe02ab22312a6166e0bbc"
+      "sha256": "26d04879377936ff70318954d9c8d5014b60cb7fdb7fe02ab22312a6166e0bbc",
+      "methodMap": {
+        "path": "docs/integration/QUEST_LOG_MENU_BATCH_01.md",
+        "reviewedMembers": 26
+      },
+      "remaining": [
+        "Native DOM layout consumes pagination/select/back lifecycle; original draw view model, mouse geometry, gamepad/snap, special orders, cancellation, timed quests and original content not connected.",
+        "Rewards only through existing farm transaction; view-local creditMoney intents never applied."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/ReadyCheckDialog.cs",
@@ -16075,11 +16102,22 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/quests/special-order-data.mjs"
+      ],
+      "verification": [
+        "Full field/default source mapping read and exact SHA checked; focused default/nested serialization checks passed."
+      ],
       "bytes": 3471,
-      "sha256": "3230318b592939b8ab1596815f19c1aa7ee64d63223a8ccb71aa84f47d76982e"
+      "sha256": "3230318b592939b8ab1596815f19c1aa7ee64d63223a8ccb71aa84f47d76982e",
+      "methodMap": {
+        "path": "docs/integration/SPECIAL_ORDER_DATA_BATCH_01.md",
+        "reviewedMembers": 0
+      },
+      "remaining": [
+        "Data schema only; no actual special order board, objective/reward handlers, calendar deadline or guild runtime."
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData/MusicContext.cs",
@@ -18561,11 +18599,22 @@
       "path": "StardewValley.GameData/StardewValley.GameData.SpecialOrders/QuestDuration.cs",
       "namespace": "StardewValley.GameData.SpecialOrders",
       "imports": [],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/quests/special-order-data.mjs"
+      ],
+      "verification": [
+        "Full field/default source mapping read and exact SHA checked; focused default/nested serialization checks passed."
+      ],
       "bytes": 637,
-      "sha256": "16c07d7070339fad017a49322bcd33c85b15ae78f44fedbc6c30e04fbe393f39"
+      "sha256": "16c07d7070339fad017a49322bcd33c85b15ae78f44fedbc6c30e04fbe393f39",
+      "methodMap": {
+        "path": "docs/integration/SPECIAL_ORDER_DATA_BATCH_01.md",
+        "reviewedMembers": 0
+      },
+      "remaining": [
+        "Data schema only; no actual special order board, objective/reward handlers, calendar deadline or guild runtime."
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.SpecialOrders/RandomizedElement.cs",
@@ -18573,11 +18622,22 @@
       "imports": [
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/quests/special-order-data.mjs"
+      ],
+      "verification": [
+        "Full field/default source mapping read and exact SHA checked; focused default/nested serialization checks passed."
+      ],
       "bytes": 692,
-      "sha256": "5b3cd7cef644be143dafaab75dd561c3a731b7150677129d8bbb2067488aa253"
+      "sha256": "5b3cd7cef644be143dafaab75dd561c3a731b7150677129d8bbb2067488aa253",
+      "methodMap": {
+        "path": "docs/integration/SPECIAL_ORDER_DATA_BATCH_01.md",
+        "reviewedMembers": 0
+      },
+      "remaining": [
+        "Data schema only; no actual special order board, objective/reward handlers, calendar deadline or guild runtime."
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.SpecialOrders/RandomizedElementItem.cs",
@@ -18585,11 +18645,22 @@
       "imports": [
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/quests/special-order-data.mjs"
+      ],
+      "verification": [
+        "Full field/default source mapping read and exact SHA checked; focused default/nested serialization checks passed."
+      ],
       "bytes": 547,
-      "sha256": "2fc10a740fd0f548ceaf38b7841d316513b977dbdc025f933d9271b511b2c9d0"
+      "sha256": "2fc10a740fd0f548ceaf38b7841d316513b977dbdc025f933d9271b511b2c9d0",
+      "methodMap": {
+        "path": "docs/integration/SPECIAL_ORDER_DATA_BATCH_01.md",
+        "reviewedMembers": 0
+      },
+      "remaining": [
+        "Data schema only; no actual special order board, objective/reward handlers, calendar deadline or guild runtime."
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.SpecialOrders/SpecialOrderData.cs",
@@ -18598,11 +18669,22 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/quests/special-order-data.mjs"
+      ],
+      "verification": [
+        "Full field/default source mapping read and exact SHA checked; focused default/nested serialization checks passed."
+      ],
       "bytes": 4237,
-      "sha256": "44262f5281ae329801190e76383849e47b50fb2e300471bfd61f3ea56293473c"
+      "sha256": "44262f5281ae329801190e76383849e47b50fb2e300471bfd61f3ea56293473c",
+      "methodMap": {
+        "path": "docs/integration/SPECIAL_ORDER_DATA_BATCH_01.md",
+        "reviewedMembers": 0
+      },
+      "remaining": [
+        "Data schema only; no actual special order board, objective/reward handlers, calendar deadline or guild runtime."
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.SpecialOrders/SpecialOrderObjectiveData.cs",
@@ -18610,11 +18692,22 @@
       "imports": [
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/quests/special-order-data.mjs"
+      ],
+      "verification": [
+        "Full field/default source mapping read and exact SHA checked; focused default/nested serialization checks passed."
+      ],
       "bytes": 1622,
-      "sha256": "863bd1f70551e41ce1b732df54b3303b7520621a6716073fb545ccb988949e7e"
+      "sha256": "863bd1f70551e41ce1b732df54b3303b7520621a6716073fb545ccb988949e7e",
+      "methodMap": {
+        "path": "docs/integration/SPECIAL_ORDER_DATA_BATCH_01.md",
+        "reviewedMembers": 0
+      },
+      "remaining": [
+        "Data schema only; no actual special order board, objective/reward handlers, calendar deadline or guild runtime."
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.SpecialOrders/SpecialOrderRewardData.cs",
@@ -18622,11 +18715,22 @@
       "imports": [
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/quests/special-order-data.mjs"
+      ],
+      "verification": [
+        "Full field/default source mapping read and exact SHA checked; focused default/nested serialization checks passed."
+      ],
       "bytes": 1017,
-      "sha256": "af40ebf78296debb52a794dde07b608861984120cb7a56055f8299e65e0ce5e4"
+      "sha256": "af40ebf78296debb52a794dde07b608861984120cb7a56055f8299e65e0ce5e4",
+      "methodMap": {
+        "path": "docs/integration/SPECIAL_ORDER_DATA_BATCH_01.md",
+        "reviewedMembers": 0
+      },
+      "remaining": [
+        "Data schema only; no actual special order board, objective/reward handlers, calendar deadline or guild runtime."
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Tools/ToolData.cs",

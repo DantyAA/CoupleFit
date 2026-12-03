@@ -143,3 +143,7 @@ CI补充：d1b56de 的Actions失败两项已定位并在负责层修复：本机
 ### 交付与失物/讨伐批
 
 基于dfbb3f1新增LostItem/SecretLostItem/SlayMonster三源适配，166/1078有处理记录，地图/战斗/NPC消费意图未接不能算完成。主端在ItemDeliveryQuest抽共享stackplanner，原NPC check保留；现共同委托簿仅明确项目receiver，可交3胡萝卜消费后领45经营币一次。journal升级schema3保持schema1/2旧状态；未新增存档键/钱包，不触减脂。主端拥有ported/quests、journal host/view、farm store，另一端先merge本批再接续，不重复这些模块。
+
+### 委托日志与特殊订单数据批
+
+基于2d631bc，主端拥有ported/quests和quest-journal导航/视图。原菜单切为源QuestLog的摘要→详情→返回/6条分页，领奖和交付仍在原farm事务，导航层拒绝claim防双发。新增QuestLog、QuestContainerMenu及7份特殊订单/公会数据共9源，累计175/1078有处理记录；容器和特殊订单数据未正式接入，不得标完成。详见QUEST_LOG_FORMAL_BATCH_01.md及逐源表。另一端先fetch/merge交接分支，不要重复处理这9源或覆盖手记入口。仍优先文件适配和即时接线，仅必要检查，健康数据不重置。

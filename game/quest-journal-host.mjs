@@ -74,3 +74,16 @@ export function applyQuestJournalEvents(input,events){input=upgradeQuestJournal(
  return changed?bumped(next):input;
 }
 export function questJournalView(journal=createQuestJournal(),{inventory={}}={}){journal=upgradeQuestJournal(journal);return Object.entries(FARM_QUESTS).map(([id,q])=>({...q,id,...copy(journal.entries[id]),availableCount:q.activity==='delivery'?(inventory[q.itemId.slice(3)]??0):null,canDeliver:q.activity==='delivery'&&journal.entries[id].accepted&&!journal.entries[id].completed&&(inventory[q.itemId.slice(3)]??0)>=q.amount,readyToReport:q.completion==='shared-journal'&&journal.entries[id].accepted&&!journal.entries[id].completed&&journal.entries[id].remaining===0,progress:q.amount-journal.entries[id].remaining}));}
+
+/** Read-only IQuest projection for the source log navigation. Rewards remain
+ * authoritative in applyQuestJournalAction, never in a view-local wallet.
+ * Claimed errands use destroy=true so the active source log omits them. */
+export function questJournalMenuQuests(journal,{inventory={}}={}){
+ return questJournalView(journal,{inventory}).map(q=>createQuestState({
+  id:q.id,accepted:q.accepted,completed:q.completed,destroy:q.claimed,
+  canBeCancelled:false,dailyQuest:false,moneyReward:q.claimed?0:q.reward,
+  _questTitle:q.title,_questDescription:q.description,
+  _currentObjective:q.activity==='delivery'?(q.completed?`已交付 ${q.amount} / ${q.amount}`:`背包 ${q.availableCount} · 需 ${q.amount}`):`${q.progress} / ${q.amount}`,
+  _loadedTitle:true,_loadedDescription:true,showNew:!q.accepted
+ }));
+}
