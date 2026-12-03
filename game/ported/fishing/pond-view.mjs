@@ -94,6 +94,7 @@ export function createFishPondPanel({onAction, onManage}) {
     if (select.selectedOptions[0]?.disabled) select.value = '';
     setAvailable(stock,Boolean(select.value && pond.availableSlots > 0));
     setAvailable(withdraw,pond.adults > 0);
+    collect.hidden=Boolean(pond.sourceLifecycle);
     setAvailable(collect,Boolean(pond.readyFish));
   }
 
@@ -112,7 +113,7 @@ export function createFishPondPanel({onAction, onManage}) {
     let guidance = pond.sourceLifecycle?'一条成鱼即可繁殖，每3个游戏日直接增加一条成鱼。未领取产物可能在次日被新产物替换。':'幼鱼随游戏日期成长。';
     if (pond.readyFish) guidance = `一条${FISH[pond.readyFish].name}幼鱼已可领取。`;
     else if (pond.availableSlots === 0) guidance = '鱼塘已满。取回一条成鱼可腾出位置。';
-    else if (pond.adults < (pond.sourceLifecycle?1:2)) guidance = pond.sourceLifecycle?'放入一条成鱼并留有空位，即可自行繁殖。':'至少两条同种成鱼、并留有空位，才能繁育幼鱼。';
+    else if (pond.adults < (pond.sourceLifecycle?1:2)) guidance = pond.sourceLifecycle?(pond.species?'成鱼已取回，鱼种仍保留；可继续投入同种鱼，或清塘后换鱼。':'放入一条成鱼并留有空位，即可自行繁殖。'):'至少两条同种成鱼、并留有空位，才能繁育幼鱼。';
     if (growthHint.textContent !== guidance) growthHint.textContent = guidance;
     if (hasManagement) {
       if (!management) {
@@ -125,6 +126,7 @@ export function createFishPondPanel({onAction, onManage}) {
           pondId: pond.id,
           onConfirmUpgrade: manage,
           onContribute: manage,
+          onClearPond: manage,
           onCollectProduce: manage,
           onSaved: render,
           onPendingChange(value) {

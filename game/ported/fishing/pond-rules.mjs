@@ -44,7 +44,7 @@ function validatePond(pond, capacity) {
   const invalidCycle = hasCycle
     ? !isCount(pond.cycleStartedDay) || pond.cycleStartedDay > pond.lastCommandDay
     : pond.cycleStartedDay !== null;
-  if ((source && pond.pendingFry) || occupied > capacity || (occupied ? !isFish(pond.species) : pond.species !== null)
+  if ((source && pond.pendingFry) || occupied > capacity || (occupied ? !isFish(pond.species) : source ? pond.species !== null && !isFish(pond.species) : pond.species !== null)
       || (pond.revision === 0 ? occupied !== 0 || pond.lastCommandDay !== null : !isCount(pond.lastCommandDay))
       || invalidCycle) {
     fail('INVALID_POND', '鱼塘记录无效。');
@@ -178,7 +178,7 @@ export function applyFishPondCommand(
     pond: {
       ...pond,
       revision: pond.revision + 1,
-      species: adults || pendingFry ? species : null,
+      species: pond.schemaVersion === 2 || adults || pendingFry ? species : null,
       adults,
       cycleStartedDay: pond.schemaVersion === 2 || pendingFry || !canBreed(adults, capacity) ? null : (cycleStartedDay ?? day),
       pendingFry,

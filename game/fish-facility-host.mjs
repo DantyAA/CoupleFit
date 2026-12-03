@@ -1,5 +1,5 @@
 import {totalDays} from './ported/world-date.mjs';
-import {contributeSourcePondRequest,sourcePondDay} from './ported/fishing/fish-pond-source-flow.mjs';
+import {contributeSourcePondRequest,sourcePondDay,clearSourcePond} from './ported/fishing/fish-pond-source-flow.mjs';
 import {normalizeFishPondData,selectFishPondData} from './ported/data/fish-ponds/index.mjs';
 import {createPondHabitat,pondHabitatView,applyPondHabitatUpgrade} from './ported/fishing/pond-habitat.mjs';
 /** Unified farm fish authority. Old fish keys are immutable migration inputs. */
@@ -77,6 +77,16 @@ export function applyFarmFisheryCommand(farm,ledger,action,{buildings,context,ra
   const pond=aquacultureSaveRules.read(fisherySnapshot(ledger),action.target),habitat=pondHabitatFor(ledger,pond.id);if(!ledger.sourcePonds.find(s=>s.pondId===pond.id)?.neededItem)fail('POND_REQUEST_NOT_READY','请等待鱼塘提出扩容请求。');if(ledger.requests?.some(r=>r.pondId===pond.id))fail('PARTIAL_REQUEST_ACTIVE','已经交付部分材料，请继续逐件交付。');
   const result=applyPondHabitatUpgrade({pond,habitat,config:POND_HABITAT_CONFIG,catalog:POND_REQUEST_CATALOG,inventory:farm.inventory,inventoryRevision:farm.revision},action.command,{calendar:farm.calendar,expectedPondRevision:action.expectedRevision,expectedRevision:action.expectedHabitatRevision,expectedInventoryRevision:action.expectedMaterialRevision});
   farm.inventory=result.inventory;next.ponds=next.ponds.filter(p=>p.id!==pond.id).concat(result.pond);next.habitats=next.habitats.filter(h=>h.pondId!==pond.id).concat(result.habitat);next.revision++;next.fishingExperience+=35;
+ }else if(action.type==='clearPond'){
+  requireFishFacility(buildings,action.target,context);if(action.target.kind!=='pond'||action.expectedFacilityRevision!==buildings.revision)fail('FACILITY_REVISION_CONFLICT','鱼塘已更新。');
+  const pond=aquacultureSaveRules.read(fisherySnapshot(ledger),action.target);if(pond.revision!==action.expectedRevision)fail('POND_REVISION_CONFLICT','鱼塘已更新，请重新查看。');if(!pond.species)fail('POND_ALREADY_CLEAR','鱼塘已经清空。');
+  const source=next.sourcePonds.find(s=>s.pondId===pond.id),plan=clearSourcePond({...source,currentOccupants:pond.adults,fishType:pond.species});
+  // Source ejects one real instance per adult. This web adaptation returns the
+  // exact count to the same authority inventory rather than despawning debris.
+  for(const item of plan.drops){if(!Object.hasOwn(FISH,item.itemId)||!count(next.inventory[item.itemId]+item.count))fail('INVENTORY_LIMIT','鱼篓空间不足，鱼塘尚未清空。');next.inventory[item.itemId]+=item.count;}
+  Object.assign(pond,{revision:pond.revision+1,species:null,adults:0,pendingFry:false,cycleStartedDay:null,lastCommandDay:totalDays(farm.calendar)});next.ponds=next.ponds.filter(p=>p.id!==pond.id).concat(pond);
+  const habitat=pondHabitatFor(next,pond.id);next.habitats=next.habitats.filter(h=>h.pondId!==pond.id).concat({...createPondHabitat({pondId:pond.id}),revision:habitat.revision+1});
+  Object.assign(source,{daysSinceSpawn:plan.state.daysSinceSpawn,neededItem:null,neededItemCount:-1,lastUnlockedPopulationGate:0,goldenAnimalCracker:false});next.requests=next.requests.filter(r=>r.pondId!==pond.id);next.revision++;
  }else if(action.type==='collectProduce'){
   requireFishFacility(buildings,action.target,context);if(action.target.kind!=='pond'||action.expectedFacilityRevision!==buildings.revision)fail('FACILITY_REVISION_CONFLICT','鱼塘已更新。');
   const pond=aquacultureSaveRules.read(fisherySnapshot(ledger),action.target),production=productionFor(ledger,action.target.pondId);

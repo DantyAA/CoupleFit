@@ -37,8 +37,8 @@
 | 764 | performActionOnBuildingPlacement() | 同上；现移动稳定ID已保持 |
 | 770 | HasUnresolvedNeeds() | 正式partial requests与full人口限制；pure请求贡献检查；源完整query尚未作为单一属性接入 |
 | 779 | TryGetNeededItemData(out id,out count) | pure sourcePondRequest查max+1、稳定选择/数量区间；正式由sourcePondDay达到繁殖日后生成，当前自有每gate唯一候选；交物不重roll |
-| 816 | ClearPond() | pure clearSourcePond返全部成鱼并清需求/门槛/cracker/颜色、保留源未清output/sign；正式清塘命令未接 |
-| 856 | CatchFish() | pure catchSourcePondFish，正式withdraw已同key守恒；源不清最后fishType与peer行为有差异 |
+| 816 | ClearPond() | 正式clearPond消费pure计划，同farm全部成鱼回真实鱼篓、清需求/门槛/cracker/阶段；未领产物原样保留。源四向散落改为直接入篓，避免掉落销毁丢鱼 |
+| 856 | CatchFish() | pure catchSourcePondFish，正式withdraw已同key守恒；schema2正式withdraw最后一条仍保留species，同种可续养，清塘后才可换种 |
 | 866 | GetFishObject() | 真实注册目录/注入createFish替代；源对象缓存由宿主负责 |
 | 875 | Update(time) | 现Phaser delta驱动鱼层；原needsMutex/happy events/延迟投放/跳鱼队列未整体移入 |
 | 934 | isTileFishable(tile) | pure geometry.isFishable边界/施工条件；正式自有塘还未开放投竿捕捞 |
@@ -72,8 +72,17 @@
 
 ### 仍未完成
 
-现自有profile明确SpawnTime3；价格推断纯函数已有，但六种自有鱼基础价格不存在，未假造。源风味鱼卵、金饼干取得与动画落地激活、sign、清塘、钓鱼捕塘、跨设备needsMutex、源特殊鱼色/邮件、跳鱼队列、原版鱼对象实例和产物品质尚待正式串联。现withdraw取走最后成鱼仍清species，与源CatchFish保留fishType的差异未假称消除；本批没有将整个FishPond标为完成。
+现自有profile明确SpawnTime3；价格推断纯函数已有，但六种自有鱼基础价格不存在，未假造。源风味鱼卵、金饼干取得与动画落地激活、sign、钓鱼捕塘、跨设备needsMutex、源特殊鱼色/邮件、跳鱼队列、原版鱼对象实例和产物品质尚待正式串联。本批没有将整个FishPond标为完成。
 
 ### 必要证明
 
 唯一同farm链日志 `/tmp/couplefit-pond-source-day-proof.log`：单成鱼3日自动变2，逐件请求最终扩10并生到10、真实鱼卵入库存；旧待领幼鱼迁入成鱼且重复迁移不增加，健康哨兵/旧鱼key不变。没有追加浏览器矩阵。
+
+
+## 正式第三批：清塘与最后一鱼
+
+`clearPond` 经同一farm事务与设施/人口/鱼篓修订校验执行，不新建第二库存。源 `ClearPond:816–854` 为每一成鱼造一份真实鱼实例；此网页版将相同数量直接送回真实鱼篓，而非四向地面散落，先检查安全计数再一次提交。清鱼种、需求/贡献、繁殖计时、已解门槛、饼干标记，自有容量重新4；原未领产物完整保留，已交材料不返还。后者为源清请求不返物语义，面板明确告知。重复清空拒绝且不写入。
+
+源 `CatchFish:856–864` 仅成鱼减1，未清fishType。正式schema2 pond已保留最后一鱼的species，因此空塘继续限制同种投放；玩家清塘后可换新鱼种，旧schema1校验不受影响。叶面板提供清塘回调，不新增常驻HUD；源模式隐藏永远不可用的旧领幼鱼按钮。
+
+唯一证明 `/tmp/couplefit-pond-clear-proof.log`：成熟10条逐条取回→空塘保留种类且异种拒绝→重新投1条→清塘鱼数守恒、容量/门槛复位、真实未领产物保留、二次清塘拒绝且原始存档字节不变，健康与旧鱼key不改。未新增测试矩阵。

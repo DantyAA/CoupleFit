@@ -10,8 +10,10 @@ test.before(async () => {
 class TestElement extends EventTarget {
   children = [];
   textContent = '';
+  dataset = {};
+  attributes = {};
   append(...children) { this.children.push(...children); }
-  setAttribute() {}
+  setAttribute(name,value) { this.attributes[name]=String(value); }
   click() { this.dispatchEvent(new Event('click')); }
 }
 const document = {createElement: () => new TestElement()};
@@ -37,7 +39,9 @@ function fixture(callbacks = {}) {
   const controls = createPondManagementControls({
     pondId, document, onConfirmUpgrade: unavailable, onCollectProduce: unavailable, ...callbacks,
   });
-  const [upgrade, collect, status] = controls.element.children;
+  const [upgrade, collect] = controls.element.children;
+  const status=controls.element.children.find(child=>child.attributes.role==='status');
+  assert.ok(status,'The pond panel must expose its live status element');
   controls.render(view());
   return {
     ...controls, status,

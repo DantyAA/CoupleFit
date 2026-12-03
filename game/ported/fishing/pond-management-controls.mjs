@@ -7,7 +7,7 @@ const isId = value => typeof value === 'string' && value.trim().length > 0;
  * Call close when the pond panel closes and create a new instance for another pond.
  */
 export function createPondManagementControls({
-  pondId, onConfirmUpgrade, onCollectProduce, onContribute, onSaved, onPendingChange, document = globalThis.document,
+  pondId, onConfirmUpgrade, onCollectProduce, onContribute, onClearPond, onSaved, onPendingChange, document = globalThis.document,
 } = {}) {
   if (!isId(pondId) || ![onConfirmUpgrade, onCollectProduce].every(action => typeof action === 'function')) {
     throw new TypeError('Pond identity and both management callbacks are required');
@@ -27,6 +27,7 @@ export function createPondManagementControls({
   const upgrade = createAction('确认扩容');
   const collect = createAction('领取产物');
   const give=createAction('交付1份请求物品');
+  const clear=createAction('清塘并收回全部成鱼');clear.button.dataset.pondManagementAction='clearPond';
   const status = document.createElement('p');
   status.setAttribute('role', 'status');
   element.append(status);
@@ -64,6 +65,7 @@ export function createPondManagementControls({
     const next = nextUpgrade();
     const production = currentSection('production');
     const ready = nextProduce();
+    const clearing=currentSection('clearing');clear.group.hidden=typeof onClearPond!=='function'||!clearing;clear.button.disabled=blocked||Boolean(pending)||clearing?.canClear!==true;clear.detail.textContent='清除鱼种、扩容与请求，成鱼回鱼篓，待领产物保留；已交请求材料不返还。';
     const contribution=currentSection('contribution');give.group.hidden=typeof onContribute!=='function'||!contribution?.request;give.button.disabled=blocked||Boolean(pending)||contribution?.canContribute!==true;if(contribution?.request)give.detail.textContent=`${contribution.itemName}已交 ${contribution.delivered}/${contribution.required} 份；本次交付1份。`;
     upgrade.group.hidden = !next;
     collect.group.hidden = !production;
@@ -78,7 +80,7 @@ export function createPondManagementControls({
     upgrade.button.disabled = blocked || Boolean(pending) || next?.quote.canConfirm !== true;
     collect.button.hidden = !ready;
     collect.button.disabled = blocked || Boolean(pending) || ready?.canCollect !== true;
-    element.hidden = closed || (!next && !production && !status.textContent);
+    element.hidden = closed || (!next && !production && !contribution?.request && !clearing && !status.textContent);
   }
 
   function render(saved) {
@@ -116,7 +118,7 @@ export function createPondManagementControls({
       }
       if (onSaved) onSaved(saved);
       else render(saved);
-      status.textContent = key === 'habitat' ? '已扩容。' : '已领取产物。';
+      status.textContent = key === 'habitat' ? '已扩容。' : key==='clearing'?'已清塘，成鱼已回鱼篓。':key==='contribution'?'已交付请求物品。':'已领取产物。';
     } catch (error) {
       if (!closed && submittedVersion === version) status.textContent = error?.message || '无法确认操作已保存。';
     } finally {
@@ -132,6 +134,7 @@ export function createPondManagementControls({
       submit('habitat', next.habitat, {type: 'confirmUpgrade', request: {...next.quote.request}}, onConfirmUpgrade);
     }
   });
+  clear.button.addEventListener('click',()=>{const section=currentSection('clearing');if(section?.canClear)submit('clearing',section,{type:'clearPond'},onClearPond);});
   give.button.addEventListener('click',()=>{const section=currentSection('contribution');if(section?.canContribute)submit('contribution',section,{type:'contribute'},onContribute);});
   collect.button.addEventListener('click', () => {
     const production = nextProduce();

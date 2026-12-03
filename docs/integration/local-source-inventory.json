@@ -5038,7 +5038,8 @@
         "One actual mobile pond build/put/take/reload chain passed with health sentinel unchanged and pageerrors0; indoor tank rule chain passed, full indoor browser chain still pending",
         "Formal capacity4/6/8 with real carrot/pumpkin debit, roe -> actual machine -> aged roe ->40 game coins; legacy/health unchanged",
         "Entire1159-line source read;43 callable members mapped; actual per-item requests consume one at a time, expand only on completion, reset growth start and award game fishing experience70 in chain",
-        "Formal source day now: one fish directly breeds every3 configured days, sequential probability/ItemQuery/roe rolls, old output replacement, capacity10, one-time old juvenile conservation migration"
+        "Formal source day now: one fish directly breeds every3 configured days, sequential probability/ItemQuery/roe rolls, old output replacement, capacity10, one-time old juvenile conservation migration",
+        "Formal clear returns all actual fish, keeps nonempty pending produce, resets gate/capacity; catching last fish preserves species until clear; repeat clear rejects without write"
       ],
       "bytes": 41346,
       "sha256": "317fbc181deabe5aa1ea39a7fa9e194a84dad4f48022faee8c9ed078699be6d9",
@@ -6695,11 +6696,25 @@
         "System.Collections.Generic",
         "System.Linq"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/shops/shop-builder.mjs",
+        "game/shop-data-host.mjs",
+        "game/economy-rules.mjs"
+      ],
+      "verification": [
+        "256 source lines read in full and hash verified;9 signatures mapped",
+        "Actual seed market goes through source stock construction/base price/shop and item modifiers; one purchase conservation chain passed"
+      ],
       "bytes": 10451,
-      "sha256": "d3d1b85ee089f9abc0292f3e5866a097f60aa84de5faf22db32dfc97e64851ac"
+      "sha256": "d3d1b85ee089f9abc0292f3e5866a097f60aa84de5faf22db32dfc97e64851ac",
+      "methodMap": {
+        "path": "docs/integration/SHOP_BUILDER_BATCH_01.md",
+        "reviewedMembers": 9
+      },
+      "remaining": [
+        "Player/global/day limited stock, world/NPC providers, source shop menu and purchase/barter action persistence not formally connected"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Internal/StaticDelegateBuilder.cs",
@@ -14662,7 +14677,8 @@
       "verification": [
         "Source read in full; source hash verified",
         "Formal farm chain: real till -> one tile watered and40to39 -> actual pond refill40; direct bypass and old writer rejected, health sentinel unchanged",
-        "Vite bundle passed; dedicated charge input bridge is not yet enabled in UI"
+        "Vite bundle passed; dedicated charge input bridge is not yet enabled in UI",
+        "Visible context base tool real Chromium click -> actual source soil save succeeded with initial optional tools absent, pageErrors0; hold/cancel chain and production build passed"
       ],
       "bytes": 3887,
       "sha256": "f20424cd8d572b644250a1ec85764e213a5e7e06857e97c4409cfa120a54c40b",
@@ -14671,8 +14687,11 @@
         "reviewedMembers": 4
       },
       "remaining": [
-        "Visible charge/release wiring, upgraded tools acquisition and complete avatar animations still pending",
-        "Diggable item tables, generic terrain/object actions and full network/base Tool engine remain unconnected"
+        "Real upgraded tools acquisition and device charge/drag feel still pending; source animation engine not fully matched",
+        "Diggable item tables, generic terrain/object actions and full Tool network/base engine remain incomplete"
+      ],
+      "additionalMethodMaps": [
+        "docs/integration/HOE_WATERING_CAN_BATCH_02.md"
       ]
     },
     {
@@ -14891,7 +14910,8 @@
       "verification": [
         "Source read in full; source hash verified",
         "Formal farm chain: real till -> one tile watered and40to39 -> actual pond refill40; direct bypass and old writer rejected, health sentinel unchanged",
-        "Vite bundle passed; dedicated charge input bridge is not yet enabled in UI"
+        "Vite bundle passed; dedicated charge input bridge is not yet enabled in UI",
+        "Visible context base tool real Chromium click -> actual source soil save succeeded with initial optional tools absent, pageErrors0; hold/cancel chain and production build passed"
       ],
       "bytes": 6723,
       "sha256": "6a9c47ae4c248ffad66581001e0ff6fc12787904204bd1f4662b54ed47a5a0f9",
@@ -14900,8 +14920,11 @@
         "reviewedMembers": 13
       },
       "remaining": [
-        "Visible charge/release wiring, upgraded tools acquisition and complete avatar animations still pending",
-        "Diggable item tables, generic terrain/object actions and full network/base Tool engine remain unconnected"
+        "Real upgraded tools acquisition and device charge/drag feel still pending; source animation engine not fully matched",
+        "Diggable item tables, generic terrain/object actions and full Tool network/base engine remain incomplete"
+      ],
+      "additionalMethodMaps": [
+        "docs/integration/HOE_WATERING_CAN_BATCH_02.md"
       ]
     },
     {
