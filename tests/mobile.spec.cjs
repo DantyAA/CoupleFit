@@ -13,6 +13,23 @@ export function createClient(){
  if(name==='cf_records')return {select:()=>({order:async()=>({data:[],error:null})})};
  throw Error('unexpected fixture table '+name)},
  rpc:async(name,args)=>{window.cfMockRpcCalls.push(name);
+
+ if(['cf_wish_collection','cf_claim_wish_choice'].includes(name)){
+   const w=window.cfMockWishes;
+   if(!w)return {error:{code:'PGRST202'}};
+   if(name==='cf_claim_wish_choice'){
+     const c=w.claims.find(c=>c.earned_day===args.p_earned_day);
+     if(c&&c.species!==args.p_species)return {error:{code:'40001'}};
+     if(!c){
+       if(!w.available_days.includes(args.p_earned_day))return {error:{code:'22023'}};
+       w.available_days=w.available_days.filter(d=>d!==args.p_earned_day);
+       w.claims.push({earned_day:args.p_earned_day,species:args.p_species});
+     }
+     if(window.cfMockWishLost)return {error:{code:'network'}};
+   }
+   if(window.cfMockWishBad)return {data:{...structuredClone(w),available_days:['2026-12-31']}};
+   return {data:structuredClone(w)};
+ }
  if(['cf_pet_companionship','cf_record_pet_memory','cf_set_pet_favorite'].includes(name)){
    const s=window.cfMockSnapshot.data;
    if(!s.pets.some(p=>p.species===args.p_species))return {error:{code:'42501'}};
@@ -1171,4 +1188,58 @@ test('cloud companion memory is explicit, per pet, versioned and resource neutra
  await expect(page.locator('#cloudPetWallet')).toHaveText('星星 4 · 零食 1 · 星徽 2');
  expect(await page.evaluate(()=>({local:localStorage.getItem('cf-love-pet-v2'),wallet:JSON.stringify(window.cfMockSnapshot)}))).toEqual(before);
  await page.screenshot({path:test.info().outputPath('cloud-companionship.png'),fullPage:true});
+});
+
+
+test('cloud wish choices preserve earned days, confirm idempotently and isolate local resources',async({page})=>{
+ await mockSdk(page,true);
+ await page.addInitScript(()=>{
+   window.cfMockSnapshot={data:{schema_version:1,server_day:'2026-12-03',coins:4,food:1,care:{tokens:2},pets:[]}};
+ });
+ await page.goto('/');
+ await page.locator('[data-destination=garden]').click();
+ const read=page.locator('#cloudWishRead'),status=page.locator('#cloudWishStatus'),content=page.locator('#cloudWishContent');
+ await expect(read).toBeEnabled();
+ const before=await page.evaluate(()=>({local:localStorage.getItem('cf-love-pet-v2'),wallet:JSON.stringify(window.cfMockSnapshot)}));
+ expect(await page.evaluate(()=>window.cfMockRpcCalls)).toEqual(['cf_game_snapshot']);
+ await read.click();
+ await expect(status).toContainText('尚未部署');
+ await expect(page.locator('#cloudWishForm')).toHaveCount(0);
+ await page.evaluate(()=>{window.cfMockWishes={server_day:'2026-12-03',rule:'daily_health_choice_v1',available_days:['2026-12-01','2026-12-02','2026-12-03'],claims:[]};window.cfMockWishBad=true});
+ await read.click();
+ await expect(status).toContainText('读取失败');
+ await expect(page.locator('#cloudWishForm')).toHaveCount(0);
+ await page.evaluate(()=>{window.cfMockWishBad=false});
+ await read.click();
+ await expect(content).toContainText('可领取 3 张');
+ const claim=async(day,species)=>{
+   await page.locator('#cloudWishDay').selectOption(day);
+   await page.locator('#cloudWishSpecies').selectOption(species);
+   await page.locator('#cloudWishForm button').click();
+ };
+ await claim('2026-12-01','1f430');
+ await expect(status).toContainText('已确认收藏');
+ await expect(page.locator('#cloudWishClaims')).toContainText('2026-12-01 · 兔兔');
+ await expect(content).toContainText('可领取 2 张');
+ await page.evaluate(()=>{const w=window.cfMockWishes;w.available_days=w.available_days.filter(d=>d!=='2026-12-02');w.claims.push({earned_day:'2026-12-02',species:'1f431'})});
+ await claim('2026-12-02','1f430');
+ await expect(status).toContainText('另一设备领取');
+ await expect(page.locator('#cloudWishClaims')).toContainText('2026-12-02 · 猫咪');
+ await expect(content).toContainText('可领取 1 张');
+ await page.evaluate(()=>{window.cfMockWishLost=true});
+ await claim('2026-12-03','1f436');
+ await expect(status).toContainText('不会自动重试');
+ await expect(page.locator('#cloudWishClaims')).toContainText('2026-12-03 · 小狗');
+ await expect(page.locator('#cloudWishForm')).toHaveCount(0);
+ await expect(content).toContainText('可领取 0 张 · 已收藏 3 张');
+ expect(await page.evaluate(()=>window.cfMockRpcCalls.slice(-2))).toEqual(['cf_claim_wish_choice','cf_wish_collection']);
+ await expect(page.locator('#cloudPetWallet')).toHaveText('星星 4 · 零食 1 · 星徽 2');
+ expect(await page.evaluate(()=>({local:localStorage.getItem('cf-love-pet-v2'),wallet:JSON.stringify(window.cfMockSnapshot)}))).toEqual(before);
+ await page.locator('#cloudPetRefresh').click();
+ await expect(page.locator('#cloudWishRead')).toBeEnabled();
+ await expect(page.locator('#cloudWishClaims')).toHaveCount(0);
+ await read.click();
+ await expect(content).toContainText('已收藏 3 张');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.screenshot({path:test.info().outputPath('cloud-wish-choice.png'),fullPage:true});
 });
