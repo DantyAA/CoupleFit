@@ -1,4 +1,5 @@
 import {giantCropOccupiedPlots,validateGiantCropLedger} from './giant-crop-host.mjs';
+import {existingBuildingDefinitionData,buildingMaterialCosts,planBuildingDataPayment,planHouseDesignDataPayment} from './building-data-host.mjs';
 import {grassOccupiedPlots,validateGrassLedger} from './grass-host.mjs';
 /** Local construction prototype. One storage key contains both materials and
  * placed objects so a write cannot charge without placing. The caller supplies
@@ -23,10 +24,10 @@ import {createInteriorLayout,applyInteriorLayout,validateInteriorLayout,validate
 import {INTERIOR_DECORATION_RECIPES,upgradeInteriorDecorations} from './interior-decorations.mjs';
 export {INTERIOR_DECORATION_RECIPES} from './interior-decorations.mjs';
 import {KITCHEN_STATION_RECIPES,isKitchenStationKind,upgradeInteriorKitchenStations,validKitchenOccupiedFurnitureIds} from './interior-kitchen-stations.mjs';
-import {DEFAULT_HOUSE_DESIGN,validateHouseDesign,houseConstructionCost} from './house-design.mjs';
+import {DEFAULT_HOUSE_DESIGN,validateHouseDesign} from './house-design.mjs';
 import {resizeInteriorForHouse} from './house-interior-resize.mjs';
 import {previewCottagePlacement} from './cottage-placement.mjs';
-import {COTTAGE_LAYOUT} from './cottage-layout.mjs';
+import {COTTAGE_LAYOUT,cottageLayoutAt} from './cottage-layout.mjs';
 import {createGarden,validateGarden,applyGardenCommand,gardenOccupiedPlots,gardenReservedPlots} from './garden-rules.mjs';
 
 export const BUILDING_SAVE_KEY = 'couplefit-building-v1';
@@ -36,6 +37,16 @@ export const BUILDINGS = Object.freeze({
   lantern: Object.freeze({name:'庭院灯', cost:Object.freeze({wood:2,stone:2})}),
   planter: Object.freeze({name:'花箱', cost:Object.freeze({wood:3,stone:2})})
 });
+// Source data validates the actual catalog's costs; world collision/entry
+// geometry continues to come from the existing placement providers.
+function placedBuildingData(object){
+ const rect=furnitureObstacles([{...object,id:object.id??'candidate'}])[0];
+ return existingBuildingDefinitionData(object.kind,BUILDINGS,{size:{x:Math.ceil(rect.width/48),y:Math.ceil(rect.height/48)}});
+}
+function payBuildingData(raw,materials,message){
+ try{return planBuildingDataPayment(raw,{materials}).materials;}
+ catch(cause){if(cause.code==='INSUFFICIENT_BUILDING_MATERIALS')fail('INSUFFICIENT_MATERIALS',message);throw cause;}
+}
 // Provisional local crafting recipes, paid from the same material ledger as
 // outdoor construction. No health currency, free grants or unlock gates.
 export const MAIN_COTTAGE_HOME_ID='main-cottage';
@@ -310,7 +321,7 @@ export function createBuildingStore({storage,supportsCottageLayout=false,support
         if(!integer(expectedInteriorRevision)||expectedInteriorRevision!==oldRoom.revision)fail('REVISION_CONFLICT','室内布局已更新，请重新读取。');
         if(!Array.isArray(interiorActors)||interiorActors.length!==0)fail('INTERIOR_OCCUPIED','请先让所有人离开住所，再从屋外改建。');
         if(!validKitchenOccupiedFurnitureIds(kitchenOccupiedFurnitureIds,oldRoom))fail('INVALID_KITCHEN_OCCUPANCY','无法确认厨房物品，请重新读取后改建。');
-        if(!cottageOccupancy||![5,6,7,8,9,10,11,12].includes(cottageOccupancy.buildings?.schemaVersion)||!sameSnapshot(cottageOccupancy.buildings,building))fail('REVISION_CONFLICT','农场布局已变化或不完整，请重新读取。');
+        if(!cottageOccupancy||![5,6,7,8,9,10,11,12,13].includes(cottageOccupancy.buildings?.schemaVersion)||!sameSnapshot(cottageOccupancy.buildings,building))fail('REVISION_CONFLICT','农场布局已变化或不完整，请重新读取。');
         const previous=state.houseDesign??DEFAULT_HOUSE_DESIGN,anchor=state.cottage??{x:COTTAGE_LAYOUT.sprite.x,y:COTTAGE_LAYOUT.sprite.y},resized=resizeInteriorForHouse(oldRoom,command.design,{actors:interiorActors});
         if(!resized.ok)fail(resized.code,'房间无法改成这个尺寸，请先调整家具和通路。');
         const preview=previewCottagePlacement(anchor,{...cottageOccupancy,plots:Array.isArray(cottageOccupancy.plots)?[...cottageOccupancy.plots,...flowerPlots,...gardenReservedPlots()]:cottageOccupancy.plots,buildings:building,design:command.design}),dimensionsChanged=previous.width!==command.design.width||previous.depth!==command.design.depth;
@@ -318,11 +329,12 @@ export function createBuildingStore({storage,supportsCottageLayout=false,support
         // under that house remain untouched; any dimension change checks the
         // entire candidate footprint, entrance and both human access routes.
         if(!preview.ok&&(dimensionsChanged||preview.code==='INVALID_OCCUPANCY'))fail(preview.code,preview.message);
-        const cost=houseConstructionCost(previous,command.design);
-        if(state.materials.wood<cost.wood||state.materials.stone<cost.stone)fail('INSUFFICIENT_MATERIALS','改建房屋的木材或石材不足。');
+        const layout=cottageLayoutAt(anchor.x,anchor.y,command.design);
+        let payment;try{payment=planHouseDesignDataPayment(previous,command.design,{materials:state.materials,exteriorSize:{x:Math.ceil(layout.sprite.width/48),y:Math.ceil(layout.sprite.height/48)}});}
+        catch(cause){if(cause.code==='INSUFFICIENT_BUILDING_MATERIALS')fail('INSUFFICIENT_MATERIALS','改建房屋的木材或石材不足。');throw cause;}
         if(oldRoom.revision===Number.MAX_SAFE_INTEGER)fail('REVISION_LIMIT','室内存档版本已达上限。');
         const nextRoom=resized.next;nextRoom.revision=oldRoom.revision+1;
-        state=building;state.materials.wood-=cost.wood;state.materials.stone-=cost.stone;
+        state=building;state.materials=payment.materials;
         state.schemaVersion=Math.max(8,state.schemaVersion);state.cottage={...anchor};state.houseDesign=clone(command.design);state.interiors={[MAIN_COTTAGE_HOME_ID]:nextRoom};
       }else if(command.type==='moveCottage'){
         if(supportsCottageLayout!==true)fail('COTTAGE_LAYOUT_NOT_READY','此版本暂不支持移动主屋，原存档已保留。');
@@ -406,9 +418,7 @@ export function createBuildingStore({storage,supportsCottageLayout=false,support
         if(!(exact(command,['type','kind','tileId'])||exact(command,['type','kind','tileId','orientation']))||typeof command.kind!=='string'||!Object.hasOwn(BUILDINGS,command.kind)||!validFurnitureOrientation(command.kind,command.orientation))fail('INVALID_COMMAND','家具类型无效。');
         requirePlacement(command.tileId,command.kind,undefined,command.orientation);
         if(state.objects.length>=1000||state.nextId>=999999999)fail('OBJECT_LIMIT','家具数量已达上限。');
-        const cost=BUILDINGS[command.kind].cost;
-        if(state.materials.wood<cost.wood||state.materials.stone<cost.stone)fail('INSUFFICIENT_MATERIALS','材料不足。');
-        state.materials.wood-=cost.wood;state.materials.stone-=cost.stone;
+        state.materials=payBuildingData(placedBuildingData({kind:command.kind,tileId:command.tileId,orientation:command.orientation}),state.materials,'材料不足。');
         state.objects.push({id:`object-${state.nextId++}`,kind:command.kind,tileId:command.tileId,...(command.orientation==='side'?{orientation:'side'}:{})});
       }else if(command.type==='move'){
         if(!(exact(command,['type','id','tileId'])||exact(command,['type','id','tileId','orientation']))||!validId(command.id))fail('INVALID_COMMAND','家具参数无效。');
@@ -429,7 +439,7 @@ export function createBuildingStore({storage,supportsCottageLayout=false,support
       }else if(command.type==='remove'){
         if(!exact(command,['type','id'])||!validId(command.id))fail('INVALID_COMMAND','家具参数无效。');
         const i=state.objects.findIndex(o=>o.id===command.id);if(i<0)fail('NOT_FOUND','家具不存在。');
-        const object=state.objects[i],cost=BUILDINGS[object.kind].cost;
+        const object=state.objects[i],cost=buildingMaterialCosts(placedBuildingData(object).BuildMaterials);
         if(state.garden?.plants.some(p=>p.planterId===object.id))fail('PLANTER_OCCUPIED','花箱中还有花，请先明确清除花株。');
         if(state.materials.wood>Number.MAX_SAFE_INTEGER-cost.wood||state.materials.stone>Number.MAX_SAFE_INTEGER-cost.stone)fail('MATERIAL_LIMIT','材料数量已达上限。');
         if(state.garden?.planterBeds.includes(object.id)){state.garden.planterBeds=state.garden.planterBeds.filter(id=>id!==object.id);if(state.garden.revision===Number.MAX_SAFE_INTEGER)fail('REVISION_LIMIT','花园版本已达上限。');state.garden.revision++;}

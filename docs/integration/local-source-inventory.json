@@ -2213,10 +2213,18 @@
         "System.Xml.Serialization",
         "xTile.Dimensions"
       ],
-      "status": "analysed-not-integrated",
-      "destination": null,
+      "status": "partially-integrated",
+      "destination": [
+        "game/ported/animals/farm-animal.mjs",
+        "game/farm-animal-lifecycle-host.mjs",
+        "game/animal-care.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/grass-host.mjs"
+      ],
       "verification": [
-        "Full source read and member signature mapping by dedicated parallel agent; source SHA verified"
+        "Full source read and member signature mapping by dedicated parallel agent; source SHA verified",
+        "Source production/maturity/quality slice translated; explicit opt-in schema2 preserves stored produce and collected quality index",
+        "Formal same-farm chain: migrated egg2 -> grass graze preserves quality -> workshop consumes1 -> collect egg sauce1 -> sell last egg -> quality index0; bad totals and old writer rejected, synthetic health unchanged"
       ],
       "bytes": 68482,
       "sha256": "6517466e05d9d2bbf7377f98f1adc1d8d51d54a53e09df49ce537ebc01517054",
@@ -2227,7 +2235,9 @@
         "behaviorProperties": 5
       },
       "remaining": [
-        "Formal runtime implementation and integration, full assets and verification pending"
+        "Remaining source map movement, navigation, swimming, pregnancy/incubation, physical housing, tool harvest animation and multiplayer pending",
+        "Missing care/play days explicitly pause rather than applying source punishment; documented product policy",
+        "Deluxe products, crackers, professions and source stats lack complete live producers or UI"
       ]
     },
     {
@@ -8296,12 +8306,16 @@
       "status": "partially-adapted-gameplay",
       "destination": [
         "game/ported/fishing/reel-session.mjs",
-        "game/fishing-view.mjs"
+        "game/fishing-view.mjs",
+        "game/public-pond-cast-host.mjs",
+        "game/ported/fishing/fish-fight-profile.mjs"
       ],
       "verification": [
         "Own tension/held-reeling interaction integrated with original CoupleFit fish inventory",
         "26 mobile cases passed; assisted mode still follows actual progress",
-        "Peer method map merged from 045eaadf7df2338f94b7490029fc02353d5d1f93; integration checkout fishing and three new terrain/farming cores: 85 Node tests passed"
+        "Peer method map merged from 045eaadf7df2338f94b7490029fc02353d5d1f93; integration checkout fishing and three new terrain/farming cores: 85 Node tests passed",
+        "Merged peer7 commits through2799b5657ef0f07b520b9cf31813121507593db3 with ancestry preserved",
+        "One actual mobile cast chain: short hold rejects without write, long hold launches one real float, reedPerch-specific reel, ledger revision2 and one fish, pending cleared, pageerrors empty and health sentinel unchanged"
       ],
       "bytes": 23926,
       "sha256": "28686b3a5bcb639bc3bfc6ca77c9e152d434a025b1f5e569c41f46825043add0",
@@ -14464,13 +14478,17 @@
         "game/ported/fishing/reel-session.mjs",
         "game/fishing-attempt.mjs",
         "game/main.js",
-        "game/fishing-view.mjs"
+        "game/fishing-view.mjs",
+        "game/public-pond-cast-host.mjs",
+        "game/ported/fishing/fish-fight-profile.mjs"
       ],
       "verification": [
         "Second computer source commit c37213ec0db6b72c0c7bcc96b7715f0f5f8714a6 merged preserving ancestry",
         "17 related unit tests passed",
         "26 actual mobile browser fishing/lock cases passed; live cast, hook, reel, inventory, release, reload and cancellation",
-        "Peer method map merged from 045eaadf7df2338f94b7490029fc02353d5d1f93; integration checkout fishing and three new terrain/farming cores: 85 Node tests passed"
+        "Peer method map merged from 045eaadf7df2338f94b7490029fc02353d5d1f93; integration checkout fishing and three new terrain/farming cores: 85 Node tests passed",
+        "Merged peer7 commits through2799b5657ef0f07b520b9cf31813121507593db3 with ancestry preserved",
+        "One actual mobile cast chain: short hold rejects without write, long hold launches one real float, reedPerch-specific reel, ledger revision2 and one fish, pending cleared, pageerrors empty and health sentinel unchanged"
       ],
       "bytes": 91000,
       "sha256": "497b255f3ae19de01800ea5c48786f2554273e22234c768cff4ff526d0398c98",
@@ -15265,11 +15283,24 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/farm-animals/stat-increment.mjs",
+        "game/farm-animal-data-host.mjs"
+      ],
+      "verification": [
+        "Entire source file read, source hash verified; executable defaults/nullability/fields/methods mapped",
+        "Real hen/cow/sheep catalog consumed by existing animal-care; one3-day production chain passed without changes to saved care records"
+      ],
       "bytes": 1771,
-      "sha256": "6936a0ed7dd63fd0193fece61ba48a1a58346157c55758933c9eb859871da733"
+      "sha256": "6936a0ed7dd63fd0193fece61ba48a1a58346157c55758933c9eb859871da733",
+      "methodMap": {
+        "path": "docs/integration/FARM_ANIMAL_DATA_BATCH_01.md",
+        "reviewedMembers": 4
+      },
+      "remaining": [
+        "Complete instance-aware produce, all animal varieties, animation and engine consumers remain partial"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData/TemporaryAnimatedSpriteDefinition.cs",
@@ -15354,11 +15385,24 @@
       "imports": [
         "Microsoft.Xna.Framework"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/data/buildings/building-action-tile.mjs",
+        "game/building-data-host.mjs"
+      ],
+      "verification": [
+        "Entire source file read, source hash verified; executable defaults/nullability/fields/methods mapped",
+        "Existing3 house templates match previous costs and preserve room dimensions in one pure adapter proof; formal construction binding pending"
+      ],
       "bytes": 904,
-      "sha256": "48b69f21678f9592ceddfda89b1f3ca161e6737654ad648ec83117258cbedde7"
+      "sha256": "48b69f21678f9592ceddfda89b1f3ca161e6737654ad648ec83117258cbedde7",
+      "methodMap": {
+        "path": "docs/integration/BUILDING_DATA_BATCH_01.md",
+        "reviewedMembers": 3
+      },
+      "remaining": [
+        "Formal build placement/payment binding and source building chest/item/map/render consumers pending"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Buildings/BuildingChest.cs",
@@ -15367,21 +15411,47 @@
         "Microsoft.Xna.Framework",
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/data/buildings/building-chest.mjs",
+        "game/building-data-host.mjs"
+      ],
+      "verification": [
+        "Entire source file read, source hash verified; executable defaults/nullability/fields/methods mapped",
+        "Existing3 house templates match previous costs and preserve room dimensions in one pure adapter proof; formal construction binding pending"
+      ],
       "bytes": 2260,
-      "sha256": "7ae56b0914df564731406fa488c56a5d2456a21460eda1d9578793acb6e57c9f"
+      "sha256": "7ae56b0914df564731406fa488c56a5d2456a21460eda1d9578793acb6e57c9f",
+      "methodMap": {
+        "path": "docs/integration/BUILDING_DATA_BATCH_01.md",
+        "reviewedMembers": 9
+      },
+      "remaining": [
+        "Formal build placement/payment binding and source building chest/item/map/render consumers pending"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Buildings/BuildingChestType.cs",
       "namespace": "StardewValley.GameData.Buildings",
       "imports": [],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/data/buildings/building-chest-type.mjs",
+        "game/building-data-host.mjs"
+      ],
+      "verification": [
+        "Entire source file read, source hash verified; executable defaults/nullability/fields/methods mapped",
+        "Existing3 house templates match previous costs and preserve room dimensions in one pure adapter proof; formal construction binding pending"
+      ],
       "bytes": 536,
-      "sha256": "10ed2f640dc39e41490b2603df40f57ccc357abfa505942159202526998e3283"
+      "sha256": "10ed2f640dc39e41490b2603df40f57ccc357abfa505942159202526998e3283",
+      "methodMap": {
+        "path": "docs/integration/BUILDING_DATA_BATCH_01.md",
+        "reviewedMembers": 0
+      },
+      "remaining": [
+        "Formal build placement/payment binding and source building chest/item/map/render consumers pending"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Buildings/BuildingData.cs",
@@ -15391,11 +15461,27 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/buildings/building-data.mjs",
+        "game/building-data-host.mjs",
+        "game/building-store.mjs"
+      ],
+      "verification": [
+        "Entire source file read, source hash verified; executable defaults/nullability/fields/methods mapped",
+        "Existing3 house templates match previous costs and preserve room dimensions in one pure adapter proof; formal construction binding pending",
+        "Formal placement debit, reclamation refund and free house-design construction cost now consume source data adapters under existing building revision/occupancy checks",
+        "Four existing targeted placement/insufficient-balance/house-expansion/invalid-expansion tests passed; no assertion changes or browser matrix"
+      ],
       "bytes": 17980,
-      "sha256": "89b6f63850924dcc5a7d4db628f2606ea8d167af900271c9a53085fd081e15fe"
+      "sha256": "89b6f63850924dcc5a7d4db628f2606ea8d167af900271c9a53085fd081e15fe",
+      "methodMap": {
+        "path": "docs/integration/BUILDING_DATA_BATCH_01.md",
+        "reviewedMembers": 54
+      },
+      "remaining": [
+        "Source data chest/action/skin/animation/map behaviors still need actual consumers; current layout and door geometry remain owned by real existing providers"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Buildings/BuildingDrawLayer.cs",
@@ -15404,11 +15490,24 @@
         "Microsoft.Xna.Framework",
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/data/buildings/building-draw-layer.mjs",
+        "game/building-data-host.mjs"
+      ],
+      "verification": [
+        "Entire source file read, source hash verified; executable defaults/nullability/fields/methods mapped",
+        "Existing3 house templates match previous costs and preserve room dimensions in one pure adapter proof; formal construction binding pending"
+      ],
       "bytes": 4571,
-      "sha256": "b03bf7ba2c465716d2a3bbec8af755d50373c95bd15451a49ea6c3d949ffd829"
+      "sha256": "b03bf7ba2c465716d2a3bbec8af755d50373c95bd15451a49ea6c3d949ffd829",
+      "methodMap": {
+        "path": "docs/integration/BUILDING_DATA_BATCH_01.md",
+        "reviewedMembers": 12
+      },
+      "remaining": [
+        "Formal build placement/payment binding and source building chest/item/map/render consumers pending"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Buildings/BuildingItemConversion.cs",
@@ -15417,11 +15516,24 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/data/buildings/building-item-conversion.mjs",
+        "game/building-data-host.mjs"
+      ],
+      "verification": [
+        "Entire source file read, source hash verified; executable defaults/nullability/fields/methods mapped",
+        "Existing3 house templates match previous costs and preserve room dimensions in one pure adapter proof; formal construction binding pending"
+      ],
       "bytes": 1757,
-      "sha256": "a52dc7502b717637d7e33c61882d9fa6ffa8715eae09e4635e224299422e5d5f"
+      "sha256": "a52dc7502b717637d7e33c61882d9fa6ffa8715eae09e4635e224299422e5d5f",
+      "methodMap": {
+        "path": "docs/integration/BUILDING_DATA_BATCH_01.md",
+        "reviewedMembers": 7
+      },
+      "remaining": [
+        "Formal build placement/payment binding and source building chest/item/map/render consumers pending"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Buildings/BuildingMaterial.cs",
@@ -15429,11 +15541,27 @@
       "imports": [
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/buildings/building-material.mjs",
+        "game/building-data-host.mjs",
+        "game/building-store.mjs"
+      ],
+      "verification": [
+        "Entire source file read, source hash verified; executable defaults/nullability/fields/methods mapped",
+        "Existing3 house templates match previous costs and preserve room dimensions in one pure adapter proof; formal construction binding pending",
+        "Formal placement debit, reclamation refund and free house-design construction cost now consume source data adapters under existing building revision/occupancy checks",
+        "Four existing targeted placement/insufficient-balance/house-expansion/invalid-expansion tests passed; no assertion changes or browser matrix"
+      ],
       "bytes": 599,
-      "sha256": "f57ee7d5fbcc67b801c78ec1096f8ff0853a532428abcfb0ad1bfb7f9d3a4801"
+      "sha256": "f57ee7d5fbcc67b801c78ec1096f8ff0853a532428abcfb0ad1bfb7f9d3a4801",
+      "methodMap": {
+        "path": "docs/integration/BUILDING_DATA_BATCH_01.md",
+        "reviewedMembers": 3
+      },
+      "remaining": [
+        "Source data chest/action/skin/animation/map behaviors still need actual consumers; current layout and door geometry remain owned by real existing providers"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Buildings/BuildingPlacementTile.cs",
@@ -15442,11 +15570,24 @@
         "Microsoft.Xna.Framework",
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/data/buildings/building-placement-tile.mjs",
+        "game/building-data-host.mjs"
+      ],
+      "verification": [
+        "Entire source file read, source hash verified; executable defaults/nullability/fields/methods mapped",
+        "Existing3 house templates match previous costs and preserve room dimensions in one pure adapter proof; formal construction binding pending"
+      ],
       "bytes": 724,
-      "sha256": "f110d4a3b13356990de9cb95a949b727c8625f04569bad44ad45fa600f7dcf48"
+      "sha256": "f110d4a3b13356990de9cb95a949b727c8625f04569bad44ad45fa600f7dcf48",
+      "methodMap": {
+        "path": "docs/integration/BUILDING_DATA_BATCH_01.md",
+        "reviewedMembers": 2
+      },
+      "remaining": [
+        "Formal build placement/payment binding and source building chest/item/map/render consumers pending"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Buildings/BuildingSkin.cs",
@@ -15455,11 +15596,24 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/data/buildings/building-skin.mjs",
+        "game/building-data-host.mjs"
+      ],
+      "verification": [
+        "Entire source file read, source hash verified; executable defaults/nullability/fields/methods mapped",
+        "Existing3 house templates match previous costs and preserve room dimensions in one pure adapter proof; formal construction binding pending"
+      ],
       "bytes": 2386,
-      "sha256": "84f52a752a58957ec4811d62c066812a1c7f0a8d2a02b27f71104426e29422ce"
+      "sha256": "84f52a752a58957ec4811d62c066812a1c7f0a8d2a02b27f71104426e29422ce",
+      "methodMap": {
+        "path": "docs/integration/BUILDING_DATA_BATCH_01.md",
+        "reviewedMembers": 10
+      },
+      "remaining": [
+        "Formal build placement/payment binding and source building chest/item/map/render consumers pending"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Buildings/BuildingTileProperty.cs",
@@ -15468,11 +15622,24 @@
         "Microsoft.Xna.Framework",
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/data/buildings/building-tile-property.mjs",
+        "game/building-data-host.mjs"
+      ],
+      "verification": [
+        "Entire source file read, source hash verified; executable defaults/nullability/fields/methods mapped",
+        "Existing3 house templates match previous costs and preserve room dimensions in one pure adapter proof; formal construction binding pending"
+      ],
       "bytes": 924,
-      "sha256": "375c0878d9c63ea791ffc187109a5abf16bf0ca9fa410f060eac5a3cf3e33b71"
+      "sha256": "375c0878d9c63ea791ffc187109a5abf16bf0ca9fa410f060eac5a3cf3e33b71",
+      "methodMap": {
+        "path": "docs/integration/BUILDING_DATA_BATCH_01.md",
+        "reviewedMembers": 5
+      },
+      "remaining": [
+        "Formal build placement/payment binding and source building chest/item/map/render consumers pending"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Buildings/IndoorItemAdd.cs",
@@ -15481,11 +15648,24 @@
         "Microsoft.Xna.Framework",
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/data/buildings/indoor-item-add.mjs",
+        "game/building-data-host.mjs"
+      ],
+      "verification": [
+        "Entire source file read, source hash verified; executable defaults/nullability/fields/methods mapped",
+        "Existing3 house templates match previous costs and preserve room dimensions in one pure adapter proof; formal construction binding pending"
+      ],
       "bytes": 938,
-      "sha256": "0aa329ac1f8be848414e32f8060479d09ed355188268e9bffdfa039be3154b6f"
+      "sha256": "0aa329ac1f8be848414e32f8060479d09ed355188268e9bffdfa039be3154b6f",
+      "methodMap": {
+        "path": "docs/integration/BUILDING_DATA_BATCH_01.md",
+        "reviewedMembers": 4
+      },
+      "remaining": [
+        "Formal build placement/payment binding and source building chest/item/map/render consumers pending"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Buildings/IndoorItemMove.cs",
@@ -15494,11 +15674,24 @@
         "Microsoft.Xna.Framework",
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/data/buildings/indoor-item-move.mjs",
+        "game/building-data-host.mjs"
+      ],
+      "verification": [
+        "Entire source file read, source hash verified; executable defaults/nullability/fields/methods mapped",
+        "Existing3 house templates match previous costs and preserve room dimensions in one pure adapter proof; formal construction binding pending"
+      ],
       "bytes": 1389,
-      "sha256": "5ff7aeb68b3cce89e34542a92d8a3e118eacfe19e01b3ddd45a9e53659138039"
+      "sha256": "5ff7aeb68b3cce89e34542a92d8a3e118eacfe19e01b3ddd45a9e53659138039",
+      "methodMap": {
+        "path": "docs/integration/BUILDING_DATA_BATCH_01.md",
+        "reviewedMembers": 5
+      },
+      "remaining": [
+        "Formal build placement/payment binding and source building chest/item/map/render consumers pending"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Bundles/BundleData.cs",
@@ -15760,11 +15953,24 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/farm-animals/alternate-purchase-animals.mjs",
+        "game/farm-animal-data-host.mjs"
+      ],
+      "verification": [
+        "Entire source file read, source hash verified; executable defaults/nullability/fields/methods mapped",
+        "Real hen/cow/sheep catalog consumed by existing animal-care; one3-day production chain passed without changes to saved care records"
+      ],
       "bytes": 781,
-      "sha256": "291b91b34e2d959cc46385b4278cf45527dcb1569fe0b03069d2cb67fea38fb6"
+      "sha256": "291b91b34e2d959cc46385b4278cf45527dcb1569fe0b03069d2cb67fea38fb6",
+      "methodMap": {
+        "path": "docs/integration/FARM_ANIMAL_DATA_BATCH_01.md",
+        "reviewedMembers": 3
+      },
+      "remaining": [
+        "Complete instance-aware produce, all animal varieties, animation and engine consumers remain partial"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.FarmAnimals/FarmAnimalData.cs",
@@ -15774,31 +15980,70 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/farm-animals/farm-animal-data.mjs",
+        "game/farm-animal-data-host.mjs"
+      ],
+      "verification": [
+        "Entire source file read, source hash verified; executable defaults/nullability/fields/methods mapped",
+        "Real hen/cow/sheep catalog consumed by existing animal-care; one3-day production chain passed without changes to saved care records"
+      ],
       "bytes": 16477,
-      "sha256": "59eef6153a125abd6e1f81a353f5cbd03ded3489e1c97d567f76ee33ae297f4f"
+      "sha256": "59eef6153a125abd6e1f81a353f5cbd03ded3489e1c97d567f76ee33ae297f4f",
+      "methodMap": {
+        "path": "docs/integration/FARM_ANIMAL_DATA_BATCH_01.md",
+        "reviewedMembers": 62
+      },
+      "remaining": [
+        "Complete instance-aware produce, all animal varieties, animation and engine consumers remain partial"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.FarmAnimals/FarmAnimalGender.cs",
       "namespace": "StardewValley.GameData.FarmAnimals",
       "imports": [],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/farm-animals/farm-animal-gender.mjs",
+        "game/farm-animal-data-host.mjs"
+      ],
+      "verification": [
+        "Entire source file read, source hash verified; executable defaults/nullability/fields/methods mapped",
+        "Real hen/cow/sheep catalog consumed by existing animal-care; one3-day production chain passed without changes to saved care records"
+      ],
       "bytes": 375,
-      "sha256": "83c840652c4abe806149d3993fba2a0ef6dbfeebabca0c4197110977e1a81c17"
+      "sha256": "83c840652c4abe806149d3993fba2a0ef6dbfeebabca0c4197110977e1a81c17",
+      "methodMap": {
+        "path": "docs/integration/FARM_ANIMAL_DATA_BATCH_01.md",
+        "reviewedMembers": 0
+      },
+      "remaining": [
+        "Complete instance-aware produce, all animal varieties, animation and engine consumers remain partial"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.FarmAnimals/FarmAnimalHarvestType.cs",
       "namespace": "StardewValley.GameData.FarmAnimals",
       "imports": [],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/farm-animals/farm-animal-harvest-type.mjs",
+        "game/farm-animal-data-host.mjs"
+      ],
+      "verification": [
+        "Entire source file read, source hash verified; executable defaults/nullability/fields/methods mapped",
+        "Real hen/cow/sheep catalog consumed by existing animal-care; one3-day production chain passed without changes to saved care records"
+      ],
       "bytes": 563,
-      "sha256": "05e605322e7b400b6f086713f07a33fbde21fbabf322a9092ae94bcabbcffe00"
+      "sha256": "05e605322e7b400b6f086713f07a33fbde21fbabf322a9092ae94bcabbcffe00",
+      "methodMap": {
+        "path": "docs/integration/FARM_ANIMAL_DATA_BATCH_01.md",
+        "reviewedMembers": 0
+      },
+      "remaining": [
+        "Complete instance-aware produce, all animal varieties, animation and engine consumers remain partial"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.FarmAnimals/FarmAnimalProduce.cs",
@@ -15806,11 +16051,24 @@
       "imports": [
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/farm-animals/farm-animal-produce.mjs",
+        "game/farm-animal-data-host.mjs"
+      ],
+      "verification": [
+        "Entire source file read, source hash verified; executable defaults/nullability/fields/methods mapped",
+        "Real hen/cow/sheep catalog consumed by existing animal-care; one3-day production chain passed without changes to saved care records"
+      ],
       "bytes": 992,
-      "sha256": "afbaf159694a9c5f7f2c57539c98c37fe38f7a7fa19429b177da0842ff4c9a3c"
+      "sha256": "afbaf159694a9c5f7f2c57539c98c37fe38f7a7fa19429b177da0842ff4c9a3c",
+      "methodMap": {
+        "path": "docs/integration/FARM_ANIMAL_DATA_BATCH_01.md",
+        "reviewedMembers": 4
+      },
+      "remaining": [
+        "Complete instance-aware produce, all animal varieties, animation and engine consumers remain partial"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.FarmAnimals/FarmAnimalShadowData.cs",
@@ -15819,11 +16077,24 @@
         "Microsoft.Xna.Framework",
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/farm-animals/farm-animal-shadow-data.mjs",
+        "game/farm-animal-data-host.mjs"
+      ],
+      "verification": [
+        "Entire source file read, source hash verified; executable defaults/nullability/fields/methods mapped",
+        "Real hen/cow/sheep catalog consumed by existing animal-care; one3-day production chain passed without changes to saved care records"
+      ],
       "bytes": 740,
-      "sha256": "127fec5aea27660b2636dd0aac63ec0ec6767c0e962a396371fc9f1adf41961b"
+      "sha256": "127fec5aea27660b2636dd0aac63ec0ec6767c0e962a396371fc9f1adf41961b",
+      "methodMap": {
+        "path": "docs/integration/FARM_ANIMAL_DATA_BATCH_01.md",
+        "reviewedMembers": 3
+      },
+      "remaining": [
+        "Complete instance-aware produce, all animal varieties, animation and engine consumers remain partial"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.FarmAnimals/FarmAnimalSkin.cs",
@@ -15831,11 +16102,24 @@
       "imports": [
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/farm-animals/farm-animal-skin.mjs",
+        "game/farm-animal-data-host.mjs"
+      ],
+      "verification": [
+        "Entire source file read, source hash verified; executable defaults/nullability/fields/methods mapped",
+        "Real hen/cow/sheep catalog consumed by existing animal-care; one3-day production chain passed without changes to saved care records"
+      ],
       "bytes": 1385,
-      "sha256": "2c4acc0a08e28aa5eff71b339965c3b12c9e51b7b231bdd5d82be72102433286"
+      "sha256": "2c4acc0a08e28aa5eff71b339965c3b12c9e51b7b231bdd5d82be72102433286",
+      "methodMap": {
+        "path": "docs/integration/FARM_ANIMAL_DATA_BATCH_01.md",
+        "reviewedMembers": 5
+      },
+      "remaining": [
+        "Complete instance-aware produce, all animal varieties, animation and engine consumers remain partial"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Fences/FenceData.cs",
@@ -16293,7 +16577,7 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "adapter-not-integrated",
+      "status": "data-runtime-connected",
       "destination": [
         "game/ported/data/machines/machine-data.mjs",
         "game/machine-runtime.mjs"
@@ -16301,7 +16585,9 @@
       "verification": [
         "Whole source class or enum read; source SHA verified",
         "Executable defaults/nullable/inheritance schema consumed by machine runtime with actual existing WORKSHOP_RECIPES",
-        "One real-recipe synthetic transaction chain passed:2 strawberry input->2 game days->1 product; repeat collection rejected and input unchanged"
+        "One real-recipe synthetic transaction chain passed:2 strawberry input->2 game days->1 product; repeat collection rejected and input unchanged",
+        "Formal workshop schema2 start/day/collect delegates to MachineData runtime with read-only legacy migration; no double charge",
+        "Persisted3-machine conservation chain and one actual Chromium kitchen collect passed; health sentinel unchanged, no pageerrors"
       ],
       "bytes": 7832,
       "sha256": "4f3a2ae9cbea9441f98d3814bc8bd88bd23dea10894fb31601d501d4a9a5d8b4",
@@ -16310,8 +16596,7 @@
         "reviewedMembers": 27
       },
       "remaining": [
-        "Formal workshop saved job migration and single-farm transaction binding currently in progress",
-        "Advanced method factories, flavor/color/price/instance metadata and machine effects need real providers; not whole-machine completion"
+        "Advanced factories, flavor/color/price/instance metadata, full physical machine effects and automatic loading still need formal providers"
       ]
     },
     {
@@ -16321,7 +16606,7 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "adapter-not-integrated",
+      "status": "data-runtime-connected",
       "destination": [
         "game/ported/data/machines/machine-effects.mjs",
         "game/machine-runtime.mjs"
@@ -16329,7 +16614,9 @@
       "verification": [
         "Whole source class or enum read; source SHA verified",
         "Executable defaults/nullable/inheritance schema consumed by machine runtime with actual existing WORKSHOP_RECIPES",
-        "One real-recipe synthetic transaction chain passed:2 strawberry input->2 game days->1 product; repeat collection rejected and input unchanged"
+        "One real-recipe synthetic transaction chain passed:2 strawberry input->2 game days->1 product; repeat collection rejected and input unchanged",
+        "Formal workshop schema2 start/day/collect delegates to MachineData runtime with read-only legacy migration; no double charge",
+        "Persisted3-machine conservation chain and one actual Chromium kitchen collect passed; health sentinel unchanged, no pageerrors"
       ],
       "bytes": 1518,
       "sha256": "f3ac174839dce31e6aba7f020713daf79948f19748d68336cda8ad4650c29dcd",
@@ -16338,8 +16625,7 @@
         "reviewedMembers": 7
       },
       "remaining": [
-        "Formal workshop saved job migration and single-farm transaction binding currently in progress",
-        "Advanced method factories, flavor/color/price/instance metadata and machine effects need real providers; not whole-machine completion"
+        "Advanced factories, flavor/color/price/instance metadata, full physical machine effects and automatic loading still need formal providers"
       ]
     },
     {
@@ -16348,7 +16634,7 @@
       "imports": [
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "adapter-not-integrated",
+      "status": "data-runtime-connected",
       "destination": [
         "game/ported/data/machines/machine-item-additional-consumed-items.mjs",
         "game/machine-runtime.mjs"
@@ -16356,7 +16642,9 @@
       "verification": [
         "Whole source class or enum read; source SHA verified",
         "Executable defaults/nullable/inheritance schema consumed by machine runtime with actual existing WORKSHOP_RECIPES",
-        "One real-recipe synthetic transaction chain passed:2 strawberry input->2 game days->1 product; repeat collection rejected and input unchanged"
+        "One real-recipe synthetic transaction chain passed:2 strawberry input->2 game days->1 product; repeat collection rejected and input unchanged",
+        "Formal workshop schema2 start/day/collect delegates to MachineData runtime with read-only legacy migration; no double charge",
+        "Persisted3-machine conservation chain and one actual Chromium kitchen collect passed; health sentinel unchanged, no pageerrors"
       ],
       "bytes": 803,
       "sha256": "5df61c0a002cf59530a8e7020f08a6862f09ce2bff32ccce47feea862ca00a55",
@@ -16365,8 +16653,7 @@
         "reviewedMembers": 3
       },
       "remaining": [
-        "Formal workshop saved job migration and single-farm transaction binding currently in progress",
-        "Advanced method factories, flavor/color/price/instance metadata and machine effects need real providers; not whole-machine completion"
+        "Advanced factories, flavor/color/price/instance metadata, full physical machine effects and automatic loading still need formal providers"
       ]
     },
     {
@@ -16376,7 +16663,7 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "adapter-not-integrated",
+      "status": "data-runtime-connected",
       "destination": [
         "game/ported/data/machines/machine-item-output.mjs",
         "game/machine-runtime.mjs"
@@ -16384,7 +16671,9 @@
       "verification": [
         "Whole source class or enum read; source SHA verified",
         "Executable defaults/nullable/inheritance schema consumed by machine runtime with actual existing WORKSHOP_RECIPES",
-        "One real-recipe synthetic transaction chain passed:2 strawberry input->2 game days->1 product; repeat collection rejected and input unchanged"
+        "One real-recipe synthetic transaction chain passed:2 strawberry input->2 game days->1 product; repeat collection rejected and input unchanged",
+        "Formal workshop schema2 start/day/collect delegates to MachineData runtime with read-only legacy migration; no double charge",
+        "Persisted3-machine conservation chain and one actual Chromium kitchen collect passed; health sentinel unchanged, no pageerrors"
       ],
       "bytes": 4049,
       "sha256": "abfe9d08495c222728c6bd6e8541d51c5fc91e45a2e4dea62b83bbcf1e76f6b0",
@@ -16393,8 +16682,7 @@
         "reviewedMembers": 10
       },
       "remaining": [
-        "Formal workshop saved job migration and single-farm transaction binding currently in progress",
-        "Advanced method factories, flavor/color/price/instance metadata and machine effects need real providers; not whole-machine completion"
+        "Advanced factories, flavor/color/price/instance metadata, full physical machine effects and automatic loading still need formal providers"
       ]
     },
     {
@@ -16403,7 +16691,7 @@
       "imports": [
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "adapter-not-integrated",
+      "status": "data-runtime-connected",
       "destination": [
         "game/ported/data/machines/machine-light.mjs",
         "game/machine-runtime.mjs"
@@ -16411,7 +16699,9 @@
       "verification": [
         "Whole source class or enum read; source SHA verified",
         "Executable defaults/nullable/inheritance schema consumed by machine runtime with actual existing WORKSHOP_RECIPES",
-        "One real-recipe synthetic transaction chain passed:2 strawberry input->2 game days->1 product; repeat collection rejected and input unchanged"
+        "One real-recipe synthetic transaction chain passed:2 strawberry input->2 game days->1 product; repeat collection rejected and input unchanged",
+        "Formal workshop schema2 start/day/collect delegates to MachineData runtime with read-only legacy migration; no double charge",
+        "Persisted3-machine conservation chain and one actual Chromium kitchen collect passed; health sentinel unchanged, no pageerrors"
       ],
       "bytes": 671,
       "sha256": "6a8ea1b91aa4158079e6f1359040877fbf6a1ab3840dced8030af32deab9e1d1",
@@ -16420,8 +16710,7 @@
         "reviewedMembers": 2
       },
       "remaining": [
-        "Formal workshop saved job migration and single-farm transaction binding currently in progress",
-        "Advanced method factories, flavor/color/price/instance metadata and machine effects need real providers; not whole-machine completion"
+        "Advanced factories, flavor/color/price/instance metadata, full physical machine effects and automatic loading still need formal providers"
       ]
     },
     {
@@ -16431,7 +16720,7 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "adapter-not-integrated",
+      "status": "data-runtime-connected",
       "destination": [
         "game/ported/data/machines/machine-output-rule.mjs",
         "game/machine-runtime.mjs"
@@ -16439,7 +16728,9 @@
       "verification": [
         "Whole source class or enum read; source SHA verified",
         "Executable defaults/nullable/inheritance schema consumed by machine runtime with actual existing WORKSHOP_RECIPES",
-        "One real-recipe synthetic transaction chain passed:2 strawberry input->2 game days->1 product; repeat collection rejected and input unchanged"
+        "One real-recipe synthetic transaction chain passed:2 strawberry input->2 game days->1 product; repeat collection rejected and input unchanged",
+        "Formal workshop schema2 start/day/collect delegates to MachineData runtime with read-only legacy migration; no double charge",
+        "Persisted3-machine conservation chain and one actual Chromium kitchen collect passed; health sentinel unchanged, no pageerrors"
       ],
       "bytes": 2437,
       "sha256": "3545d6835f64929d6cbb50887496908fdf98c8cd57d64cf9655fe5b949868e74",
@@ -16448,8 +16739,7 @@
         "reviewedMembers": 8
       },
       "remaining": [
-        "Formal workshop saved job migration and single-farm transaction binding currently in progress",
-        "Advanced method factories, flavor/color/price/instance metadata and machine effects need real providers; not whole-machine completion"
+        "Advanced factories, flavor/color/price/instance metadata, full physical machine effects and automatic loading still need formal providers"
       ]
     },
     {
@@ -16458,7 +16748,7 @@
       "imports": [
         "System"
       ],
-      "status": "adapter-not-integrated",
+      "status": "data-runtime-connected",
       "destination": [
         "game/ported/data/machines/machine-output-trigger.mjs",
         "game/machine-runtime.mjs"
@@ -16466,7 +16756,9 @@
       "verification": [
         "Whole source class or enum read; source SHA verified",
         "Executable defaults/nullable/inheritance schema consumed by machine runtime with actual existing WORKSHOP_RECIPES",
-        "One real-recipe synthetic transaction chain passed:2 strawberry input->2 game days->1 product; repeat collection rejected and input unchanged"
+        "One real-recipe synthetic transaction chain passed:2 strawberry input->2 game days->1 product; repeat collection rejected and input unchanged",
+        "Formal workshop schema2 start/day/collect delegates to MachineData runtime with read-only legacy migration; no double charge",
+        "Persisted3-machine conservation chain and one actual Chromium kitchen collect passed; health sentinel unchanged, no pageerrors"
       ],
       "bytes": 990,
       "sha256": "c6481723b5ad1ede4a910d83400c224facfb8254f300c6c84ab5370ce8d15746",
@@ -16475,8 +16767,7 @@
         "reviewedMembers": 0
       },
       "remaining": [
-        "Formal workshop saved job migration and single-farm transaction binding currently in progress",
-        "Advanced method factories, flavor/color/price/instance metadata and machine effects need real providers; not whole-machine completion"
+        "Advanced factories, flavor/color/price/instance metadata, full physical machine effects and automatic loading still need formal providers"
       ]
     },
     {
@@ -16486,7 +16777,7 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "adapter-not-integrated",
+      "status": "data-runtime-connected",
       "destination": [
         "game/ported/data/machines/machine-output-trigger-rule.mjs",
         "game/machine-runtime.mjs"
@@ -16494,7 +16785,9 @@
       "verification": [
         "Whole source class or enum read; source SHA verified",
         "Executable defaults/nullable/inheritance schema consumed by machine runtime with actual existing WORKSHOP_RECIPES",
-        "One real-recipe synthetic transaction chain passed:2 strawberry input->2 game days->1 product; repeat collection rejected and input unchanged"
+        "One real-recipe synthetic transaction chain passed:2 strawberry input->2 game days->1 product; repeat collection rejected and input unchanged",
+        "Formal workshop schema2 start/day/collect delegates to MachineData runtime with read-only legacy migration; no double charge",
+        "Persisted3-machine conservation chain and one actual Chromium kitchen collect passed; health sentinel unchanged, no pageerrors"
       ],
       "bytes": 3371,
       "sha256": "9efa1fdf2bbd0e900ea67e103d4a940fd51b602688a6336c45fd814af8702a14",
@@ -16503,8 +16796,7 @@
         "reviewedMembers": 6
       },
       "remaining": [
-        "Formal workshop saved job migration and single-farm transaction binding currently in progress",
-        "Advanced method factories, flavor/color/price/instance metadata and machine effects need real providers; not whole-machine completion"
+        "Advanced factories, flavor/color/price/instance metadata, full physical machine effects and automatic loading still need formal providers"
       ]
     },
     {
@@ -16513,7 +16805,7 @@
       "imports": [
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "adapter-not-integrated",
+      "status": "data-runtime-connected",
       "destination": [
         "game/ported/data/machines/machine-sound-data.mjs",
         "game/machine-runtime.mjs"
@@ -16521,7 +16813,9 @@
       "verification": [
         "Whole source class or enum read; source SHA verified",
         "Executable defaults/nullable/inheritance schema consumed by machine runtime with actual existing WORKSHOP_RECIPES",
-        "One real-recipe synthetic transaction chain passed:2 strawberry input->2 game days->1 product; repeat collection rejected and input unchanged"
+        "One real-recipe synthetic transaction chain passed:2 strawberry input->2 game days->1 product; repeat collection rejected and input unchanged",
+        "Formal workshop schema2 start/day/collect delegates to MachineData runtime with read-only legacy migration; no double charge",
+        "Persisted3-machine conservation chain and one actual Chromium kitchen collect passed; health sentinel unchanged, no pageerrors"
       ],
       "bytes": 443,
       "sha256": "556488f90366d64e73eef875857977b02b65c571bc40f3d4f1988c3b4e8702a0",
@@ -16530,15 +16824,14 @@
         "reviewedMembers": 2
       },
       "remaining": [
-        "Formal workshop saved job migration and single-farm transaction binding currently in progress",
-        "Advanced method factories, flavor/color/price/instance metadata and machine effects need real providers; not whole-machine completion"
+        "Advanced factories, flavor/color/price/instance metadata, full physical machine effects and automatic loading still need formal providers"
       ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.Machines/MachineTimeBlockers.cs",
       "namespace": "StardewValley.GameData.Machines",
       "imports": [],
-      "status": "adapter-not-integrated",
+      "status": "data-runtime-connected",
       "destination": [
         "game/ported/data/machines/machine-time-blockers.mjs",
         "game/machine-runtime.mjs"
@@ -16546,7 +16839,9 @@
       "verification": [
         "Whole source class or enum read; source SHA verified",
         "Executable defaults/nullable/inheritance schema consumed by machine runtime with actual existing WORKSHOP_RECIPES",
-        "One real-recipe synthetic transaction chain passed:2 strawberry input->2 game days->1 product; repeat collection rejected and input unchanged"
+        "One real-recipe synthetic transaction chain passed:2 strawberry input->2 game days->1 product; repeat collection rejected and input unchanged",
+        "Formal workshop schema2 start/day/collect delegates to MachineData runtime with read-only legacy migration; no double charge",
+        "Persisted3-machine conservation chain and one actual Chromium kitchen collect passed; health sentinel unchanged, no pageerrors"
       ],
       "bytes": 826,
       "sha256": "b904788bce2d0fc41685c24a9da18acc3561454ebeb50bea47a2df55d27c95c8",
@@ -16555,8 +16850,7 @@
         "reviewedMembers": 0
       },
       "remaining": [
-        "Formal workshop saved job migration and single-farm transaction binding currently in progress",
-        "Advanced method factories, flavor/color/price/instance metadata and machine effects need real providers; not whole-machine completion"
+        "Advanced factories, flavor/color/price/instance metadata, full physical machine effects and automatic loading still need formal providers"
       ]
     },
     {

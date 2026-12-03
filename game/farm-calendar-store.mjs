@@ -22,7 +22,7 @@ import {advanceCropProgress} from './ported/farming/crop-growth.mjs';
 import {trade} from './economy-rules.mjs';
 import {createExploration, validateExploration, applyExplorationCommand, EXPLORATION_ITEMS} from './exploration-rules.mjs';
 import {createWorkshop, upgradeWorkshop, validateWorkshop, applyWorkshopCommand, useWorkshopProduct, WORKSHOP_RECIPES} from './life-workshop.mjs';
-import {createAnimalCare, validateAnimalCare, applyAnimalCareCommand} from './animal-care.mjs';
+import {createAnimalCare, validateAnimalCare, applyAnimalCareCommand, reconcileAnimalProduceTotals, assertAnimalProduceTotals} from './animal-care.mjs';
 import {validateEventMemories, participateInIslandEvent} from './island-events.mjs';
 import {validateTools} from './tool-rules.mjs';
 import {applyIndoorPotHostCommand,validateIndoorPotLedger} from './indoor-pot-host.mjs';
@@ -98,12 +98,13 @@ function validate(state, version = [4,5,6,7,8,9].includes(state?.schemaVersion)?
   if (version >= 3) { try {
     if (!exact(state.animalCare,['state','inventory']) || !state.animalCare.inventory || typeof state.animalCare.inventory!=='object' || Array.isArray(state.animalCare.inventory) || !Object.entries(state.animalCare.inventory).every(([key,n])=>['hay','egg','milk','wool'].includes(key)&&integer(n))) throw Error('Invalid animal inventory');
     validateAnimalCare(state.animalCare.state);
+    if(state.animalCare.state.schemaVersion===2)assertAnimalProduceTotals(state.animalCare.state,state.animalCare.inventory);
   } catch (cause) { throw new FarmCalendarError('CORRUPT_SAVE','动物照护存档格式异常，原内容已保留。',cause); } }
   if (version >= 3) { try { if (!exact(state.exploration,['state','inventory']) || !state.exploration.inventory || typeof state.exploration.inventory!=='object' || Array.isArray(state.exploration.inventory) || !Object.entries(state.exploration.inventory).every(([id,n])=>Object.hasOwn(EXPLORATION_ITEMS,id)&&integer(n))) throw Error('Invalid inventory'); validateExploration(state.exploration.state); } catch (cause) { throw new FarmCalendarError('CORRUPT_SAVE','探索存档格式异常，原内容已保留。',cause); } }
   if (version >= 3) { try { state.workshop=upgradeWorkshop(state.workshop); validateWorkshop(state.workshop); } catch (cause) { throw new FarmCalendarError('CORRUPT_SAVE','工坊存档格式异常，原内容已保留。',cause); } }
   return state;
 }
-export function createFarmCalendarStore({storage,supportsCooperativeKitchen=false,supportsCropLifecycle=false,supportsUnifiedSoil=false,supportsIndoorPots=false,supportsGrass=false,supportsGiantCrops=false} = {}) {
+export function createFarmCalendarStore({storage,supportsCooperativeKitchen=false,supportsCropLifecycle=false,supportsUnifiedSoil=false,supportsIndoorPots=false,supportsGrass=false,supportsGiantCrops=false,supportsFarmAnimalLifecycle=false} = {}) {
   if (storage === undefined) { try { storage=globalThis.localStorage; } catch (cause) { throw new FarmCalendarError('STORAGE_UNAVAILABLE','本机存档不可用。',cause); } }
   if (!storage || typeof storage.getItem !== 'function' || typeof storage.setItem !== 'function') fail('STORAGE_UNAVAILABLE','本机存档不可用。');
   const read = key => { try { return storage.getItem(key); } catch (cause) { throw new FarmCalendarError('STORAGE_READ','读取存档失败。',cause); } };
@@ -112,6 +113,7 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
     if (raw !== null) {
       let state; try { state = JSON.parse(raw); } catch(cause) { throw new FarmCalendarError('CORRUPT_SAVE','农场日历存档无法解析，原内容已保留。',cause); }
       validate(state);
+      if(state.animalCare?.state.schemaVersion===2&&!supportsFarmAnimalLifecycle)fail('ANIMAL_LIFECYCLE_CAPABILITY_REQUIRED','此版本暂不支持动物品质账本。');
       if(state.schemaVersion>=4&&supportsCropLifecycle!==true)fail('CROP_LIFECYCLE_NOT_READY','此版本暂不支持作物阶段存档，原内容已保留。');
       if(state.schemaVersion>=5&&supportsUnifiedSoil!==true)fail('UNIFIED_SOIL_NOT_READY','此版本暂不支持统一土壤存档。');
       if(state.schemaVersion>=9&&supportsGiantCrops!==true)fail('GIANT_CROPS_NOT_READY','此版本暂不支持巨型作物存档。');
@@ -178,7 +180,7 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
         const raw=read('couplefit-building-v1'),pathRaw=read(PLAYER_PATHS_SAVE_KEY),storageView={getItem:key=>read(key),setItem(){throw Error('read only');}};
         const buildings=createBuildingStore({storage:storageView,supportsCottageLayout:true,supportsInteriorLayout:true,supportsInteriorDecorations:true,supportsKitchenStations:true,supportsHouseDesign:true,supportsGarden:true,supportsResourceClumps:true,supportsFences:true,supportsTreeLifecycle:true,supportsFruitTrees:true,supportsGrassFacilities:true}).load();
         const paths=createPlayerPathStore({storage:storageView}).load();if(buildings.revision!==grassContext.buildingRevision||paths.revision!==grassContext.pathRevision)fail('REVISION_CONFLICT','农场建筑或道路已变化。');
-        if(grassBuildingRaw!==undefined&&grassBuildingRaw!==raw||grassPathsRaw!==undefined&&grassPathsRaw!==pathRaw)fail('REVISION_CONFLICT','农场布局已变化。');grassBuildingRaw=raw;grassPathsRaw=pathRaw;return {...grassContext,buildings,roadTiles:paths.tiles.map(t=>t.tileId)};
+        if(grassBuildingRaw!==undefined&&grassBuildingRaw!==raw||grassPathsRaw!==undefined&&grassPathsRaw!==pathRaw)fail('REVISION_CONFLICT','农场布局已变化。');grassBuildingRaw=raw;grassPathsRaw=pathRaw;return {...grassContext,supportsFarmAnimalLifecycle,buildings,roadTiles:paths.tiles.map(t=>t.tileId)};
       }
 
       function checkedRoom(context,{actor=false}={}){
@@ -261,7 +263,7 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
         }
         case 'animalCommand': {
           if (!exact(command,['type','command']) || !command.command || typeof command.command!=='object' || Array.isArray(command.command) || !['addHome','removeHome','adopt','rename','move','feed','care','collect','feedAll','careAll','collectAll'].includes(command.command.type)) fail('INVALID_COMMAND','动物照护参数无效。');
-          const result=applyAnimalCareCommand(state.animalCare.state,state.animalCare.inventory,command.command);
+          const result=applyAnimalCareCommand(state.animalCare.state,state.animalCare.inventory,command.command,{supportsFarmAnimalLifecycle});
           // Validate the animal operation first, then charge the same snapshot.
           // Neither failed validation nor a failed write consumes any resources.
           const action=command.command;
@@ -386,7 +388,7 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
           const advanced=applyExplorationCommand(exploration.state,exploration.inventory,{type:'advanceDay',day:exploration.state.day+1});
           state.exploration={state:advanced.state,inventory:advanced.inventory};
           state.workshop=applyWorkshopCommand(state.workshop,state.inventory,{type:'advanceDay'},{season:cal.season,isOutdoors:false,raining:weatherForDay(cal)==='rain',location:{id:'cottage-workshop'},player:{id:'self'}}).workshop;
-          const animals=applyAnimalCareCommand(state.animalCare.state,state.animalCare.inventory,{type:'advanceDay'});
+          const animals=applyAnimalCareCommand(state.animalCare.state,state.animalCare.inventory,{type:'advanceDay'},{supportsFarmAnimalLifecycle,grazing:state.grass?.ledger.grazing??{}});
           state.animalCare={state:animals.animalCare,inventory:animals.farmInventory};
           if(state.schemaVersion>=5){
             const wet=new Set(state.soil.watered);
@@ -466,6 +468,7 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
         default: fail('INVALID_COMMAND','未知操作。');
       }
       if (state.revision === Number.MAX_SAFE_INTEGER) fail('REVISION_LIMIT','存档已达到版本上限。');
+      if(state.animalCare.state.schemaVersion===2)state.animalCare.state=reconcileAnimalProduceTotals(state.animalCare.state,state.animalCare.inventory);
       state.revision++; validate(state);
       if (read(FARM_CALENDAR_SAVE_KEY)!==snapshot.raw || (read(LEGACY_FARM_CALENDAR_SAVE_KEY)!==state.legacy.farm || read(OVERWORLD_SAVE_KEY)!==state.legacy.world || read(CALENDAR_SAVE_KEY)!==state.legacy.calendar))
         fail('REVISION_CONFLICT','存档已更新，请重新读取。');

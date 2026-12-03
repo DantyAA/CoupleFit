@@ -37,7 +37,7 @@ function applyOutcome(l,p,result,options){
 /** command {type:'plant',tileId,grassType} consumes a caller-specified actual
  * grassStarter inventory item, never wood or health points. Cut/graze share the
  * exact same patch state so one action cannot duplicate its grass or hay. */
-export function applyGrassHostCommand(input,animalCare,command,{calendar,inventory,playerPosition,buildings,occupiedPlots,roadTiles,seedItem=null,animalPositions={},canSpreadTo,...options}={}){
+export function applyGrassHostCommand(input,animalCare,command,{calendar,inventory,playerPosition,buildings,occupiedPlots,roadTiles,seedItem=null,animalPositions={},canSpreadTo,supportsFarmAnimalLifecycle=false,...options}={}){
  validateGrassLedger(input);if(!record(command)||!record(inventory)||!Object.values(inventory).every(int))fail('INVALID_GRASS_HOST_COMMAND');const day=totalDays(calendar);if(day<input.lastDay)fail('GRASS_DAY_ROLLBACK');if(input.revision===Number.MAX_SAFE_INTEGER)fail('GRASS_REVISION_LIMIT');
  const ledger=copy(input),nextInventory={...inventory};let nextAnimals=animalCare?copy(animalCare):null,outcome={type:command.type,effects:[]};
  if(command.type==='plant'){
@@ -58,7 +58,7 @@ export function applyGrassHostCommand(input,animalCare,command,{calendar,invento
   // Reuse current animal feeding/production eligibility without removing hay
   // from silos. The actual consumed resource is this grass patch. The temporary
   // one-portion feed context is never returned as inventory or persisted.
-  const fed=applyAnimalCareCommand(animalCare.state,{hay:1},{type:'feed',id:command.animalId});
+  const fed=applyAnimalCareCommand(animalCare.state,{...animalCare.inventory,hay:1},{type:'feed',id:command.animalId},{supportsFarmAnimalLifecycle});
   const result=applyGrassCommand(p,{type:'reduce',amount:options.grassEatAmount??2,showDebris:options.isCurrentLocation!==false},mapContext(calendar,p.id,options));
   outcome={type:'graze',id:p.id,animalId:command.animalId,...applyOutcome(ledger,p,result,options)};nextAnimals={state:fed.animalCare,inventory:copy(animalCare.inventory)};
   const prior=ledger.grazing[command.animalId]??{fullness:255,happiness:0,friendship:0},happy=options.isRaining!==true&&![5,6].includes(options.animalMood);

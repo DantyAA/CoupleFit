@@ -242,3 +242,9 @@
 一次合成smoke PASS：遍历**现真实HOUSE_TEMPLATES全部3项**，新材料数据成本与原houseConstructionCost deepEqual；返回houseDesign和roomSize与原模板一致；skin显式0成本/[]材料覆盖且Metadata覆盖；源CollisionMap、Action默认和6帧3列动画矩形符合预期。原输入和真实存档未改。未做测试矩阵/全套，未改house-design/main/building-store/farmcalendar，未提交。
 
 源engine依赖仍未完成：C# BuildingType/IndoorMapType实例化、全局non-instanced地点、动物门动画/声音/孕育/入住、建造工人/天数队列、mail广播、室内物品搬迁及add真实实例、外部Chest存储/日转化、地图tile-property应用、完整DrawLayers资源和渲染。其数据有完整schema与方法计划不代表这些世界系统已上线。当前不将规则图与玩家房屋/自由摆放资产混淆。
+
+## 正式成本接线补充（主端）
+
+`building-store`已实际调用数据适配器：摆放扣费走planBuildingDataPayment，收回使用同BuildingMaterial列表计算返还，自由房屋改建走planHouseDesignDataPayment。目录、材料键、成本公式、现有几何/入口/室内尺寸保持各自真实提供者；数据层Size只从当前外部渲染/碰撞尺寸投影为正整格供此成本计划验证，未替换protectedArea、门或室内格数。改建snapshot亦允许现果树schema13。
+
+仅4条既有负责路径检查通过（摆放移动收回守恒、余额/版本拒写、房屋扩建单写、非法扩建拒写），其余15不相关项未重复执行。日志`/tmp/couplefit-building-data-live-proof.log`。未新增DB迁移、全套回归或声称源皮肤/箱子/地图系统已全部完成。

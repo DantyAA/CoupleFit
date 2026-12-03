@@ -5,6 +5,8 @@
  * Animals never lose care or health when a day is missed or the app is closed.
  */
 import {FARM_ANIMAL_CARE_CATALOG} from './farm-animal-data-host.mjs';
+import {applyAnimalLifecycleCommand,projectAnimalCareLegacy,validateAnimalLifecycleLedger} from './farm-animal-lifecycle-host.mjs';
+export {upgradeAnimalCare,reconcileAnimalProduceTotals,assertAnimalProduceTotals} from './farm-animal-lifecycle-host.mjs';
 export const ANIMAL_HOMES = Object.freeze({
   coop: Object.freeze({ name:'温暖鸡舍', capacity:4, species:Object.freeze(['hen']) }),
   barn: Object.freeze({ name:'舒适畜舍', capacity:4, species:Object.freeze(['cow','sheep']) })
@@ -24,7 +26,7 @@ export function createAnimalCare() {
 }
 
 /** Reject unknown versions and invalid saves rather than overwrite them. */
-export function validateAnimalCare(state) {
+function validateLegacyAnimalCare(state) {
   if (!exact(state,['schemaVersion','day','homes','animals']) || state.schemaVersion!==1 ||
       !safeInt(state.day) || state.day<1 || !record(state.homes) || !record(state.animals) ||
       Object.keys(state.homes).length>MAX_HOMES || Object.keys(state.animals).length>MAX_ANIMALS)
@@ -77,7 +79,7 @@ export function getAnimalCareFeedback(state, animalId) {
  * progress, removes a product, or penalizes the animal. Inventory is local farm
  * inventory, not health points. Input snapshots are never mutated on failure.
  */
-export function applyAnimalCareCommand(state, farmInventory, command) {
+function applyLegacyAnimalCareCommand(state, farmInventory, command) {
   validateAnimalCare(state);
   if (!record(farmInventory) || !Object.entries(farmInventory).every(([key,value])=>id(key)&&safeInt(value)))
     fail('INVALID_INVENTORY','农场库存无效。');
@@ -196,3 +198,7 @@ export function applyAnimalCareCommand(state, farmInventory, command) {
   }
   return {animalCare:next,farmInventory:inventory};
 }
+
+/** Schema2 reads are pure; old/non-capable writers may never modify it. */
+export function validateAnimalCare(state){if(state?.schemaVersion===2){validateAnimalLifecycleLedger(state);validateLegacyAnimalCare(projectAnimalCareLegacy(state));return state;}return validateLegacyAnimalCare(state);}
+export function applyAnimalCareCommand(state,inventory,command,options={}){if(state?.schemaVersion===2||options.supportsFarmAnimalLifecycle===true){if(options.supportsFarmAnimalLifecycle!==true)fail('ANIMAL_LIFECYCLE_CAPABILITY_REQUIRED','当前客户端尚不支持动物生命周期，请更新后再操作。');return applyAnimalLifecycleCommand(state,inventory,command,{...options,legacyApply:applyLegacyAnimalCareCommand,legacyValidate:validateLegacyAnimalCare});}return applyLegacyAnimalCareCommand(state,inventory,command);}
