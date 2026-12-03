@@ -5,6 +5,7 @@ import furnitureAtlas from '../assets/2d/interiors/cottage-furniture-atlas-v1.we
 import {INTERIOR_CATALOG,validateInteriorLayout} from './interior-layout.mjs';
 import {createNavigator} from './pathfinding.mjs';
 import {createCharacterMotion,steerManualVelocity,navigationApproachSpeed,strideTimeScale} from './character-motion.mjs';
+import {createWorldCameraGestures} from './world-camera-gestures.mjs';
 import {mountInteriorControls} from './interior-controls.mjs';
 
 export const INTERIOR_SCENE_KEY='cottage-interior';
@@ -15,7 +16,7 @@ const footprint=item=>{const spec=INTERIOR_CATALOG[item.kind],turned=item.rotati
 
 export class CottageInteriorScene extends Phaser.Scene{
  constructor(){super(INTERIOR_SCENE_KEY);}
- init(data){this.bridge=data.bridge;this.callbacks=data;this.currentView=null;this.currentCell=null;this.editing=false;this.route=[];this.pendingTap=null;this.exiting=false;this.exitArmed=false;this.collisions=[];this.furnitureSprites=[];this.previewCommand=null;this.manualVelocity={x:0,y:0};}
+ init(data){this.bridge=data.bridge;this.callbacks=data;this.currentView=null;this.currentCell=null;this.editing=false;this.route=[];this.pendingTap=null;this.exiting=false;this.exitArmed=false;this.collisions=[];this.furnitureSprites=[];this.previewCommand=null;this.manualVelocity={x:0,y:0};this.player=null;this.navigator=null;this.previewSprite=null;this.gesturePointers=new Map();this.gesture=null;this.cameraEditing=null;this.freeCamera=false;}
  preload(){if(!this.textures.exists(ATLAS))this.load.image(ATLAS,furnitureAtlas);}
  create(){
   if(this.bridge.isClosed()){this.scene.stop();return;}
@@ -24,12 +25,15 @@ export class CottageInteriorScene extends Phaser.Scene{
   for(const [kind,[col,row]] of Object.entries(FRAMES))if(!texture.has(kind)){const x=Math.round(col*source.width/4),y=Math.round(row*source.height/2);texture.add(kind,0,x,y,Math.round((col+1)*source.width/4)-x,Math.round((row+1)*source.height/2)-y);}
   this.floorGraphics=this.add.graphics().setDepth(-10);this.wallGraphics=this.add.graphics().setDepth(-8);this.lightGraphics=this.add.graphics().setDepth(-1);this.gridGraphics=this.add.graphics().setDepth(1);this.previewGraphics=this.add.graphics().setDepth(10000);
   this.motion=createCharacterMotion();this.keys=this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT',false);
-  this.input.on('pointerdown',p=>{if(p.event?.target!==this.game.canvas||this.exiting||!this.currentView)return;this.pendingTap={id:p.id,x:p.x,y:p.y};});
-  this.input.on('pointermove',p=>{if(this.pendingTap?.id===p.id&&Math.hypot(p.x-this.pendingTap.x,p.y-this.pendingTap.y)>12)this.pendingTap=null;});
-  this.input.on('pointerup',p=>{const tap=this.pendingTap;this.pendingTap=null;if(!tap||tap.id!==p.id||Math.hypot(p.x-tap.x,p.y-tap.y)>12||['pointercancel','touchcancel'].includes(p.event?.type))return;const world=this.cameras.main.getWorldPoint(p.x,p.y);this.handleCellTap(world.x,world.y);});
+  this.input.on('pointerdown',p=>this.beginGesture(p));
+  this.input.on('pointermove',p=>this.moveGesture(p));
+  this.input.on('pointerup',p=>this.endGesture(p));
+  this.input.on('pointerupoutside',p=>this.endGesture(p));
+  this.cameraGestures=createWorldCameraGestures(this,{enabled:()=>!this.exiting&&Boolean(this.currentView)&&(!this.gesture?.item||!this.gesture.dragged||this.gesturePointers.size>1),threshold:12,minZoom:.65,maxZoom:1.8,onPanBegin:()=>{this.route=[];this.player?.body?.setVelocity(0,0);this.cameras.main.removeBounds();this.freeCamera=true;this.events.emit('interior-camera-free',true);if(this.gesture)this.gesture.dragged=true;}});
+  this.onRecenter=()=>{if(!this.player)return;this.freeCamera=false;const camera=this.cameras.main;camera.centerOn(this.player.x,this.player.y);if(!this.editing)camera.setBounds(0,0,this.worldWidth,this.worldHeight).startFollow(this.player,true,.12,.12);this.events.emit('interior-camera-free',false);};this.events.on('interior-recenter',this.onRecenter);
   this.onBlur=()=>this.stopMovement();window.addEventListener('blur',this.onBlur);this.onVisibility=()=>{if(document.hidden)this.stopMovement();};document.addEventListener('visibilitychange',this.onVisibility);
   this.onResize=()=>this.fitCamera();this.scale.on('resize',this.onResize);
-  this.events.once('shutdown',()=>{this.controls?.close();this.controls=null;window.removeEventListener('blur',this.onBlur);document.removeEventListener('visibilitychange',this.onVisibility);this.scale.off('resize',this.onResize);this.bridge.fromScene();});
+  this.events.once('shutdown',()=>{this.controls?.close();this.controls=null;this.cameraGestures?.destroy();this.events.off('interior-recenter',this.onRecenter);window.removeEventListener('blur',this.onBlur);document.removeEventListener('visibilitychange',this.onVisibility);this.scale.off('resize',this.onResize);this.bridge.fromScene();});
   this.controls=mountInteriorControls({scene:this,load:this.callbacks.load,onCommand:this.callbacks.onCommand,onCraft:this.callbacks.onCraft,onExit:()=>this.requestExit()});
   this.reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;this.cameras.main.fadeIn(this.reducedMotion?0:180,44,36,28);
  }
@@ -37,7 +41,7 @@ export class CottageInteriorScene extends Phaser.Scene{
  cellAt(x,y){const room=this.currentView?.room,cx=Math.floor((x-ORIGIN.x)/CELL.width),cy=Math.floor((y-ORIGIN.y)/CELL.height);return room&&cx>=0&&cy>=0&&cx<room.width&&cy<room.height?{x:cx,y:cy}:null;}
  getActors(){if(!this.player||!this.currentView)return [];const cell=this.cellAt(this.player.x,this.player.y);return cell?[{id:'local-editor',...cell}]:[];}
  setEditing(value){if(this.exiting)return;this.editing=Boolean(value);this.stopMovement();this.showPreview(null);this.drawGrid();this.fitCamera();this.events.emit('interior-mode',this.editing);}
- stopMovement(){this.route=[];this.pendingTap=null;this.manualVelocity={x:0,y:0};this.player?.body?.setVelocity(0,0);if(this.keys)for(const key of Object.values(this.keys))key.reset();}
+ stopMovement(){this.cameraGestures?.reset();this.route=[];this.pendingTap=null;this.gesturePointers?.clear();this.gesture=null;this.manualVelocity={x:0,y:0};this.player?.body?.setVelocity(0,0);if(this.keys)for(const key of Object.values(this.keys))key.reset();}
  renderRoom(view){
   if(!view||!validateInteriorLayout(view.room).ok||!view.materials)throw Error('住所档案无法读取，原存档已保留。');
   const room=view.room;
@@ -48,7 +52,8 @@ export class CottageInteriorScene extends Phaser.Scene{
   if(!this.player){const spawn=this.pointForCell(room.doorway.x,room.doorway.y);this.player=this.physics.add.sprite(spawn.x,spawn.y,'male').setOrigin(.5,.85).setDisplaySize(102,136);this.player.setCollideWorldBounds(true);this.configureBody();this.motion.reset(spawn);this.cameras.main.startFollow(this.player,true,.12,.12);}
   this.rebuildCollision();this.drawGrid();this.showPreview(null);this.fitCamera();this.events.emit('interior-render',view);
  }
- configureBody(){const body=this.player.body,scaleX=Math.abs(this.player.scaleX),scaleY=Math.abs(this.player.scaleY);body.setSize(18/scaleX,12/scaleY,false);body.setOffset(this.player.width*this.player.originX-9/scaleX,this.player.height*this.player.originY-6/scaleY);}
+ configureBody(){const body=this.player.body,scaleX=Math.abs(this.player.scaleX),scaleY=Math.abs(this.player.scaleY);body.updateBounds();body.setSize(18/scaleX,12/scaleY,false);body.setOffset(this.player.width*this.player.originX-9/scaleX,this.player.height*this.player.originY-6/scaleY);// Preserve this frame's integrated Arcade displacement until postUpdate.
+ }
  paintRoom(){
   const room=this.currentView.room,g=this.floorGraphics,w=room.width*CELL.width,h=room.height*CELL.height,left=ORIGIN.x,top=ORIGIN.y;
   g.clear().fillStyle(0x3b3429,.3).fillRoundedRect(left-20,top-158,w+40,h+180,7).fillStyle(0xa17e54).fillRect(left-13,top-145,w+26,h+158);
@@ -87,10 +92,24 @@ export class CottageInteriorScene extends Phaser.Scene{
   let item=command.type==='place'?{...command,id:'preview'}:this.currentView.room.furniture.find(f=>f.id===command.id);if(!item)return;item={...item,...command};if(!INTERIOR_CATALOG[item.kind]||!Number.isFinite(item.x)||!Number.isFinite(item.y))return;const f=footprint(item),color=result?.ok?0x94b878:0xd48972;
   this.previewGraphics.fillStyle(color,.25).fillRect(f.x,f.y,f.width,f.height).lineStyle(2,color,.9).strokeRect(f.x,f.y,f.width,f.height);this.previewSprite=this.drawFurniture(item,true).setAlpha(.6).setTint(result?.ok?0xffffff:0xe6b5a5);
  }
- fitCamera(){if(!this.currentView)return;const camera=this.cameras.main,w=this.scale.width,h=this.scale.height;
-  if(this.editing){const mobile=w<700,top=mobile?Math.min(h*.43+82,h*.6):78,right=mobile?0:310,bottom=120;const availableWidth=Math.max(180,w-right),availableHeight=Math.max(160,h-top-bottom);const zoom=Math.min(availableWidth/this.worldWidth,availableHeight/this.worldHeight)*.96;camera.stopFollow().setViewport(0,0,w,h).removeBounds().setZoom(zoom).centerOn(this.worldWidth/2+(w/2-availableWidth/2)/zoom,this.worldHeight/2+(h/2-(top+availableHeight/2))/zoom);}
-  else{camera.setViewport(0,0,w,h).setBounds(0,0,this.worldWidth,this.worldHeight).setZoom(Phaser.Math.Clamp(Math.min(w/this.worldWidth,h/this.worldHeight),w<700?1.05:.95,1.4));if(this.player)camera.startFollow(this.player,true,.12,.12);}
+ fitCamera(){if(!this.currentView)return;const camera=this.cameras.main,w=this.scale.width,h=this.scale.height;camera.setViewport(0,0,w,h);
+  if(this.editing){if(this.cameraEditing!==true){camera.stopFollow().removeBounds().setZoom(w<700?.85:1.05).centerOn(this.player.x,this.player.y-80);}this.cameraEditing=true;}
+  else{if(!this.freeCamera){camera.setBounds(0,0,this.worldWidth,this.worldHeight).setZoom(Phaser.Math.Clamp(Math.min(w/this.worldWidth,h/this.worldHeight),w<700?1.05:.95,1.4));if(this.player)camera.startFollow(this.player,true,.12,.12);}this.cameraEditing=false;}
  }
+ beginGesture(p){if(p.event?.target!==this.game.canvas||this.exiting||!this.currentView)return;this.gesturePointers.set(p.id,{x:p.x,y:p.y});const camera=this.cameras.main;
+  if(this.gesturePointers.size>1){this.gesture={pinch:true};this.pendingTap=null;return;}
+  const world=camera.getWorldPoint(p.x,p.y),cell=this.cellAt(world.x,world.y),item=this.editing&&cell?[...this.currentView.room.furniture].reverse().find(item=>{const f=footprint(item);return world.x>=f.x&&world.x<f.x+f.width&&world.y>=f.y&&world.y<f.y+f.height;}):null;
+  this.gesture={id:p.id,startX:p.x,startY:p.y,lastX:p.x,lastY:p.y,dragged:false,item,cell};
+ }
+ moveGesture(p){if(!this.gesturePointers.has(p.id)||!p.isDown||!this.gesture)return;this.gesturePointers.set(p.id,{x:p.x,y:p.y});const camera=this.cameras.main,g=this.gesture;
+  if(this.gesturePointers.size>1)return;
+  if(g.pinch||g.id!==p.id||!g.item||!this.editing)return;if(!g.dragged&&Math.hypot(p.x-g.startX,p.y-g.startY)<12)return;
+  g.dragged=true;this.route=[];this.player?.body?.setVelocity(0,0);camera.stopFollow().removeBounds();
+  if(g.item&&this.editing){const world=camera.getWorldPoint(p.x,p.y),cell={x:Math.floor((world.x-ORIGIN.x)/CELL.width),y:Math.floor((world.y-ORIGIN.y)/CELL.height)};if(g.cell){this.currentCell=cell;this.events.emit('interior-drag-cell',{id:g.item.id,x:g.item.x+cell.x-g.cell.x,y:g.item.y+cell.y-g.cell.y});}}
+
+  g.lastX=p.x;g.lastY=p.y;
+ }
+ endGesture(p){const g=this.gesture;this.gesturePointers.delete(p.id);if(this.gesturePointers.size)return;this.gesture=null;if(!g||g.pinch||g.dragged||this.cameraGestures?.wasGesture(p.id)||g.id!==p.id||['pointercancel','touchcancel'].includes(p.event?.type))return;const world=this.cameras.main.getWorldPoint(p.x,p.y);this.handleCellTap(world.x,world.y);}
  handleCellTap(x,y){if(!this.currentView||this.exiting)return;const cell=this.cellAt(x,y);if(!cell)return;this.currentCell=cell;const item=[...this.currentView.room.furniture].reverse().find(item=>{const f=footprint(item);return x>=f.x&&x<f.x+f.width&&y>=f.y&&y<f.y+f.height;});if(this.editing){if(item)this.events.emit('interior-select',item.id);else this.events.emit('interior-cell',cell);return;}if(item&&INTERIOR_CATALOG[item.kind].layer==='solid'){this.events.emit('interior-message','这里摆着家具，点旁边的空地走过去。');return;}this.navigateToCell(cell.x,cell.y);}
  navigateToCell(x,y){
   if(!this.player||this.editing||this.exiting)return false;const goal=this.pointForCell(x,y),start={x:this.player.x,y:this.player.y};let path=this.navigator.findPath(start,goal);if(!path){const exit=this.navigator.findClearanceExit(start);if(exit){const rest=this.navigator.findPath(exit,goal);if(rest)path=[exit,...rest];}}
