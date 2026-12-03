@@ -6,7 +6,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
  let gameReadVersion=0, gameAccountVersion=0, gameSnapshot=null, gameBusy=false, stagePreview=null;
  const gameNames={'1f430':'兔兔','1f431':'猫咪','1f436':'小狗','1f43b':'小熊','1f43c':'熊猫','1f98a':'狐狸','1f427':'企鹅','1f439':'仓鼠','1f9a6':'水獭'};
  function clearGamePreview(message,canRefresh=false){
-   gameSnapshot=null;clearStageReview();$('cloudReviewPanel').hidden=true;$('cloudReviewStage').replaceChildren();$('cloudStageForm').hidden=true;$('cloudStageSummary').textContent='';$('cloudAdoptForm').hidden=true;$('cloudPetData').hidden=true;$('cloudPetWallet').textContent='';
+   $('cloudWishPanel')?.remove();gameSnapshot=null;clearStageReview();$('cloudReviewPanel').hidden=true;$('cloudReviewStage').replaceChildren();$('cloudStageForm').hidden=true;$('cloudStageSummary').textContent='';$('cloudAdoptForm').hidden=true;$('cloudPetData').hidden=true;$('cloudPetWallet').textContent='';
    $('cloudPetList').replaceChildren();$('cloudCreditForm').hidden=true;$('cloudCareProgress').textContent='';$('cloudDailyCredits').replaceChildren();$('cloudClaimCare').disabled=true;$('cloudClaimCare').dataset.locked='true';$('cloudPetStatus').textContent=message;
    $('cloudPetRefresh').disabled=!canRefresh;
  }
@@ -240,6 +240,78 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
    refresh.onclick=()=>void run('cf_pet_companionship');
  }
 
+
+ function validWishCollection(s){
+   if(!s||s.rule!=='daily_health_choice_v1'||!validCompanionDay(s.server_day)||!Array.isArray(s.available_days)||!Array.isArray(s.claims))return false;
+   const seen=new Set();
+   for(const day of s.available_days){
+     if(!validCompanionDay(day)||day>s.server_day||seen.has(day))return false;
+     seen.add(day);
+   }
+   for(const c of s.claims){
+     if(!c||!validCompanionDay(c.earned_day)||c.earned_day>s.server_day||seen.has(c.earned_day)||!Object.hasOwn(gameNames,c.species))return false;
+     seen.add(c.earned_day);
+   }
+   return true;
+ }
+ function attachWishCollection(){
+   const make=(tag,id,label)=>{const e=document.createElement(tag);if(id)e.id=id;if(label)e.textContent=label;return e};
+   const panel=make('div','cloudWishPanel'),refresh=make('button','cloudWishRead','读取云端星愿'),status=make('p','cloudWishStatus'),content=make('div','cloudWishContent');
+   refresh.type='button';status.setAttribute('role','status');
+   panel.append(make('h3','','云端星愿收藏'),make('p','','每个已入账健康日可免费自选一张，领取资格不失效，不消耗资源。与旧本机收藏暂时分开，不自动合并。'),refresh,status,content);
+   $('cloudPetData').append(panel);
+   let snapshot=null;
+   const current=()=>panel.isConnected&&!!user&&!!member&&!!gameSnapshot;
+   function render(s){
+     snapshot=s;content.replaceChildren(make('p','','可领取 '+s.available_days.length+' 张 · 已收藏 '+s.claims.length+' 张'));
+     if(s.available_days.length){
+       const form=make('form','cloudWishForm'),dayLabel=make('label','','健康入账日期'),day=make('select','cloudWishDay'),speciesLabel=make('label','','自选收藏（指定获得，100%）'),species=make('select','cloudWishSpecies');
+       const option=(value,label)=>{const o=make('option','',label);o.value=value;return o};
+       for(const value of [...s.available_days].sort())day.append(option(value,value));
+       species.append(option('','请选择收藏'));species.required=true;
+       for(const [value,name] of Object.entries(gameNames))species.append(option(value,name));
+       dayLabel.append(day);speciesLabel.append(species);
+       const submit=make('button','','免费领取指定星愿卡');submit.type='submit';
+       form.append(dayLabel,speciesLabel,submit);
+       form.onsubmit=e=>{
+         e.preventDefault();
+         if(snapshot!==s||!s.available_days.includes(day.value)||!Object.hasOwn(gameNames,species.value))return;
+         void run('cf_claim_wish_choice',{p_earned_day:day.value,p_species:species.value},s);
+       };
+       content.append(form);
+     }else content.append(make('p','','暂无未领取资格，无需补做任务。'));
+     const list=make('ul','cloudWishClaims');
+     for(const c of [...s.claims].sort((a,b)=>b.earned_day.localeCompare(a.earned_day)))list.append(make('li','',c.earned_day+' · '+gameNames[c.species]));
+     content.append(list);
+   }
+   async function run(rpc,args={},expected=null){
+     if(gameBusy||!current()||(expected&&snapshot!==expected))return;
+     const account=gameAccountVersion,owner=user.id,version=gameReadVersion;
+     const active=()=>current()&&account===gameAccountVersion&&owner===user?.id&&version===gameReadVersion;
+     setGameBusy(true);snapshot=null;content.replaceChildren();status.textContent='正在核对云端星愿…';
+     try{
+       const {data,error}=await sb.rpc(rpc,args);
+       if(!active())return;
+       if(error)throw error;
+       if(!validWishCollection(data))throw Error('invalid wish collection');
+       if(rpc==='cf_claim_wish_choice'&&!data.claims.some(c=>c.earned_day===args.p_earned_day&&c.species===args.p_species))throw Error('unconfirmed wish');
+       render(data);status.textContent=rpc==='cf_wish_collection'?'已读取本人云端星愿。':'指定星愿卡已确认收藏；不扣资源，不增加经验。';
+     }catch(error){
+       if(!active())return;
+       if(rpc==='cf_wish_collection'){
+         status.textContent=['PGRST202','42883'].includes(error?.code)?'云端星愿服务尚未部署；本机收藏保持原样。':'云端星愿读取失败，未将错误当作空收藏。';
+       }else{
+         status.textContent=error?.code==='40001'?'该日期已在另一设备领取；请核对收藏。':'未能确认领取结果；请核对云端收藏，不会自动重试。';
+         try{
+           const {data,error}=await sb.rpc('cf_wish_collection');
+           if(active()&&!error&&validWishCollection(data))render(data);
+         }catch{/* result remains unknown */}
+       }
+     }finally{if(active())setGameBusy(false)}
+   }
+   refresh.onclick=()=>void run('cf_wish_collection');
+ }
+
  async function refreshGamePreview(){
    const version=++gameReadVersion, owner=user?.id;
    if(!owner||!member){clearGamePreview('登录并绑定账号后可查看云端档案。');return;}
@@ -283,6 +355,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
      }
      if(!data.pets.length){const li=document.createElement('li');li.textContent='云端暂无已领养宠物；本机宠物未被迁移。';$('cloudPetList').append(li);}
      gameSnapshot=data;
+     attachWishCollection();
      const cp=$('cloudCreditPet');cp.replaceChildren();
      for(const p of data.pets){const o=document.createElement('option');o.value=p.species;o.textContent=p.display_name||names[p.species];cp.append(o);}
      $('cloudCreditKind').value='';$('cloudCreditForm').hidden=!data.pets.length;
