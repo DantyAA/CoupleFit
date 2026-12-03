@@ -124,6 +124,7 @@ export function createFishPondPanel({onAction, onManage}) {
         management = createPondManagementControls({
           pondId: pond.id,
           onConfirmUpgrade: manage,
+          onContribute: manage,
           onCollectProduce: manage,
           onSaved: render,
           onPendingChange(value) {

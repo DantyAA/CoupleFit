@@ -7,7 +7,7 @@ const isId = value => typeof value === 'string' && value.trim().length > 0;
  * Call close when the pond panel closes and create a new instance for another pond.
  */
 export function createPondManagementControls({
-  pondId, onConfirmUpgrade, onCollectProduce, onSaved, onPendingChange, document = globalThis.document,
+  pondId, onConfirmUpgrade, onCollectProduce, onContribute, onSaved, onPendingChange, document = globalThis.document,
 } = {}) {
   if (!isId(pondId) || ![onConfirmUpgrade, onCollectProduce].every(action => typeof action === 'function')) {
     throw new TypeError('Pond identity and both management callbacks are required');
@@ -26,6 +26,7 @@ export function createPondManagementControls({
   }
   const upgrade = createAction('确认扩容');
   const collect = createAction('领取产物');
+  const give=createAction('交付1份请求物品');
   const status = document.createElement('p');
   status.setAttribute('role', 'status');
   element.append(status);
@@ -63,6 +64,7 @@ export function createPondManagementControls({
     const next = nextUpgrade();
     const production = currentSection('production');
     const ready = nextProduce();
+    const contribution=currentSection('contribution');give.group.hidden=typeof onContribute!=='function'||!contribution?.request;give.button.disabled=blocked||Boolean(pending)||contribution?.canContribute!==true;if(contribution?.request)give.detail.textContent=`${contribution.itemName}已交 ${contribution.delivered}/${contribution.required} 份；本次交付1份。`;
     upgrade.group.hidden = !next;
     collect.group.hidden = !production;
     if (next) {
@@ -130,6 +132,7 @@ export function createPondManagementControls({
       submit('habitat', next.habitat, {type: 'confirmUpgrade', request: {...next.quote.request}}, onConfirmUpgrade);
     }
   });
+  give.button.addEventListener('click',()=>{const section=currentSection('contribution');if(section?.canContribute)submit('contribution',section,{type:'contribute'},onContribute);});
   collect.button.addEventListener('click', () => {
     const production = nextProduce();
     if (production?.canCollect === true) submit('production', production, {type: 'collect'}, onCollectProduce);

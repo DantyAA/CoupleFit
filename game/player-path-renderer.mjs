@@ -7,6 +7,7 @@
 import {FARM_CELL, tileFromId} from './farm-geometry.mjs';
 import {soilEdgeTopology} from './terrain-soil-edges.mjs';
 import {createPathEdgeRenderer} from './path-edge-renderer.mjs';
+import {floorPathViewForStyle,renderedPathTileIds} from './floor-path-data-host.mjs';
 
 /** Create after the `cobble` texture has loaded. Call update with the current
  * path snapshot after a successful load/write, and destroy on scene shutdown.
@@ -19,7 +20,8 @@ export function createPlayerPathRenderer(scene, {width, height, depth = -1, tile
   }
   const shape = scene.make.graphics({x:0, y:0, add:false});
   const mask = shape.createGeometryMask();
-  const texture = scene.add.tileSprite(0, 0, width, height, 'cobble')
+  const pathView = floorPathViewForStyle('stone');
+  const texture = scene.add.tileSprite(0, 0, width, height, pathView.texture)
     .setOrigin(0).setTileScale(tileScale).setDepth(depth).setMask(mask).setVisible(false);
   const verge=createPathEdgeRenderer(scene,{depth:depth+.005});
   let destroyed = false;
@@ -29,7 +31,7 @@ export function createPlayerPathRenderer(scene, {width, height, depth = -1, tile
     update(snapshot) {
       if (destroyed) throw new Error('Path renderer has been destroyed');
       if (!snapshot || !Array.isArray(snapshot.tiles)) throw new TypeError('Invalid path snapshot');
-      const ids = [...new Set(snapshot.tiles.filter(entry => entry?.style === 'stone' && tileFromId(entry.tileId)).map(entry => entry.tileId))];
+      const ids = renderedPathTileIds(snapshot).filter(id => tileFromId(id));
       // Other farm changes also refresh the scene. Rebuild the path geometry
       // only when its actual layout changes, even across same-revision reloads.
       const layoutKey = JSON.stringify([...ids].sort());

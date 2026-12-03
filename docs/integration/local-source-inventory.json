@@ -5026,13 +5026,14 @@
         "Formal farm schema10 owns fish, ponds, tanks, pending production and roe together; legacy fish keys immutable migration inputs with raw conflict guards",
         "One persisted pond chain: real material construction, inventory2->put1->nonempty demolition refused->take1->empty demolition refunds, changed legacy input rejected",
         "One actual mobile pond build/put/take/reload chain passed with health sentinel unchanged and pageerrors0; indoor tank rule chain passed, full indoor browser chain still pending",
-        "Formal capacity4/6/8 with real carrot/pumpkin debit, roe -> actual machine -> aged roe ->40 game coins; legacy/health unchanged"
+        "Formal capacity4/6/8 with real carrot/pumpkin debit, roe -> actual machine -> aged roe ->40 game coins; legacy/health unchanged",
+        "Entire1159-line source read;43 callable members mapped; actual per-item requests consume one at a time, expand only on completion, reset growth start and award game fishing experience70 in chain"
       ],
       "bytes": 41346,
       "sha256": "317fbc181deabe5aa1ea39a7fa9e194a84dad4f48022faee8c9ed078699be6d9",
       "remaining": [
-        "Source-specific complete upgrades/request handling, full source effects/animation and server authority remain partial",
-        "Tank accessories and full indoor browser interaction remain pending"
+        "Full source daily flow/SpawnTime/direct adult spawning/item-instance production remain unconnected",
+        "Source sign/cracker/clear and animations are executable plans only; network events not implemented"
       ],
       "methodMap": {
         "path": "docs/integration/fishing/methods/fish-pond.md",
@@ -5043,7 +5044,8 @@
         "dataFields": 0
       },
       "additionalMethodMaps": [
-        "docs/integration/fishing/FORMAL_MANAGEMENT_BATCH_03.md"
+        "docs/integration/fishing/FORMAL_MANAGEMENT_BATCH_03.md",
+        "docs/integration/fishing/FISH_POND_SOURCE_METHOD_MAP.md"
       ]
     },
     {
@@ -14112,11 +14114,24 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/data/floors-and-paths/floor-path-data.mjs",
+        "game/floor-path-data-host.mjs",
+        "game/player-path-renderer.mjs"
+      ],
+      "verification": [
+        "Only source258-317 and removal fallback328 inspected; not the entire493-line engine",
+        "Presentation texture fallback and actual stone renderer consumption implemented"
+      ],
       "bytes": 15462,
-      "sha256": "180f1c4046501392795fc90dfd71b1db7b5a8649fb13951d8b48e4b2f1d9cae0"
+      "sha256": "180f1c4046501392795fc90dfd71b1db7b5a8649fb13951d8b48e4b2f1d9cae0",
+      "methodMap": {
+        "path": "docs/integration/FLOOR_PATH_DATA_BATCH_01.md"
+      },
+      "remaining": [
+        "Full flooring engine, tool interactions, shadows, sound, particles and movement speed not fully adapted"
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.TerrainFeatures/FruitTree.cs",
@@ -16356,11 +16371,24 @@
       "path": "StardewValley.GameData/StardewValley.GameData.FloorsAndPaths/FloorPathConnectType.cs",
       "namespace": "StardewValley.GameData.FloorsAndPaths",
       "imports": [],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/floors-and-paths/floor-path-connect-type.mjs",
+        "game/floor-path-data-host.mjs",
+        "game/player-path-renderer.mjs"
+      ],
+      "verification": [
+        "All three source files read in full; defaults, fields and enum values validated",
+        "Actual cobble road renderer consumes source metadata through host; no extra save writes"
+      ],
       "bytes": 815,
-      "sha256": "e1d7bd70a3f0d4e41473c35123dc5a5dd5bab9b0fadb4c10a2f0f7ee4cf230c1"
+      "sha256": "e1d7bd70a3f0d4e41473c35123dc5a5dd5bab9b0fadb4c10a2f0f7ee4cf230c1",
+      "methodMap": {
+        "path": "docs/integration/FLOOR_PATH_DATA_BATCH_01.md"
+      },
+      "remaining": [
+        "Atlas rendering, alternative connection modes/shadows, real sound, movement speed and winter art remain separately pending"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.FloorsAndPaths/FloorPathData.cs",
@@ -16369,21 +16397,47 @@
         "Microsoft.Xna.Framework",
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/floors-and-paths/floor-path-data.mjs",
+        "game/floor-path-data-host.mjs",
+        "game/player-path-renderer.mjs"
+      ],
+      "verification": [
+        "All three source files read in full; defaults, fields and enum values validated",
+        "Actual cobble road renderer consumes source metadata through host; no extra save writes"
+      ],
       "bytes": 3696,
-      "sha256": "0d6100a2a828fcde379b9b7bef8c24d064b4c82379fa7d2aa205116222b258d6"
+      "sha256": "0d6100a2a828fcde379b9b7bef8c24d064b4c82379fa7d2aa205116222b258d6",
+      "methodMap": {
+        "path": "docs/integration/FLOOR_PATH_DATA_BATCH_01.md"
+      },
+      "remaining": [
+        "Atlas rendering, alternative connection modes/shadows, real sound, movement speed and winter art remain separately pending"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.FloorsAndPaths/FloorPathShadowType.cs",
       "namespace": "StardewValley.GameData.FloorsAndPaths",
       "imports": [],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-runtime-connected",
+      "destination": [
+        "game/ported/data/floors-and-paths/floor-path-shadow-type.mjs",
+        "game/floor-path-data-host.mjs",
+        "game/player-path-renderer.mjs"
+      ],
+      "verification": [
+        "All three source files read in full; defaults, fields and enum values validated",
+        "Actual cobble road renderer consumes source metadata through host; no extra save writes"
+      ],
       "bytes": 389,
-      "sha256": "25601b50ffb32c683d9f722e5bc79692ad91a9f2427e73234e4e88d53442a141"
+      "sha256": "25601b50ffb32c683d9f722e5bc79692ad91a9f2427e73234e4e88d53442a141",
+      "methodMap": {
+        "path": "docs/integration/FLOOR_PATH_DATA_BATCH_01.md"
+      },
+      "remaining": [
+        "Atlas rendering, alternative connection modes/shadows, real sound, movement speed and winter art remain separately pending"
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData.FruitTrees/FruitTreeData.cs",
