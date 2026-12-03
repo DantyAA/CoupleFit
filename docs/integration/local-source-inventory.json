@@ -13081,11 +13081,22 @@
         "System",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/objects/colored-object.mjs"
+      ],
+      "verification": [
+        "Entire source read, SHA verified; one focused executable behavior chain and syntax passed."
+      ],
       "bytes": 10651,
-      "sha256": "c0831c8fd06a66f8bf4cb01448952798e86efff48c750cf018231d3f218af1c9"
+      "sha256": "c0831c8fd06a66f8bf4cb01448952798e86efff48c750cf018231d3f218af1c9",
+      "methodMap": {
+        "path": "docs/integration/COLORED_OBJECT_BATCH_01.md",
+        "reviewedMembers": 9
+      },
+      "remaining": [
+        "Actual owned inventory catalog and scene providers remain unbound; no source atlas or ownership grant included."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Objects/CombinedRing.cs",
@@ -13701,11 +13712,26 @@
         "System",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/objects/wallpaper.mjs",
+        "game/interior-finish-source.mjs",
+        "game/interior-layout.mjs",
+        "game/project-room-finish-item-provider.mjs"
+      ],
+      "verification": [
+        "Entire source read, SHA verified; one focused executable behavior chain and syntax passed.",
+        "Formal room wall/floor commands consume ParsedItemData -> source Wallpaper placement -> real home-scoped finish mutation. Existing seven interior layout checks passed."
+      ],
       "bytes": 7502,
-      "sha256": "191c511087141e8204182a01b55b77c3b7b1b56fc221605b17666b94122fa303"
+      "sha256": "191c511087141e8204182a01b55b77c3b7b1b56fc221605b17666b94122fa303",
+      "methodMap": {
+        "path": "docs/integration/WALLPAPER_BATCH_01.md",
+        "reviewedMembers": 17
+      },
+      "remaining": [
+        "Existing six project finishes only; owned wallpaper rolls, full source catalogs and original item/menu atlas are not included."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Objects/WoodChipper.cs",
@@ -16068,11 +16094,22 @@
       "imports": [
         "Microsoft.Xna.Framework"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/tools/lantern.mjs"
+      ],
+      "verification": [
+        "Entire source read, SHA verified; one focused executable behavior chain and syntax passed."
+      ],
       "bytes": 1804,
-      "sha256": "e18e3eb8c7cf9e47ac98efffb6c3503b1d39f9f65fb235f380b89708a0fa00ac"
+      "sha256": "e18e3eb8c7cf9e47ac98efffb6c3503b1d39f9f65fb235f380b89708a0fa00ac",
+      "methodMap": {
+        "path": "docs/integration/LANTERN_BATCH_01.md",
+        "reviewedMembers": 4
+      },
+      "remaining": [
+        "Actual owned inventory catalog and scene providers remain unbound; no source atlas or ownership grant included."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Tools/MeleeWeapon.cs",

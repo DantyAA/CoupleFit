@@ -1,6 +1,6 @@
 /** Actual current room finish options, not owned wallpaper/floorpaper stacks.
  * No registry/bank mutation, item minting, catalog price or original atlas. */
-import {INTERIOR_WALL_FINISHES,INTERIOR_FLOOR_FINISHES} from './interior-layout.mjs';
+import {INTERIOR_WALL_FINISHES,INTERIOR_FLOOR_FINISHES} from './interior-finishes.mjs';
 import {createWallpaperDataDefinition} from './ported/items/wallpaper-data-definition.mjs';
 import {createFlooringDataDefinition} from './ported/items/flooring-data-definition.mjs';
 import {createParsedItemData} from './ported/items/parsed-item-data.mjs';

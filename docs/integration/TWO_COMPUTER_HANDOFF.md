@@ -209,3 +209,7 @@ Remote main71d1da9 was reviewed read-only: new wish SQL increment has green remo
 ### Rolling sign delivery and priority, 2026-12-04
 
 Highest priority remains all-file executable adaptation plus immediate formal integration. Reduce repeated testing; run only necessary build/resource/account safeguards. Current inventory: 239/1078 have processing records, NOT 239 completely integrated files. New WoodChipper, NetMutex, MultipleMutexRequest adapters are available but not formal gameplay/network. Do not duplicate these modules. Sign now has real placement, item/material display, independent generated board/icon rendering, reclaim and same-farm persistence. Fresh farm readers require supportsWorldSigns:true; preserve the capability guard. Continue machine/network provider wiring in small batches and update statuses only on actual delivery. Existing health scoring/data remains authoritative and unchanged.
+
+### Wallpaper、ColoredObject、Lantern交付，2026-12-04
+
+新增3个源文件完整逐成员适配，累计242/1078有处理记录。Wallpaper已即时接入现住所wall/floor事务，不新增收费或卷材库存；墙地选项常量抽至interior-finishes.mjs，原公开导出不变。ColoredObject与Lantern尚是可执行适配器，不等于染色渲染/随身灯具已上线。主端agents继续独占ported/objects/{boots,hat,clothing}.mjs，另一台勿重复解析。核心健康流程未改；保持先完成一个接一个、减少重复测试的优先级。

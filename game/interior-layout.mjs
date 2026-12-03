@@ -1,3 +1,6 @@
+import {applySourceRoomFinish} from './interior-finish-source.mjs';
+import {INTERIOR_WALL_FINISHES,INTERIOR_FLOOR_FINISHES} from './interior-finishes.mjs';
+export {INTERIOR_WALL_FINISHES,INTERIOR_FLOOR_FINISHES} from './interior-finishes.mjs';
 import {roomBedAccessChangeAllowed} from './bed-access-host.mjs';
 /** Pure room-decoration rules; the caller owns rendering, storage, inventory
  * authority and multiplayer permissions.
@@ -15,8 +18,6 @@ import {INTERIOR_DECORATIONS,upgradeInteriorDecorations} from './interior-decora
 import {planRoomSurfaceTransfer} from './furniture-source-host.mjs';
 const definition=(kind,width,height,layer='solid')=>Object.freeze({width,height,layer,...(INTERACTION_CAPABILITIES[kind]??{seats:0,slots:0})});
 export const INTERIOR_CATALOG=Object.freeze({bench:definition('bench',2,1),chair:definition('chair',1,1),table:definition('table',2,2),bed:definition('bed',2,3),planter:definition('planter',1,1),lantern:definition('lantern',1,1),rug:definition('rug',3,2,'rug'),fish_tank:definition('fish_tank',2,1),...Object.fromEntries(Object.entries(KITCHEN_STATIONS).map(([kind,spec])=>[kind,definition(kind,spec.width,spec.height)]))});
-export const INTERIOR_WALL_FINISHES=Object.freeze(['cream','sage','blush']);
-export const INTERIOR_FLOOR_FINISHES=Object.freeze(['oak','maple','stone']);
 const kinds=Object.keys(INTERIOR_CATALOG),kitchenKinds=kinds.filter(kind=>kind!=='fish_tank'),legacyKinds=kitchenKinds.filter(kind=>!isKitchenStationKind(kind)),rotations=[0,90,180,270],maxItems=256,maxInventory=999,maxId=999999999;
 const object=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 const exact=(o,keys)=>object(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
@@ -101,7 +102,7 @@ export function applyInteriorLayout(snapshot,command,{homeId:scope,expectedRevis
    next.decorationInventory[command.kind]=transfer.inventoryCount;next.surfaceItems.push({furnitureId:table.id,slot:command.slot,kind:transfer.heldKind});
   }else{if(index<0)return error('NOT_FOUND');const item=next.surfaceItems[index],transfer=planRoomSurfaceTransfer({table,slot:command.slot,existingKind:item.kind,ownedCount:next.decorationInventory[item.kind],maxInventory});if(!transfer.ok)return error(transfer.code);next.decorationInventory[item.kind]=transfer.inventoryCount;next.surfaceItems.splice(index,1);}
  }else if(command.type==='wall'||command.type==='floor'){
-  const wall=command.type==='wall';if(!(wall?INTERIOR_WALL_FINISHES:INTERIOR_FLOOR_FINISHES).includes(command.finish))return error('INVALID_FINISH');next[wall?'wallFinish':'floorFinish']=command.finish;
+  const result=applySourceRoomFinish(next,command);if(!result.ok)return error(result.code);next.wallFinish=result.next.wallFinish;next.floorFinish=result.next.floorFinish;
  }else if(command.type==='place'){
   if(!Object.hasOwn(INTERIOR_CATALOG,command.kind)||next.schemaVersion<3&&isKitchenStationKind(command.kind)||next.schemaVersion<4&&command.kind==='fish_tank'||!integer(command.x)||!integer(command.y)||!rotations.includes(command.rotation))return error('INVALID_COMMAND');
   if(next.furniture.length>=maxItems||next.nextId===maxId)return error('ITEM_LIMIT');
