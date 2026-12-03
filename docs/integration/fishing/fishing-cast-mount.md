@@ -7,6 +7,7 @@
 ### 规则接口与正式边界
 
 - `createFishingCastCharge({minDistance,maxDistance,fullChargeMs})` 使用宿主指定的世界像素范围及毫秒配置，无默认鱼竿数值。`state()` 返回 `idle` 或含 `startedAt` 的 `charging`。同一单调时钟的 `dispatch({type,now})` 接受 `start`、`release`、`cancel`。有效松手只返回一次 `{charge,maxDistance}`，立即释放取值资格。重复开始不会重计，重复松手或取消后的松手返回 `null`。 [蓄力接口](../../../game/ported/fishing/cast-charge.mjs)
+- `bindFishingCastHold(button,{rod,getTarget,onRelease,isCurrent})` 可绑定正式 `.fishing-view__action`。`isCurrent` 只在此面板仍有效、当前阶段允许开始抛竿且启用了水点选择时返回 `true`。松手读取此时选定的世界点，给一次 `{charge,maxDistance,target}`，由宿主继续验证。蓄力启用时关闭原点击放竿分支，保留提竿与补领其他阶段。按钮应用 `touch-action:none`，关闭时调用 `destroy()`。已在实际 Chromium 的隔离 DOM 验证手机短长按、键盘重复、失焦和监听销毁。 [输入适配器](../../../game/ported/fishing/cast-hold-input.mjs) · [正式按钮](../../../game/fishing-view.mjs#L85)
 - `resolveFishingCastTarget({origin,target,maxDistance,isBank,isFishableWater,isCastPathClear})` 在原始世界像素中判断，同一实际落点不吸附格心。合法时返回 `{ok:true,target,distance}`。拒绝时 `reason` 区分 `invalid-input`、`not-on-bank`、`out-of-range`、`not-fishable-water`、`blocked`。三个查询同步且须明确返回 `true`。 [落点接口](../../../game/ported/fishing/cast-target.mjs)
 - 正式场景还需提供真实鱼竿距离标定、按持输入的归属、权威水面、投线遮挡与场景表现。持有指定指针或按键后只允许对应的松手取值。失焦、隐藏、指针取消、切换工具或关闭面板时，立即发 `cancel` 并作废尚在写锁排队的抛竿意图。场景内的等待咬钩、辅助收线和鱼篓事务继续沿用正式入口。
 
