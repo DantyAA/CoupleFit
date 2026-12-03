@@ -1,0 +1,15 @@
+# 床边通路正式接入
+
+BedFurniture与RandomizedPlantFurniture新增2源，累计209/1078有处理记录。后者仅可执行模型；前者部分正式接入，不声称睡眠/醒来/联机完整。
+
+复用BedFurniture.AdditionalFurniturePlacementStatus与现有interior-layout/事务。自有单床2×3 footprint映射canonical64px，床边中间格至少一侧通行；旋转0/90/180/270将原左右偏移转换到实际室内格。已通过原geometry的无重叠/入口/全屋连通检查后，再判断床边，Phaser和正式装修预览/确认统一调用layout，不另建第二套碰撞数据。
+
+新床、移动/旋转床、用其他家具新堵住床边均拒绝BED_SIDE_BLOCKED。已有旧档中本来被堵住且未改变位置朝向的床，不使无关编辑突然失败；读档不改写。失败在副本中返回，家具/材料与原存档不变。现玩家不能实际进入床中层，尚无睡姿或真实睡眠占用，故没有伪造bedCanBeRemoved所需的睡眠状态、mutex或身份。
+
+一次必要纯链通过：真实layout摆床成功→桌子堵住唯一侧边失败且原room/库存不变→远处桌子成功；4旋转偏移检查通过。构建随本批运行。没有新增浏览器回归矩阵，未触健康记录。
+
+# 两台电脑同步发现
+
+已精确获取main 56b83adf42e1927031e069b9283dad5770db9df7及其3笔父链（对象SHA核验）。它新增的云端陪伴接口仍调用未绑定预期actor的cf_pet_companionship/cf_record_pet_memory/cf_set_pet_favorite，而本端cloud.js已采用actor-bound快照/写接口及账号切换保护。尝试merge发现cloud.js和移动fixture冲突，已git merge --abort，原两端提交均保留，没有合并半成品或覆盖安全接口。一次误在冲突解决前启动的incoming单项UI测试失败，不作为任何功能验证；撤回后未声称新云端陪伴已通过。
+
+另一端后续需基于本端actor-bound上下文适配新陪伴RPC及测试，再合并。本端继续游戏文件转换，不为此暂停。没有生产数据库部署或真实账号操作。

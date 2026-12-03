@@ -177,3 +177,9 @@ CI补充：d1b56de 的Actions失败两项已定位并在负责层修复：本机
 ### 实例背包格操作滚动交付
 
 基于494a463，主端接入instance-slot-menu-host、farm instanceMove、inventory-view和main：源InventoryMenu左右点击驱动真实实例槽移动/取半/取1/交换。bankRevision+farm CAS同事务，无持久cursor，无健康或钱包写。StorageFurniture新源24成员模型一并交付但未正式衣柜接线，累计207/1078有记录。另一端勿重复这些模块，先merge本批；Chest/Bed/RandomizedPlant仍由本端agents并行，完成后另批立即交付，不等全批结束。
+
+### 床/随机盆栽滚动交付与云接口差异
+
+基于fc37a3981363f973847021aeb128cd6c88537863。新增BedFurniture(29成员)/RandomizedPlantFurniture(13成员)，209/1078有记录。床边通路已经bed-access-host与正式interior-layout统一校验；旋转坐标映射、旧堵床不误伤无关编辑，BED_SIDE_BLOCKED不扣家具。睡眠/睡姿/联网锁未接。随机盆栽仅模型，需自有分段图集。主端持有这些文件，勿重复。
+
+main最新56b83adf42e1927031e069b9283dad5770db9df7的云端陪伴3提交已获取SHA核验，但merge因actor-bound接口与旧未绑定写法/fixture冲突撤回，不能称已合并。另一端需先基于本端账号绑定RPC/快照/账号变更保护对齐，再合入陪伴UI，详见BED_ACCESS_FORMAL_BATCH_01.md。无需重复云端SQL测试或部署生产。Chest agent仍在同一主端独占处理中。

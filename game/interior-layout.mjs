@@ -1,3 +1,4 @@
+import {roomBedAccessChangeAllowed} from './bed-access-host.mjs';
 /** Pure room-decoration rules; the caller owns rendering, storage, inventory
  * authority and multiplayer permissions.
  * The caller must authenticate home membership, reload owned inventory and all
@@ -118,6 +119,7 @@ export function applyInteriorLayout(snapshot,command,{homeId:scope,expectedRevis
   else{if(!rotations.includes(command.rotation))return error('INVALID_COMMAND');item.rotation=command.rotation}
  }
  const result=geometry(next);if(typeof result==='string')return error(result);
+ if(furnishing&&!roomBedAccessChangeAllowed(snapshot,next,valid.solid,result.solid))return error('BED_SIDE_BLOCKED');
  if(furnishing&&actors.some(a=>result.solid.has(key(a))||!result.reached.has(key(a))))return error('ACTOR_BLOCKED');
  next.revision++;return {ok:true,next};
 }

@@ -12750,11 +12750,26 @@
         "System",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/objects/bed-furniture.mjs",
+        "game/bed-access-host.mjs",
+        "game/interior-layout.mjs",
+        "game/interior-controls.mjs"
+      ],
+      "verification": [
+        "Entire source read and exact SHA checked; one focused pure bed/plant proof passed.",
+        "Actual room placement consuming source bed side check passed; blocked edit leaves original room/inventory unchanged; all four coordinate transforms checked."
+      ],
       "bytes": 13107,
-      "sha256": "2c5549cea074577184326126171a6d6ea3e3ec0488520c2fa65be6917cd64c3d"
+      "sha256": "2c5549cea074577184326126171a6d6ea3e3ec0488520c2fa65be6917cd64c3d",
+      "methodMap": {
+        "path": "docs/integration/BED_PLANT_FURNITURE_BATCH_01.md",
+        "reviewedMembers": 29
+      },
+      "remaining": [
+        "Only current project single-bed side access is connected. Real sleeping/awake actors, bed front layer/sleep pose, mutex and multiplayer ownership remain unconnected."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Objects/Boots.cs",
@@ -13278,11 +13293,22 @@
         "Netcode",
         "System"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/objects/randomized-plant-furniture.mjs"
+      ],
+      "verification": [
+        "Entire source read and exact SHA checked; one focused pure bed/plant proof passed."
+      ],
       "bytes": 4520,
-      "sha256": "70fa8a47365c827e56c214da22aba77bf256ecb5f537409f8cab1fc10ba82b03"
+      "sha256": "70fa8a47365c827e56c214da22aba77bf256ecb5f537409f8cab1fc10ba82b03",
+      "methodMap": {
+        "path": "docs/integration/BED_PLANT_FURNITURE_BATCH_01.md",
+        "reviewedMembers": 13
+      },
+      "remaining": [
+        "Randomized plant sprite sections need compatible own texture atlas and actual placed furniture rendering; pure plans only."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Objects/Ring.cs",
