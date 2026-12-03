@@ -1,5 +1,5 @@
 import fishImage from '../assets/2d/inventory-fish.webp';
-import {FISH} from './fishing-store.mjs';
+import {FISH,fishingOdds} from './fishing-store.mjs';
 
 /** A small presentational fishing panel. The caller owns timing, persistence,
  * opening/closing, and supplies the latest state via render().
@@ -86,7 +86,8 @@ export function createFishingView({onCast, onReel, onCancel, onClose, onRelease}
     cancel.disabled = Boolean(state.disabled);
     let discovered=0;for(const [id,row] of rows){const count=state.inventory?.[id]??0,released=state.released?.[id]??0,seen=count>0||released>0;if(seen)discovered++;row.label.textContent=`${FISH[id].name} · 鱼篓 ${count} · 已放生 ${released}`;row.badge.textContent=seen?'已遇见':'待发现';row.release.disabled=Boolean(state.disabled)||count<1||typeof onRelease!=='function'}
     collection.textContent=`池塘图鉴 · 已遇见 ${discovered} / ${rows.size} 种`;
-    weatherHint.textContent=state.weather==='rain'?'小雨天，金斑鲤和月纹虾虎鱼更容易遇见。':'晴天适合悠闲垂钓，雨天鱼群会有变化。';
+    const season=state.season||'spring',weather=state.weather||'clear',odds=fishingOdds(weather,season),seasonName={spring:'春',summer:'夏',autumn:'秋',winter:'冬'}[season];
+    weatherHint.textContent=`${seasonName}季${weather==='rain'?'小雨天':'晴天'} · 下次抛竿：银光小鱼 ${odds.silverMinnow}% · 金斑鲤 ${odds.goldenCarp}% · 月纹虾虎鱼 ${odds.moonGoby}%。`;
   }
   render();
   return {element, render};

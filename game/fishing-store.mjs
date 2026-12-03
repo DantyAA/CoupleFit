@@ -5,10 +5,17 @@
 export const FISHING_SAVE_KEY = 'couplefit-fishing-v1';
 export const FISHING_SAVE_V2_KEY = 'couplefit-fishing-v2';
 export const FISH = Object.freeze({
-  silverMinnow: Object.freeze({name:'银光小鱼', weight:60}),
-  goldenCarp: Object.freeze({name:'金斑鲤', weight:30}),
-  moonGoby: Object.freeze({name:'月纹虾虎鱼', weight:10}),
+  silverMinnow: Object.freeze({name:'银光小鱼'}),
+  goldenCarp: Object.freeze({name:'金斑鲤'}),
+  moonGoby: Object.freeze({name:'月纹虾虎鱼'}),
 });
+const SEASON_ODDS=Object.freeze({spring:[60,30,10],summer:[55,35,10],autumn:[50,30,20],winter:[45,25,30]});
+export function fishingOdds(weather='clear',season='spring') {
+  if(!['clear','rain'].includes(weather))fail('INVALID_WEATHER','天气无效，请重新打开池塘。');
+  if(!Object.hasOwn(SEASON_ODDS,season))fail('INVALID_SEASON','季节无效，请重新打开池塘。');
+  const [silver,gold,moon]=SEASON_ODDS[season];
+  return {silverMinnow:silver-(weather==='rain'?15:0),goldenCarp:gold+(weather==='rain'?5:0),moonGoby:moon+(weather==='rain'?10:0)};
+}
 export class FishingError extends Error {
   constructor(code, message, cause) { super(message, {cause}); this.name='FishingError'; this.code=code; }
 }
@@ -47,7 +54,7 @@ export function createFishingStore({storage,random=Math.random}={}) {
   function roll() {const n=random(); if(typeof n!=='number' || !Number.isFinite(n) || n<0 || n>=1) fail('INVALID_RANDOM','随机结果无效。'); return n;}
   return Object.freeze({
     load(){return clone(snapshot().state);},
-    commit(command,{expectedRevision,now,weather='clear'}={}) {
+    commit(command,{expectedRevision,now,weather='clear',season='spring'}={}) {
       const snap=snapshot(), state=snap.state;
       if(!integer(expectedRevision) || expectedRevision!==state.revision) fail('REVISION_CONFLICT','钓鱼存档已更新，请重新读取。');
       if(!((exact(command,['type'])&&['cast','reel','cancel'].includes(command.type))||(exact(command,['type','fish'])&&command.type==='release'&&Object.hasOwn(FISH,command.fish)))) fail('INVALID_COMMAND','未知钓鱼操作。');
@@ -59,10 +66,10 @@ export function createFishingStore({storage,random=Math.random}={}) {
         if(state.released[command.fish]===Number.MAX_SAFE_INTEGER)fail('RELEASE_LIMIT','放生记录已达到上限。');
         state.inventory[command.fish]--;state.released[command.fish]++;
       } else if(command.type==='cast') {
-        if(!['clear','rain'].includes(weather))fail('INVALID_WEATHER','天气无效，请重新打开池塘。');
+        const odds=fishingOdds(weather,season);
         if(state.pending!==null) fail('ALREADY_CAST','鱼竿已经抛出。');
         const choice=roll()*100;
-        const silverLimit=weather==='rain'?45:60,goldLimit=weather==='rain'?80:90;
+        const silverLimit=odds.silverMinnow,goldLimit=odds.silverMinnow+odds.goldenCarp;
         const fish=choice<silverLimit?'silverMinnow':choice<goldLimit?'goldenCarp':'moonGoby';
         const delay=2500+Math.floor(roll()*2001);
         if(now>Number.MAX_SAFE_INTEGER-delay) fail('INVALID_TIME','钓鱼时间无效。');

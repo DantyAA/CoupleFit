@@ -513,7 +513,7 @@ $('fish').onclick=()=>{
  if(!world||Math.hypot(world.player.x-1480,world.player.y-630)>105)return;
  let fishing;try{fishing=createFishingStore();fishing.load()}catch(e){toast(e.message);return}
  let message='',catchName='',busy=false;let view;let timer;
- function render(){try{const state=fishing.load();const phase=state.pending?(Date.now()>=state.pending.readyAt?'ready':'waiting'):(catchName?'caught':'idle');view.render({phase,message,catchName,inventory:state.inventory,released:state.released,weather:weatherForDay(save.calendar),disabled:busy});}catch(e){view.render({phase:'idle',message:e.message,disabled:true})}}
+ function render(){try{const state=fishing.load();const phase=state.pending?(Date.now()>=state.pending.readyAt?'ready':'waiting'):(catchName?'caught':'idle');view.render({phase,message,catchName,inventory:state.inventory,released:state.released,weather:weatherForDay(save.calendar),season:save.calendar.season,disabled:busy});}catch(e){view.render({phase:'idle',message:e.message,disabled:true})}}
  async function command(type,fish){
   if(busy||!view.element.isConnected)return;
   let before;try{before=fishing.load()}catch(e){message=e.message;render();return}
@@ -525,7 +525,7 @@ $('fish').onclick=()=>{
     if(current.revision!==before.revision)throw Error('钓鱼记录已变化，请重新选择。');
     const latestFarm=store.load();
     const name=type==='release'?FISH[fish].name:current.pending?FISH[current.pending.fish].name:'';
-    fishing.commit(type==='release'?{type,fish}:{type},{expectedRevision:before.revision,now:Date.now(),weather:weatherForDay(latestFarm.calendar)});
+    fishing.commit(type==='release'?{type,fish}:{type},{expectedRevision:before.revision,now:Date.now(),weather:weatherForDay(latestFarm.calendar),season:latestFarm.calendar.season});
     return name;
    });
    catchName=type==='reel'?name:'';message=type==='reel'?`钓到了${name}，已放入背包。`:type==='release'?`一条${name}游回池塘了。`:type==='cancel'?'鱼竿收好了，随时可以再来。':'';

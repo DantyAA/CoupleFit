@@ -57,3 +57,15 @@ test('rain changes the next cast distribution without rerolling existing catches
  assert.deepEqual(createFishingStore({storage:rain}).load(),second);
  const third=memory();rejectsCode(()=>createFishingStore({storage:third}).commit({type:'cast'},{expectedRevision:0,now:0,weather:'storm'}),'INVALID_WEATHER');assert.equal(third.raw(),null);
 });
+test('season and weather determine transparent odds without changing an existing cast',async()=>{
+ const {createFishingStore,fishingOdds}=await mod;
+ for(const season of ['spring','summer','autumn','winter'])for(const weather of ['clear','rain']){
+  const odds=fishingOdds(weather,season);assert.equal(Object.values(odds).reduce((a,b)=>a+b,0),100);assert.ok(Object.values(odds).every(n=>n>0));
+ }
+ const spring=memory(),winter=memory();
+ const a=createFishingStore({storage:spring,random:()=>0.55}).commit({type:'cast'},{expectedRevision:0,now:0,season:'spring'});
+ const b=createFishingStore({storage:winter,random:()=>0.55}).commit({type:'cast'},{expectedRevision:0,now:0,season:'winter'});
+ assert.equal(a.pending.fish,'silverMinnow');assert.equal(b.pending.fish,'goldenCarp');
+ assert.deepEqual(createFishingStore({storage:winter}).load(),b);
+ const invalid=memory();rejectsCode(()=>createFishingStore({storage:invalid}).commit({type:'cast'},{expectedRevision:0,now:0,season:'monsoon'}),'INVALID_SEASON');assert.equal(invalid.raw(),null);
+});
