@@ -40,6 +40,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261202235000_daily_status.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261203002000_current_stage_goal.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261203035000_stage_review_confirmation.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261203104000_management_evidence.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/daily_credits.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/pet_economy.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/care_milestones.sql
@@ -48,6 +49,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/daily_goal_provenance.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/current_stage_goal.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/stage_review_confirmation.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/sql/management_evidence.sql
       - name: Concurrent retries
         shell: bash
         run: |
