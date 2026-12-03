@@ -205,3 +205,7 @@ Khronos validator 结果：两款 **0 errors，各 6 warnings**，报告已保�
 ## Placed workbench reuse (2026-12-04)
 
 Workbench uses the existing generated `2d/interiors/cottage-kitchen-atlas-v1.webp` kitchen_counter frame (406,515,453,296), same original source/prompt above. It is a project-art reuse with actual placed collision and contextual interaction; no new original-game texture, 3D model or animation is claimed. Storage chest kit icons sample the closed half of the unchanged oak-chest atlas using CSS.
+
+### Original world sign, 2026-12-04
+
+`2d/signs/oak-sign-v1.png`: original built-in imagegen output, copied unchanged (1312×1199 RGBA). Prompt: `docs/art-direction/world-sign-v1-prompt.txt`. Runtime samples alpha bounds without editing the source bitmap. Board and displayed item are independent scene objects; item icons reuse the project's existing generated inventory art. No Stardew textures/catalog illustrations included. This is a generated 2D sprite, not a Lux3D model.

@@ -1,4 +1,5 @@
 import {storageChestObstacles} from './storage-chest-geometry.mjs';
+import {worldSignObstacles} from './world-sign-geometry.mjs';
 /** Thin 48px live-farm → 64px source-tool coordinate bridge.
  * Callbacks must read the same fresh snapshots used by the farm CAS. */
 import {FARM_CELL,tileAt,tileFromId} from './farm-grid.mjs';
@@ -36,7 +37,7 @@ export function createSourceSoilWorld(farm,{buildings,roadTiles,playerPosition}=
  const block=[...furnitureObstacles(buildings.objects),...treeObstacles(buildings.trees??[]),...fruitTreeObstacles(buildings.fruitTrees),...giantCropObstacles(farm.giantCrops),...fenceReservedRects(buildings.fences),...gardens.map(rect),...grass.map(rect),...roadTiles.map(id=>rect(tileFromId(id)))];
  let clumps=buildings.resourceClumps;
  if(clumps==null){const candidates=[];let previewBase=null;for(const seed of DEFAULT_RESOURCE_CLUMP_SEEDS){try{const preview=initializeResourceClumpLedger([seed],{buildings,cottageLayout:layout,occupiedPlots:[...soils,...grass,...fruits,...giants,...fences],roadTiles});previewBase=preview;candidates.push(...preview.entities);}catch(error){if(!['CLUMP_OCCUPIED','CLUMP_GROUND'].includes(error.code))throw error;}}if(candidates.length)clumps={...previewBase,entities:candidates};}
- block.push(...storageChestObstacles(farm.storageChests));
+ block.push(...storageChestObstacles(farm.storageChests),...worldSignObstacles(farm.worldSigns));
  if(clumps)block.push(...resourceClumpObstacles(clumps));
  // Same authoritative open-water patch used by the existing public-pond cast
  // adapter (768x427 art displayed 510x340 at 1480,475). No invented spring.

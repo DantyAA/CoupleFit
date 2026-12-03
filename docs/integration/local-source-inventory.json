@@ -3426,11 +3426,22 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/network/multiple-mutex-request.mjs"
+      ],
+      "verification": [
+        "Entire local source reviewed; focused executable provider proof and syntax passed."
+      ],
       "bytes": 2200,
-      "sha256": "ab5956a6c364fdbd0478787e20d1a905b80c76f21f98b8d0e6be8f751bd96e53"
+      "sha256": "ab5956a6c364fdbd0478787e20d1a905b80c76f21f98b8d0e6be8f751bd96e53",
+      "methodMap": {
+        "path": "docs/integration/MUTEX_BATCH_01.md",
+        "reviewedMembers": 7
+      },
+      "remaining": [
+        "Actual scene/authority provider wiring remains; no live network or machine recipe completion claimed."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley/NPC.cs",
@@ -12427,11 +12438,22 @@
         "System.Linq",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/network/net-mutex.mjs"
+      ],
+      "verification": [
+        "Entire local source reviewed; focused executable provider proof and syntax passed."
+      ],
       "bytes": 2207,
-      "sha256": "7eb3a4dae20aeb22478a45d6420439cb5cad11c89606854aaddb060a733019cf"
+      "sha256": "7eb3a4dae20aeb22478a45d6420439cb5cad11c89606854aaddb060a733019cf",
+      "methodMap": {
+        "path": "docs/integration/MUTEX_BATCH_01.md",
+        "reviewedMembers": 7
+      },
+      "remaining": [
+        "Actual scene/authority provider wiring remains; no live network or machine recipe completion claimed."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Network/NetMutexQueue.cs",
@@ -13516,12 +13538,16 @@
         "System",
         "System.Xml.Serialization"
       ],
-      "status": "adapter-not-integrated",
+      "status": "partial-runtime-connected",
       "destination": [
-        "game/ported/objects/sign.mjs"
+        "game/ported/objects/sign.mjs",
+        "game/world-sign-host.mjs",
+        "game/world-sign-scene.mjs",
+        "game/world-sign-view.mjs",
+        "game/farm-calendar-store.mjs"
       ],
       "verification": [
-        "Entire source read with exact SHA checked; one focused executable model proof and syntax passed."
+        "Actual farm transaction create/display/clear/move/reclaim and failed-save resource conservation passed."
       ],
       "bytes": 4885,
       "sha256": "e9a484b4887a26d665b18065d2af0e63d1dd74f74959cdf84856420427854dd4",
@@ -13530,7 +13556,7 @@
         "reviewedMembers": 6
       },
       "remaining": [
-        "Actual display sign placement/art/persistence not connected."
+        "Move has transaction support but no dedicated move UI yet; unsupported item illustrations use explicit name fallback; multiplayer transport not connected."
       ]
     },
     {
@@ -13691,11 +13717,22 @@
         "StardewValley.ItemTypeDefinitions",
         "System"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/objects/wood-chipper.mjs"
+      ],
+      "verification": [
+        "Entire local source reviewed; focused executable provider proof and syntax passed."
+      ],
       "bytes": 8911,
-      "sha256": "5b7fdf81f26c353e893d1324acffcad9276092273ffa03b697c894b7cacdba55"
+      "sha256": "5b7fdf81f26c353e893d1324acffcad9276092273ffa03b697c894b7cacdba55",
+      "methodMap": {
+        "path": "docs/integration/WOOD_CHIPPER_BATCH_01.md",
+        "reviewedMembers": 10
+      },
+      "remaining": [
+        "Actual scene/authority provider wiring remains; no live network or machine recipe completion claimed."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Objects/Workbench.cs",

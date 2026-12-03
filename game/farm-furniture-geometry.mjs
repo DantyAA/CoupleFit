@@ -21,7 +21,7 @@ export function farmFurnitureOverlap(plots, objects) {
   // an earlier rectangle already overlaps. Corrupt state must fail closed.
   const rectangles = furnitureObstacles(objects);
   const half = FARM_CELL / 2;
-  return plots.some(p => {const hx=p.chestId?23:half,hy=p.chestId?14:half;return rectangles.some(r =>
+  return plots.some(p => {const hx=p.worldSignId?10:p.chestId?23:half,hy=p.worldSignId?7:p.chestId?14:half;return rectangles.some(r =>
     p.x - hx <= r.x + r.width && p.x + hx >= r.x &&
     p.y - hy <= r.y + r.height && p.y + hy >= r.y);});
 }

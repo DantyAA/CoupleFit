@@ -1,0 +1,15 @@
+import {tileFromId,FARM_CELL} from './farm-grid.mjs';
+import {signDrawPlan} from './ported/objects/sign.mjs';
+import {WORLD_SIGN_BOARD_KEY,worldSignItemArt} from './world-sign-art.mjs';
+function boardFrame(texture){if(texture.has('content'))return;const image=texture.getSourceImage(),w=image.naturalWidth??image.width,h=image.naturalHeight??image.height,canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(image,0,0);const pixels=ctx.getImageData(0,0,w,h).data;let left=w,top=h,right=-1,bottom=-1;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(pixels[(y*w+x)*4+3]>8){left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x);bottom=Math.max(bottom,y);}if(right<left)throw Error('WORLD_SIGN_EMPTY_ART');texture.add('content',0,left,top,right-left+1,bottom-top+1);}
+/** Source per-type icon shadow/offset plans use project-owned images. The board
+ * is a separate object, not a background image with a baked-in item. */
+export function createWorldSignLayer(scene,{canInteract=()=>true}={}){boardFrame(scene.textures.get(WORLD_SIGN_BOARD_KEY));const nodes=new Map();let last='',disposed=false;
+ function remove(node){node.board.destroy();node.target.destroy();for(const icon of node.icons)icon.destroy();}
+ function make(sign){const p=tileFromId(sign.tileId),board=scene.add.image(p.x,p.y,WORLD_SIGN_BOARD_KEY,'content').setOrigin(.5,1).setDepth(p.y);board.setDisplaySize(54,54*board.frame.height/board.frame.width);const target=scene.add.zone(p.x,p.y,54,board.displayHeight).setOrigin(.5,1).setDepth(p.y+.04).setInteractive({useHandCursor:true});target.on('pointerdown',(pointer,x,y,event)=>{if(!canInteract())return;event?.stopPropagation?.();scene.events.emit('world-sign-interact',{id:sign.id});});const icons=[];
+  if(sign.displayItem){const plans=signDrawPlan(sign,{x:Math.floor(p.x/FARM_CELL),y:Math.floor(p.y/FARM_CELL)},{globalToLocal:point=>({x:point.x*FARM_CELL/64,y:point.y*FARM_CELL/64})});for(const plan of plans.filter(p=>p.type==='drawItemInMenu')){const art=worldSignItemArt(plan.item),x=plan.position.x+24,y=plan.position.y+24;let image;if(art&&scene.textures.exists(art.key)){image=scene.add.image(x,y,art.key,art.frame);const width=32*plan.scaleSize;image.setDisplaySize(width,width*image.frame.height/image.frame.width);image.setTint(plan.color[0]===0?0x000000:0xffffff);}else{image=scene.add.text(x,y,(plan.item.displayName??plan.item.name??'物品').slice(0,1),{fontSize:'15px',color:plan.color[0]===0?'#000000':'#654931'}).setOrigin(.5);}
+   image.setAlpha(plan.transparency).setDepth(p.y+(plan.color[0]===0?.01:.02));icons.push(image);}}
+  return{board,target,icons,tileId:sign.tileId};}
+ function sync(ledger){if(disposed)return;const key=JSON.stringify(ledger?.signs??[]);if(last===key)return;last=key;for(const n of nodes.values())remove(n);nodes.clear();for(const sign of ledger?.signs??[])nodes.set(sign.id,make(sign));}
+ function destroy(){if(disposed)return;disposed=true;for(const n of nodes.values())remove(n);nodes.clear();}
+ scene.events.once('shutdown',destroy);return{nodes,sync,destroy};}
