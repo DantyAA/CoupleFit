@@ -1,6 +1,7 @@
 /** Candidate validation for a future movable cottage. This module has no write
  * capability. Callers must reload every snapshot under the farm lock and must
- * still verify doorway access, ownership and authoritative multiplayer state. */
+ * still verify ownership and authoritative multiplayer state. Access checks
+ * cover both human actors (player, partner), followed by the cat in actors. */
 import {cottageLayoutAt,checkCottagePlacement} from './cottage-layout.mjs';
 import {PLANNED_FARM_BOUNDS} from './world-expansion.mjs';
 import {FARM_CELL,tileFromId} from './farm-grid.mjs';
@@ -43,8 +44,16 @@ export function previewCottagePlacement(anchor,{plots,buildings,paths,actors,res
       ...visibleOriginalTrees(buildings.originalTrees).map(t=>({x:t.x-14,y:t.y-11,width:28,height:22})),
       {x:1480-190,y:475-82.5,width:380,height:165},
       {x:b.x-b.width/2,y:b.y-b.height/2,width:b.width,height:b.height}];
-    const nav=createNavigator({width:PLANNED_FARM_BOUNDS.width,height:PLANNED_FARM_BOUNDS.height,cellSize:24,radius:actors[0].radius,obstacles:navigationObstacles});
-    if(!nav.findPath(actors[0],layout.approach))return {ok:false,code:'ENTRANCE_UNREACHABLE',message:'目前无法从人物位置走到门前。'};
+    // Each character may have a different collision radius. Checking only the
+    // first actor allows a placement that strands their partner or leaves the
+    // kitchen interaction point obstructed despite a clear approach marker.
+    const navigators=new Map();
+    for(const actor of actors.slice(0,2)){
+      if(!navigators.has(actor.radius))navigators.set(actor.radius,createNavigator({width:PLANNED_FARM_BOUNDS.width,height:PLANNED_FARM_BOUNDS.height,cellSize:24,radius:actor.radius,obstacles:navigationObstacles}));
+      const nav=navigators.get(actor.radius);
+      if(!nav.findPath(actor,layout.approach))return {ok:false,code:'ENTRANCE_UNREACHABLE',message:'请为两位人物都留出能走到门前的通路。'};
+      if(!nav.findPath(layout.approach,layout.kitchen))return {ok:false,code:'KITCHEN_UNREACHABLE',message:'门前到厨房的通路被挡住，请调整周边物品。'};
+    }
     return {...result,layout};
   } catch {return invalid()}
 }
