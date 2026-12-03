@@ -150,8 +150,7 @@ test('planting leaves a keepsake available even if the crop is later cleared',as
  await readyGame(page);
  await clickGameWorld(page,504,744);
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().selectedPlot)).toBe('tile-10-15');
- await page.getByLabel('打开农事工具').click();
- await page.locator('#plant').click();
+ await page.locator('[data-context-action=plant-carrot]').click();
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15']?.crop),{timeout:10000}).toBe('carrot');
  await openGameMenuAction(page,'toggle-build');
  await openBuildCategory(page,'整理土地');
