@@ -101,6 +101,10 @@ export function openPetRoom({catUrl, catSheetUrl, state, healthCatView, memoryJo
         const visit=document.createElement('button');visit.type='button';visit.className='pet-room-visit';visit.textContent=item.id==='harvest-time'?'去看成熟作物':item.id==='water-time'?'去看待浇水作物':item.id==='pond-walk'?'一起去池塘':item.id==='kitchen-walk'?'一起去厨房':'一起去菜园';
         visit.addEventListener('click',()=>{if(busy||closed)return;try{if(onVisitPlot(item.id)!==false)dismiss()}catch(error){feedback.textContent=error.message||'暂时无法前往目的地。'}});content.append(visit);
       }
+      if(item.id==='farm-gift'&&item.available){
+        const choose=document.createElement('button');choose.type='button';choose.className='pet-room-visit';choose.textContent='选择一份礼物';
+        choose.addEventListener('click',()=>{if(!busy&&!closed&&!giftSelect.disabled)giftSelect.focus()});content.append(choose);
+      }
       activities.append(row);
     }
   }
