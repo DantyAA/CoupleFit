@@ -1,3 +1,4 @@
+const {clickGameWorld,readyGame,openBuildCategory}=require('./helpers/game-world-point.cjs');
 const {test, expect} = require('@playwright/test');
 const gameUrl = process.env.CF_GAME_TEST_URL || 'http://127.0.0.1:5173/game/';
 const lockName = 'couplefit.local-farm.write.v1';
@@ -9,22 +10,30 @@ async function setup(page, operation, noLocks = false) {
     if (operation === 'remove' || operation === 'move') localStorage.setItem('couplefit-building-v1',JSON.stringify({schemaVersion:1,revision:1,nextId:2,materials:{wood:8,stone:8},objects:[{id:'object-1',kind:'bench',tileId:'tile-10-15'}]}));
   }, {operation,noLocks});
   await page.goto(gameUrl);
-  await expect.poll(() => page.evaluate(() => Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
+  await readyGame(page);
   if (operation === 'gather') {
     await page.evaluate(() => {const s=window.CoupleFit2D.game.scene.getScene('farm');s.player.setPosition(300,720);s.player.body.reset(300,720)});
     await page.locator('#toggle-build').click();
+    await openBuildCategory(page,'整理土地');
     await expect(page.locator('#gather-info')).toContainText('可以拾取');
     return;
   }
-  const point=await page.evaluate(() => {const s=window.CoupleFit2D.game.scene.getScene('farm');s.player.setPosition(562,744);s.player.body.reset(562,744);s.partner.setPosition(800,1000);s.cat.setPosition(850,1000);s.cameras.main.centerOn(562,899);return {x:504-s.cameras.main.scrollX,y:744-s.cameras.main.scrollY}});
-  await page.mouse.click(point.x,point.y);
-  await expect.poll(() => page.evaluate(() => window.CoupleFit2D.getState().selectedPlot)).toBe('tile-10-15');
+  // Lock contention is the variable under test; keep the staged cat safely away
+  // while a second page starts and holds the lock. Select land in build mode
+  // so a normal grass tap does not walk the player into the candidate.
+  await page.evaluate(() => {const s=window.CoupleFit2D.game.scene.getScene('farm');s.player.setPosition(562,744);s.player.body.reset(562,744);s.partner.setPosition(800,1000);s.cat.setPosition(850,1000);s.catFollow={update:({position})=>({position,moving:false})};s.cameras.main.stopFollow();s.cameras.main.centerOn(562,899)});
   await page.locator('#toggle-build').click();
+  await clickGameWorld(page,504,744);
+  await expect.poll(() => page.evaluate(() => window.CoupleFit2D.getState().selectedPlot)).toBe('tile-10-15');
+  await openBuildCategory(page,operation==='place'?'摆放家具':'调整家具');
   if (operation === 'move') {
     await page.locator('#build-move').click();
     await expect(page.locator('#build-move')).toHaveText('放到这里');
-    const dest=await page.evaluate(() => {const c=window.CoupleFit2D.game.scene.getScene('farm').cameras.main;return {x:456-c.scrollX,y:744-c.scrollY}});
-    await page.mouse.click(dest.x,dest.y);
+    // Stage a clear working stance below the destination. A barely reached
+    // navigation boundary makes this lock test depend on action-pose body
+    // offsets and background-tab timing instead of write serialization.
+    await page.evaluate(()=>{const scene=window.CoupleFit2D.game.scene.getScene('farm');scene.player.setPosition(456,820);scene.player.body.reset(456,820)});
+    await clickGameWorld(page,456,744);
     await expect.poll(() => page.evaluate(() => window.CoupleFit2D.getState().selectedPlot)).toBe('tile-9-15');
     await expect.poll(() => page.evaluate(() => {const p=window.CoupleFit2D.getState().player;return Math.hypot(p.x-456,p.y-744)}), {timeout:10000}).toBeLessThan(95);
   }
