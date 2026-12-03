@@ -410,13 +410,87 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
      return !!actual&&actual.weight===x.weight&&actual.state===(x.state||null)&&actual.points===x.points;
    });
  }
+ // Score sharing is explicit and never stores partner data locally.
+ let sharePreview=null;
+ const shareRead=$('cloudShareRead'),shareGrant=$('cloudShareGrant'),shareRevoke=$('cloudShareRevoke');
+ const validShareDay=day=>validManagementDay(day)&&day<='2026-12-29';
+ const shareUuid=id=>typeof id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+ function validSharePreview(p,day,owner){
+   if(!p||p.day!==day||!validCount(p.consent_version)||typeof p.partner_available!=='boolean'||
+      (p.partner_available?(!shareUuid(p.partner_id)||p.partner_id===owner):p.partner_id!==null)||
+      !(p.own_shared_revision===null||(p.partner_available&&p.consent_version>0&&Number.isSafeInteger(p.own_shared_revision)&&p.own_shared_revision>0)))return false;
+   const q=p.partner_score;
+   return q===null||(p.partner_available&&q?.rule===1&&Number.isSafeInteger(q.revision)&&q.revision>0&&
+     Number.isFinite(q.score)&&q.score>=0&&q.score<=100&&Number.isInteger(q.score*2));
+ }
+ function savedScoreReady(day){
+   const p=managementPreview;
+   return validManagementPreview(p,day)&&p.revision>0&&p.report.score!==null&&managementRubric.every(([id])=>
+     managementForm.querySelector('[data-cloud-management-field="'+id+'"]')?.value===(p.answers[id]||''));
+ }
+ function updateShareButtons(){
+   const day=managementDay.value,p=sharePreview,available=!!user&&!!member&&validShareDay(day),ready=available&&validSharePreview(p,day,user?.id);
+   shareRead.disabled=managementBusy||!available;
+   shareGrant.disabled=managementBusy||!ready||!p.partner_available||!savedScoreReady(day)||p.own_shared_revision===managementPreview?.revision;
+   shareRevoke.disabled=managementBusy||!ready;
+ }
+ function clearShare(message='尚未读取授权状态。'){
+   sharePreview=null;$('cloudShareDetails').hidden=true;$('cloudShareOwn').textContent='';$('cloudSharePartner').textContent='';
+   $('cloudShareStatus').textContent=message;updateShareButtons();
+ }
+ function renderShare(p,message){
+   sharePreview=p;
+   const role=member.role==='男方'?'女方':'男方';
+   $('cloudShareOwn').textContent=p.own_shared_revision===null?'本人：当前无有效共享':'本人：已共享评价版本 '+p.own_shared_revision;
+   $('cloudSharePartner').textContent=!p.partner_available?'尚无已绑定伴侣。':
+     role+'（账号尾号 '+p.partner_id.slice(-8)+'）：'+(p.partner_score===null?'暂无对方授权的完整评分':p.partner_score.score+'/100 · 版本 '+p.partner_score.revision);
+   $('cloudShareDetails').hidden=false;$('cloudShareStatus').textContent=message||'已读取授权状态。仅共享完整的已保存评分。';updateShareButtons();
+ }
+ async function readShare(day,current,message=''){
+   clearShare('正在读取授权状态…');
+   try{
+     const {data,error}=await sb.rpc('cf_management_share_preview',{p_day:day});
+     if(!current())return;if(error)throw error;
+     if(!validSharePreview(data,day,user.id))throw Error('unexpected share preview');
+     renderShare(data,message);
+   }catch(error){
+     if(current())clearShare((message?message+' ':'')+(['PGRST202','42883'].includes(error?.code)?'云端授权服务尚未部署。':'授权状态暂不可用，请重新读取。'));
+   }
+ }
+ shareRead.onclick=async()=>{
+   const day=managementDay.value;
+   if(managementBusy||!user||!member||!validShareDay(day))return;
+   const current=managementContext(day);setManagementBusy(true);
+   try{await readShare(day,current)}finally{if(current())setManagementBusy(false)}
+ };
+ async function changeShare(grant){
+   const day=managementDay.value,p=sharePreview,m=managementPreview;
+   if(managementBusy||!user||!member||!validShareDay(day)||!validSharePreview(p,day,user.id)||
+      (grant&&(!p.partner_available||!savedScoreReady(day)||p.own_shared_revision===m.revision)))return;
+   const current=managementContext(day);setManagementBusy(true);clearShare('正在确认本人授权…');
+   try{
+     const {data,error}=await sb.rpc('cf_set_management_share',{p_day:day,p_consent_version:p.consent_version,
+       p_evidence_revision:grant?m.revision:null,p_recipient:grant?p.partner_id:null});
+     if(!current())return;if(error)throw error;
+     if(!validSharePreview(data,day,user.id)||data.consent_version<Math.max(1,p.consent_version)||
+       (grant?(data.partner_id!==p.partner_id||data.own_shared_revision!==m.revision):data.own_shared_revision!==null))throw Error('unexpected consent response');
+     renderShare(data,grant?'本人已授权共享该日评分。':'本人该日共享已撤回。');
+   }catch(error){
+     if(current())await readShare(day,current,error?.code==='40001'?'授权、评价或绑定账号已变化，请核对后自行操作。':'未能确认授权结果，已请求读取；不会自动重试。');
+   }finally{if(current())setManagementBusy(false)}
+ }
+ shareGrant.onclick=()=>changeShare(true);
+ shareRevoke.onclick=()=>changeShare(false);
+ managementForm.addEventListener('change',updateShareButtons);
  function clearManagementPreview(message){
+   clearShare();
    managementPreview=null;managementForm.hidden=true;$('cloudManagementFields').replaceChildren();
    $('cloudManagementScore').textContent='';managementStatus.textContent=message;
  }
  function setManagementBusy(busy){
    managementBusy=busy;
    for(const el of managementPanelControls.querySelectorAll('button,input,select'))el.disabled=busy;
+   updateShareButtons();
  }
  function resetManagementAccount(message,enabled=false){
    ++managementRequest;clearManagementPreview(message);managementPanelControls.hidden=!enabled;
@@ -437,7 +511,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
      }
      select.value=p.answers[id]||'';select.disabled=managementBusy;field.append(select);fields.append(field);
    }
-   managementForm.hidden=false;
+   managementForm.hidden=false;updateShareButtons();
  }
  function managementContext(day){
    const request=++managementRequest,account=gameAccountVersion,owner=user?.id;
@@ -478,7 +552,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
      if(typeof value!=='string'||!Object.hasOwn(managementStates,value))return;
      answers[id]=value;
    }
-   const current=managementContext(day);setManagementBusy(true);managementStatus.textContent='正在保存本人云端评价…';
+   const current=managementContext(day);setManagementBusy(true);clearShare('评价保存后请重新读取授权状态。');managementStatus.textContent='正在保存本人云端评价…';
    try{
      const {data,error}=await sb.rpc('cf_save_management_evidence',{p_day:day,p_revision:p.revision,p_answers:answers});
      if(!current())return;
