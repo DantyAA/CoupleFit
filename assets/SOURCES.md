@@ -201,3 +201,7 @@ Khronos validator 结果：两款 **0 errors，各 6 warnings**，报告已保�
 ## Oak chest atlas (2026-12-04)
 
 `2d/storage/oak-chest-atlas-v1.png`: built-in imagegen output, original 1774x887 RGBA copied unchanged. Two cells closed/open empty; runtime reads alpha bounds and creates Phaser frames. Prompt: `docs/art-direction/storage-chest-atlas-v1-prompt.txt`. SHA-256 `5636478c3f03f5ea4bdb9867984f007340b3bae111a8e9b3797592371b5b5a83`. New generated 2D art, not original game art, a Lux3D model or Blender render. Actual map consumes it. 130ms crossfade is only two-frame presentation, not original five-frame lid animation.
+
+## Placed workbench reuse (2026-12-04)
+
+Workbench uses the existing generated `2d/interiors/cottage-kitchen-atlas-v1.webp` kitchen_counter frame (406,515,453,296), same original source/prompt above. It is a project-art reuse with actual placed collision and contextual interaction; no new original-game texture, 3D model or animation is claimed. Storage chest kit icons sample the closed half of the unchanged oak-chest atlas using CSS.

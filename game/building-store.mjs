@@ -39,6 +39,8 @@ import {createGarden,validateGarden,applyGardenCommand,gardenOccupiedPlots,garde
 
 export const BUILDING_SAVE_KEY = 'couplefit-building-v1';
 export const BUILDINGS = Object.freeze({
+  // Project recipe, provisional: not an imported original-game price.
+  workbench:Object.freeze({name:'制作工作台',cost:Object.freeze({wood:6,stone:2})}),
   fish_pond:Object.freeze({name:'庭院养殖塘',cost:Object.freeze({wood:4,stone:8})}),
   silo: Object.freeze({name:'饲草仓',cost:Object.freeze({wood:8,stone:6})}),
   bench: Object.freeze({name:'木长椅', cost:Object.freeze({wood:4,stone:0})}),
@@ -160,12 +162,13 @@ export function checkBuildingPlacement(tileId,{kind,orientation,objects=[],occup
   try{if(farmFurnitureOverlap(occupiedPlots,[{id:'candidate',kind,tileId,orientation}]))return {ok:false,code:'FARM_OCCUPIED',message:'这里靠近农田或作物，请选择其他草地。'};}catch{return {ok:false,code:'INVALID_OCCUPANCY',message:'无法确认当前土地是否空闲。'};}
   return {ok:true,tile};
 }
-export function createBuildingStore({storage,supportsCottageLayout=false,supportsInteriorLayout=false,supportsInteriorDecorations=false,supportsKitchenStations=false,supportsHouseDesign=false,supportsGarden=false,supportsResourceClumps=false,supportsFences=false,supportsTreeLifecycle=false,supportsFruitTrees=false,supportsGrassFacilities=false,supportsFishFacilities=false,resourceClumpSeeds=DEFAULT_RESOURCE_CLUMP_SEEDS}={}){
+export function createBuildingStore({storage,supportsCottageLayout=false,supportsInteriorLayout=false,supportsInteriorDecorations=false,supportsKitchenStations=false,supportsHouseDesign=false,supportsGarden=false,supportsResourceClumps=false,supportsFences=false,supportsTreeLifecycle=false,supportsFruitTrees=false,supportsGrassFacilities=false,supportsFishFacilities=false,supportsWorkbench=false,resourceClumpSeeds=DEFAULT_RESOURCE_CLUMP_SEEDS}={}){
   if(storage===undefined){try{storage=globalThis.localStorage;}catch(cause){throw new BuildingError('STORAGE_UNAVAILABLE','本机建造存档不可用。',cause);}}
   if(!storage||typeof storage.getItem!=='function'||typeof storage.setItem!=='function')fail('STORAGE_UNAVAILABLE','本机建造存档不可用。');
   const read=()=>{try{return storage.getItem(BUILDING_SAVE_KEY);}catch(cause){throw new BuildingError('STORAGE_READ','读取建造存档失败。',cause);}};
   const decode=raw=>{if(raw===null)return initial();let state;try{state=JSON.parse(raw);}catch(cause){throw new BuildingError('CORRUPT_SAVE','建造存档无法解析，原内容已保留。',cause);}return validate(state);};
   const requireCapabilities=state=>{
+    if(state.objects.some(o=>o.kind==='workbench')&&!supportsWorkbench)fail('WORKBENCH_NOT_READY','此版本暂不支持制作工作台，请更新游戏。');
     if((state.objects.some(o=>o.kind==='fish_pond')||Object.values(state.interiors??{}).some(r=>r.schemaVersion>=4))&&!supportsFishFacilities)fail('FISH_FACILITIES_NOT_READY','此版本暂不支持水产设施。');
     if(state.objects.some(o=>o.kind==='silo')&&!supportsGrassFacilities)fail('GRASS_FACILITIES_NOT_READY','此版本暂不支持饲草仓。');
     if(state.schemaVersion>=13&&supportsFruitTrees!==true)fail('FRUIT_TREES_NOT_READY','此版本暂不支持果树存档，原内容已保留。');
@@ -215,6 +218,11 @@ export function createBuildingStore({storage,supportsCottageLayout=false,support
         if(!guard.ok)fail(guard.code??'FISH_FACILITY_OCCUPIED','请先取回塘内鱼和待领取产物，再收回养殖塘。');
       }
       if((command.type==='place'&&command.kind==='silo'||state.objects.some(o=>o.id===command.id&&o.kind==='silo'))&&!supportsGrassFacilities)fail('GRASS_FACILITIES_NOT_READY','此版本暂不支持饲草仓。');
+      const workbenchCommand=command.type==='place'&&command.kind==='workbench'||state.objects.some(o=>o.id===command.id&&o.kind==='workbench');
+      if(workbenchCommand){
+        if(!supportsWorkbench)fail('WORKBENCH_NOT_READY','此版本暂不支持制作工作台，请更新游戏。');
+        if(!integer(expectedRevision)||expectedRevision!==state.revision)fail('REVISION_CONFLICT','工作台或农场已变化，请重新读取。');
+      }
       const flowerPlots=gardenOccupiedPlots(state.garden),clumpPlots=resourceClumpOccupiedPlots(state.resourceClumps);
       if(Array.isArray(occupiedPlots)&&!fruitCommand)occupiedPlots=[...occupiedPlots,...fruitTreeOccupiedPlots(state.fruitTrees)];
       if(Array.isArray(occupiedPlots)&&command.type!=='fenceAction')occupiedPlots=[...occupiedPlots,...fenceOccupiedPlots(state.fences)];

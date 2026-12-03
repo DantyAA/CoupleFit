@@ -7,6 +7,7 @@ import * as itemRules from './ported/items/item.mjs';
 import {validateItemInstance,validateItemInstanceBank,applyInstanceBankCommand} from './item-instance-bank.mjs';
 import {tileFromId} from './farm-grid.mjs';
 import {EXPLORATION_ITEMS} from './exploration-rules.mjs';
+import {STORAGE_CHEST_KIT_ID} from './workbench-catalog.mjs';
 export const STORAGE_CHEST_COST=Object.freeze({driftwood:4});
 export const STORAGE_CHEST_CAPACITY=getChestActualCapacity(createChest());
 const clone=v=>structuredClone(v),integer=v=>Number.isSafeInteger(v)&&v>=0;
@@ -50,11 +51,27 @@ export function applyStorageChestAction({ledger,bank,materials},command,context=
   commandShape(command,['type','tileId']);
   if(l.chests.length>=1000||l.nextId===Number.MAX_SAFE_INTEGER)fail('CHEST_CAPACITY_LIMIT');
   authorizePlacement('create',command.tileId,null,l,context);
-  if((m.driftwood??0)<STORAGE_CHEST_COST.driftwood)fail('INSUFFICIENT_CHEST_MATERIALS');
-  const chest={id:'chest-'+l.nextId++,tileId:command.tileId,items:[]};m.driftwood-=STORAGE_CHEST_COST.driftwood;l.chests.push(chest);outcome={type:'create',chestId:chest.id,tileId:chest.tileId,cost:clone(STORAGE_CHEST_COST)};
+  const kitSlot=b.slots.findIndex(item=>item!==null&&itemRules.qualifiedItemId(item)===STORAGE_CHEST_KIT_ID);
+  if(kitSlot<0&&(m.driftwood??0)<STORAGE_CHEST_COST.driftwood)fail('INSUFFICIENT_CHEST_MATERIALS');
+  if(kitSlot>=0)b=applyInstanceBankCommand(b,{type:'take',slot:kitSlot,count:1},{...context,itemRules}).bank;else m.driftwood-=STORAGE_CHEST_COST.driftwood;
+  const chest={id:'chest-'+l.nextId++,tileId:command.tileId,items:[]};l.chests.push(chest);outcome={type:'create',chestId:chest.id,tileId:chest.tileId,cost:kitSlot>=0?{storage_chest_kit:1}:clone(STORAGE_CHEST_COST)};
  }else{
   const index=l.chests.findIndex(chest=>chest.id===command.chestId);if(index<0)fail('CHEST_NOT_FOUND');const chest=l.chests[index];
-  if(command.type==='organize'){
+  if(command.type==='depositMaterial'){
+   commandShape(command,['type','chestId','itemId','count']);
+   if(!Object.hasOwn(EXPLORATION_ITEMS,command.itemId)||!integer(command.count)||command.count<1||(m[command.itemId]??0)<command.count)fail('INVALID_CHEST_MATERIAL_TRANSFER');
+   if(typeof context.createMaterialItem!=='function')fail('CHEST_MATERIAL_PROVIDER_REQUIRED');
+   let pending=command.count;while(pending>0){const incoming=context.createMaterialItem(command.itemId,Math.min(pending,999));validateStack(incoming,context);if(itemRules.unqualifiedItemId(incoming)!==command.itemId||incoming.count!==Math.min(pending,999))fail('CHEST_MATERIAL_PROVIDER_MISMATCH');const added=addChestItem(chestState(chest),incoming,context),moved=incoming.count-(added.remainingItem?.count??0);chest.items=added.state.items;pending-=moved;if(moved===0)break;}
+   const moved=command.count-pending;if(!moved)fail('CHEST_FULL');m[command.itemId]-=moved;outcome={type:'depositMaterial',chestId:chest.id,moved,remainder:pending};
+  }else if(command.type==='withdrawMaterial'){
+   commandShape(command,['type','chestId','slot','count']);
+   if(!integer(command.slot)||!integer(command.count)||command.count<1||!chest.items[command.slot]||chest.items[command.slot].count<command.count)fail('INVALID_CHEST_MATERIAL_TRANSFER');
+   const current=chest.items[command.slot],id=itemRules.unqualifiedItemId(current);
+   if(!Object.hasOwn(EXPLORATION_ITEMS,id)||typeof context.createMaterialItem!=='function')fail('CHEST_MATERIAL_PROVIDER_REQUIRED');
+   const canonical=context.createMaterialItem(id,1),stable=v=>v!==null&&typeof v==='object'?Array.isArray(v)?v.map(stable):Object.fromEntries(Object.keys(v).sort().map(k=>[k,stable(v[k])])):v;
+   if(JSON.stringify(stable({...current,count:1}))!==JSON.stringify(stable(canonical)))fail('CHEST_VARIANT_REQUIRES_INSTANCE_BANK');
+   if(!integer((m[id]??0)+command.count))fail('CHEST_MATERIAL_LIMIT');m[id]=(m[id]??0)+command.count;chest.items[command.slot]=itemRules.splitItemStack(current,command.count).remaining;outcome={type:'withdrawMaterial',chestId:chest.id,moved:command.count,remainder:0};
+  }else if(command.type==='organize'){
    commandShape(command,['type','chestId']);chest.items=organizeItemGrabItems(chest.items,context);outcome={type:'organize',chestId:chest.id};
   }else if(command.type==='transferSlots'){
    commandShape(command,['type','chestId','fromSlot','toSlot','mode']);

@@ -25,3 +25,22 @@ test('placed chest keeps materials and exact item ownership in one farm transact
  state=act({type:'withdraw',chestId,slot:5,count:4});state=act({type:'withdraw',chestId,slot:0,count:3});assert.deepEqual(state.itemInstances.slots[0],item);
  state=act({type:'reclaim',chestId});assert.equal(state.storageChests.chests.length,0);assert.equal(state.exploration.inventory.driftwood,4);assert.deepEqual(store.load(),state);assert.equal(data.get('synthetic-health-sentinel'),'unchanged');
 });
+test('source workbench crafts from adjacent chest and kit placement never charges twice',async()=>{
+ const {createFarmCalendarStore,FARM_CALENDAR_SAVE_KEY}=await import('../game/farm-calendar-store.mjs');
+ const {createBuildingStore}=await import('../game/building-store.mjs');
+ const {createPlayerPathStore}=await import('../game/player-paths.mjs');
+ const data=new Map([['synthetic-health-sentinel','unchanged']]);let reject=false;
+ const storage={getItem:k=>data.get(k)??null,setItem(k,v){if(reject)throw Error('synthetic write failure');data.set(k,v);}};
+ const store=createFarmCalendarStore({storage,supportsCropLifecycle:true,supportsUnifiedSoil:true,supportsItemInstances:true,supportsStorageChests:true});
+ let state=store.load();state.exploration.inventory.driftwood=8;storage.setItem(FARM_CALENDAR_SAVE_KEY,JSON.stringify(state));
+ const bs=createBuildingStore({storage,supportsWorkbench:true});let b=bs.load();b=bs.commit({type:'place',kind:'workbench',tileId:'tile-18-19'},{expectedRevision:b.revision,occupiedPlots:[]});
+ const paths=createPlayerPathStore({storage}).load(),context={buildingRevision:b.revision,pathRevision:paths.revision,player:{x:900,y:1000},actors:[{x:900,y:1000,radius:14},{x:1000,y:1000,radius:14},{x:1100,y:1000,radius:10}]};
+ const chest=c=>store.commit({type:'storageChestAction',command:c},{expectedRevision:state.revision,storageChestContext:context});
+ state=chest({type:'create',tileId:'tile-17-19'});state=chest({type:'depositMaterial',chestId:'chest-1',itemId:'driftwood',count:4});
+ assert.equal(state.exploration.inventory.driftwood,0);state=chest({type:'withdrawMaterial',chestId:'chest-1',slot:0,count:1});assert.equal(state.exploration.inventory.driftwood,1);state=chest({type:'depositMaterial',chestId:'chest-1',itemId:'driftwood',count:1});
+ const command={type:'workbenchCraft',command:{buildingId:b.objects[0].id,recipeId:'storage_chest_kit',expectedLedgerRevision:state.storageChests.revision,expectedBankRevision:state.itemInstances.revision,expectedBuildingRevision:b.revision}};
+ const raw=data.get(FARM_CALENDAR_SAVE_KEY);reject=true;assert.throws(()=>store.commit(command,{expectedRevision:state.revision,workbenchContext:{...context,lockHeld:true}}));assert.equal(data.get(FARM_CALENDAR_SAVE_KEY),raw);reject=false;
+ state=store.commit(command,{expectedRevision:state.revision,workbenchContext:{...context,lockHeld:true}});
+ assert.equal(state.storageChests.chests[0].items.length,0);assert.equal(state.itemInstances.slots[0].qualifiedItemId,'(BC)storage_chest_kit');
+ state=chest({type:'create',tileId:'tile-17-20'});assert.equal(state.storageChests.chests.length,2);assert.equal(state.itemInstances.slots[0],null);assert.equal(state.exploration.inventory.driftwood,0);assert.equal(data.get('synthetic-health-sentinel'),'unchanged');
+});

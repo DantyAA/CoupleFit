@@ -1,6 +1,9 @@
 import {storageChestWorld} from './storage-chest-world.mjs';
 import {createStorageChestLedger,validateStorageChestLedger,applyStorageChestAction} from './storage-chest-host.mjs';
 import {createItemInstanceBank} from './item-instance-bank.mjs';
+import {applyWorkbenchCraft} from './workbench-host.mjs';
+import {WORKBENCH_RECIPE_CATALOG} from './workbench-catalog.mjs';
+import {createProjectItemRegistry} from './project-item-registry.mjs';
 import {moveInstanceSlots} from './instance-slot-menu-host.mjs';
 import {createFoodBuffLedger,validateFoodBuffLedger,consumeFarmDish,clearFoodBuffsOnNewDay} from './food-buff-host.mjs';
 import {createQuestDeliveryBasket,validateQuestDeliveryBasket,applyQuestBasketAction,questBasketCount} from './quest-delivery-basket-host.mjs';
@@ -190,7 +193,7 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
   return Object.freeze({
     load(){ return clone(readState().state); },
     soilView(){if(!supportsUnifiedSoil)fail('UNIFIED_SOIL_NOT_READY','未启用统一土壤。');const snapshot=readState();return {schemaVersion:snapshot.state.schemaVersion,revision:snapshot.state.revision,sourceRevisions:snapshot.sourceRevisions??null,soil:clone(snapshot.soilCandidate)};},
-    commit(command,{expectedRevision,expectedKitchenRevision,kitchenContext,expectedSoilSources,expectedPotRevision,indoorPotContext,indoorPotRooms,grassContext,fisheryContext,sourceToolContext,storageChestContext}={}) {
+    commit(command,{expectedRevision,expectedKitchenRevision,kitchenContext,expectedSoilSources,expectedPotRevision,indoorPotContext,indoorPotRooms,grassContext,fisheryContext,sourceToolContext,storageChestContext,workbenchContext}={}) {
       const snapshot=readState(), state=snapshot.state,questEvents=[];
       if (expectedRevision !== undefined && (!integer(expectedRevision) || expectedRevision !== state.revision)) fail('REVISION_CONFLICT','存档已更新，请重新读取。');
       if (!command || typeof command !== 'object' || Array.isArray(command)) fail('INVALID_COMMAND','未知操作。');
@@ -218,13 +221,13 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
       function checkedFisheryBuildings(context=fisheryContext??grassContext){
         if(!context||!integer(context.buildingRevision))fail('INVALID_FISHERY_CONTEXT','请在农场锁内重新读取水产设施。');
         const raw=read('couplefit-building-v1'),storageView={getItem:key=>read(key),setItem(){throw Error('read only')}};
-        const building=createBuildingStore({storage:storageView,supportsCottageLayout:true,supportsInteriorLayout:true,supportsInteriorDecorations:true,supportsKitchenStations:true,supportsHouseDesign:true,supportsGarden:true,supportsResourceClumps:true,supportsFences:true,supportsTreeLifecycle:true,supportsFruitTrees:true,supportsGrassFacilities:true,supportsFishFacilities:true}).load();
+        const building=createBuildingStore({storage:storageView,supportsCottageLayout:true,supportsInteriorLayout:true,supportsInteriorDecorations:true,supportsKitchenStations:true,supportsHouseDesign:true,supportsGarden:true,supportsResourceClumps:true,supportsFences:true,supportsTreeLifecycle:true,supportsFruitTrees:true,supportsGrassFacilities:true,supportsFishFacilities:true,supportsWorkbench:true}).load();
         if(building.revision!==context.buildingRevision||fisheryBuildingRaw!==undefined&&fisheryBuildingRaw!==raw)fail('FACILITY_REVISION_CONFLICT','水产设施已经变化。');fisheryBuildingRaw=raw;return building;
       }
       function checkedGrassContext(context=grassContext){
         if(!context||!integer(context.buildingRevision)||!integer(context.pathRevision))fail('INVALID_GRASS_CONTEXT','请在农场锁内重新读取建筑和道路。');
         const raw=read('couplefit-building-v1'),pathRaw=read(PLAYER_PATHS_SAVE_KEY),storageView={getItem:key=>read(key),setItem(){throw Error('read only');}};
-        const buildings=createBuildingStore({storage:storageView,supportsCottageLayout:true,supportsInteriorLayout:true,supportsInteriorDecorations:true,supportsKitchenStations:true,supportsHouseDesign:true,supportsGarden:true,supportsResourceClumps:true,supportsFences:true,supportsTreeLifecycle:true,supportsFruitTrees:true,supportsGrassFacilities:true,supportsFishFacilities:true}).load();
+        const buildings=createBuildingStore({storage:storageView,supportsCottageLayout:true,supportsInteriorLayout:true,supportsInteriorDecorations:true,supportsKitchenStations:true,supportsHouseDesign:true,supportsGarden:true,supportsResourceClumps:true,supportsFences:true,supportsTreeLifecycle:true,supportsFruitTrees:true,supportsGrassFacilities:true,supportsFishFacilities:true,supportsWorkbench:true}).load();
         const paths=createPlayerPathStore({storage:storageView}).load();if(buildings.revision!==context.buildingRevision||paths.revision!==context.pathRevision)fail('REVISION_CONFLICT','农场建筑或道路已变化。');
         if(grassBuildingRaw!==undefined&&grassBuildingRaw!==raw||grassPathsRaw!==undefined&&grassPathsRaw!==pathRaw)fail('REVISION_CONFLICT','农场布局已变化。');grassBuildingRaw=raw;grassPathsRaw=pathRaw;return {...context,supportsFarmAnimalLifecycle,supportsAnimalHarvestTools,supportsAnimalBreeding,buildings,roadTiles:paths.tiles.map(t=>t.tileId)};
       }
@@ -395,8 +398,16 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
           if(!exact(command,['type','command'])||!integer(expectedRevision))fail('INVALID_COMMAND','请重新选择储物箱。');
           const context=checkedGrassContext(storageChestContext),ledger=state.storageChests??createStorageChestLedger(),chestWorld=storageChestWorld(state,{...context,soil:snapshot.soilCandidate??state.soil});
           if(command.command?.type!=='create'){const chest=ledger.chests.find(c=>c.id===command.command?.chestId);if(!chest||!chestWorld.near(chest.tileId))fail('CHEST_TOO_FAR','请先走到储物箱旁。');}
-          const result=applyStorageChestAction({ledger,bank:state.itemInstances??createItemInstanceBank(24),materials:state.exploration.inventory},command.command,{canPlace:chestWorld.canPlace,clockTicks:()=>String(BigInt(Date.now())*10000n+621355968000000000n)});
+          const materialRegistry=createProjectItemRegistry();
+          const result=applyStorageChestAction({ledger,bank:state.itemInstances??createItemInstanceBank(24),materials:state.exploration.inventory},command.command,{canPlace:chestWorld.canPlace,createMaterialItem:(id,count)=>materialRegistry.createItem('(O)'+id,count),clockTicks:()=>String(BigInt(Date.now())*10000n+621355968000000000n)});
           state.storageChests=result.ledger;state.itemInstances=result.bank;state.exploration.inventory=result.materials;break;
+        }
+        case 'workbenchCraft': {
+          if(!supportsStorageChests||!supportsItemInstances)fail('WORKBENCH_NOT_READY','制作工作台暂不可用。');
+          if(!exact(command,['type','command'])||!integer(expectedRevision))fail('INVALID_COMMAND','请重新打开制作工作台。');
+          const context=checkedGrassContext(workbenchContext);
+          const result=applyWorkbenchCraft({ledger:state.storageChests??createStorageChestLedger(),bank:state.itemInstances??createItemInstanceBank(24)},command.command,{buildingSnapshot:context.buildings,actorPosition:context.player,lockHeld:context.lockHeld===true,recipeCatalog:WORKBENCH_RECIPE_CATALOG,registry:createProjectItemRegistry(),clockTicks:()=>String(BigInt(Date.now())*10000n+621355968000000000n)});
+          state.storageChests=result.ledger;state.itemInstances=result.bank;break;
         }
         case 'instanceMove': {
           if(!supportsItemInstances||!state.itemInstances)fail('ITEM_INSTANCES_NOT_READY','实例背包不可用。');

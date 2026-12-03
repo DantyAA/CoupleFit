@@ -9375,11 +9375,27 @@
         "System.Collections.Generic",
         "System.Linq"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/crafting/crafting-page.mjs",
+        "game/workbench-host.mjs",
+        "game/workbench-view.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/main.js"
+      ],
+      "verification": [
+        "Entire 720-line source read with exact SHA; one focused executable model proof passed.",
+        "Formal placed workbench consumes source page constructor, recipe-availability VM and source craft transaction with real adjacent chest slots; actual canvas click/material deposit/craft/reload passed."
+      ],
       "bytes": 22303,
-      "sha256": "c9a3306961810a3f954e39e24b691adb2d1a66c384a0eef8a4a2f4b6a20ef305"
+      "sha256": "c9a3306961810a3f954e39e24b691adb2d1a66c384a0eef8a4a2f4b6a20ef305",
+      "methodMap": {
+        "path": "docs/integration/CRAFTING_PAGE_BATCH_01.md",
+        "reviewedMembers": 25
+      },
+      "remaining": [
+        "Only project-owned single-output instant construction recipe exposed. Full recipe catalog/content, cooking seasoning entry, batch UI, generic pages/gamepad and world quest/achievement hooks not formally connected."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/DayTimeMoneyBox.cs",
@@ -13692,12 +13708,21 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "adapter-not-integrated",
+      "status": "partial-runtime-connected",
       "destination": [
-        "game/ported/objects/workbench.mjs"
+        "game/ported/objects/workbench.mjs",
+        "game/workbench-host.mjs",
+        "game/workbench-catalog.mjs",
+        "game/workbench-view.mjs",
+        "game/building-store.mjs",
+        "game/furniture-collision.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/main.js"
       ],
       "verification": [
-        "Entire source read with original SHA checked. One focused executable model proof and syntax passed."
+        "Entire source read with original SHA checked. One focused executable model proof and syntax passed.",
+        "Actual buildable/movable/reclaimable workbench, 8-neighbor source chest discovery, source CraftingPage transaction and same-farm kit output connected; focused conservation and real mobile canvas interaction passed.",
+        "Final real mobile chain passed material deposit -> source craft -> ground-context kit placement -> two chests after reload, no duplicate charge/health change. Placement waits for actor clearance without weakening collision checks."
       ],
       "bytes": 3354,
       "sha256": "766aadf26cdf64a75f450a6b44caed6496907d8addfc2bd2827f69156ed9c075",
@@ -13706,7 +13731,7 @@
         "reviewedMembers": 5
       },
       "remaining": [
-        "Real placed workbench, network mutex authority, actor permissions and formal multi-inventory craft transaction not connected."
+        "Formal mode is explicitly local-farm-atomic under existing farm lock/CAS, not source network mutex success. Multiplayer permission/lock transport and all source menu/world hooks remain unconnected. Existing multi-day recipes are not bypassed."
       ]
     },
     {

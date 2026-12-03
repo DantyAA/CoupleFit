@@ -199,3 +199,9 @@ main最新56b83adf42e1927031e069b9283dad5770db9df7的云端陪伴3提交已获�
 ## Priority update 2026-12-04 (both computers)
 
 Highest priority: adapt and formally connect all 1078 files. Deliver each executable module immediately. Reduce redundant tests and expanding matrices; retain relevant build, ownership conservation and data/account safeguards. Report parsed/adapted/partial/full separately. Current chest uses same-farm instance bank; do not create another ledger. Main owns main/farm store/shared inventory; other computer delivers through explicit contracts.
+
+## Placed workbench contract (2026-12-04)
+
+Merge the actual integration branch HEAD before changing shared construction/item code. Fresh createBuildingStore readers must enable supportsWorkbench:true; unsupported clients refuse placed workbenches. Project workbench costs wood6/stone2, can move/reclaim, and consumes only authoritative instance bank plus real 8-neighbor storage chest slots under the farm lock/CAS. Exploration counts transfer into chests with a corresponding debit, not a mirror. New storage_chest_kit crafts from four driftwood and placement consumes the kit instead of four more driftwood. Source CraftingPage drives availability/craft; existing multi-day recipes remain unchanged. Do not duplicate these material or chest ledgers.
+
+Remote main71d1da9 was reviewed read-only: new wish SQL increment has green remote CI; earlier cloud companionship still uses unbound calls and conflicts with root actor-bound account-switch protections. Do not overwrite cloud.js with the remote side wholesale. Keep this integration decision explicit until bound wrappers and their combined checks are ready; no production migration was deployed.

@@ -1,4 +1,5 @@
 import {foodBuffView} from './food-buff-host.mjs';
+import {createChestKitIcon} from './storage-chest-art.mjs';
 import foliageImage from '../assets/2d/seedling.webp';
 import carrotImage from '../assets/2d/inventory-carrot.webp';
 import strawberryImage from '../assets/2d/inventory-strawberry.webp';
@@ -130,6 +131,7 @@ export function createInventoryView({inventory, itemInstances, ownedTools, onSel
       const quality={0:'普通',1:'银品质',2:'金品质',4:'铱品质'}[item.quality]??`品质 ${item.quality}`;
       readonlyItem(grid,name,images[id],item.count);
       const tile=grid.lastElementChild,detail=document.createElement('span'),parent=item.preserveId??item.preservedParentSheetIndex,flavor=crops.find(c=>c.id===parent)?.name??FISH[parent]?.name??parent;
+      if(id==='(BC)storage_chest_kit')tile.querySelector('.inventory-item__art').append(createChestKitIcon());
       detail.className='inventory-item__detail';detail.textContent=quality+(flavor?` · ${flavor}风味`:'');tile.insertBefore(detail,tile.lastElementChild);
       tile.setAttribute('aria-label',`${name}，${detail.textContent}，${item.count} 个`);tile.dataset.instanceSlot=String(slot);
       if(onInstanceMove){slotTiles.push(tile);tile.tabIndex=0;tile.addEventListener('click',event=>{if(moving&&!event.target.closest('button')){if(moving.from===slot){moving=null;moveControls.hidden=true;for(const t of slotTiles)t.classList.remove('inventory-item--moving','inventory-item--target');}else chooseTarget(slot);}});tile.addEventListener('keydown',event=>{if(moving&&(event.key==='Enter'||event.key===' ')){event.preventDefault();if(moving.from!==slot)chooseTarget(slot);}});
