@@ -28,6 +28,12 @@ function keepsake(v,pet){
   if(!object(v)||typeof v.inserted!=='boolean'||v.keepsake!==true||v.species!==pet)invalid();
   return {inserted:v.inserted,pet:v.species,keepsake:true};
 }
+function spend(v,{expected,requestId,pet,item,day}){
+  if(!object(v)||typeof v.inserted!=='boolean'||!object(v.spend))invalid();
+  const s=v.spend;
+  if(!sameId(s.user_id,expected)||!sameId(s.request_id,requestId)||s.species!==pet||s.item!==item||s.day!==day||s.coins!==(item==='scarf'?3:2)||s.food!==0)invalid();
+  return {inserted:v.inserted,requestId,pet,item,day,coins:s.coins,food:s.food};
+}
 export function createPetRewardClient({client}={}){
   if(!client?.auth||typeof client.auth.getUser!=='function'||typeof client.rpc!=='function')throw new TypeError('Supabase client required');
   async function identity(){let r;try{r=await client.auth.getUser()}catch(cause){fail('AUTH_UNAVAILABLE','无法确认登录状态。',cause)}const id=r?.data?.user?.id;if(r?.error||!uuid(id))fail('NOT_AUTHENTICATED','请先登录。');return id.toLowerCase()}
@@ -51,6 +57,11 @@ export function createPetRewardClient({client}={}){
     redeemKeepsake({expectedUserId,pet}={}){
       if(!species.has(pet))fail('INVALID_REQUEST','请选择有效的宠物。');
       return invoke(expectedUserId,'cf_redeem_care_keepsake_bound',{p_species:pet},r=>keepsake(r,pet));
+    },
+    spendItem({expectedUserId,requestId,pet,item,day}={}){
+      if(!uuid(requestId)||!species.has(pet)||!['scarf','trip'].includes(item)||!date(day))fail('INVALID_REQUEST','请选择有效的宠物、道具及日期。');
+      const request=requestId.toLowerCase();
+      return invoke(expectedUserId,'cf_spend_game_resource_bound',{p_request:request,p_species:pet,p_item:item,p_day:day},(r,expected)=>spend(r,{expected,requestId:request,pet,item,day}));
     }
   });
 }

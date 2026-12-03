@@ -13,7 +13,17 @@ export function createClient(){
  from(name){if(name==='cf_members')return {select:()=>({eq:()=>({maybeSingle:async()=>{if(window.cfMockMemberWait)await window.cfMockMemberWait;return {data:{role:'男方'}}}})})};
  if(name==='cf_records')return {select:()=>({order:async()=>{if(window.cfMockRecordsWait)await window.cfMockRecordsWait;return {data:window.cfMockRecords||[],error:null}}})};
  throw Error('unexpected fixture table '+name)},
- rpc:async(name,args)=>{window.cfMockRpcCalls.push(name);window.cfMockRpcArgs.push(args);if(name==='cf_home_snapshot_bound')return window.cfMockHome||{error:{code:'PGRST202'}};if(name.startsWith('cf_couple_')||name==='cf_create_couple_bound'||name==='cf_create_couple_invite_bound'||name==='cf_join_couple_bound'){if(!window.cfMockCouple)return {error:{code:'PGRST202'}};if(args.p_expected_actor!==user.id)return {error:{code:'42501'}};const state=window.cfMockCouple;if(name==='cf_couple_status_bound')return {data:{actorId:user.id,...state}};if(name==='cf_create_couple_bound'){state.coupleId='00000000-0000-4000-8000-000000000002';state.slot=1;return {data:{actorId:user.id,coupleId:state.coupleId}}}if(name==='cf_create_couple_invite_bound')return {data:{actorId:user.id,coupleId:state.coupleId,invite:'a'.repeat(64)}};if(name==='cf_join_couple_bound'){state.coupleId='00000000-0000-4000-8000-000000000002';state.slot=2;state.paired=true;return {data:{actorId:user.id,coupleId:state.coupleId}}}}if(['cf_redeem_care_keepsake_bound','cf_claim_pet_credit_bound','cf_claim_care_milestones_bound'].includes(name)&&args.p_expected_actor!==user.id)return {error:{code:'42501'}};if(name==='cf_redeem_care_keepsake_bound'){const s=window.cfMockSnapshot.data.snapshot,p=s.pets.find(p=>p.species===args.p_species);if(!p)return {error:{code:'42501'}};if(p.keepsake)return {data:{actor_id:user.id,result:{inserted:false,species:p.species,keepsake:true}}};if(s.care.tokens<1)return {error:{code:'22023'}};s.care.tokens--;s.care.spent++;s.care.keepsakes.push(p.species);p.keepsake=true;if(window.cfMockKeepsakeLostResponse)return {error:{code:'network'}};return {data:{actor_id:user.id,result:{inserted:true,species:p.species,keepsake:true}}}}if(name==='cf_claim_pet_credit_bound'){
+ rpc:async(name,args)=>{window.cfMockRpcCalls.push(name);window.cfMockRpcArgs.push(args);if(name==='cf_home_snapshot_bound')return window.cfMockHome||{error:{code:'PGRST202'}};if(name.startsWith('cf_couple_')||name==='cf_create_couple_bound'||name==='cf_create_couple_invite_bound'||name==='cf_join_couple_bound'){if(!window.cfMockCouple)return {error:{code:'PGRST202'}};if(args.p_expected_actor!==user.id)return {error:{code:'42501'}};const state=window.cfMockCouple;if(name==='cf_couple_status_bound')return {data:{actorId:user.id,...state}};if(name==='cf_create_couple_bound'){state.coupleId='00000000-0000-4000-8000-000000000002';state.slot=1;return {data:{actorId:user.id,coupleId:state.coupleId}}}if(name==='cf_create_couple_invite_bound')return {data:{actorId:user.id,coupleId:state.coupleId,invite:'a'.repeat(64)}};if(name==='cf_join_couple_bound'){state.coupleId='00000000-0000-4000-8000-000000000002';state.slot=2;state.paired=true;return {data:{actorId:user.id,coupleId:state.coupleId}}}}if(['cf_redeem_care_keepsake_bound','cf_claim_pet_credit_bound','cf_claim_care_milestones_bound'].includes(name)&&args.p_expected_actor!==user.id)return {error:{code:'42501'}};if(name==='cf_redeem_care_keepsake_bound'){const s=window.cfMockSnapshot.data.snapshot,p=s.pets.find(p=>p.species===args.p_species);if(!p)return {error:{code:'42501'}};if(p.keepsake)return {data:{actor_id:user.id,result:{inserted:false,species:p.species,keepsake:true}}};if(s.care.tokens<1)return {error:{code:'22023'}};s.care.tokens--;s.care.spent++;s.care.keepsakes.push(p.species);p.keepsake=true;if(window.cfMockKeepsakeLostResponse)return {error:{code:'network'}};return {data:{actor_id:user.id,result:{inserted:true,species:p.species,keepsake:true}}}}if(name==='cf_spend_game_resource_bound'){
+ const s=window.cfMockSnapshot.data.snapshot,p=s.pets.find(p=>p.species===args.p_species),item=args.p_item;
+ if(args.p_expected_actor!==user.id||!p||!['scarf','trip'].includes(item)||args.p_day!==s.server_day)return {error:{code:'22023'}};
+ const cost=item==='scarf'?3:2;
+ if(s.coins<cost||(item==='scarf'?(p.scarf||p.xp<10):(p.trip_day===s.server_day||p.xp<30)))return {error:{code:'22023'}};
+ const spend={request_id:args.p_request,user_id:user.id,species:p.species,item,day:args.p_day,coins:cost,food:0};
+ (window.cfMockSpends||=[]).push(spend);s.coins-=cost;if(item==='scarf')p.scarf=true;else p.trip_day=s.server_day;
+ if(window.cfMockSpendRefreshFail)window.cfMockSnapshot={error:{code:'network'}};
+ if(window.cfMockSpendLost)return {error:{code:'network'}};
+ return {data:{actor_id:user.id,result:{inserted:true,spend}}};
+ }if(name==='cf_claim_pet_credit_bound'){
  const s=window.cfMockSnapshot.data.snapshot;
  if(args.p_day!==s.server_day||window.cfMockCreditReject)return {error:{code:'22023'}};
  const slot=['movement','rest'].includes(args.p_kind)?'activity':args.p_kind;
@@ -515,4 +525,34 @@ test('cloud health credit assigns one pet, shares movement/rest slot and reconci
  await expect(page.locator('#cloudPetWallet')).toHaveText('星星 2 · 零食 1 · 星徽 1');
  expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(localBefore);
  await page.screenshot({path:test.info().outputPath('cloud-health-credit.png'),fullPage:true});
+});
+
+test('bound cloud outfit and trip reconcile a lost response without repeating a spend',async({page})=>{
+ await mockSdk(page,true);
+ await page.addInitScript(()=>{window.cfMockSnapshot={data:{actor_id:'00000000-0000-4000-8000-000000000001',snapshot:{schema_version:1,server_day:'2026-12-02',coins:7,food:2,care:{tokens:0,care_days:0,earned:0,spent:0,keepsakes:[]},pets:[{species:'1f430',display_name:'甲',profile_revision:0,xp:30,level:2,life_stage:'growing',skills:['basic_care','travel'],adopted_at:'2026-12-01T00:00:00Z',trip_day:null,scarf:false,keepsake:false}]}}}});
+ await page.goto('/');await page.locator('[data-destination=garden]').click();
+ const scarf=page.locator('.cloud-buy-scarf'),trip=page.locator('.cloud-buy-trip');
+ await expect(scarf).toBeEnabled();await expect(trip).toBeEnabled();
+ const localBefore=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await scarf.click();await expect(scarf).toHaveText('已永久解锁围巾');
+ await expect(page.locator('#cloudPetWallet')).toHaveText('星星 4 · 零食 2 · 星徽 0');
+ await page.evaluate(()=>{window.cfMockSpendLost=true});await trip.click();
+ await expect(page.locator('#cloudPetActionStatus')).toContainText('不会自动重试');
+ await expect(trip).toHaveText('已记录今日旅行');await expect(trip).toBeDisabled();
+ await expect(page.locator('#cloudPetWallet')).toHaveText('星星 2 · 零食 2 · 星徽 0');
+ const calls=await page.evaluate(()=>({spends:window.cfMockSpends,args:window.cfMockRpcArgs.filter((_,i)=>window.cfMockRpcCalls[i]==='cf_spend_game_resource_bound')}));
+ expect(calls.spends.map(x=>[x.item,x.coins,x.food])).toEqual([['scarf',3,0],['trip',2,0]]);
+ expect(calls.args.every(x=>x.p_expected_actor==='00000000-0000-4000-8000-000000000001')).toBe(true);
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(localBefore);
+});
+
+test('cloud purchase refresh failure clears old wallet and purchase controls',async({page})=>{
+ await mockSdk(page,true);
+ await page.addInitScript(()=>{window.cfMockSpendRefreshFail=true;window.cfMockSnapshot={data:{actor_id:'00000000-0000-4000-8000-000000000001',snapshot:{schema_version:1,server_day:'2026-12-02',coins:4,food:0,care:{tokens:0,care_days:0,earned:0,spent:0,keepsakes:[]},pets:[{species:'1f430',display_name:'甲',profile_revision:0,xp:30,level:2,life_stage:'growing',skills:['basic_care','travel'],adopted_at:'2026-12-01T00:00:00Z',trip_day:null,scarf:false,keepsake:false}]}}}});
+ await page.goto('/');await page.locator('[data-destination=garden]').click();
+ await page.locator('.cloud-buy-scarf').click();
+ await expect(page.locator('#cloudPetStatus')).toContainText('无法读取云端档案');
+ await expect(page.locator('#cloudPetData')).toBeHidden();
+ await expect(page.locator('#cloudPetWallet')).toHaveText('');
+ expect(await page.evaluate(()=>window.cfMockSpends.length)).toBe(1);
 });

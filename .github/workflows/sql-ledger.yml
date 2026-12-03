@@ -40,6 +40,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261202184000_daily_goal_provenance.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261203120000_pet_rename_bound.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261203130000_pet_rewards_bound.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261203140000_pet_spend_bound.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/daily_credits.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/pet_economy.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/care_milestones.sql
@@ -48,6 +49,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/pet_snapshot_bound.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/pet_rename_bound.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/pet_rewards_bound.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/sql/pet_spend_bound.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/daily_goal_provenance.sql
       - name: Concurrent retries
         shell: bash
