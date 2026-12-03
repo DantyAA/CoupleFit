@@ -111,7 +111,7 @@ import planterUrl from '../assets/2d/garden-planter.webp';
 if(import.meta.env.PROD && 'serviceWorker' in navigator)
  navigator.serviceWorker.register(new URL('../sw.js',location.href)).catch(()=>{});
 
-const $=id=>document.getElementById(id), bodyProfiles=createBodyProfiles(), weightLinks=createWeightLinks(), store=createFarmCalendarStore(), terrainStore=createFarmTerrainStore(), legacySoilStore=createLegacySoilStore(), buildingStore=createBuildingStore({supportsCottageLayout:true,supportsInteriorLayout:true}), pathStore=createPlayerPathStore();
+const $=id=>document.getElementById(id), bodyProfiles=createBodyProfiles(), weightLinks=createWeightLinks(), store=createFarmCalendarStore(), terrainStore=createFarmTerrainStore(), legacySoilStore=createLegacySoilStore(), buildingStore=createBuildingStore({supportsCottageLayout:true,supportsInteriorLayout:true,supportsInteriorDecorations:true}), pathStore=createPlayerPathStore();
 let profiles=null, profileEditorOpen=false, save, terrain, legacySoil, buildings, paths, world, target=null, destination=null, route=[], toastTimer, currentCrop='carrot', room=null, selectedPlot=null, pendingFarmAction=null, pendingFarmWrite=null, movingFurniture=null, pendingExploration=null, localStateUnavailable=false, farmBatchMode=false, cottagePreview=false;
 const ACTOR_NAV_RADIUS=20;
 const cottageDoorway=createCottageDoorway();
@@ -824,6 +824,7 @@ function enterHomeInterior(){
    if(!activeRoom||room!==activeRoom||activeRoom.isClosing?.()||document.hidden||localStateUnavailable||generation!==modalWriteGeneration)throw Error('装修已取消，操作没有保存。');
    const current=buildingStore.load();
    if(current.revision!==expectedRevision)throw Error('住所或材料已变化，请重新打开装修。');
+   if(command.type==='interiorAction'&&['surfacePlace','surfaceTake'].includes(command.command?.type)&&!activeRoom.canInteractWithFurniture?.(command.command.furnitureId))throw Error('请先走近餐桌，再操作桌面物品。');
    if(!nearHome())throw Error('请先回到主屋门前。');
    buildings=buildingStore.commit(command,{expectedRevision,expectedInteriorRevision:expectedRoomRevision,interiorActors:activeRoom.getActors()});
    syncAfterSave();return readInterior();
@@ -832,6 +833,7 @@ function enterHomeInterior(){
  try{room=openInteriorWorld({game,farmScene:world,load:readInterior,
   onCommand:(command,revision)=>writeInterior({type:'interiorAction',homeId:MAIN_COTTAGE_HOME_ID,command},revision),
   onCraft:(kind,revision)=>writeInterior({type:'craftInterior',homeId:MAIN_COTTAGE_HOME_ID,kind,quantity:1},revision),
+  onCraftDecoration:(kind,revision)=>writeInterior({type:'craftInteriorDecoration',homeId:MAIN_COTTAGE_HOME_ID,kind,quantity:1},revision),
   onClose:()=>{room=null;modalWriteGeneration++;suspendControls();cottageDoorway.latch();const exit=currentCottage().approach;world.player.setPosition(exit.x,exit.y);world.player.body.reset(exit.x,exit.y)}});
  }catch(e){room=null;toast(e.message)}
 };
