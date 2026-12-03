@@ -1,4 +1,5 @@
 import {createPetFarmCuriosity} from './pet-farm-curiosity.mjs';
+import {getFurniturePetInterests} from './furniture-collision.mjs';
 
 /** Navigation-only companion following. Positions are navigation centres in
  * world pixels, not sprite top-lefts. The scene owns rendering and animation.
@@ -24,7 +25,10 @@ export function createCompanionFollow({speed = 105, stopDistance = 85, resumeDis
   function resetFarm() { farm?.reset(); farmRoute = []; farmGoal = null; farmSpeed = 0; }
 
   function visitFarm(position, leader, delta, nav, interests) {
-    const intent = farm.update({dt:delta, position, owner:leader, interests, navigator:nav});
+    const intent = farm.update({
+      dt:delta, position, owner:leader, interests, navigator:nav,
+      furnitureInterests:getFurniturePetInterests(nav),
+    });
     if (!intent) { farmRoute = []; farmGoal = null; farmSpeed = 0; return null; }
     if (intent.phase === 'observe') {
       farmRoute = []; farmGoal = null; farmSpeed = 0;

@@ -5,6 +5,13 @@
 import {tileFromId} from './farm-geometry.mjs';
 import {createNavigator} from './pathfinding.mjs';
 
+const petInterestsByNavigator = new WeakMap();
+const emptyPetInterests = Object.freeze([]);
+
+export function getFurniturePetInterests(navigator) {
+  return petInterestsByNavigator.get(navigator) ?? emptyPetInterests;
+}
+
 // Bench is displayed at 74 x 50 with origin (.5, .8). The remaining shapes
 // reserve space for catalogued items whose final visual proportions may change.
 export const FURNITURE_FOOTPRINTS = Object.freeze({
@@ -50,5 +57,27 @@ export function furnitureOverlapsActor(objects, center, radius = 20) {
 export function createFurnitureNavigation({objects, obstacles = [], ...options}) {
   const furniture = furnitureObstacles(objects);
   const navigator = createNavigator({...options, obstacles:[...obstacles, ...furniture]});
+  const clearance = (options.radius ?? 0) + 4;
+  const interests = [];
+  for (const [index, object] of objects.entries()) {
+    if (object.kind !== 'bench' && object.kind !== 'planter') continue;
+    const footprint = furniture[index];
+    const x = footprint.x + footprint.width / 2;
+    const y = footprint.y + footprint.height / 2;
+    const approachPoints = [
+      {x:footprint.x - clearance, y},
+      {x:footprint.x + footprint.width + clearance, y},
+      {x, y:footprint.y - clearance},
+      {x, y:footprint.y + footprint.height + clearance},
+    ];
+    interests.push(Object.freeze({
+      id:`furniture:${object.id}`,
+      kind:object.kind,
+      x,
+      y,
+      approachPoints:Object.freeze(approachPoints.map(point => Object.freeze(point))),
+    }));
+  }
+  petInterestsByNavigator.set(navigator, Object.freeze(interests));
   return {furniture, navigator};
 }

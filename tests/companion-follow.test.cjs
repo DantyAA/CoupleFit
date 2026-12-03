@@ -206,3 +206,43 @@ test('after a short walk, the cat settles and turns towards its player', () => {
   assert.ok(rest.position.x > 150);
   assert.deepEqual(rest.lookAt,leader);
 });
+
+test('the farm cat visits a reachable spot beside furniture and abandons it after removal', async () => {
+  const {createFurnitureNavigation, getFurniturePetInterests} = await import('../game/furniture-collision.mjs');
+  const setup = objects => createFurnitureNavigation({
+    width:900, height:900, cellSize:12, radius:20, objects
+  }).navigator;
+  const bench = {id:'rest-seat', kind:'bench', tileId:'tile-10-10', orientation:'side'};
+  const navigator = setup([bench]);
+  const [interest] = getFurniturePetInterests(navigator);
+  assert.equal(interest.id,'furniture:rest-seat');
+  assert.equal(navigator.isWalkable(interest),false);
+  assert.ok(interest.approachPoints.every(point => navigator.isWalkable(point)));
+  assert.ok(Object.isFrozen(interest.approachPoints));
+
+  const follow = createCompanionFollow({speed:130, stopDistance:60, resumeDistance:90, farmCuriosity:true, rng:()=>0});
+  const leader = {x:420,y:504};
+  let position = {x:440,y:504};
+  let frame = 0;
+  let rest;
+  for (;frame<160;frame++) {
+    const next = follow.update({position, leader, now:frame*100, delta:100, navigator, farmInterests:[]});
+    assert.ok(navigator.segmentClear(position,next.position));
+    position = next.position;
+    if (next.farmPose === 'rest') {
+      rest = next;
+      break;
+    }
+  }
+  assert.ok(rest);
+  assert.equal(rest.interestId, interest.id);
+  assert.deepEqual(rest.lookAt,{x:504,y:504});
+  assert.ok(interest.approachPoints.some(point => Math.hypot(point.x-position.x,point.y-position.y)<=5));
+
+  const removed = setup([]);
+  assert.deepEqual(getFurniturePetInterests(removed),[]);
+  assert.deepEqual(getFurniturePetInterests(navigator),[interest]);
+  const afterRemoval = follow.update({position, leader, now:(frame+1)*100, delta:100, navigator:removed, farmInterests:[]});
+  assert.equal(afterRemoval.farmPose,undefined);
+  assert.deepEqual(afterRemoval.position,position);
+});
