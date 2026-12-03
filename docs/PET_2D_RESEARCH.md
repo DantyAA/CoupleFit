@@ -12,7 +12,8 @@
 - 免费喂食成功后，脚边显示一只新画的陶碗。`assets/2d/pet-food-bowl.webp` 用 OpenAI ImageGen 根据现有小屋暖光与水彩风格制作，提示为浅鼠尾草绿釉碗、奶油色碗沿、少量猫粮和透明背景。仅裁去多余透明边并压缩为 WebP。
 - 构建版在断开本地测试服务器后仍能喂食、显示小碗并生成团团留影。已在 Android Chromium 和 iPhone WebKit 核对，离线喂养使用原有本机保存一次，农场背包不扣减。
 - 可点按团团或从原画图层上横滑抚摸，也可用键盘照护。拖过空地不会增加照护次数。成功抚摸后，团团用原四帧图集慢眨眼，脸型、身形和毛色在互动中一致。陪玩时团团向布球微微探身，布球滚回脚边后仍可点击或用键盘拨动。再次拨球无需资源，也不会重复记入陪伴次数。照护回应尊重系统的减少动态效果设置。地图四向行走、家具旁独立的嗅闻与休息动作、近景独立逐帧照护动作仍待制作。
-- `assets/2d/silver-cat-tail-swish.webp` 是从原银渐层眨眼图集第一帧做的 9 帧轻摆尾，陪玩时播放一次。使用 Blender 5.2.5 LTS 的单张纹理网格，只在尾尖附近变形。静止首尾帧与原帧解码值相同，其他帧只替换尾尖区域内变化的像素，脸、身和脚沿用原帧。用 libwebp 1.6.0 无损打包，逐帧核对透明度与像素。原图继续用于待机、拍照和减少动态效果模式。 [Blender 格架说明](https://docs.blender.org/manual/en/3.6/modeling/modifiers/deform/lattice.html) [cwebp 无损参数](https://developers.google.com/speed/webp/docs/cwebp)
+- `assets/2d/silver-cat-tail-swish.webp` 是从原银渐层眨眼图集第一帧做的 9 帧轻摆尾，陪玩时播放一次。使用 Blender 5.2.5 LTS 的单张纹理网格，只在尾尖附近变形。静止首尾帧与原帧解码值相同，其他帧只替换尾尖区域内变化的像素，脸、身和脚沿用原帧。用 libwebp 1.6.0 无损打包，逐帧核对透明度与像素。原图继续用于待机、拍照和减少动态效果模式。 [Blender 形态键](https://docs.blender.org/manual/en/5.0/animation/shape_keys/introduction.html) [cwebp 无损参数](https://developers.google.com/speed/webp/docs/cwebp)
+- 第二台电脑可从仓库根目录运行 `blender -b --factory-startup --python scripts/render_cat_tail_sprites.py -- --webp-bin <工具目录> --output <新图集路径>` 复现摆尾。脚本默认读取仓库原图，验证尾尖以外的像素与无损打包后才写入指定文件。已在本机复现与发布图集相同的 SHA-256。 [libwebp 官方下载](https://developers.google.com/speed/webp/download)
 
 ## 可复用动作
 
