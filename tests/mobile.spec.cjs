@@ -652,3 +652,43 @@ test('daily care judge keeps missing data pending, values rest equally and never
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  await page.screenshot({path:test.info().outputPath('daily-care-judge.png'),fullPage:true});
 });
+
+test('local recovery protects saved stage and persisted symptoms, rest-only milestones and fair trend',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-12-06T12:00:00Z'));
+ await page.goto('/');await page.locator('[data-tab=check]').click();
+ await page.locator('#who').selectOption('男方');
+ await page.locator('#stageMode').selectOption('recover');await page.locator('#saveStageGoal').click();
+ await expect(page.locator('[data-habit=movement]')).toBeDisabled();
+ const before=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await page.evaluate(()=>document.querySelector('[data-habit=movement]').onclick());
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(before);
+ await page.locator('[data-habit=rest]').click();
+ await expect(page.locator('#careMilestoneStatus')).toContainText('累计 1 个健康日');
+ await page.locator('#who').selectOption('女方');
+ await expect(page.locator('[data-habit=movement]')).toBeEnabled();
+ await page.evaluate(async()=>{
+  await putRecord({key:'女方'+petDay(),who:'女方',date:petDay(),weight:120,period:true,photos:[]});load();
+ });
+ await expect(page.locator('[data-habit=movement]')).toBeDisabled();
+ await page.reload();await page.locator('[data-tab=check]').click();await page.locator('#who').selectOption('女方');
+ await expect(page.locator('[data-habit=movement]')).toBeDisabled();
+ const saved=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await page.evaluate(()=>document.querySelector('[data-habit=movement]').onclick());
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(saved);
+ await page.locator('[data-habit=rest]').click();
+ await expect(page.locator('#careMilestoneStatus')).toContainText('累计 1 个健康日');
+ const result=await page.evaluate(()=>{
+  const snapshot=JSON.parse(localStorage.getItem('cf-love-pet-v2'));
+  for(let i=1;i<=6;i++){const day=new Date(Date.parse(petDay()+'T00:00:00Z')-i*86400000).toISOString().slice(0,10);applyHealthHabit(snapshot,healthHabitEvent('男方',day,'rest',day))}
+  const days=eligibleCareDays(snapshot,'男方',petDay()),first=claimCareMilestone(snapshot,'男方',petDay()),second=claimCareMilestone(snapshot,'男方',petDay());
+  const rows=['男方','女方'].flatMap(who=>['2026-12-02','2026-12-05','2026-12-06'].map(date=>({who,date,fat:25,muscle:30,weight:120,period:false})));
+  const raw=JSON.stringify(rows);
+  const m=dailyCareEvidence(snapshot,rows,'男方',petDay(),petDay());
+  const w=dailyCareEvidence(snapshot,rows,'女方',petDay(),petDay());
+  return {days,first,second,tokens:snapshot.careTokens,maleExcluded:m.trend.excluded,femaleExcluded:w.trend.excluded,unchanged:JSON.stringify(rows)===raw};
+ });
+ expect(result).toEqual({days:7,first:true,second:false,tokens:1,maleExcluded:0,femaleExcluded:2,unchanged:true});
+ await page.locator('[data-tab=race]').click();
+ await expect(page.locator('[data-daily-member="女方"]')).toContainText('公平观察或特殊状态排除 1 日');
+ await page.screenshot({path:test.info().outputPath('local-recovery-fairness.png'),fullPage:true});
+});
