@@ -6,6 +6,7 @@ import {getFurniturePetInterests} from './furniture-collision.mjs';
  * No timers or persistent data are created by this controller. */
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const validPoint = p => p && Number.isFinite(p.x) && Number.isFinite(p.y);
+const emptyFarmInterests = Object.freeze([]);
 
 export function createCompanionFollow({speed = 105, stopDistance = 85, resumeDistance = 115,
   targetMovement = 36, replanMs = 650, retryMs = 1800, autonomous = false, farmCuriosity = false, rng = Math.random} = {}) {
@@ -24,10 +25,10 @@ export function createCompanionFollow({speed = 105, stopDistance = 85, resumeDis
   let farmRoute = [], farmGoal = null, farmSpeed = 0;
   function resetFarm() { farm?.reset(); farmRoute = []; farmGoal = null; farmSpeed = 0; }
 
-  function visitFarm(position, leader, delta, nav, interests) {
+  function visitFarm(position, leader, delta, nav, interests, furnitureInterests) {
     const intent = farm.update({
-      dt:delta, position, owner:leader, interests, navigator:nav,
-      furnitureInterests:getFurniturePetInterests(nav),
+      dt:delta, position, owner:leader, interests:interests ?? emptyFarmInterests, navigator:nav,
+      furnitureInterests:furnitureInterests ?? getFurniturePetInterests(nav),
     });
     if (!intent) { farmRoute = []; farmGoal = null; farmSpeed = 0; return null; }
     if (intent.phase === 'observe') {
@@ -135,12 +136,13 @@ export function createCompanionFollow({speed = 105, stopDistance = 85, resumeDis
     blocked = !route.length;
   }
 
-  function update({position, leader, now, delta, navigator: nav, farmInterests}) {
+  function update({position, leader, now, delta, navigator: nav, farmInterests, furnitureInterests}) {
     if (!validPoint(position) || !validPoint(leader) || !Number.isFinite(now) || !Number.isFinite(delta) || delta < 0 ||
         !nav || typeof nav.isWalkable !== 'function' || typeof nav.segmentClear !== 'function' || typeof nav.findPath !== 'function')
       throw new TypeError('Invalid companion follow input');
     const current = {...position};
     if (farmInterests !== undefined && !Array.isArray(farmInterests)) throw new TypeError('Invalid farm interests');
+    if (furnitureInterests !== undefined && !Array.isArray(furnitureInterests)) throw new TypeError('Invalid furniture interests');
     if (navigator !== nav) { navigator = nav; route = []; resetExploration(); lastPlan = -Infinity; lastLeader = undefined; blocked = false; resetFarm(); }
     if (!nav.isWalkable(current)) {
       route = []; resetExploration(); blocked = true; travelSpeed = 0; resetFarm();
@@ -157,8 +159,8 @@ export function createCompanionFollow({speed = 105, stopDistance = 85, resumeDis
     const separation = distance(current, leader);
     if (separation <= stopDistance || (!following && separation <= resumeDistance)) {
       following = false; route = []; blocked = false; travelSpeed = 0;
-      if (farm && farmInterests !== undefined) {
-        const visit = visitFarm(current, leader, delta, nav, farmInterests);
+      if (farm && (farmInterests !== undefined || furnitureInterests !== undefined)) {
+        const visit = visitFarm(current, leader, delta, nav, farmInterests, furnitureInterests);
         if (visit) { resetExploration(); return visit; }
       } else if (farm) resetFarm();
       if (autonomous) {

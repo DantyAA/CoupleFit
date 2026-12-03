@@ -12,11 +12,18 @@ const observations = new Map([
   ['ready', {pose: 'look', seconds: 3}],
   ['bench', {pose: 'rest', seconds: 3.4}],
   ['planter', {pose: 'sniff', seconds: 2.5}],
+  ['rug', {pose: 'rest', seconds: 3.8}],
 ]);
 
-const isFurniture = kind => kind === 'bench' || kind === 'planter';
+const isFurniture = kind => kind === 'bench' || kind === 'planter' || kind === 'rug';
 const validInterest = item => validPoint(item) &&
   (typeof item.id === 'string' || typeof item.id === 'number') && observations.has(item.kind);
+const rugOwnerClearance = 24;
+
+function goalNearOwner(kind, goal, owner, radius) {
+  const separation = distance(goal, owner);
+  return separation <= radius && (kind !== 'rug' || separation >= rugOwnerClearance);
+}
 
 function approachGoals(interest, position, radius) {
   if (isFurniture(interest.kind)) {
@@ -90,7 +97,7 @@ export function createPetFarmCuriosity({rng = Math.random, interval = 8, ownerRa
         const source = furniture ? furnitureInterests : interests;
         const interest = source.find(item => validInterest(item) && item.id === active.id &&
           (furniture ? item.kind === active.kind : !isFurniture(item.kind)));
-        if (!interest || distance(active.goal, owner) > ownerRadius || !navigator.isWalkable(active.goal) ||
+        if (!interest || !goalNearOwner(active.kind, active.goal, owner, ownerRadius) || !navigator.isWalkable(active.goal) ||
             distance(interest, active.source) > 1) { stopVisit(); return null; }
         if (poseRemaining > 0) {
           poseRemaining -= elapsed;
@@ -117,7 +124,7 @@ export function createPetFarmCuriosity({rng = Math.random, interval = 8, ownerRa
         wait = interval + sample() * interval;
         candidates.push(...furnitureInterests.filter(item => validInterest(item) && isFurniture(item.kind) &&
           Array.isArray(item.approachPoints) && item.approachPoints.some(point => validPoint(point) &&
-            distance(point, position) <= searchRadius && distance(point, owner) <= ownerRadius)));
+            distance(point, position) <= searchRadius && goalNearOwner(item.kind, point, owner, ownerRadius))));
       }
       const priority = new Set(noticed);
       if (priority.size) noticeCooldown = interval;
@@ -132,7 +139,7 @@ export function createPetFarmCuriosity({rng = Math.random, interval = 8, ownerRa
       for (const selected of ordered.slice(0, 4)) {
         for (const goal of approachGoals(selected, position, approachDistance)) {
           if ((isFurniture(selected.kind) && distance(goal, position) > searchRadius) ||
-              distance(goal, owner) > ownerRadius || !navigator.isWalkable(goal)) continue;
+              !goalNearOwner(selected.kind, goal, owner, ownerRadius) || !navigator.isWalkable(goal)) continue;
           if (distance(position, goal) > 5) {
             const path = navigator.findPath(position, goal);
             if (!path?.length || path.some(point => distance(point, owner) > ownerRadius)) continue;
