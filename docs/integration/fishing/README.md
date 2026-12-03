@@ -23,14 +23,14 @@
 
 六份记录均已从归档核对原字节 SHA-256。每个具名方法按源行列出职责、依赖、本项目对应位置、实际接入与验收缺口。只有字段声明的数据文件按字段列出。
 
-独立声明核对共匹配 138 个具名方法或构造函数及对应的源行。访问器、匿名回调和字段规则另列。运行验证保留在各项的证据栏。
+独立声明核对共匹配 138 个具名方法或构造函数及对应源行。Tree-sitter 的 C# 解析覆盖六个源码文件，另核对了 11 个匿名回调。访问器和字段规则另列。运行验证保留在各项的证据栏。 [Tree-sitter C# 语法](https://github.com/tree-sitter/tree-sitter-c-sharp)
 
 - [FishingRod](methods/fishing-rod.md) 记录正式抛竿和入账路径、装备、活动及多人缺口。
 - [BobberBar](methods/bobber-bar.md) 记录正式收线状态、输入、渲染及结算缺口。
 - [FishPond](methods/fish-pond.md)、[FishPondData](methods/fish-pond-data.md) 与 [FishPondReward](methods/fish-pond-reward.md) 记录现有养殖规则和人口分段、请求、每日产物及正式事务缺口。
 - [FishTankFurniture](methods/fish-tank-furniture.md) 记录现有槽位和正式家具、分组容量、装饰、水中行为及同步缺口。
 
-整合端可从这些记录审阅更新项目 [总台账](../local-source-inventory.json)。正式设施接线使用 [鱼塘、展示缸与鱼篓事务契约](aquaculture-host.md)。
+整合端可从这些记录审阅更新项目 [总台账](../local-source-inventory.json)。正式设施接线使用 [鱼塘、展示缸与鱼篓事务契约](aquaculture-host.md) 和 [Phaser 场景挂点](aquaculture-scene-mount.md)。
 
 | 来源路径 | SHA-256 | 当前处理结果 |
 | --- | --- | --- |
