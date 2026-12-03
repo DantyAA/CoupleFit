@@ -179,3 +179,13 @@ Khronos validator 结果：两款 **0 errors，各 6 warnings**，报告已保�
 ## 自由装修厨房工位及食材（2026-12-03）
 
 `2d/interiors/cottage-kitchen-atlas-v1.webp` 使用内置 imagegen，以本项目室内家具图集作为画风参考生成清洗台、备菜台、炉灶、装盘台、传菜台及四个食材阶段。原始 PNG 为 1283×1226，仅以 cwebp 质量 90 编码转换为 WebP；运行时通过 `game/cooperative-kitchen-art.mjs` 的实际透明包围框采样，各物品并非等宽九宫格。完整提示在 `docs/art-direction/kitchen-atlas-v1-prompt.txt`。原料沿用本项目已有胡萝卜图。没有使用《胡闹厨房》的代码或素材。这些为生成的 2D 位图，不是 Lux3D 模型、Blender 渲染或专属烹饪动画；视觉质量仍待用户验收。
+
+## 独立园艺：CC0 实体花卉与空木花箱（2026-12-03）
+
+`2d/garden/gazania.png` 和 `2d/garden/heliophila.png` 是真实 glTF 网格经 Blender 5.3 / Cycles 渲染的透明 PNG，不是生成图或原游戏素材。来源分别为 [Poly Haven Flower Gazania](https://polyhaven.com/a/flower_gazania)（James Ray Cock 建模、Jenelle van Heerden 摄影）和 [Flower Heliophila](https://polyhaven.com/a/flower_heliophila)（Jenelle van Heerden）。模型、贴图使用 [CC0 1.0](https://polyhaven.com/license)，许可适用于资产，不涵盖网站截图/标志。已有本机源包、作者与下载校验见 `local-licensed/polyhaven-garden-research/SOURCES.json`；未将大模型重复提交。
+
+保留原贴图与花色，以原网格三个变体重新组合为一丛，统一约 43° 正交镜头及暖色柔光。勋章菊采用实际带橙色花朵的变体；Heliophila 源模型实际为白色小花，界面称“白野花”，不改染成蓝色、不称玫瑰。此为静态盛开/鲜花图，幼苗阶段沿用已有 seedling，不能代表逐帧生长或植物动作已完成。
+
+`2d/garden/empty-planter.png` 为本项目 Blender 程序化木板几何、圆角、黄铜钉、凹入的无植物土壤与噪声木纹材质，不使用额外第三方纹理或已有满花花箱冒充空箱。脚本 `scripts/render_garden_flower_assets.py` 可复现三张 768×768 RGBA 图：`/Applications/Blender.app/Contents/MacOS/Blender -b --python scripts/render_garden_flower_assets.py`。源 glTF 未改写，未进行位图修绘或后期切图；`game/garden-art.mjs` 仅在运行时使用透明边界矩形采样，场景/物品栏共用原像素；花束图标是同一花卉图的 UI 组合。
+
+最终 PNG SHA-256：gazania `084b3d7c9ba38207a05028a96429b2d9d0f0e933a0111939a64eaf140bf0e74d`；heliophila `37c5b7bbab18c6d8aa74f00629c23dac3ccaee3cbabb4d7d8c77c8a0574d7ea8`；empty-planter `2f3f05ba1748dc8e60d8f3d5d756c33a5a8359957e9c0bf49ebb0685a2fb2fc2`。已检查透明背景、真实花朵与花箱接缝；最终场景尺度/美术一致性仍以实际游戏验收为准。
