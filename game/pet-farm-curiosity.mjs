@@ -20,6 +20,7 @@ const isFurniture = kind => kind === 'bench' || kind === 'planter' || kind === '
 const validInterest = item => validPoint(item) &&
   (typeof item.id === 'string' || typeof item.id === 'number') && observations.has(item.kind);
 const rugOwnerClearance = 24;
+const lookBack = (position, owner) => ({phase:'observe', goal:{...position}, lookAt:{...owner}, pose:'look'});
 
 function goalNearOwner(kind, goal, owner, radius) {
   const separation = distance(goal, owner);
@@ -47,11 +48,11 @@ export function createPetFarmCuriosity({rng = Math.random, interval = 8, ownerRa
     if (!Number.isFinite(n) || n < 0 || n >= 1) throw new TypeError('rng must return a number in [0, 1)');
     return n;
   };
-  let wait = interval, active = null, poseRemaining = 0, lastId = null;
+  let wait = interval, active = null, poseRemaining = 0, lastId = null, glanceRemaining = 0;
   let cropSnapshot, cropKinds, noticeAge = 0, noticeCooldown = 0;
   const noticed = new Set();
   const stopVisit = () => { active = null; poseRemaining = 0; wait = interval; };
-  const reset = () => { stopVisit(); noticed.clear(); noticeAge = 0; };
+  const reset = () => { stopVisit(); noticed.clear(); noticeAge = 0; glanceRemaining = 0; };
   const cropNearby = (item, position, owner) => validInterest(item) && !isFurniture(item.kind) &&
     distance(item, position) <= searchRadius && distance(item, owner) <= ownerRadius + approachDistance;
 
@@ -93,11 +94,20 @@ export function createPetFarmCuriosity({rng = Math.random, interval = 8, ownerRa
       const elapsed = Math.min(dt, 100) / 1000;
       if (distance(position, owner) > ownerRadius) { reset(); return null; }
       trackCropChanges(interests, position, owner, elapsed);
+      if (glanceRemaining > 0) {
+        glanceRemaining = Math.max(0, glanceRemaining - elapsed);
+        if (glanceRemaining > 0) return lookBack(position, owner);
+      }
       if (active) {
         const furniture = isFurniture(active.kind);
         const source = furniture ? furnitureInterests : interests;
         const interest = source.find(item => validInterest(item) && item.id === active.id &&
           (furniture ? item.kind === active.kind : !isFurniture(item.kind)));
+        if (!furniture && poseRemaining > 0 && !interest && !source.some(item => item?.id === active.id)) {
+          stopVisit();
+          glanceRemaining = .9;
+          return lookBack(position, owner);
+        }
         if (!interest || !goalNearOwner(active.kind, active.goal, owner, ownerRadius) || !navigator.isWalkable(active.goal) ||
             distance(interest, active.source) > 1) { stopVisit(); return null; }
         if (poseRemaining > 0) {

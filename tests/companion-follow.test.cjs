@@ -138,25 +138,52 @@ test('the cat inspects a crop from within its follow radius and leaves when the 
   assert.ok(next.moving && next.position.x < position.x);
 });
 
-test('the cat skips a crop that would require leaving the leash and stops when its target changes', () => {
+test('the cat skips routes outside its leash and only looks back after an observed crop disappears', () => {
   const nav = {isWalkable:()=>true,segmentClear:()=>true,findPath:(_start,goal)=>goal.x>100?[{x:260,y:100},goal]:[goal]};
   const follow = createCompanionFollow({speed:130,stopDistance:60,resumeDistance:90,farmCuriosity:true,rng:()=>0});
   const leader = {x:100,y:100};
   const farmInterests = [{id:'blocked',kind:'ready',x:150,y:100},{id:'watered',kind:'watered',x:60,y:100}];
   let position = {x:84,y:100};
-  let result;
-  let frame = 0;
-  for (;frame<110;frame++) {
-    result = follow.update({position,leader,now:frame*100,delta:100,navigator:nav,farmInterests});
+  let now = 0;
+  function frame(interests, owner = leader, delta = 100) {
+    const result = follow.update({position,leader:owner,now:now+=delta,delta,navigator:nav,farmInterests:interests});
     position = result.position;
+    return result;
+  }
+  let result;
+  for (let i=0;i<110;i++) {
+    result = frame(farmInterests);
     if (result.lookAt) break;
     assert.notEqual(result.interestId,'blocked');
   }
   assert.equal(result.farmPose,'sniff');
   assert.equal(result.interestId,'watered');
-  const afterHarvest = follow.update({position,leader,now:(frame+1)*100,delta:100,navigator:nav,farmInterests:[]});
-  assert.equal(afterHarvest.farmPose,undefined);
-  assert.deepEqual(afterHarvest.position,position);
+  const observationSpot = {...position};
+  const glance = frame([]);
+  assert.equal(glance.farmPose,'look');
+  assert.equal(glance.interestId,undefined);
+  assert.equal(glance.moving,false);
+  assert.deepEqual(glance.position,observationSpot);
+  assert.deepEqual(glance.lookAt,leader);
+  const shiftedOwner = {x:106,y:100};
+  const cappedGlance = frame([],shiftedOwner,10000);
+  assert.deepEqual(cappedGlance.lookAt,shiftedOwner);
+  assert.deepEqual(cappedGlance.position,observationSpot);
+  for (let i=0;i<12;i++) result = frame([]);
+  assert.equal(result.lookAt,undefined);
+  assert.deepEqual(result.position,observationSpot);
+
+  const replacement = [{id:'new',kind:'seedling',x:35,y:100}];
+  for (let i=0;i<30;i++) {
+    result = frame(replacement);
+    if (result.interestId === 'new') break;
+  }
+  assert.equal(result.farmPose,'walk');
+  const approachSpot = {...position};
+  const cancelled = frame([]);
+  assert.equal(cancelled.lookAt,undefined);
+  assert.equal(cancelled.interestId,undefined);
+  assert.deepEqual(cancelled.position,approachSpot);
 });
 
 test('a wandering cat pauses and watches when the nearby player moves', () => {
