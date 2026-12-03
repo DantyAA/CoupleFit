@@ -187,3 +187,7 @@ main最新56b83adf42e1927031e069b9283dad5770db9df7的云端陪伴3提交已获�
 ### 箱子与地图模型滚动交付
 
 基于696843ac3bc802793a29932c24cd081b45a67226。新增Chest(1390行/38显式方法+5属性/递归)、MapPage(370行/14行为)及WorldMaps目录6数据源，共8源，累计217/1078有处理记录。Chest复用Item/ManagedInventory，global/Junimo/分账明确单一inventoryRef，锁/世界/完整图集仍待实际宿主。MapPage复用新6数据类型，现真实农场概览与图像、位置求值/玩家小头像需后续接；原MapPage无warp或拖拽滚动，不能凭空称已传送或新场景上线。各批唯一纯证明与语法通过，未跑额外整套测试。主端独占ported/objects/{chest,storage-furniture,bed-furniture,randomized-plant-furniture}与ported/world-map、data/world-maps；另一端先fetch/merge，勿重复转写。不要将217记录写成217完整接入。
+
+### 当前农场概览正式接线
+
+基于bed819ad340a6e409797213d062400e1302fb4a1。主端新增farm-map-view.mjs/css，MapPage+6 WorldMaps数据正式消费自有当前farm region，217计数不重复增加。原菜单“农场地图”打开真实Phaser世界900×600快照/主屋池塘地标/本机角色位置，M/Escape关闭，不传送不写存档不改camera。没有联网伴侣位置。WorldMapManager/Region/Area/Position/Texture底层正在同主端agents补齐，完成后下一批替换显式farm providers；另一端勿重复这些模块。一次必要手机只读检查通过，截图与缺口见FARM_MAP_FORMAL_BATCH_01.md。

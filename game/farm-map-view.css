@@ -1,0 +1,9 @@
+.farm-map-view {padding:6px 0 12px}
+.farm-map-frame {position:relative;overflow:hidden;background:#809b54;border:3px solid #c79e6c;border-radius:18px;box-shadow:0 8px 20px #71512a22}
+.farm-map-image {display:block;width:100%;height:100%;object-fit:contain}
+.farm-map-frame .farm-map-landmark {position:absolute;margin:0;padding:0;min-width:0;min-height:0;border:1px solid transparent;border-radius:8px;background:transparent;box-shadow:none;cursor:help}
+.farm-map-frame .farm-map-landmark:focus-visible,.farm-map-frame .farm-map-landmark:hover {border:2px solid #fff5bf;background:#fff4be18;outline:none}
+.farm-map-player {position:absolute;transform:translate(-50%,-50%);width:24px;height:24px;border:2px solid #ffefbd;background:#fff8e8;border-radius:50%;box-shadow:0 2px 8px #493b2d88;pointer-events:none;overflow:hidden}
+.farm-map-player img {width:100%;height:100%;object-fit:cover;object-position:50% 8%;transform:scale(2);transform-origin:50% 0}
+.farm-map-caption {text-align:center;color:#7b5032;font-weight:700;margin:14px 0 6px}
+.farm-map-help {color:#8c775e;font-size:12px;line-height:1.7}

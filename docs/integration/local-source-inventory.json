@@ -9905,12 +9905,16 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "adapter-not-integrated",
+      "status": "partial-runtime-connected",
       "destination": [
-        "game/ported/world-map/map-page.mjs"
+        "game/ported/world-map/map-page.mjs",
+        "game/farm-map-view.mjs",
+        "game/main.js",
+        "game/index.html"
       ],
       "verification": [
-        "Entire source read with exact SHA checked; agent focused pure state/schema proof and syntax passed."
+        "Entire source read with exact SHA checked; agent focused pure state/schema proof and syntax passed.",
+        "Actual mobile current-world snapshot, home tooltip, one real local marker, map-key close and unchanged camera/farm/health sentinel passed."
       ],
       "bytes": 12675,
       "sha256": "10ddf80975b530963bdd8f7ac6d48120193d3ff201128d63658437c130eceeee",
@@ -9919,7 +9923,7 @@
         "reviewedMembers": 14
       },
       "remaining": [
-        "Current farm overview host, actual map image, player renderer and WorldMapManager position/condition evaluation remain unconnected; no new scene or warp."
+        "Only current actual farm region is connected. Full WorldMapManager/region/area selection, all external scenes, real multiplayer and source FarmerRenderer/gamepad remain incomplete."
       ]
     },
     {
@@ -19530,12 +19534,14 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "adapter-not-integrated",
+      "status": "data-runtime-connected",
       "destination": [
-        "game/ported/data/world-maps/world-map-area-data.mjs"
+        "game/ported/data/world-maps/world-map-area-data.mjs",
+        "game/farm-map-view.mjs"
       ],
       "verification": [
-        "Entire source read with exact SHA checked; agent focused pure state/schema proof and syntax passed."
+        "Entire source read with exact SHA checked; agent focused pure state/schema proof and syntax passed.",
+        "Own current farm definitions normalize and render through formal MapPage view."
       ],
       "bytes": 2024,
       "sha256": "066fae96db18a9283863f0c000baa3137d6145cb6eed226ecda60890119b6d36",
@@ -19544,7 +19550,7 @@
         "reviewedMembers": 8
       },
       "remaining": [
-        "Data definitions and normalization only; actual map assets/region directory/position/condition runtime awaits formal map host."
+        "Own single farm data only; all conditions/location variants/other regions and source map directory remain absent."
       ]
     },
     {
@@ -19556,12 +19562,14 @@
         "System.Collections.Generic",
         "System.Linq"
       ],
-      "status": "adapter-not-integrated",
+      "status": "data-runtime-connected",
       "destination": [
-        "game/ported/data/world-maps/world-map-area-position-data.mjs"
+        "game/ported/data/world-maps/world-map-area-position-data.mjs",
+        "game/farm-map-view.mjs"
       ],
       "verification": [
-        "Entire source read with exact SHA checked; agent focused pure state/schema proof and syntax passed."
+        "Entire source read with exact SHA checked; agent focused pure state/schema proof and syntax passed.",
+        "Own current farm definitions normalize and render through formal MapPage view."
       ],
       "bytes": 4115,
       "sha256": "8b0751170b3cc93980cac5d8761ec38f228611b5a22ee653aebb1114fec072ff",
@@ -19570,7 +19578,7 @@
         "reviewedMembers": 10
       },
       "remaining": [
-        "Data definitions and normalization only; actual map assets/region directory/position/condition runtime awaits formal map host."
+        "Own single farm data only; all conditions/location variants/other regions and source map directory remain absent."
       ]
     },
     {
@@ -19580,12 +19588,14 @@
         "Microsoft.Xna.Framework",
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "adapter-not-integrated",
+      "status": "data-runtime-connected",
       "destination": [
-        "game/ported/data/world-maps/world-map-area-position-scroll-text-zone-data.mjs"
+        "game/ported/data/world-maps/world-map-area-position-scroll-text-zone-data.mjs",
+        "game/farm-map-view.mjs"
       ],
       "verification": [
-        "Entire source read with exact SHA checked; agent focused pure state/schema proof and syntax passed."
+        "Entire source read with exact SHA checked; agent focused pure state/schema proof and syntax passed.",
+        "Own current farm definitions normalize and render through formal MapPage view."
       ],
       "bytes": 937,
       "sha256": "192ee9195366f63549a5e6094762b3ba664faa442f61069906d335ede4b1cc8f",
@@ -19594,7 +19604,7 @@
         "reviewedMembers": 3
       },
       "remaining": [
-        "Data definitions and normalization only; actual map assets/region directory/position/condition runtime awaits formal map host."
+        "Own single farm data only; all conditions/location variants/other regions and source map directory remain absent."
       ]
     },
     {
@@ -19605,12 +19615,14 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "adapter-not-integrated",
+      "status": "data-runtime-connected",
       "destination": [
-        "game/ported/data/world-maps/world-map-region-data.mjs"
+        "game/ported/data/world-maps/world-map-region-data.mjs",
+        "game/farm-map-view.mjs"
       ],
       "verification": [
-        "Entire source read with exact SHA checked; agent focused pure state/schema proof and syntax passed."
+        "Entire source read with exact SHA checked; agent focused pure state/schema proof and syntax passed.",
+        "Own current farm definitions normalize and render through formal MapPage view."
       ],
       "bytes": 1327,
       "sha256": "757e2a05fae390e873b5b9eae59265c748dfc29a3de64690c8fe2ad01b97c538",
@@ -19619,7 +19631,7 @@
         "reviewedMembers": 3
       },
       "remaining": [
-        "Data definitions and normalization only; actual map assets/region directory/position/condition runtime awaits formal map host."
+        "Own single farm data only; all conditions/location variants/other regions and source map directory remain absent."
       ]
     },
     {
@@ -19629,12 +19641,14 @@
         "Microsoft.Xna.Framework",
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "adapter-not-integrated",
+      "status": "data-runtime-connected",
       "destination": [
-        "game/ported/data/world-maps/world-map-texture-data.mjs"
+        "game/ported/data/world-maps/world-map-texture-data.mjs",
+        "game/farm-map-view.mjs"
       ],
       "verification": [
-        "Entire source read with exact SHA checked; agent focused pure state/schema proof and syntax passed."
+        "Entire source read with exact SHA checked; agent focused pure state/schema proof and syntax passed.",
+        "Own current farm definitions normalize and render through formal MapPage view."
       ],
       "bytes": 1484,
       "sha256": "3a04f20f246d8edb6d42243a886daf8e472f89c2b5e7e564cbe98a6c5a053471",
@@ -19643,7 +19657,7 @@
         "reviewedMembers": 5
       },
       "remaining": [
-        "Data definitions and normalization only; actual map assets/region directory/position/condition runtime awaits formal map host."
+        "Own single farm data only; all conditions/location variants/other regions and source map directory remain absent."
       ]
     },
     {
@@ -19653,12 +19667,14 @@
         "Microsoft.Xna.Framework",
         "Microsoft.Xna.Framework.Content"
       ],
-      "status": "adapter-not-integrated",
+      "status": "data-runtime-connected",
       "destination": [
-        "game/ported/data/world-maps/world-map-tooltip-data.mjs"
+        "game/ported/data/world-maps/world-map-tooltip-data.mjs",
+        "game/farm-map-view.mjs"
       ],
       "verification": [
-        "Entire source read with exact SHA checked; agent focused pure state/schema proof and syntax passed."
+        "Entire source read with exact SHA checked; agent focused pure state/schema proof and syntax passed.",
+        "Own current farm definitions normalize and render through formal MapPage view."
       ],
       "bytes": 2565,
       "sha256": "8b5178efcbbe1dae0ab1e144cc72f240b3096f7f1de41d5c2de9897e71ee99e4",
@@ -19667,7 +19683,7 @@
         "reviewedMembers": 9
       },
       "remaining": [
-        "Data definitions and normalization only; actual map assets/region directory/position/condition runtime awaits formal map host."
+        "Own single farm data only; all conditions/location variants/other regions and source map directory remain absent."
       ]
     }
   ],
