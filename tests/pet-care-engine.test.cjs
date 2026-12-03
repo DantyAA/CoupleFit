@@ -25,3 +25,12 @@ test('values stay bounded and corrupt numbers recover',()=>{
  for(const action of Object.keys(care.actions))pet=care.care(pet,action,'2026-12-02').pet;
  assert.ok(pet.mood<=100);assert.equal(pet.affinity,100);assert.throws(()=>care.care(pet,'unknown','2026-12-02'));
 });
+test('upstream companionship dates and existing care stories survive care and serialization together',()=>{
+ const dates={hug:{first:'2026-12-01',last:'2026-12-03'}};
+ const legacy={name:'合成宠物',memories:dates};
+ const upgraded=care.care(legacy,'rest','2026-12-04').pet;
+ assert.deepEqual(upgraded.companionMemories,dates);assert.equal(upgraded.memories[0].action,'rest');assert.deepEqual(legacy.memories,dates);
+ const both={...upgraded,memories:[{day:'2026-12-02',action:'pat',text:'合成旧回忆'}]};
+ const next=care.care(JSON.parse(JSON.stringify(both)),'bath','2026-12-04').pet;
+ assert.deepEqual(next.companionMemories,dates);assert.ok(next.memories.some(m=>m.text==='合成旧回忆'));assert.ok(next.memories.some(m=>m.action==='bath'));
+});

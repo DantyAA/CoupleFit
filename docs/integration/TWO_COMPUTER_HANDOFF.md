@@ -135,3 +135,7 @@ CI补充：d1b56de 的Actions失败两项已定位并在负责层修复：本机
 ### 采集/鱼获任务批
 
 基于7bb42b6，主端追加ResourceCollectionQuest、FishingQuest、ItemDeliveryQuest三源核查（共163/1078有记录）。前两真实采集/收竿进度已接同farm事务；自有共同手记回收尾流程明确替代尚无NPC的交回，不伪造NPC。ItemDelivery仅纯适配。questJournal schema1→2只读迁移保留旧状态，新两项需记录后领奖。主端持有ported/quests与journal/store/view，另一端勿重复覆盖，先merge当前handoff再接下批。
+
+### 合并主分支宠物记忆增量
+
+同时合并main `1ae70bcb1bf566ff55c7e229766f04add35a877f`的3笔提交。保留本端健康入口/账号检查/导出加载状态与actor-bound云接口。发现原照护 `memories` 数组与新增首次/最近日期同名冲突，正式将日期存入 `companionMemories`：兼容另一端已保存日期对象，保留本端照护回忆数组，不丢宠物喜好或旧记录。新增浏览器断言仍严格检查六种动作日期、XP/币/资源账本不增加，并额外检查照护数组四种回忆；修复后单项Android Chromium通过。纯迁移守恒一项通过，最终构建通过；不把另一端60项基线当作本次全套验证。

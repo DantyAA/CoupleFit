@@ -1141,3 +1141,46 @@ test('free star card choice and random share one persisted health slot',async({p
  });
  expect(checks.every(Boolean)).toBe(true);
 });
+
+
+test('pet memories and chosen favorites are independent and never increase health growth',async({page})=>{
+ await page.context().route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.clock.setFixedTime(new Date('2026-12-03T12:00:00Z'));
+ await page.goto('/');await page.locator('[data-destination=garden]').click();
+ await page.locator('#petMemoryPanel summary').click();
+ const baseline=await page.evaluate(()=>JSON.parse(JSON.stringify(readLove('pet-v2',null)||pet)));
+ const first=baseline.active;
+ await page.locator('#petFavorite').selectOption('hug');
+ await page.locator('#petHug').click();
+ await expect(page.locator('#petMemory')).toContainText('抱抱 · 首次 2026-12-03 · 最近 2026-12-03');
+ const initial=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await page.locator('#petHug').click();
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(initial);
+ await page.locator('#petFeed').click();await page.locator('#petPlay').click();await page.locator('#petCare').click();await page.locator('#petBath').click();await page.locator('#petPat').click();
+ const one=await page.evaluate(()=>JSON.parse(localStorage.getItem('cf-love-pet-v2')));
+ expect(one.owned[first].xp).toBe(baseline.owned[first].xp);
+ expect(one.coins).toBe(baseline.coins);expect(one.food).toBe(baseline.food);expect(one.ledger).toEqual(baseline.ledger);expect(one.claimed).toEqual(baseline.claimed);
+ expect(Object.keys(one.owned[first].companionMemories).sort()).toEqual(['bath','care','feed','hug','pat','play']);
+ expect(Array.isArray(one.owned[first].memories)).toBeTruthy();expect(one.owned[first].memories.map(m=>m.action).sort()).toEqual(['bath','feed','pat','play']);
+ await page.locator('#adoptGrid').evaluate(el=>el.closest('details').open=true);
+ const other=first==='1f431'?'1f430':'1f431',name=other==='1f431'?'小猫':'小兔';
+ await page.locator('#adoptGrid button').filter({hasText:name}).click();
+ await expect(page.locator('#petFavorite')).toHaveValue('');
+ await expect(page.locator('#petMemory')).toContainText('还没有保存陪伴记忆');
+ await page.locator('#petFavorite').selectOption('play');await page.locator('#petPlay').click();
+ await page.locator('#petSwitch').selectOption(first);
+ await expect(page.locator('#petFavorite')).toHaveValue('hug');
+ await page.clock.setFixedTime(new Date('2026-12-07T12:00:00Z'));
+ await page.locator('#petHug').click();
+ await expect(page.locator('#petMemory')).toContainText('抱抱 · 首次 2026-12-03 · 最近 2026-12-07');
+ await page.reload();await page.locator('[data-destination=garden]').click();
+ await page.locator('#petMemoryPanel summary').click();
+ await expect(page.locator('#petFavorite')).toHaveValue('hug');
+ await expect(page.locator('#petMemory')).toContainText('最近 2026-12-07');
+ const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('cf-love-pet-v2')));
+ expect(saved.owned[first].xp).toBe(baseline.owned[first].xp);expect(saved.owned[other].favorite).toBe('play');expect(Object.keys(saved.owned[other].companionMemories)).toEqual(['play']);
+ expect(saved.coins).toBe(baseline.coins);expect(saved.food).toBe(baseline.food);expect(saved.ledger).toEqual(baseline.ledger);
+ expect(await page.evaluate(()=>[0,29,30,89,90,179,180].map(x=>petGrowthStage(x).label))).toEqual(['幼年期','幼年期','成长期','成长期','成熟期','成熟期','陪伴期']);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.screenshot({path:test.info().outputPath('pet-independent-memories.png'),fullPage:true});
+});

@@ -21,6 +21,8 @@
       preference: typeof data.preference === 'string' ? data.preference : ['午后花园', '海风与散步', '安静的故事时间'][seed % 3],
       affinity: clamp(data.affinity, 0), mood: clamp(data.mood, 65), cleanliness: clamp(data.cleanliness, 70),
       careDays: data.careDays && typeof data.careDays === 'object' && !Array.isArray(data.careDays) ? { ...data.careDays } : {},
+      // Keep upstream first/last dates separate from the care-story array.
+      companionMemories: data.companionMemories && typeof data.companionMemories === 'object' && !Array.isArray(data.companionMemories) ? { ...data.companionMemories } : data.memories && typeof data.memories === 'object' && !Array.isArray(data.memories) ? { ...data.memories } : {},
       memories: Array.isArray(data.memories) ? data.memories.filter(m => m && typeof m.text === 'string' && typeof m.day === 'string').slice(0, 16) : [] };
   }
   function care(raw, action, day) {
