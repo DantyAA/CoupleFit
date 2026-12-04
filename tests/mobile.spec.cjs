@@ -819,6 +819,43 @@ test('local recovery protects saved stage and persisted symptoms, rest-only mile
  await page.screenshot({path:test.info().outputPath('local-recovery-fairness.png'),fullPage:true});
 });
 
+test('voluntary daily recovery is independent, persists and never grants extra resources',async({page})=>{
+ await page.context().route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.clock.setFixedTime(new Date('2026-12-04T12:00:00Z'));
+ await page.goto('/');await page.locator('[data-tab=check]').click();
+ await page.locator('#who').selectOption('男方');
+ const wallet=()=>page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('cf-love-pet-v2'))||pet;return {coins:s.coins,food:s.food,xp:s.owned[s.active].xp,ledger:s.ledger,claimed:s.claimed,plans:s.plans||{}}});
+ const initial=await wallet();
+ await page.locator('#dailySafetyRest').click();
+ await expect(page.locator('#dailySafetyStatus')).toContainText('今日优先恢复');
+ await expect(page.locator('[data-habit=movement]')).toBeDisabled();
+ await page.evaluate(()=>document.querySelector('[data-habit=movement]').onclick());
+ expect(await wallet()).toEqual(initial);
+ await page.reload();await page.locator('[data-tab=check]').click();await page.locator('#who').selectOption('男方');
+ await expect(page.locator('[data-habit=movement]')).toBeDisabled();
+ await page.locator('#who').selectOption('女方');
+ await expect(page.locator('[data-habit=movement]')).toBeEnabled();
+ await page.locator('[data-habit=movement]').click();
+ const female=await wallet();expect(female.coins-initial.coins).toBe(1);expect(female.xp-initial.xp).toBe(2);
+ await page.locator('#who').selectOption('男方');
+ await expect(page.locator('[data-habit=movement]')).toBeDisabled();
+ await page.locator('[data-habit=rest]').click();
+ const male=await wallet();expect(male.coins-female.coins).toBe(1);expect(male.xp-female.xp).toBe(2);
+ await page.locator('#dailySafetyResume').click();
+ await expect(page.locator('[data-habit=movement]')).toBeDisabled();
+ expect(await wallet()).toEqual(male);
+ await page.clock.setFixedTime(new Date('2026-12-05T12:00:00Z'));
+ await page.reload();await page.locator('[data-tab=check]').click();await page.locator('#who').selectOption('男方');
+ await expect(page.locator('[data-habit=movement]')).toBeEnabled();
+ await page.locator('#dailySafetyRest').click();
+ await page.locator('#unwell').check();
+ await page.locator('#dailySafetyResume').click();
+ await expect(page.locator('[data-habit=movement]')).toBeDisabled();
+ await expect(page.locator('#dailySafetyStatus')).toContainText('仍需保留恢复保护');
+ expect(await wallet()).toEqual(male);
+ await page.screenshot({path:test.info().outputPath('daily-safety-recovery.png'),fullPage:true});
+});
+
 test('independent management rubric uses explicit answers, keeps uncertainty pending and never spends resources',async({page})=>{
  await page.clock.setFixedTime(new Date('2026-12-06T12:00:00Z'));
  await page.goto('/');await page.locator('[data-tab=race]').click();
