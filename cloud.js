@@ -268,12 +268,50 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
    }
    return true;
  }
+ function validCollectionHistory(h,end){
+   if(!h||h.schema_version!==2||!Array.isArray(h.collection_events)||
+      !validResourceHistory({...h,schema_version:1},end))return false;
+   const keys=new Set();
+   for(const e of h.collection_events){
+     if(!e||typeof e!=='object'||Array.isArray(e)||!validCompanionDay(e.day)||
+        e.day<h.start_day||e.day>end||typeof e.source_key!=='string')return false;
+     const species=typeof e.species==='string'&&Object.hasOwn(gameNames,e.species);
+     switch(e.kind){
+       case 'care_award':
+         if(!validCount(e.tier)||e.tier<1||e.source_key!==String(e.tier)||e.tokens!==1)return false;
+         break;
+       case 'stage_award':
+         if(!validCompanionDay(e.stage_start)||e.stage_start>e.day||e.source_key!==e.stage_start||e.tokens!==1)return false;
+         break;
+       case 'keepsake_redemption':
+         if(!species||e.source_key!==e.species||e.tokens!==-1)return false;
+         break;
+       case 'wish_selection':
+         if(!species||!validCompanionDay(e.earned_day)||e.earned_day>e.day||e.source_key!==e.earned_day||e.tokens!==0)return false;
+         break;
+       default:return false;
+     }
+     const key=e.kind+'|'+e.source_key;
+     if(keys.has(key))return false;
+     keys.add(key);
+   }
+   return true;
+ }
+ function describeCollectionEvent(e){
+   const prefix=e.day+' · ';
+   switch(e.kind){
+     case 'care_award':return prefix+'累计健康纪念 · 第 '+e.tier+' 档 · +1 星徽';
+     case 'stage_award':return prefix+'阶段复核奖励 · 阶段 '+e.stage_start+' · +1 星徽';
+     case 'keepsake_redemption':return prefix+'纪念挂饰兑换 · '+gameNames[e.species]+' · −1 星徽';
+     case 'wish_selection':return prefix+'免费星愿收藏 · '+gameNames[e.species]+' · 健康资格日 '+e.earned_day+' · 不消耗星徽';
+   }
+ }
  function attachResourceHistory(snapshot){
    const make=(tag,id,label)=>{const e=document.createElement(tag);if(id)e.id=id;if(label)e.textContent=label;return e};
    const panel=make('section','cloudHistoryPanel'),form=make('form','cloudHistoryForm'),label=make('label','','查询截止日（服务端 UTC）'),end=make('input','cloudHistoryEnd'),read=make('button','cloudHistoryRead','读取14天资源流水'),status=make('p','cloudHistoryStatus'),content=make('div','cloudHistoryContent');
    end.type='date';end.min='1900-01-14';end.max=snapshot.server_day;end.value=snapshot.server_day;end.required=true;
    read.type='submit';status.setAttribute('role','status');label.append(end);form.append(label,read);
-   panel.append(make('h3','','本人云端资源账本'),make('p','','核对健康入账、经验归属、计划版本和道具消费。每次查询14天，含截止日；不含星徽、星愿或旧本机流水，不改变余额。'),form,status,content);
+   panel.append(make('h3','','本人云端资源账本'),make('p','','核对健康入账、经验归属、计划版本、道具消费及星徽与星愿历史。每次查询14天，含截止日；不含旧本机流水，不改变余额。旧版服务器仅显示基础流水。'),form,status,content);
    $('cloudPetData').append(panel);
    let version=0;
    function render(h){
@@ -289,6 +327,11 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
      };
      section('健康入账','cloudHistoryCredits',h.credits,c=>c.day+' · '+dailyKinds[c.kind]+' · +'+c.coins+' 星星 / +'+c.food+' 零食 / '+c.xp+' XP · '+(c.species===null?'经验尚未分配':'经验归属：'+gameNames[c.species])+' · '+(c.stage_start===null?'未记录计划版本':'原始计划 '+c.stage_start+' · 版本 '+c.goal_version));
      section('道具消费','cloudHistorySpends',h.spends,p=>p.day+' · '+historyItems[p.item]+' · '+gameNames[p.species]+' · −'+p.coins+' 星星 / −'+p.food+' 零食 · 请求 '+p.request_id);
+     if(h.schema_version===2){
+       section('星徽与星愿流水','cloudHistoryCollections',h.collection_events,describeCollectionEvent);
+     }else{
+       content.append(make('p','cloudHistoryLegacy','旧版服务器：星徽与星愿流水尚不可读取，不代表没有记录。'));
+     }
    }
    const reset=()=>{++version;content.replaceChildren();status.textContent='请读取所选日期的历史流水。'};
    end.oninput=reset;end.onchange=reset;
@@ -302,11 +345,16 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
      const active=()=>panel.isConnected&&gameSnapshot===snapshot&&request===version&&account===gameAccountVersion&&owner===user?.id&&!!member&&end.value===day;
      status.textContent='正在读取本人资源流水…';
      try{
-       const {data,error}=await sb.rpc('cf_resource_history',{p_end:day});
+       let {data,error}=await sb.rpc('cf_resource_history_v2',{p_end:day});
        if(!active())return;
+       const legacy=['PGRST202','42883'].includes(error?.code);
+       if(legacy){
+         ({data,error}=await sb.rpc('cf_resource_history',{p_end:day}));
+         if(!active())return;
+       }
        if(error)throw error;
-       if(!validResourceHistory(data,day))throw Error('invalid resource history');
-       render(data);status.textContent='已读取本人云端资源流水。';
+       if(!(legacy?validResourceHistory(data,day):validCollectionHistory(data,day)))throw Error('invalid resource history');
+       render(data);status.textContent=legacy?'已读取本人基础云端资源流水（旧版）。':'已读取本人云端资源流水。';
      }catch(error){
        if(!active())return;
        status.textContent=['PGRST202','42883'].includes(error?.code)?'云端资源历史服务尚未部署；原有资源保持不变。':'资源流水读取失败，未将错误当作空记录。';
