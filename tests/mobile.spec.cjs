@@ -14,6 +14,20 @@ export function createClient(){
  throw Error('unexpected fixture table '+name)},
  rpc:async(name,args)=>{window.cfMockRpcCalls.push(name);
 
+ if(['cf_daily_recovery_status','cf_set_daily_recovery'].includes(name)){
+   const p=window.cfMockRecovery;
+   if(!p||window.cfMockRecoveryUnavailable)return {error:{code:'PGRST202'}};
+   if(name==='cf_set_daily_recovery'){
+     (window.cfMockRecoveryArgs||=[]).push(structuredClone(args));
+     if(args.p_day!==p.server_day)return {error:{code:'22023'}};
+     if(args.p_recovery!==p.recovery){
+       if(args.p_revision!==p.revision)return {error:{code:'40001'}};
+       p.recovery=args.p_recovery;p.revision++;
+     }
+     if(window.cfMockRecoveryLost)return {error:{code:'network'}};
+   }
+   return {data:{...structuredClone(p),movement_blocked:window.cfMockRecoveryBad?'false':p.recovery||p.protected}};
+ }
  if(name==='cf_resource_history_v2'){
    const h=window.cfMockHistoryV2?.[args.p_end];
    if(window.cfMockHistoryV2Error)return {error:{code:window.cfMockHistoryV2Error}};
@@ -139,6 +153,7 @@ export function createClient(){
  if(old)return {data:{inserted:false,...old}};
  const p=s.pets.find(p=>p.species===args.p_species);
  if(!p)return {error:{code:'42501'}};
+ if(args.p_kind==='movement'&&(window.cfMockRecovery?.recovery||window.cfMockRecovery?.protected))return {error:{code:'22023'}};
  const event={user_id:user.id,day:s.server_day,slot,kind:args.p_kind};
  const assignment={user_id:user.id,day:s.server_day,slot,species:p.species};
  window.cfMockCredits[slot]={event,assignment};
@@ -1463,4 +1478,40 @@ test('composition observation rejects invalid numbers and incompatible mass with
  await expect(page.locator('#healthReview')).toContainText('原始记录保留');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  await page.screenshot({path:test.info().outputPath('composition-quality.png'),fullPage:true});
+});
+
+test('cloud daily recovery is explicit, revisioned and preserves independent safety protection',async({page})=>{
+ await mockSdk(page,true);
+ await page.addInitScript(()=>{
+   window.cfMockSnapshot={data:{schema_version:1,server_day:'2026-12-04',coins:0,food:0,care:{tokens:0},pets:[{species:'1f430',display_name:'合成兔',profile_revision:0,xp:0,level:1,life_stage:'young',scarf:false,keepsake:false}]}};
+   window.cfMockRecovery={server_day:'2026-12-04',revision:0,recovery:false,protected:false};
+ });
+ await page.goto('/');await page.locator('[data-destination=garden]').click();
+ const status=page.locator('#cloudRecoveryStatus'),read=page.locator('#cloudRecoveryRead'),rest=page.locator('#cloudRecoveryRest'),resume=page.locator('#cloudRecoveryResume'),movement=page.locator('#cloudCreditKind option[value=movement]');
+ await expect(read).toBeEnabled();await expect(rest).toBeDisabled();
+ expect(await page.evaluate(()=>window.cfMockRpcCalls)).toEqual(['cf_game_snapshot']);
+ const local=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await read.click();await expect(rest).toBeEnabled();await rest.click();
+ await expect(status).toContainText('今日优先恢复');await expect(movement).toBeDisabled();
+ await expect(page.locator('#cloudPetWallet')).toHaveText('星星 0 · 零食 0 · 星徽 0');
+ // Direct submit must also reject movement, not just disable the option.
+ await page.evaluate(()=>{document.querySelector('#cloudCreditKind').value='movement';document.querySelector('#cloudCreditForm').dispatchEvent(new Event('submit',{cancelable:true}));});
+ expect(await page.evaluate(()=>window.cfMockRpcCalls.filter(x=>x==='cf_claim_pet_credit'))).toHaveLength(0);
+ await page.locator('#cloudCreditKind').selectOption('rest');await page.locator('#cloudCreditForm button').click();
+ await expect(page.locator('#cloudPetWallet')).toHaveText('星星 1 · 零食 0 · 星徽 0');await expect(resume).toBeEnabled();await expect(movement).toBeDisabled();
+ await page.evaluate(()=>{window.cfMockRecovery.revision++;window.cfMockRecovery.protected=true});
+ await resume.click();await expect(status).toContainText('另一设备已更新');await expect(resume).toBeEnabled();
+ await page.evaluate(()=>{window.cfMockRecoveryLost=true});
+ await resume.click();await expect(status).toContainText('不会自动重试');await expect(status).toContainText('独立保护仍生效');await expect(movement).toBeDisabled();await expect(resume).toBeDisabled();
+ expect(await page.evaluate(()=>window.cfMockRecoveryArgs)).toEqual([
+   {p_day:'2026-12-04',p_revision:0,p_recovery:true},
+   {p_day:'2026-12-04',p_revision:1,p_recovery:false},
+   {p_day:'2026-12-04',p_revision:2,p_recovery:false}
+ ]);
+ await page.evaluate(()=>{window.cfMockRecoveryBad=true});await read.click();await expect(status).toContainText('状态未知');await expect(rest).toBeDisabled();
+ await page.evaluate(()=>{window.cfMockRecoveryBad=false;window.cfMockRecoveryUnavailable=true});await read.click();await expect(status).toContainText('尚未部署');await expect(movement).toBeDisabled();
+ await page.evaluate(()=>{window.cfMockRecoveryUnavailable=false;window.cfMockSnapshot.data.server_day='2026-12-05';window.cfMockRecovery={server_day:'2026-12-05',revision:0,recovery:false,protected:false}});
+ await page.locator('#cloudPetRefresh').click();await expect(status).toContainText('2026-12-05');await expect(rest).toBeEnabled();await expect(movement).toBeEnabled();
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(local);
+ await page.screenshot({path:test.info().outputPath('cloud-daily-recovery.png'),fullPage:true});
 });
