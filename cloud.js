@@ -735,6 +735,17 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
    const current=()=>account===gameAccountVersion&&user?.id===owner&&!!member;
    setGameBusy(true);$('cloudPetActionStatus').textContent='正在核对本人健康记录…';
    try{
+     // Once the user enables cloud recovery, do not submit movement against a cached
+     // protection state. Another device may have chosen recovery since our last read.
+     if(kind==='movement'&&recoveryOptIn){
+       const active=recoveryContext(s);
+       await readRecovery(s,active);
+       if(!active())return;
+       if(movementProtected(s)){
+         $('cloudPetActionStatus').textContent='当前运动记录已暂停；最新云端恢复状态需核对，可选择等价恢复任务，未发放或扣除资源。';
+         return;
+       }
+     }
      const {data,error}=await sb.rpc('cf_claim_pet_credit',{p_kind:kind,p_species:species,p_day:day});
      if(!current())return;
      if(error)throw error;

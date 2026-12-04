@@ -1525,6 +1525,33 @@ test('cloud daily recovery is explicit, revisioned and preserves independent saf
  await expect(read).toBeDisabled();await expect(rest).toBeDisabled();await expect(page.locator('#cloudPetRefresh')).toBeDisabled();
  await page.evaluate(()=>{window.cfMockRecoveryDelay=false;window.cfMockRecoveryRelease()});
  await expect(status).toContainText('2026-12-05');await expect(rest).toBeEnabled();await expect(movement).toHaveJSProperty('disabled',false);
+ // A remote device can change protection after the current screen has enabled movement.
+ await page.evaluate(()=>{window.cfMockRecovery.recovery=true;window.cfMockRecovery.revision=1});
+ await page.locator('#cloudCreditKind').selectOption('movement');
+ await page.locator('#cloudCreditForm button').click();
+ await expect(page.locator('#cloudPetActionStatus')).toContainText('最新云端恢复状态需核对');
+ await expect(status).toContainText('今日优先恢复');await expect(movement).toHaveJSProperty('disabled',true);
+ await expect(read).toBeEnabled();
+ expect(await page.evaluate(()=>window.cfMockRpcCalls.filter(x=>x==='cf_claim_pet_credit'))).toHaveLength(1);
+ await expect(page.locator('#cloudPetWallet')).toHaveText('星星 1 · 零食 0 · 星徽 0');
+ // A failed preflight must also fail closed, even if the previously read state was safe.
+ await page.evaluate(()=>{window.cfMockRecovery.recovery=false;window.cfMockRecovery.revision=2});
+ await read.click();await expect(movement).toHaveJSProperty('disabled',false);
+ await page.evaluate(()=>{window.cfMockRecoveryBad=true});
+ await page.locator('#cloudCreditKind').selectOption('movement');
+ await page.locator('#cloudCreditForm button').click();
+ await expect(page.locator('#cloudPetActionStatus')).toContainText('最新云端恢复状态需核对');
+ await expect(read).toBeEnabled();await expect(movement).toHaveJSProperty('disabled',true);
+ expect(await page.evaluate(()=>window.cfMockRpcCalls.filter(x=>x==='cf_claim_pet_credit'))).toHaveLength(1);
+ await page.evaluate(()=>{window.cfMockRecoveryBad=false});
+ await read.click();await expect(movement).toHaveJSProperty('disabled',false);
+ // A valid current read still allows the intended movement claim.
+ await page.locator('#cloudCreditKind').selectOption('movement');
+ await page.locator('#cloudCreditForm button').click();
+ await expect(page.locator('#cloudPetActionStatus')).toContainText('云端健康记录已确认');
+ await expect(read).toBeEnabled();
+ expect(await page.evaluate(()=>window.cfMockRpcCalls.filter(x=>x==='cf_claim_pet_credit'))).toHaveLength(2);
+ expect(await page.evaluate(()=>{const calls=window.cfMockRpcCalls,i=calls.lastIndexOf('cf_claim_pet_credit');return calls[i-1]})).toBe('cf_daily_recovery_status');
  expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(local);
  await page.screenshot({path:test.info().outputPath('cloud-daily-recovery.png'),fullPage:true});
 });
