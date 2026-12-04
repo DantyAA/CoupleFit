@@ -1494,31 +1494,37 @@ test('cloud daily recovery is explicit, revisioned and preserves independent saf
  expect(await page.evaluate(()=>window.cfMockRpcCalls)).toEqual(['cf_game_snapshot']);
  const local=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
  await read.click();await expect(rest).toBeEnabled();await rest.click();
- await expect(status).toContainText('今日优先恢复');await expect(movement).toBeDisabled();
+ await expect(status).toContainText('今日优先恢复');await expect(movement).toHaveJSProperty('disabled',true);
  await expect(page.locator('#cloudPetWallet')).toHaveText('星星 0 · 零食 0 · 星徽 0');
  // Direct submit must also reject movement, not just disable the option.
- await page.evaluate(()=>{document.querySelector('#cloudCreditKind').value='movement';document.querySelector('#cloudCreditForm').dispatchEvent(new Event('submit',{cancelable:true}));});
+ expect(await page.evaluate(()=>{const kind=document.querySelector('#cloudCreditKind');kind.value='movement';const attempted=kind.value;document.querySelector('#cloudCreditForm').dispatchEvent(new Event('submit',{cancelable:true}));return attempted;})).toBe('movement');
+ await expect(page.locator('#cloudPetActionStatus')).toContainText('当前运动记录已暂停');
+ await expect(page.locator('#cloudCreditKind')).toHaveValue('');
  expect(await page.evaluate(()=>window.cfMockRpcCalls.filter(x=>x==='cf_claim_pet_credit'))).toHaveLength(0);
  await page.locator('#cloudCreditKind').selectOption('rest');await page.locator('#cloudCreditForm button').click();
- await expect(page.locator('#cloudPetWallet')).toHaveText('星星 1 · 零食 0 · 星徽 0');await expect(resume).toBeEnabled();await expect(movement).toBeDisabled();
+ await expect(page.locator('#cloudPetWallet')).toHaveText('星星 1 · 零食 0 · 星徽 0');await expect(resume).toBeEnabled();await expect(movement).toHaveJSProperty('disabled',true);
  await page.evaluate(()=>{window.cfMockRecovery.revision++;window.cfMockRecovery.protected=true});
  await resume.click();await expect(status).toContainText('另一设备已更新');await expect(resume).toBeEnabled();
  await page.evaluate(()=>{window.cfMockRecoveryLost=true});
- await resume.click();await expect(status).toContainText('不会自动重试');await expect(status).toContainText('独立保护仍生效');await expect(movement).toBeDisabled();await expect(resume).toBeDisabled();
+ await resume.click();await expect(status).toContainText('不会自动重试');await expect(status).toContainText('独立保护仍生效');await expect(movement).toHaveJSProperty('disabled',true);await expect(resume).toBeDisabled();
  expect(await page.evaluate(()=>window.cfMockRecoveryArgs)).toEqual([
    {p_day:'2026-12-04',p_revision:0,p_recovery:true},
    {p_day:'2026-12-04',p_revision:1,p_recovery:false},
    {p_day:'2026-12-04',p_revision:2,p_recovery:false}
  ]);
- await page.evaluate(()=>{window.cfMockRecoveryBad=true});await read.click();await expect(status).toContainText('状态未知');await expect(rest).toBeDisabled();
- await page.evaluate(()=>{window.cfMockRecoveryBad=false;window.cfMockRecoveryUnavailable=true});await read.click();await expect(status).toContainText('尚未部署');await expect(movement).toBeDisabled();
+ await page.evaluate(()=>{window.cfMockRecoveryBad=true});await read.click();await expect(status).toContainText('状态未知');await expect(rest).toBeDisabled();await expect(movement).toHaveJSProperty('disabled',true);
+ expect(await page.evaluate(()=>{const kind=document.querySelector('#cloudCreditKind');kind.value='movement';const attempted=kind.value;document.querySelector('#cloudCreditForm').dispatchEvent(new Event('submit',{cancelable:true}));return attempted;})).toBe('movement');
+ await expect(page.locator('#cloudPetActionStatus')).toContainText('当前运动记录已暂停');
+ expect(await page.evaluate(()=>window.cfMockRpcCalls.filter(x=>x==='cf_claim_pet_credit'))).toHaveLength(1);
+ await expect(page.locator('#cloudPetWallet')).toHaveText('星星 1 · 零食 0 · 星徽 0');
+ await page.evaluate(()=>{window.cfMockRecoveryBad=false;window.cfMockRecoveryUnavailable=true});await read.click();await expect(status).toContainText('尚未部署');await expect(movement).toHaveJSProperty('disabled',true);
  await page.evaluate(()=>{window.cfMockRecoveryUnavailable=false;window.cfMockSnapshot.data.server_day='2026-12-05';window.cfMockRecovery={server_day:'2026-12-05',revision:0,recovery:false,protected:false}});
  await page.evaluate(()=>{window.cfMockRecoveryDelay=true});
  await page.locator('#cloudPetRefresh').click();
  await expect.poll(()=>page.evaluate(()=>typeof window.cfMockRecoveryRelease)).toBe('function');
  await expect(read).toBeDisabled();await expect(rest).toBeDisabled();await expect(page.locator('#cloudPetRefresh')).toBeDisabled();
  await page.evaluate(()=>{window.cfMockRecoveryDelay=false;window.cfMockRecoveryRelease()});
- await expect(status).toContainText('2026-12-05');await expect(rest).toBeEnabled();await expect(movement).toBeEnabled();
+ await expect(status).toContainText('2026-12-05');await expect(rest).toBeEnabled();await expect(movement).toHaveJSProperty('disabled',false);
  expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(local);
  await page.screenshot({path:test.info().outputPath('cloud-daily-recovery.png'),fullPage:true});
 });
