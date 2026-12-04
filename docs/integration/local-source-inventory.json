@@ -10170,11 +10170,22 @@
         "Microsoft.Xna.Framework.Graphics",
         "System"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/menus/options-button.mjs"
+      ],
+      "verification": [
+        "Full source reviewed and SHA verified; one focused actual-provider lifecycle and syntax passed."
+      ],
       "bytes": 1385,
-      "sha256": "6613d046ccf7a3fa4ff8c5dfd5eb5f3699992c7008a3f94cef9e46e4fd2f9f8a"
+      "sha256": "6613d046ccf7a3fa4ff8c5dfd5eb5f3699992c7008a3f94cef9e46e4fd2f9f8a",
+      "methodMap": {
+        "path": "docs/integration/OPTIONS_BASE_BATCH_01.md",
+        "reviewedMembers": 3
+      },
+      "remaining": [
+        "Actual settings UI/player projectile world/drop authority and rendering require formal host integration; see member map for exact dependencies."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/OptionsCheckbox.cs",
@@ -10183,11 +10194,22 @@
         "Microsoft.Xna.Framework",
         "Microsoft.Xna.Framework.Graphics"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/menus/options-checkbox.mjs"
+      ],
+      "verification": [
+        "Full source reviewed and SHA verified; one focused actual-provider lifecycle and syntax passed."
+      ],
       "bytes": 1229,
-      "sha256": "6f99b26b25951f6de8fd99eeeebc533e8605453ece7dd7dcf47e105d7d7c17a6"
+      "sha256": "6f99b26b25951f6de8fd99eeeebc533e8605453ece7dd7dcf47e105d7d7c17a6",
+      "methodMap": {
+        "path": "docs/integration/OPTIONS_BASE_BATCH_01.md",
+        "reviewedMembers": 3
+      },
+      "remaining": [
+        "Actual settings UI/player projectile world/drop authority and rendering require formal host integration; see member map for exact dependencies."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/OptionsDropDown.cs",
@@ -10214,11 +10236,22 @@
         "Microsoft.Xna.Framework.Input",
         "StardewValley.BellsAndWhistles"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/menus/options-element.mjs"
+      ],
+      "verification": [
+        "Full source reviewed and SHA verified; one focused actual-provider lifecycle and syntax passed."
+      ],
       "bytes": 2794,
-      "sha256": "c8163ccb9a9721665c99454914102b1d7862ce38e9c68f150da0716f7fd0da59"
+      "sha256": "c8163ccb9a9721665c99454914102b1d7862ce38e9c68f150da0716f7fd0da59",
+      "methodMap": {
+        "path": "docs/integration/OPTIONS_BASE_BATCH_01.md",
+        "reviewedMembers": 8
+      },
+      "remaining": [
+        "Actual settings UI/player projectile world/drop authority and rendering require formal host integration; see member map for exact dependencies."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/OptionsInputListener.cs",
@@ -10292,11 +10325,22 @@
         "Microsoft.Xna.Framework.Input",
         "System"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/menus/options-slider.mjs"
+      ],
+      "verification": [
+        "Full source reviewed and SHA verified; one focused actual-provider lifecycle and syntax passed."
+      ],
       "bytes": 2297,
-      "sha256": "17a8d9371d798448c812c5e854a831cf8c461d42ff6666b8f4105c7b655bd56b"
+      "sha256": "17a8d9371d798448c812c5e854a831cf8c461d42ff6666b8f4105c7b655bd56b",
+      "methodMap": {
+        "path": "docs/integration/OPTIONS_BASE_BATCH_01.md",
+        "reviewedMembers": 5
+      },
+      "remaining": [
+        "Actual settings UI/player projectile world/drop authority and rendering require formal host integration; see member map for exact dependencies."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/OptionsTextEntry.cs",
@@ -12992,11 +13036,22 @@
         "System",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/objects/breakable-container.mjs"
+      ],
+      "verification": [
+        "Full source reviewed and SHA verified; one focused actual-provider lifecycle and syntax passed."
+      ],
       "bytes": 20954,
-      "sha256": "4b906ef9e801c7932708c154ec1c658812ee3572dda47695760d1ee59b77b621"
+      "sha256": "4b906ef9e801c7932708c154ec1c658812ee3572dda47695760d1ee59b77b621",
+      "methodMap": {
+        "path": "docs/integration/BREAKABLE_CONTAINER_BATCH_01.md",
+        "reviewedMembers": 11
+      },
+      "remaining": [
+        "Actual settings UI/player projectile world/drop authority and rendering require formal host integration; see member map for exact dependencies."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Objects/Cask.cs",
@@ -16447,11 +16502,22 @@
         "System",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/tools/slingshot.mjs"
+      ],
+      "verification": [
+        "Full source reviewed and SHA verified; one focused actual-provider lifecycle and syntax passed."
+      ],
       "bytes": 15285,
-      "sha256": "f39f41a2239b96923ca30b2dff079ca21a4d3e07439d64b37bd00454b5671d83"
+      "sha256": "f39f41a2239b96923ca30b2dff079ca21a4d3e07439d64b37bd00454b5671d83",
+      "methodMap": {
+        "path": "docs/integration/SLINGSHOT_BATCH_01.md",
+        "reviewedMembers": 31
+      },
+      "remaining": [
+        "Actual settings UI/player projectile world/drop authority and rendering require formal host integration; see member map for exact dependencies."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Tools/Wand.cs",

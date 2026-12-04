@@ -231,3 +231,7 @@ MiniJukebox另已冻结可执行适配，250/1078有记录；真实曲库、声�
 累计259/1078有处理记录，不代表完整接入259个玩法。TankFish正式驱动现鱼缸运动/边界/气泡，TV明日预报消费到现日历，均部分接入。Phone/IPhoneHandler/DefaultPhoneHandler、Torch、Mannequin为可执行适配器；IncomingPhoneCallData/MannequinData为数据适配，实际电话/装备/灯具宿主仍待接。主端继续独占 BreakableContainer、OptionsElement/Checkbox/Slider/Button、Slingshot 对应ported模块，另一端避免重复。
 
 用户再次要求速度优先：逐文件适配与正式接线并行，每批立即更新实时台账；仅必要构建、守恒和防误写检查，不扩重复测试矩阵。main端actor绑定冲突仍未解，不覆盖cloud或假称已合并/部署。
+
+### 设置基础、弹弓和容器适配，2026-12-04
+
+累计265/1078有处理记录。OptionsElement/Checkbox/Slider/Button、Slingshot、BreakableContainer 六源已逐成员适配，尚未实际设置页/世界弹体/掉落事务接线，不算完整玩法。后续主端独占 OptionsDropDown/PlusMinus/PlusMinusButton、Projectile/BasicProjectile、Debris 对应ported模块，另一端请避开。用户要求减少重复测试已执行，每批仅一次必要证明及语法检查。
