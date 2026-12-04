@@ -271,3 +271,7 @@ Debris亦已冻结，累计269/1078有处理记录；实际世界碎片渲染与
 SaveGameMenu亦已交付，累计290/1078有处理记录。真实Promise/进度/失败/并发守护为适配器，尚未替换现游戏保存器，不写健康存档。下一批主端独占GameMenu、IClickableMenu、MoneyDial；另一端勿重复。时钟HUD实际手机尺寸与最终构建已通过；最新GitHub CI需以确切提交结果为准，不把旧版或取消任务记为通过。
 
 MoneyDial已完整适配，累计291/1078有处理记录；仅显示动画，不建余额。HUDMessage三段英文彩蛋原文改为明确项目文案provider，阈值/去重/延迟流程仍在，未接实际彩蛋。下一批ShippingMenu、GameMenu、IClickableMenu由主端独占，另一端勿重复。
+
+### Source menu foundations and formal notices, 2026-12-04
+
+293/1078 source records. IClickableMenu and GameMenu are executable adapters; full project page wiring remains. HUDMessage now drives existing DOM toast/initial notice lifetime and alpha, with stable 60/120Hz behavior and protection for newer notices and blocking storage errors. No persistence or rewards are written. Icons/achievements remain unconnected. Actual mobile lifecycle and production build passed; no expanded matrix. Main team owns SkillsPage, ShippingMenu, CollectionsPage and ExitPage next.

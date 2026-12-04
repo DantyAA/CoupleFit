@@ -2712,12 +2712,15 @@
         "StardewValley.Menus",
         "System"
       ],
-      "status": "adapter-not-integrated",
+      "status": "partial-runtime-connected",
       "destination": [
-        "game/ported/world/hud-message.mjs"
+        "game/ported/world/hud-message.mjs",
+        "game/source-notice-host.mjs",
+        "game/main.js"
       ],
       "verification": [
-        "Full source read with verified SHA; one focused provider lifecycle/syntax passed. Clock formal mobile and final build passed; see HUD_CLOCK_FORMAL_BATCH_01.md."
+        "Full source read with verified SHA; one focused provider lifecycle/syntax passed. Clock formal mobile and final build passed; see HUD_CLOCK_FORMAL_BATCH_01.md.",
+        "Actual synthetic mobile notice/fade/expiry and no farm/health write chain passed; notice build passed."
       ],
       "bytes": 9771,
       "sha256": "2b5d7ca1aae5d34e3d4702e8a5877a986dfe19462b4ca619a14ef9b524d1e293",
@@ -2726,7 +2729,7 @@
         "reviewedMembers": 9
       },
       "remaining": [
-        "Actual toast renderer/sound/item-icon providers not integrated; existing notice UI not yet replaced."
+        "Actual DOM notices consume source lifetime/alpha with old-notice/error protection. Item icons/counts, full source draw, achievements/mail/easter eggs remain unconnected. See HUD_NOTICE_FORMAL_BATCH_01.md."
       ]
     },
     {
@@ -9776,11 +9779,22 @@
         "System.Collections.Generic",
         "System.Linq"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/menus/game-menu.mjs"
+      ],
+      "verification": [
+        "Full source read and SHA verified; one focused navigation/lifecycle/provider proof and syntax passed."
+      ],
       "bytes": 17308,
-      "sha256": "59bd656816bb1373711eb1f878515cd8a31e588f617ad0f0783343c652e56137"
+      "sha256": "59bd656816bb1373711eb1f878515cd8a31e588f617ad0f0783343c652e56137",
+      "methodMap": {
+        "path": "docs/integration/GAME_MENU_BATCH_01.md",
+        "reviewedMembers": 27
+      },
+      "remaining": [
+        "Actual full project menu/pages factory, focus/platform/close/save-options and theme rendering remain unconnected."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/GeodeMenu.cs",
@@ -9816,11 +9830,22 @@
         "System.Reflection",
         "System.Text"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/menus/clickable-menu.mjs"
+      ],
+      "verification": [
+        "Full source read and SHA verified; one focused navigation/lifecycle/provider proof and syntax passed."
+      ],
       "bytes": 56287,
-      "sha256": "24c3644e598afad80a8d8702cbbdc9aafe3f39f77ac1c1f085a43f8fe3518f41"
+      "sha256": "24c3644e598afad80a8d8702cbbdc9aafe3f39f77ac1c1f085a43f8fe3518f41",
+      "methodMap": {
+        "path": "docs/integration/CLICKABLE_MENU_BATCH_01.md",
+        "reviewedMembers": 64
+      },
+      "remaining": [
+        "Actual complete GUI lifecycle, all pages base wiring, font/item-specific tooltip and native renderer not integrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/ICreditsBlock.cs",

@@ -1,3 +1,4 @@
+import {createSourceNoticeHost} from './source-notice-host.mjs';
 import {farmClockProjection} from './day-time-hud-host.mjs';
 import {bindProjectBooleanOption,bindProjectOptionButton} from './options-controls-host.mjs';
 import {farmBroadcastForecast} from './tv-forecast-host.mjs';
@@ -187,7 +188,8 @@ const $=id=>document.getElementById(id), bodyProfiles=createBodyProfiles(), weig
 const fishPondOption=document.createElement('option');fishPondOption.value='fish_pond';fishPondOption.textContent='养殖塘 · 木4 石8';$('build-kind').append(fishPondOption);
 let selectedPondCastTarget=null;
 let pendingGardenAction=null,houseConstruction=null,gardenSeedKind=null,selectedTool='hand';
-let profiles=null, profileEditorOpen=false, save, terrain, legacySoil, buildings, paths, world, target=null, destination=null, route=[], toastTimer, currentCrop='carrot', room=null, selectedPlot=null, pendingFarmAction=null, pendingFarmWrite=null, movingFurniture=null, pendingExploration=null, localStateUnavailable=false, farmBatchMode=false, cottagePreview=false;
+let profiles=null, profileEditorOpen=false, save, terrain, legacySoil, buildings, paths, world, target=null, destination=null, route=[], currentCrop='carrot', room=null, selectedPlot=null, pendingFarmAction=null, pendingFarmWrite=null, movingFurniture=null, pendingExploration=null, localStateUnavailable=false, farmBatchMode=false, cottagePreview=false;
+const sourceNotice=createSourceNoticeHost($('notice'),{getFallback:()=>localStateUnavailable?'本机存档无法读取，已暂停修改，请检查后重试。':'',reducedMotion:()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches});
 let activeFoodEffect=null;
 function renderFoodEffect(){activeFoodEffect=foodBuffView(save.foodBuffs);const badge=$('food-effect-status');badge.hidden=!activeFoodEffect;badge.textContent=activeFoodEffect?.label??'';badge.title=activeFoodEffect?`${activeFoodEffect.name} · ${activeFoodEffect.description}`:'';}
 const ACTOR_NAV_RADIUS=20;
@@ -259,7 +261,7 @@ function approachPlot(plot){
  for(const point of points){const path=pathWithClearanceExit(world.navigator,start,{x:point.x+offset.x,y:point.y+offset.y});if(path){destination=point;route=path.map(p=>({x:p.x-offset.x,y:p.y-offset.y}));target=route.shift()||null;world.blockedFor=0;return true}}
  cancelNavigation();toast('这块土地暂时无法到达，请换个位置试试。');return false
 }
-function toast(message){$('notice').textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('notice').textContent=localStateUnavailable?'本机存档无法读取，已暂停修改，请检查后重试。':'',3500)}
+function toast(message){sourceNotice.show(message)}
 // Keep the main HUD compact while preserving the existing action handlers.
 const hudGroups=[...document.querySelectorAll('.hud-group')];
 for(const group of hudGroups){
@@ -269,7 +271,7 @@ for(const group of hudGroups){
 document.addEventListener('pointerdown',event=>{for(const group of hudGroups)if(group.open&&!group.contains(event.target))group.open=false});
 document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;const open=hudGroups.find(group=>group.open);if(open){open.open=false;open.querySelector('summary')?.focus();event.preventDefault()}});
 // Leave the initial hint visible briefly, then clear the center of the scene.
-toastTimer=setTimeout(()=>{if($('notice').textContent==='点击草地选择，走近后锄地种植。')$('notice').textContent=''},3500);
+if($('notice').textContent==='点击草地选择，走近后锄地种植。')sourceNotice.show($('notice').textContent);
 const SEASON_NAMES={spring:'春',summer:'夏',autumn:'秋',winter:'冬'};
 function sync(){ renderFoodEffect();world?.storageChestLayer?.sync(save.storageChests??{chests:[]});world?.worldSignLayer?.sync(save.worldSigns);world?.crabPotLayer?.sync(save.crabPots);const chestLayout=JSON.stringify([save.storageChests?.chests.map(c=>[c.id,c.tileId])??[],save.worldSigns?.signs.map(c=>[c.id,c.tileId])??[]]);if(world?.player&&chestLayout!==world.lastStorageChestLayout){world.lastStorageChestLayout=chestLayout;world.refreshFurnitureCollision();}const questReady=Object.values(save.questJournal?.entries??{}).filter(q=>q.accepted&&q.remaining===0&&!q.claimed).length;$('quest-journal').textContent=questReady?`委托手记 · ${questReady}`:'委托手记';loadClockForDate();renderClock();for(const option of $('crop').options){const def=CROPS[option.value];if(def)option.textContent=`${def.name}种子 ×${save.inventory[def.seed]} · 需浇水 ${def.waters} 天${def.bonusSeasons.includes(save.calendar.season)?' · 当季丰收':''}${def.regrowDays?' · 可再生':''}`} $('game-weather').textContent=weatherForDay(save.calendar)==='rain'?'小雨 · 作物已浇水':'慢慢走，慢慢生活'; $('status').textContent=`亲密 ${save.pet.affection} · 陪伴 ${save.pet.interactions} 次`; world?.drawPlots();world?.drawPlayerPaths();world?.drawTrees();world?.drawBuildings();world?.drawGarden();world?.drawResources();world?.drawResourceClumps();world?.grassLayer?.sync();refreshGiantCropScene();refreshFishPonds();refreshGrassSupplies();updateHotbar();updateGatherInfo();refreshBuildPreview();if(buildings){$('build-materials').textContent=`木材 ${buildings.materials.wood} · 石材 ${buildings.materials.stone}`;if($('fence-inventory'))$('fence-inventory').textContent=`收回的木栏 ${buildings.fences?.inventory.woodFence??0} · 门件 ${buildings.fences?.inventory.gateKit??0}（摆放优先使用）`;}updatePlotInfo() }
 const legacyPlots=Array.from({length:12},(_,i)=>({id:`field-${i+1}`,x:410+(i%4)*64,y:720+Math.floor(i/4)*58}));
