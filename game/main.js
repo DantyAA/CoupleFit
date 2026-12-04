@@ -1,3 +1,4 @@
+import {hasPlaceableKit,PLACEABLE_KIT_COSTS} from './placeable-kit-costs.mjs';
 import {createCameraZoomSetting,FARM_ZOOM,zoomToSlider,sliderToZoom} from './camera-zoom-setting.mjs';
 import {createSourceNoticeHost} from './source-notice-host.mjs';
 import {farmClockProjection} from './day-time-hud-host.mjs';
@@ -356,7 +357,7 @@ function showTargetActions(p,point){
   }
  }
  if(!worldSign&&!storageChest&&!crop&&!object&&!tree&&!fruitTree&&!grass&&!soilExists(p.id)&&canTill(p,buildings.originalTrees,buildings.removedOriginalTiles,currentCottage()))add('create-storage-chest','制作并摆放储物箱',()=>approachStoragePoint(p,()=>performStorageChestAction({type:'create',tileId:p.id}),{placing:true}),{detail:'优先使用储物箱套件，否则消耗4份枯木 · 36格',disabled:(save.exploration.inventory.driftwood??0)<4&&!save.itemInstances?.slots.some(item=>item?.qualifiedItemId===STORAGE_CHEST_KIT_ID)});
- if(!worldSign&&!storageChest&&!crop&&!object&&!tree&&!fruitTree&&!grass&&!soilExists(p.id)&&canTill(p,buildings.originalTrees,buildings.removedOriginalTiles,currentCottage()))add('create-world-sign','制作庭院标牌',()=>approachStoragePoint(p,()=>performWorldSignAction({type:'create',tileId:p.id}),{placing:true}),{detail:'消耗2份枯木，可展示持有物品图案',disabled:(save.exploration.inventory.driftwood??0)<2});
+ if(!worldSign&&!storageChest&&!crop&&!object&&!tree&&!fruitTree&&!grass&&!soilExists(p.id)&&canTill(p,buildings.originalTrees,buildings.removedOriginalTiles,currentCottage()))add('create-world-sign',hasPlaceableKit(save.itemInstances,'world_sign')?'摆放庭院标牌':'制作庭院标牌',()=>approachStoragePoint(p,()=>performWorldSignAction({type:'create',tileId:p.id}),{placing:true}),{detail:hasPlaceableKit(save.itemInstances,'world_sign')?'使用背包中的标牌套件':`消耗${PLACEABLE_KIT_COSTS.world_sign.driftwood}份枯木，可展示持有物品图案`,disabled:(save.exploration.inventory.driftwood??0)<PLACEABLE_KIT_COSTS.world_sign.driftwood&&!hasPlaceableKit(save.itemInstances,'world_sign')});
  if(!choices.length)description+=' 暂时没有可用操作，可以在背包查看持有物品。';
  targetContext={target:p.id,generation:modalWriteGeneration,actions:runs};contextActions.show({title,description,actions:choices,point});bindSourceSoilContext(p);
 }

@@ -1,3 +1,4 @@
+import {PLACEABLE_KIT_COSTS} from './placeable-kit-costs.mjs';
 /** Ordinary local storage chests in the SAME farm authority as instance slots.
  * No plain-count inventory mirroring, network authority, or storage I/O here. */
 import {createChest,getChestActualCapacity,addChestItem,isChestEmpty} from './ported/objects/chest.mjs';
@@ -8,7 +9,7 @@ import {validateItemInstance,validateItemInstanceBank,applyInstanceBankCommand} 
 import {tileFromId} from './farm-grid.mjs';
 import {EXPLORATION_ITEMS} from './exploration-rules.mjs';
 import {STORAGE_CHEST_KIT_ID} from './workbench-catalog.mjs';
-export const STORAGE_CHEST_COST=Object.freeze({driftwood:4});
+export const STORAGE_CHEST_COST=PLACEABLE_KIT_COSTS.storage_chest_kit;
 export const STORAGE_CHEST_CAPACITY=getChestActualCapacity(createChest());
 const clone=v=>structuredClone(v),integer=v=>Number.isSafeInteger(v)&&v>=0;
 const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v)&&(Object.getPrototypeOf(v)===Object.prototype||Object.getPrototypeOf(v)===null);

@@ -1,0 +1,12 @@
+.workbench-view{display:grid;gap:12px;color:#694b32}
+.workbench-view .workbench-intro,.workbench-view .workbench-note{margin:0;font-size:12px;line-height:1.6;color:#8b7053}
+.workbench-view .workbench-note{font-size:11px;padding:4px 2px}
+.workbench-status{margin:0;padding:8px 12px;border-radius:10px;background:#e4ead3;color:#566941;font-size:12px;line-height:1.5}
+.workbench-status:empty{display:none}
+.workbench-recipe{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:start;gap:10px;border:1px solid #d2b086;border-radius:14px;padding:12px;background:#fff8e8;box-shadow:0 2px 0 #dac09e55}
+.workbench-recipe-info{min-width:0}
+.workbench-recipe h3{margin:0 0 4px;font-size:15px;line-height:1.4;color:#69482f}
+.workbench-recipe p{margin:0 0 7px;font-size:12px;line-height:1.5;color:#8a6e52}
+.workbench-recipe p.workbench-ingredient{margin:3px 0;font-size:11px;color:#6e734b;font-variant-numeric:tabular-nums}
+.workbench-recipe button{margin-top:8px;width:100%;min-height:38px;font-size:12px;border-radius:11px;background:#f5e2bf;color:#714c2e}
+.workbench-recipe button:disabled{opacity:.45;cursor:default}

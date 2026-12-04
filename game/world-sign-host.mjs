@@ -1,3 +1,6 @@
+import {PLACEABLE_KIT_COSTS} from './placeable-kit-costs.mjs';
+import {applyInstanceBankCommand} from './item-instance-bank.mjs';
+import * as itemRules from './ported/items/item.mjs';
 /** World signs live in the existing farm snapshot. Display ghosts never become owned inventory. */
 import {createSign,checkSignForAction} from './ported/objects/sign.mjs';
 import {assertItemInstance,serializeItemInstance,getOneItemInstance,qualifiedItemId} from './ported/items/item.mjs';
@@ -9,7 +12,7 @@ const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v)&&(Object.getPro
 const exact=(v,keys)=>record(v)&&Object.keys(v).sort().join(',')===[...keys].sort().join(',');
 export class WorldSignError extends Error{constructor(code){super(code);this.name='WorldSignError';this.code=code;}}
 const fail=code=>{throw new WorldSignError(code);};
-export const WORLD_SIGN_COST=Object.freeze({driftwood:2});
+export const WORLD_SIGN_COST=PLACEABLE_KIT_COSTS.world_sign;
 function tile(id){const p=tileFromId(id);if(!p||p.id!==id)fail('INVALID_WORLD_SIGN_TILE');return p;}
 function display(item,type){if(item===null){if(type!==0)fail('INVALID_WORLD_SIGN_DISPLAY_TYPE');return;}assertItemInstance(item);if(item.inventoryForbidden!==true||item.count!==1||![1,2,3,4,5].includes(type))fail('INVALID_WORLD_SIGN_DISPLAY');const serialized=serializeItemInstance(item);if(Object.keys(serialized).length!==Object.keys(item).length)fail('INVALID_WORLD_SIGN_TRANSIENT_METADATA');}
 export function createWorldSignLedger(){return{schemaVersion:1,revision:0,nextId:1,signs:[]};}
@@ -21,13 +24,13 @@ function nearby(sign,c){if(typeof c.near!=='function')fail('WORLD_SIGN_PROXIMITY
 function sourceSign(sign,c){if(typeof c.createSignBaseObject!=='function')fail('WORLD_SIGN_PROJECT_FACTORY_REQUIRED');const p=tile(sign.tileId),state=createSign({tile:{x:Math.floor(p.x/FARM_CELL),y:Math.floor(p.y/FARM_CELL)},itemId:'world_sign'},{createBaseObject:c.createSignBaseObject});assertItemInstance(state);if(qualifiedItemId(state)!=='(BC)world_sign')fail('WORLD_SIGN_PROJECT_FACTORY_MISMATCH');state.displayItem=clone(sign.displayItem);state.displayType=sign.displayType;return state;}
 /** Throws on any failure; the caller commits returned snapshots together under the farm lock/CAS. */
 export function applyWorldSignAction({ledger,bank,materials:owned},command,c={}){
- validateWorldSignLedger(ledger);validateItemInstanceBank(bank);materials(owned);if(!record(command))fail('INVALID_WORLD_SIGN_COMMAND');if(Object.hasOwn(command,'expectedRevision')&&(!integer(command.expectedRevision)||command.expectedRevision!==ledger.revision))fail('WORLD_SIGN_REVISION_CONFLICT');if(ledger.revision===Number.MAX_SAFE_INTEGER)fail('WORLD_SIGN_REVISION_LIMIT');const l=clone(ledger),b=clone(bank),m=clone(owned);let outcome;
+ validateWorldSignLedger(ledger);validateItemInstanceBank(bank);materials(owned);if(!record(command))fail('INVALID_WORLD_SIGN_COMMAND');if(Object.hasOwn(command,'expectedRevision')&&(!integer(command.expectedRevision)||command.expectedRevision!==ledger.revision))fail('WORLD_SIGN_REVISION_CONFLICT');if(ledger.revision===Number.MAX_SAFE_INTEGER)fail('WORLD_SIGN_REVISION_LIMIT');const l=clone(ledger),m=clone(owned);let b=clone(bank),outcome;
  if(command.type==='create'){
-  commandShape(command,['type','tileId']);if(l.signs.length>=1000||l.nextId===Number.MAX_SAFE_INTEGER)fail('WORLD_SIGN_CAPACITY_LIMIT');placeAllowed('create',command.tileId,null,l,c);if((m.driftwood??0)<2)fail('INSUFFICIENT_WORLD_SIGN_MATERIALS');const sign={id:'sign-'+l.nextId++,tileId:command.tileId,displayItem:null,displayType:0};sourceSign(sign,c);m.driftwood-=2;l.signs.push(sign);outcome={type:'create',signId:sign.id,tileId:sign.tileId,cost:clone(WORLD_SIGN_COST)};
+  commandShape(command,['type','tileId']);if(l.signs.length>=1000||l.nextId===Number.MAX_SAFE_INTEGER)fail('WORLD_SIGN_CAPACITY_LIMIT');placeAllowed('create',command.tileId,null,l,c);const kitSlot=b.slots.findIndex(item=>item!==null&&qualifiedItemId(item)==='(BC)world_sign');if(kitSlot<0&&(m.driftwood??0)<WORLD_SIGN_COST.driftwood)fail('INSUFFICIENT_WORLD_SIGN_MATERIALS');const sign={id:'sign-'+l.nextId++,tileId:command.tileId,displayItem:null,displayType:0};sourceSign(sign,c);if(kitSlot>=0)b=applyInstanceBankCommand(b,{type:'take',slot:kitSlot,count:1},{itemRules,clockTicks:c.clockTicks}).bank;else m.driftwood-=WORLD_SIGN_COST.driftwood;l.signs.push(sign);outcome={type:'create',signId:sign.id,tileId:sign.tileId,cost:kitSlot>=0?{world_sign:1}:clone(WORLD_SIGN_COST)};
  }else{
   const keys={move:['type','signId','tileId'],reclaim:['type','signId'],setDisplay:['type','signId','bankSlot'],setDisplayMaterial:['type','signId','itemId'],clearDisplay:['type','signId']}[command.type];if(!keys)fail('INVALID_WORLD_SIGN_COMMAND');commandShape(command,keys);const index=l.signs.findIndex(sign=>sign.id===command.signId);if(index<0)fail('WORLD_SIGN_NOT_FOUND');const sign=l.signs[index];nearby(sign,c);
   if(command.type==='move'){placeAllowed('move',command.tileId,sign,l,c);sign.tileId=command.tileId;outcome={type:'move',signId:sign.id,tileId:sign.tileId};}
-  else if(command.type==='reclaim'){if((m.driftwood??0)>Number.MAX_SAFE_INTEGER-2)fail('WORLD_SIGN_MATERIAL_LIMIT');m.driftwood=(m.driftwood??0)+2;l.signs.splice(index,1);outcome={type:'reclaim',signId:sign.id,refund:clone(WORLD_SIGN_COST)};}
+  else if(command.type==='reclaim'){if((m.driftwood??0)>Number.MAX_SAFE_INTEGER-WORLD_SIGN_COST.driftwood)fail('WORLD_SIGN_MATERIAL_LIMIT');m.driftwood=(m.driftwood??0)+WORLD_SIGN_COST.driftwood;l.signs.splice(index,1);outcome={type:'reclaim',signId:sign.id,refund:clone(WORLD_SIGN_COST)};}
   else if(command.type==='clearDisplay'){sign.displayItem=null;sign.displayType=0;outcome={type:'clearDisplay',signId:sign.id};}
   else{
    let item;

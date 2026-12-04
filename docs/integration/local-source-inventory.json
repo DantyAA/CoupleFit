@@ -1820,7 +1820,8 @@
       ],
       "verification": [
         "Entire source file read and per-member behavior/dependency map documented",
-        "Formal machine registry/query path and real workshop/kitchen material consumption connected;6 related transaction checks passed"
+        "Formal machine registry/query path and real workshop/kitchen material consumption connected;6 related transaction checks passed",
+        "Formal workbench now crafts three project placeable kits, reusing exact inventory/adjacent-chest source material flows. Sign/trap placement consumes owned kit before materials, atomically in same farm snapshot. Resource/refund/failure proof and Android+iPhone full craft/bag/place flow passed; existing direct-placement rules retained."
       ],
       "bytes": 20067,
       "sha256": "a721201cf0fe9948908b5f8b00805ad86b9cfc0bf1ca6c2f4eb2850a6aaba60d",
@@ -1828,7 +1829,8 @@
         "path": "docs/integration/CRAFTING_RECIPE_BATCH_01.md"
       },
       "additionalMethodMaps": [
-        "docs/integration/REGISTRY_CRAFTING_FORMAL_BATCH_01.md"
+        "docs/integration/REGISTRY_CRAFTING_FORMAL_BATCH_01.md",
+        "docs/integration/WORKBENCH_PLACEABLE_KITS_BATCH_01.md"
       ],
       "remaining": [
         "Complete source engine/content providers, additional item types, crafting menus and multiplayer authority not integrated; absent art/price is explicit"
@@ -9526,7 +9528,8 @@
       ],
       "verification": [
         "Entire 720-line source read with exact SHA; one focused executable model proof passed.",
-        "Formal placed workbench consumes source page constructor, recipe-availability VM and source craft transaction with real adjacent chest slots; actual canvas click/material deposit/craft/reload passed."
+        "Formal placed workbench consumes source page constructor, recipe-availability VM and source craft transaction with real adjacent chest slots; actual canvas click/material deposit/craft/reload passed.",
+        "Formal workbench now crafts three project placeable kits, reusing exact inventory/adjacent-chest source material flows. Sign/trap placement consumes owned kit before materials, atomically in same farm snapshot. Resource/refund/failure proof and Android+iPhone full craft/bag/place flow passed; existing direct-placement rules retained."
       ],
       "bytes": 22303,
       "sha256": "c9a3306961810a3f954e39e24b691adb2d1a66c384a0eef8a4a2f4b6a20ef305",
@@ -9535,7 +9538,10 @@
         "reviewedMembers": 25
       },
       "remaining": [
-        "Only project-owned single-output instant construction recipe exposed. Full recipe catalog/content, cooking seasoning entry, batch UI, generic pages/gamepad and world quest/achievement hooks not formally connected."
+        "Three project-owned single-output construction recipes formally exposed. Full source recipe catalog/content, cooking seasoning entry, batch UI, generic pages/gamepad and world quest/achievement hooks remain incomplete."
+      ],
+      "additionalMethodMaps": [
+        "docs/integration/WORKBENCH_PLACEABLE_KITS_BATCH_01.md"
       ]
     },
     {
@@ -13598,7 +13604,8 @@
       ],
       "verification": [
         "Full source reviewed with SHA checked; one focused lifecycle/provider proof and syntax passed.",
-        "Actual farm create/bait/day/catch/reclaim and failed-save conservation passed; real mobile canvas lifecycle and reload passed."
+        "Actual farm create/bait/day/catch/reclaim and failed-save conservation passed; real mobile canvas lifecycle and reload passed.",
+        "Formal workbench now crafts three project placeable kits, reusing exact inventory/adjacent-chest source material flows. Sign/trap placement consumes owned kit before materials, atomically in same farm snapshot. Resource/refund/failure proof and Android+iPhone full craft/bag/place flow passed; existing direct-placement rules retained."
       ],
       "bytes": 16106,
       "sha256": "49106735784b91108342e41f981d06c3a4ef630a8ec568020efccd5e626d0123",
@@ -13608,6 +13615,9 @@
       },
       "remaining": [
         "Own fixed pond/two placements/three fish/common bait only; source multiframe lid/water occlusion, careers, special bait, all waters, skill feedback and multiplayer transport remain."
+      ],
+      "additionalMethodMaps": [
+        "docs/integration/WORKBENCH_PLACEABLE_KITS_BATCH_01.md"
       ]
     },
     {
@@ -14099,7 +14109,8 @@
         "game/farm-calendar-store.mjs"
       ],
       "verification": [
-        "Actual farm transaction create/display/clear/move/reclaim and failed-save resource conservation passed."
+        "Actual farm transaction create/display/clear/move/reclaim and failed-save resource conservation passed.",
+        "Formal workbench now crafts three project placeable kits, reusing exact inventory/adjacent-chest source material flows. Sign/trap placement consumes owned kit before materials, atomically in same farm snapshot. Resource/refund/failure proof and Android+iPhone full craft/bag/place flow passed; existing direct-placement rules retained."
       ],
       "bytes": 4885,
       "sha256": "e9a484b4887a26d665b18065d2af0e63d1dd74f74959cdf84856420427854dd4",
@@ -14109,6 +14120,9 @@
       },
       "remaining": [
         "Move has transaction support but no dedicated move UI yet; unsupported item illustrations use explicit name fallback; multiplayer transport not connected."
+      ],
+      "additionalMethodMaps": [
+        "docs/integration/WORKBENCH_PLACEABLE_KITS_BATCH_01.md"
       ]
     },
     {
@@ -14363,7 +14377,8 @@
       "verification": [
         "Entire source read with original SHA checked. One focused executable model proof and syntax passed.",
         "Actual buildable/movable/reclaimable workbench, 8-neighbor source chest discovery, source CraftingPage transaction and same-farm kit output connected; focused conservation and real mobile canvas interaction passed.",
-        "Final real mobile chain passed material deposit -> source craft -> ground-context kit placement -> two chests after reload, no duplicate charge/health change. Placement waits for actor clearance without weakening collision checks."
+        "Final real mobile chain passed material deposit -> source craft -> ground-context kit placement -> two chests after reload, no duplicate charge/health change. Placement waits for actor clearance without weakening collision checks.",
+        "Formal workbench now crafts three project placeable kits, reusing exact inventory/adjacent-chest source material flows. Sign/trap placement consumes owned kit before materials, atomically in same farm snapshot. Resource/refund/failure proof and Android+iPhone full craft/bag/place flow passed; existing direct-placement rules retained."
       ],
       "bytes": 3354,
       "sha256": "766aadf26cdf64a75f450a6b44caed6496907d8addfc2bd2827f69156ed9c075",
@@ -14373,6 +14388,9 @@
       },
       "remaining": [
         "Formal mode is explicitly local-farm-atomic under existing farm lock/CAS, not source network mutex success. Multiplayer permission/lock transport and all source menu/world hooks remain unconnected. Existing multi-day recipes are not bypassed."
+      ],
+      "additionalMethodMaps": [
+        "docs/integration/WORKBENCH_PLACEABLE_KITS_BATCH_01.md"
       ]
     },
     {

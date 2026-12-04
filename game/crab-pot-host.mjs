@@ -1,3 +1,6 @@
+import {PLACEABLE_KIT_COSTS} from './placeable-kit-costs.mjs';
+import {applyInstanceBankCommand,validateItemInstanceBank} from './item-instance-bank.mjs';
+import * as itemRules from './ported/items/item.mjs';
 /** Project pond traps hosted in the single farm snapshot. No original fish data. */
 import {createSourceCrabPot,placeCrabPot,validCrabPotLocation,dropBaitInCrabPot,crabPotDayUpdate,checkCrabPotAction,removeCrabPot} from './ported/objects/crab-pot.mjs';
 import {createProjectItemRegistry} from './project-item-registry.mjs';
@@ -10,7 +13,7 @@ import {farmPondOpenWater} from './ported/fishing/farm-pond-cast-water.mjs';
 import {assertItemInstance,qualifiedItemId} from './ported/items/item.mjs';
 const clone=structuredClone,int=n=>Number.isSafeInteger(n)&&n>=0,exact=(v,k)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===[...k].sort().join(',');
 const fail=code=>{const e=new Error(code);e.code=code;throw e;};
-export const CRAB_POT_COST=Object.freeze({driftwood:4,wildFiber:2});
+export const CRAB_POT_COST=PLACEABLE_KIT_COSTS.river_trap;
 const species=['silverMinnow','moonGoby','blossomDace'];
 const junk=['driftwood','wildFiber','pebble','reed','shell'];
 const registry=createProjectItemRegistry(),location={id:'couplefit.public-pond'};
@@ -26,10 +29,11 @@ export function crabPotSourceState(t,calendar,seed,traps){return source(t,calend
 export function applyCrabPotAction(farm,command,context={}){
  const original=farm.crabPots??createCrabPotLedger(farm.calendar);validateCrabPotLedger(original,farm.calendar);if(!farm.fishery)fail('CRAB_POT_FISHERY_REQUIRED');if(!command||typeof command.type!=='string')fail('INVALID_CRAB_POT_COMMAND');
  const l=clone(original),materials=clone(farm.exploration.inventory),fishery=clone(farm.fishery),p=providers(l.traps,farm.calendar,fishery.seed);let outcome={type:command.type};
+ let bank=farm.itemInstances?clone(farm.itemInstances):undefined;if(bank)validateItemInstanceBank(bank);
  if(l.revision===Number.MAX_SAFE_INTEGER)fail('CRAB_POT_REVISION_LIMIT');
  const near=id=>{const t=tile(id),player=context.player;if(!player||![player.x,player.y].every(Number.isFinite)||Math.hypot(player.x-t.x,player.y-t.y)>190||farmPondOpenWater(player))fail('CRAB_POT_TOO_FAR');};
  if(command.type==='create'){
-  if(!exact(command,['type','tileId'])||l.traps.length>=2||l.nextId===Number.MAX_SAFE_INTEGER)fail('INVALID_CRAB_POT_COMMAND');near(command.tileId);const t={id:'trap-'+l.nextId,tileId:command.tileId,baited:false,heldItem:null},g=grid(t.tileId),state=source(t,farm.calendar,fishery.seed,l.traps),placed=placeCrabPot(state,{}, {location,x:g.x*64,y:g.y*64,who:{id:'self'}},p);if(!placed.value)fail('CRAB_POT_PLACEMENT_REJECTED');for(const[k,n]of Object.entries(CRAB_POT_COST))if((materials[k]??0)<n)fail('CRAB_POT_MATERIALS_REQUIRED');for(const[k,n]of Object.entries(CRAB_POT_COST))materials[k]-=n;l.nextId++;l.traps.push(t);outcome.id=t.id;
+  if(!exact(command,['type','tileId'])||l.traps.length>=2||l.nextId===Number.MAX_SAFE_INTEGER)fail('INVALID_CRAB_POT_COMMAND');near(command.tileId);const t={id:'trap-'+l.nextId,tileId:command.tileId,baited:false,heldItem:null},g=grid(t.tileId),state=source(t,farm.calendar,fishery.seed,l.traps),placed=placeCrabPot(state,{}, {location,x:g.x*64,y:g.y*64,who:{id:'self'}},p);if(!placed.value)fail('CRAB_POT_PLACEMENT_REJECTED');const kitSlot=bank?.slots.findIndex(item=>item!==null&&qualifiedItemId(item)==='(BC)river_trap')??-1;if(kitSlot>=0)bank=applyInstanceBankCommand(bank,{type:'take',slot:kitSlot,count:1},{itemRules,clockTicks:context.clockTicks}).bank;else{for(const[k,n]of Object.entries(CRAB_POT_COST))if((materials[k]??0)<n)fail('CRAB_POT_MATERIALS_REQUIRED');for(const[k,n]of Object.entries(CRAB_POT_COST))materials[k]-=n;}l.nextId++;l.traps.push(t);outcome.id=t.id;
  }else if(command.type==='day'){
   if(!exact(command,['type']))fail('INVALID_CRAB_POT_COMMAND');const day=totalDays(farm.calendar);if(l.lastDay>=day)return{ledger:l,materials,fishery,outcome:{type:'day',changed:false}};
   l.traps=l.traps.map(t=>pack(t,crabPotDayUpdate(source(t,farm.calendar,fishery.seed,l.traps),p).state));l.lastDay=day;
@@ -39,5 +43,5 @@ export function applyCrabPotAction(farm,command,context={}){
   else if(command.type==='reclaim'){if(t.baited||t.heldItem!==null)fail('CRAB_POT_NOT_EMPTY');removeCrabPot(state,{},p);for(const[k,n]of Object.entries(CRAB_POT_COST)){if((materials[k]??0)>Number.MAX_SAFE_INTEGER-n)fail('CRAB_POT_INVENTORY_LIMIT');materials[k]=(materials[k]??0)+n;}l.traps.splice(index,1);}
   else{if(t.heldItem===null)fail('CRAB_POT_NOT_READY');let received=null;const r=checkCrabPotAction(state,{who:{id:'self',isLocalPlayer:true,isMoving:false,facingDirection:0}}, {...p,addItemToInventoryBool:item=>{const id=item.itemId,target=Object.hasOwn(FISH,id)?fishery.inventory:Object.hasOwn(EXPLORATION_ITEMS,id)?materials:null;if(!target||item.count!==1||item.quality!==0||(target[id]??0)>=Number.MAX_SAFE_INTEGER)return{accepted:false,intents:[]};target[id]=(target[id]??0)+1;received=id;return{accepted:true,intents:[]};}});if(!r.value||!received)fail('CRAB_POT_INVENTORY_LIMIT');l.traps[index]=pack(t,r.state);fishery.revision++;outcome.itemId=received;outcome.quantity=1;}
  }
- l.revision++;validateCrabPotLedger(l,farm.calendar);return{ledger:l,materials,fishery,outcome};
+ l.revision++;validateCrabPotLedger(l,farm.calendar);return{ledger:l,materials,fishery,outcome,bank};
 }

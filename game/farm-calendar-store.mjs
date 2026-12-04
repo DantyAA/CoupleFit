@@ -291,8 +291,8 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
         case 'crabPotAction':{
           if(!supportsCrabPots)fail('CRAB_POTS_NOT_READY','此版本不支持鱼笼。');
           if(!exact(command,['type','command'])||!integer(expectedRevision)||command.command?.type==='day')fail('INVALID_COMMAND','鱼笼操作参数无效。');
-          const context=checkedGrassContext(crabPotContext),result=applyCrabPotAction(state,command.command,context);
-          state.crabPots=result.ledger;state.exploration.inventory=result.materials;state.fishery=result.fishery;
+          const context=checkedGrassContext(crabPotContext),result=applyCrabPotAction(state,command.command,{...context,clockTicks:()=>String(BigInt(Date.now())*10000n+621355968000000000n)});
+          state.crabPots=result.ledger;state.exploration.inventory=result.materials;state.fishery=result.fishery;if(result.bank)state.itemInstances=result.bank;
           if(result.outcome.type==='collect'&&Object.hasOwn(state.fishery.inventory,result.outcome.itemId))questEvents.push({activity:'fishing',itemId:result.outcome.itemId,quantity:result.outcome.quantity});break;
         }
         case 'fisheryAction':{
@@ -422,7 +422,7 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
           if(!supportsWorldSigns)fail('WORLD_SIGNS_NOT_READY','World signs are not enabled.');
           if(!exact(command,['type','command'])||!integer(expectedRevision))fail('INVALID_COMMAND','Reopen the sign to continue.');
           const context=checkedGrassContext(worldSignContext),ledger=state.worldSigns??createWorldSignLedger(),world=worldSignWorld({...state,worldSigns:ledger},{...context,soil:snapshot.soilCandidate??state.soil}),registry=createProjectItemRegistry();
-          const result=applyWorldSignAction({ledger,bank:state.itemInstances??createItemInstanceBank(24),materials:state.exploration.inventory},command.command,{near:world.near,canPlace:world.canPlace,createSignBaseObject:(tile,id)=>{if(id!=='world_sign')throw Error('WORLD_SIGN_UNKNOWN_TEMPLATE');return{...registry.createItem('(BC)world_sign'),tileLocation:tile};},createMaterialItem:(id,count)=>registry.createItem('(O)'+id,count)});
+          const result=applyWorldSignAction({ledger,bank:state.itemInstances??createItemInstanceBank(24),materials:state.exploration.inventory},command.command,{near:world.near,canPlace:world.canPlace,createSignBaseObject:(tile,id)=>{if(id!=='world_sign')throw Error('WORLD_SIGN_UNKNOWN_TEMPLATE');return{...registry.createItem('(BC)world_sign'),tileLocation:tile};},createMaterialItem:(id,count)=>registry.createItem('(O)'+id,count),clockTicks:()=>String(BigInt(Date.now())*10000n+621355968000000000n)});
           state.worldSigns=result.ledger;state.itemInstances=result.bank;state.exploration.inventory=result.materials;break;
         }
         case 'workbenchCraft': {
