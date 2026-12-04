@@ -255,3 +255,7 @@ Debris亦已冻结，累计269/1078有处理记录；实际世界碎片渲染与
 ### 输入与观赏植物适配，2026-12-04
 
 累计276/1078有处理记录。OptionsInputListener/TextEntry、CosmeticPlant完整适配，仍adapter-only。当前主端独占OptionsPage、AdvancedGameOptions、Pan/Wand/Raft对应模块；另一端避免重复。实时页仍按实际状态展示，不把配置/绘制VM冒充完整界面与世界功能。正在取消本分支被最新版本取代的旧CI运行，保留最新版本完整CI；取消不记为通过。
+
+### 探索工具、设置整页与文本核心，2026-12-04
+
+累计282/1078有处理记录。Pan/Wand/Raft、OptionsPage、AdvancedGameOptions、TextBox六源完整逐成员适配；仍adapter-only，真实淘金/回城/木筏世界事务与完整设置页、IME尚未接。TextBox的源粘贴长度与Int32规则如实保留，没有改动健康体重表单。主端下一批独占KeyboardDispatcher、InventoryPage、HUDMessage/DayTimeMoneyBox；另一端请避开。每模块一次必要证明及语法，未扩大回归。

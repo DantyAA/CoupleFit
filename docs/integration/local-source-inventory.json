@@ -8875,11 +8875,22 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/menus/advanced-game-options.mjs"
+      ],
+      "verification": [
+        "Full source reviewed with verified SHA; one focused provider lifecycle and syntax passed."
+      ],
       "bytes": 21426,
-      "sha256": "522ee4c60bcf92cc7e927e1703b451299ef134d868ae81209c88814891a6dc84"
+      "sha256": "522ee4c60bcf92cc7e927e1703b451299ef134d868ae81209c88814891a6dc84",
+      "methodMap": {
+        "path": "docs/integration/ADVANCED_OPTIONS_BATCH_01.md",
+        "reviewedMembers": 30
+      },
+      "remaining": [
+        "Actual new-game configuration/seed/world generation and full UI not integrated; no world created by setting flags."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/AnimalPage.cs",
@@ -10340,11 +10351,22 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/menus/options-page.mjs"
+      ],
+      "verification": [
+        "Full source reviewed with verified SHA; one focused provider lifecycle and syntax passed."
+      ],
       "bytes": 25451,
-      "sha256": "d95a0dd3b70d4f2652f70ade7f9bff31c5cc652c398d5d7d923f95251c668fd5"
+      "sha256": "d95a0dd3b70d4f2652f70ade7f9bff31c5cc652c398d5d7d923f95251c668fd5",
+      "methodMap": {
+        "path": "docs/integration/OPTIONS_PAGE_BATCH_01.md",
+        "reviewedMembers": 26
+      },
+      "remaining": [
+        "Actual full project settings UI, platform/screenshot/network providers not integrated; original atlas not supplied."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/OptionsPlusMinus.cs",
@@ -10954,11 +10976,22 @@
         "Microsoft.Xna.Framework.Input",
         "StardewValley.SDKs.Steam"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/menus/text-box.mjs"
+      ],
+      "verification": [
+        "Full source reviewed with verified SHA; one focused provider lifecycle and syntax passed."
+      ],
       "bytes": 5761,
-      "sha256": "b5df625e4f1a557c398f2eae84998d802a5de4ecf705a93fb131ea68e2a1c9eb"
+      "sha256": "b5df625e4f1a557c398f2eae84998d802a5de4ecf705a93fb131ea68e2a1c9eb",
+      "methodMap": {
+        "path": "docs/integration/TEXT_BOX_BATCH_01.md",
+        "reviewedMembers": 9
+      },
+      "remaining": [
+        "Actual DOM/IME/native focus, filtering/font and keyboard dispatcher host not integrated; health forms untouched."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/TextBoxEvent.cs",
@@ -16540,11 +16573,22 @@
         "System.Collections.Generic",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/tools/pan.mjs"
+      ],
+      "verification": [
+        "Full source reviewed with verified SHA; one focused provider lifecycle and syntax passed."
+      ],
       "bytes": 7355,
-      "sha256": "b11c2f5180a948c5615339c8d5a036aee30044eaa64e04737aa9ace462153c13"
+      "sha256": "b11c2f5180a948c5615339c8d5a036aee30044eaa64e04737aa9ace462153c13",
+      "methodMap": {
+        "path": "docs/integration/EXPLORATION_TOOLS_BATCH_01.md",
+        "reviewedMembers": 12
+      },
+      "remaining": [
+        "Actual ore-pan point CAS, rewards inventory and actor/world transaction not integrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Tools/Pickaxe.cs",
@@ -16582,11 +16626,22 @@
       "imports": [
         "Microsoft.Xna.Framework"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/tools/raft.mjs"
+      ],
+      "verification": [
+        "Full source reviewed with verified SHA; one focused provider lifecycle and syntax passed."
+      ],
       "bytes": 1354,
-      "sha256": "33b1111d0c195bb6a13b1a3e297a7b81cb58b96405cbe4423025ab968750f1cd"
+      "sha256": "33b1111d0c195bb6a13b1a3e297a7b81cb58b96405cbe4423025ab968750f1cd",
+      "methodMap": {
+        "path": "docs/integration/EXPLORATION_TOOLS_BATCH_01.md",
+        "reviewedMembers": 5
+      },
+      "remaining": [
+        "Actual water/collision/actor movement transaction and visuals not integrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Tools/Shears.cs",
@@ -16654,11 +16709,22 @@
         "StardewValley.Extensions",
         "StardewValley.Locations"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/tools/wand.mjs"
+      ],
+      "verification": [
+        "Full source reviewed with verified SHA; one focused provider lifecycle and syntax passed."
+      ],
       "bytes": 2625,
-      "sha256": "9db9620f458ef9e63ef690b7793eae8623641d8d68c220a5ca4c625b2c96b7e7"
+      "sha256": "9db9620f458ef9e63ef690b7793eae8623641d8d68c220a5ca4c625b2c96b7e7",
+      "methodMap": {
+        "path": "docs/integration/EXPLORATION_TOOLS_BATCH_01.md",
+        "reviewedMembers": 6
+      },
+      "remaining": [
+        "Fresh authorized home/warp continuation and actor animation not integrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Tools/WateringCan.cs",
