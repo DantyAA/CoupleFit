@@ -11071,12 +11071,16 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "adapter-not-integrated",
+      "status": "partial-runtime-connected",
       "destination": [
-        "game/ported/quests/special-orders-board.mjs"
+        "game/ported/quests/special-orders-board.mjs",
+        "game/special-order-host.mjs",
+        "game/special-order-view.mjs",
+        "game/farm-calendar-store.mjs"
       ],
       "verification": [
-        "Actual entire source read and exact SHA checked; focused pure provider or conservation proof passed."
+        "Actual entire source read and exact SHA checked; focused pure provider or conservation proof passed.",
+        "Formal island order UI and farm acceptance consume source board buttons and explicit accept plans. Real harvest/gather/reel, atomic acceptance/reward failure, duplicate refusal, retained unclaimed reward and actual next-week renewal passed; Android formal acceptance/claim/reload/renewal passed."
       ],
       "bytes": 15457,
       "sha256": "122e679ffe33e05dd75f7080cd55e50bb5f01c52efa600501d0f4782981d17a2",
@@ -11085,7 +11089,10 @@
         "reviewedMembers": 11
       },
       "remaining": [
-        "Pure executable model only; actual formal menu/player/world lifecycle, rendering, network ownership and source assets remain unintegrated."
+        "Existing single project order formally connected. Two-choice catalog generation, full source board render VM, gamepad/resize/hover lifecycle, multiplayer ownership and complete history remain incomplete."
+      ],
+      "additionalMethodMaps": [
+        "docs/integration/SPECIAL_ORDER_BOARD_FORMAL_BATCH_01.md"
       ]
     },
     {
@@ -15544,6 +15551,9 @@
       },
       "remaining": [
         "Only project local farm participant; actual multiplayer authority, full source data, NPCs, world/event bindings, donation CAS, original content and art remain incomplete."
+      ],
+      "additionalMethodMaps": [
+        "docs/integration/SPECIAL_ORDER_BOARD_FORMAL_BATCH_01.md"
       ]
     },
     {
