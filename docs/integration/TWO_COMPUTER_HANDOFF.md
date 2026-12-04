@@ -251,3 +251,7 @@ Debris亦已冻结，累计269/1078有处理记录；实际世界碎片渲染与
 累计273/1078有处理记录：Options.cs全2146行/35行为完成可执行适配，平台/网络/完整设置页尚未接。下一批OptionsInputListener/TextEntry仍主端独占。
 
 远端main最新3701a587a16881fa591293886345057c7570e12b（父de788）增加移动CI镜像修复及云端星愿确认。主端已审阅该提交，单独复用其官方HTTPS Ubuntu镜像及APT有限超时、拆分安装步骤；保留本端npm ci锁定版本、原unit/mobile/PWA完整测试和45分钟上限。没有用main较旧Playwright1.51.1覆盖本端1.55.1，也没有覆盖actor-bound cloud。云端星愿/陪伴整批尚未合并，既有actor绑定冲突仍需对齐；不声明已部署SQL或完整合并。
+
+### 输入与观赏植物适配，2026-12-04
+
+累计276/1078有处理记录。OptionsInputListener/TextEntry、CosmeticPlant完整适配，仍adapter-only。当前主端独占OptionsPage、AdvancedGameOptions、Pan/Wand/Raft对应模块；另一端避免重复。实时页仍按实际状态展示，不把配置/绘制VM冒充完整界面与世界功能。正在取消本分支被最新版本取代的旧CI运行，保留最新版本完整CI；取消不记为通过。

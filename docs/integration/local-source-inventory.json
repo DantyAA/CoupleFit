@@ -10313,11 +10313,22 @@
         "System.Collections.Generic",
         "System.Linq"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/menus/options-input-listener.mjs"
+      ],
+      "verification": [
+        "Entire source read and SHA verified; one focused provider proof and syntax passed."
+      ],
       "bytes": 3559,
-      "sha256": "e49242f5411bc66320094f9b76c6fe8a335fe856cd6f62267c88ba50525e77e6"
+      "sha256": "e49242f5411bc66320094f9b76c6fe8a335fe856cd6f62267c88ba50525e77e6",
+      "methodMap": {
+        "path": "docs/integration/OPTIONS_INPUT_BATCH_01.md",
+        "reviewedMembers": 4
+      },
+      "remaining": [
+        "Actual settings page focus, rebind ticks and native keyboard dispatch not integrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/OptionsPage.cs",
@@ -10421,11 +10432,22 @@
         "Microsoft.Xna.Framework",
         "Microsoft.Xna.Framework.Graphics"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/menus/options-text-entry.mjs"
+      ],
+      "verification": [
+        "Entire source read and SHA verified; one focused provider proof and syntax passed."
+      ],
       "bytes": 900,
-      "sha256": "5a0d0a1c4cdd021ba73a434ae44e49f3b04e36e6eff8f2563cd4ebe36279b113"
+      "sha256": "5a0d0a1c4cdd021ba73a434ae44e49f3b04e36e6eff8f2563cd4ebe36279b113",
+      "methodMap": {
+        "path": "docs/integration/OPTIONS_INPUT_BATCH_01.md",
+        "reviewedMembers": 3
+      },
+      "remaining": [
+        "Actual TextBox focus/render handle and settings page not integrated; serialized snapshots require rebind."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/PI_ItemList.cs",
@@ -15823,11 +15845,22 @@
         "System",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/world/cosmetic-plant.mjs"
+      ],
+      "verification": [
+        "Entire source read and SHA verified; one focused provider proof and syntax passed."
+      ],
       "bytes": 3191,
-      "sha256": "8be8e3c417bcd2c1a7dbab0f8ed8ef643145796b44bf409b111168c419fd7dc9"
+      "sha256": "8be8e3c417bcd2c1a7dbab0f8ed8ef643145796b44bf409b111168c419fd7dc9",
+      "methodMap": {
+        "path": "docs/integration/COSMETIC_PLANT_BATCH_01.md",
+        "reviewedMembers": 8
+      },
+      "remaining": [
+        "Actual ornamental grass/world seeded drops, atlas and terrain registry not integrated. Does not replace player flowers or feed grass."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.TerrainFeatures/Flooring.cs",
