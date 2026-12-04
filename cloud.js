@@ -6,7 +6,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
  let gameReadVersion=0, gameAccountVersion=0, gameSnapshot=null, gameBusy=false, stagePreview=null;
  const gameNames={'1f430':'兔兔','1f431':'猫咪','1f436':'小狗','1f43b':'小熊','1f43c':'熊猫','1f98a':'狐狸','1f427':'企鹅','1f439':'仓鼠','1f9a6':'水獭'};
  function clearGamePreview(message,canRefresh=false){
-   $('cloudWishPanel')?.remove();gameSnapshot=null;clearStageReview();$('cloudReviewPanel').hidden=true;$('cloudReviewStage').replaceChildren();$('cloudStageForm').hidden=true;$('cloudStageSummary').textContent='';$('cloudAdoptForm').hidden=true;$('cloudPetData').hidden=true;$('cloudPetWallet').textContent='';
+   $('cloudHistoryPanel')?.remove();$('cloudWishPanel')?.remove();gameSnapshot=null;clearStageReview();$('cloudReviewPanel').hidden=true;$('cloudReviewStage').replaceChildren();$('cloudStageForm').hidden=true;$('cloudStageSummary').textContent='';$('cloudAdoptForm').hidden=true;$('cloudPetData').hidden=true;$('cloudPetWallet').textContent='';
    $('cloudPetList').replaceChildren();$('cloudCreditForm').hidden=true;$('cloudCareProgress').textContent='';$('cloudDailyCredits').replaceChildren();$('cloudClaimCare').disabled=true;$('cloudClaimCare').dataset.locked='true';$('cloudPetStatus').textContent=message;
    $('cloudPetRefresh').disabled=!canRefresh;
  }
@@ -241,6 +241,79 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
  }
 
 
+
+ const historyItems={scarf:'围巾',trip:'旅行',treat:'宠物零食'};
+ function validResourceHistory(h,end){
+   if(!h||h.schema_version!==1||!validCompanionDay(end)||end<'1900-01-14'||h.end_day!==end||
+      !validCompanionDay(h.server_day)||end>h.server_day||!validCompanionDay(h.start_day)||
+      Date.parse(end)-Date.parse(h.start_day)!==13*86400000||
+      !Array.isArray(h.credits)||h.credits.length>56||!Array.isArray(h.spends))return false;
+   const within=d=>validCompanionDay(d)&&d>=h.start_day&&d<=end;
+   const species=v=>typeof v==='string'&&Object.hasOwn(gameNames,v);
+   const creditKeys=new Set(),requests=new Set();
+   for(const c of h.credits){
+     if(!c||!within(c.day)||typeof c.kind!=='string'||!Object.hasOwn(dailyKinds,c.kind)||
+        c.slot!==(['movement','rest'].includes(c.kind)?'activity':c.kind)||
+        c.coins!==1||c.food!==(['meal','measurement'].includes(c.kind)?1:0)||
+        c.xp!==(c.kind==='measurement'?5:2)||(c.species!==null&&!species(c.species))||
+        !(c.stage_start===null&&c.goal_version===null||
+          validCompanionDay(c.stage_start)&&c.stage_start<=c.day&&Date.parse(c.day)-Date.parse(c.stage_start)<=13*86400000&&validCount(c.goal_version)&&c.goal_version>0))return false;
+     const key=c.day+'|'+c.slot;if(creditKeys.has(key))return false;creditKeys.add(key);
+   }
+   for(const p of h.spends){
+     if(!p||!within(p.day)||!species(p.species)||typeof p.item!=='string'||!Object.hasOwn(historyItems,p.item)||
+        typeof p.request_id!=='string'||!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(p.request_id)||
+        p.coins!==({scarf:3,trip:2,treat:0}[p.item])||p.food!==(p.item==='treat'?1:0))return false;
+     const key=p.request_id.toLowerCase();if(requests.has(key))return false;requests.add(key);
+   }
+   return true;
+ }
+ function attachResourceHistory(snapshot){
+   const make=(tag,id,label)=>{const e=document.createElement(tag);if(id)e.id=id;if(label)e.textContent=label;return e};
+   const panel=make('section','cloudHistoryPanel'),form=make('form','cloudHistoryForm'),label=make('label','','查询截止日（服务端 UTC）'),end=make('input','cloudHistoryEnd'),read=make('button','cloudHistoryRead','读取14天资源流水'),status=make('p','cloudHistoryStatus'),content=make('div','cloudHistoryContent');
+   end.type='date';end.min='1900-01-14';end.max=snapshot.server_day;end.value=snapshot.server_day;end.required=true;
+   read.type='submit';status.setAttribute('role','status');label.append(end);form.append(label,read);
+   panel.append(make('h3','','本人云端资源账本'),make('p','','核对健康入账、经验归属、计划版本和道具消费。每次查询14天，含截止日；不含星徽、星愿或旧本机流水，不改变余额。'),form,status,content);
+   $('cloudPetData').append(panel);
+   let version=0;
+   function render(h){
+     content.replaceChildren(make('p','','查询区间 '+h.start_day+' 至 '+h.end_day+' · 服务端日期 '+h.server_day));
+     const section=(title,id,rows,describe)=>{
+       content.append(make('h4','',title+' · '+rows.length+' 条'));
+       if(!rows.length){content.append(make('p','','此区间暂无记录。'));return}
+       const list=make('ul',id);
+       for(const row of rows){
+         const li=make('li','',describe(row));li.style.overflowWrap='anywhere';list.append(li);
+       }
+       content.append(list);
+     };
+     section('健康入账','cloudHistoryCredits',h.credits,c=>c.day+' · '+dailyKinds[c.kind]+' · +'+c.coins+' 星星 / +'+c.food+' 零食 / '+c.xp+' XP · '+(c.species===null?'经验尚未分配':'经验归属：'+gameNames[c.species])+' · '+(c.stage_start===null?'未记录计划版本':'原始计划 '+c.stage_start+' · 版本 '+c.goal_version));
+     section('道具消费','cloudHistorySpends',h.spends,p=>p.day+' · '+historyItems[p.item]+' · '+gameNames[p.species]+' · −'+p.coins+' 星星 / −'+p.food+' 零食 · 请求 '+p.request_id);
+   }
+   const reset=()=>{++version;content.replaceChildren();status.textContent='请读取所选日期的历史流水。'};
+   end.oninput=reset;end.onchange=reset;
+   form.onsubmit=async e=>{
+     e.preventDefault();
+     const day=end.value;
+     if(gameBusy||!user||!member||!panel.isConnected||gameSnapshot!==snapshot)return;
+     reset();
+     if(!validCompanionDay(day)||day<end.min||day>end.max){status.textContent='请选择有效历史截止日。';return}
+     const request=version,account=gameAccountVersion,owner=user.id;
+     const active=()=>panel.isConnected&&gameSnapshot===snapshot&&request===version&&account===gameAccountVersion&&owner===user?.id&&!!member&&end.value===day;
+     status.textContent='正在读取本人资源流水…';
+     try{
+       const {data,error}=await sb.rpc('cf_resource_history',{p_end:day});
+       if(!active())return;
+       if(error)throw error;
+       if(!validResourceHistory(data,day))throw Error('invalid resource history');
+       render(data);status.textContent='已读取本人云端资源流水。';
+     }catch(error){
+       if(!active())return;
+       status.textContent=['PGRST202','42883'].includes(error?.code)?'云端资源历史服务尚未部署；原有资源保持不变。':'资源流水读取失败，未将错误当作空记录。';
+     }
+   };
+ }
+
  function validWishCollection(s){
    if(!s||typeof s!=='object'||Array.isArray(s)||s.rule!=='daily_health_choice_v1'||!validCompanionDay(s.server_day)||!Array.isArray(s.available_days)||!Array.isArray(s.claims))return false;
    const seen=new Set();
@@ -359,6 +432,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
      if(!data.pets.length){const li=document.createElement('li');li.textContent='云端暂无已领养宠物；本机宠物未被迁移。';$('cloudPetList').append(li);}
      gameSnapshot=data;
      attachWishCollection();
+     if(validCompanionDay(data.server_day))attachResourceHistory(data);
      const cp=$('cloudCreditPet');cp.replaceChildren();
      for(const p of data.pets){const o=document.createElement('option');o.value=p.species;o.textContent=p.display_name||names[p.species];cp.append(o);}
      $('cloudCreditKind').value='';$('cloudCreditForm').hidden=!data.pets.length;
