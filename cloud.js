@@ -1114,6 +1114,39 @@ $('signup').onclick=async()=>{if(!$('authForm').reportValidity())return;const {e
 $('logout').onclick=async()=>{recoveryOptIn=false;++gameAccountVersion;++gameReadVersion;member=null;user=null;resetManagementAccount('已退出云端评价。');setGameBusy(false);$('cloudPetActionStatus').textContent='';clearGamePreview('已退出云端档案预览。');await sb.auth.signOut();location.reload()};
 async function refresh(){const {data,error}=await sb.from('cf_records').select('*').order('day',{ascending:false});if(error){msg(error.message);return}cloudRows=data;const el=$('history');el.replaceChildren();for(const r of data){const p=document.createElement('p');p.textContent=r.day+' · '+(r.user_id===user.id?member.role:member.role==='男方'?'女方':'男方')+' · '+r.weight+'斤 · 体脂 '+(r.fat??'未填');el.append(p);for(const path of r.photos){const b=document.createElement('button');b.textContent='查看截图';b.onclick=async()=>{const {data,error}=await sb.storage.from('cf-images').download(path);if(error){alert(error.message);return}const img=document.createElement('img');img.src=URL.createObjectURL(data);img.onload=()=>URL.revokeObjectURL(img.src);b.replaceWith(img)};el.append(b)}}$('latest').textContent='云端打卡 '+data.length+' 条';if(window.cfSetTrend)window.cfSetTrend(data.map(r=>({who:r.user_id===user.id?member.role:member.role==='男方'?'女方':'男方',date:r.day,weight:r.weight,fat:r.fat,muscle:r.muscle,water:r.water,sleep:r.sleep,period:r.period,unwell:r.unwell})));}
 
-$('form').addEventListener('submit',async e=>{if(!user)return;e.preventDefault();e.stopImmediatePropagation();if(!member){$('status').textContent='请等待账号绑定';return}const button=$('form').querySelector('button');button.disabled=true;const uploaded=[];try{const day=$('date').value;const old=cloudRows.find(r=>r.user_id===user.id&&r.day===day);if(old&&!confirm('更新当天记录并保留原截图？'))return;const photos=[...(old?.photos||[])];for(const f of $('photos').files){const path=user.id+'/'+day+'/'+crypto.randomUUID();const {error}=await sb.storage.from('cf-images').upload(path,f,{contentType:f.type});if(error)throw error;uploaded.push(path);photos.push(path)}const row={user_id:user.id,day,photos,notes:$('notes').value,period:$('period').checked,unwell:$('unwell').checked};for(const k of ['weight','fat','muscle','water','sleep'])row[k]=$(k).value?Number($(k).value):null;const {error}=await sb.from('cf_records').upsert(row);if(error)throw error;uploaded.length=0;$('photos').value='';$('preview').replaceChildren();if($('photoCount'))$('photoCount').textContent='尚未选择截图';$('status').textContent='云端保存成功';await refresh()}catch(err){if(uploaded.length)await sb.storage.from('cf-images').remove(uploaded);$('status').textContent='保存失败：'+err.message}finally{button.disabled=false}},true);
+$('form').addEventListener('submit',async e=>{
+ if(!user)return;e.preventDefault();e.stopImmediatePropagation();
+ if(!member){$('status').textContent='请等待账号绑定';return}
+ const button=$('form').querySelector('button');if(button.disabled)return;
+ const owner=user.id,account=gameAccountVersion,day=$('date').value;
+ const entry={who:member.role,date:day,notes:$('notes').value,period:$('period').checked,unwell:$('unwell').checked};
+ for(const k of ['weight','fat','muscle','water','sleep'])entry[k]=$(k).value;
+ // Fail closed before any upload or write, even if native form validation was bypassed.
+ const invalid=typeof window.cfValidateMeasurement==='function'?window.cfValidateMeasurement(entry):'请更新页面后再保存体测。';
+ if(invalid){$('status').textContent=invalid;return}
+ const old=cloudRows.find(r=>r.user_id===owner&&r.day===day);
+ if(old&&!confirm('更新当天记录并保留原截图？'))return;
+ const files=Array.from($('photos').files),photos=[...(old?.photos||[])],uploaded=[];
+ const current=()=>account===gameAccountVersion&&user?.id===owner&&!!member;
+ const row={user_id:owner,day,photos,notes:entry.notes,period:entry.period,unwell:entry.unwell};
+ for(const k of ['weight','fat','muscle','water','sleep'])row[k]=entry[k]===''?null:Number(entry[k]);
+ button.disabled=true;$('photos').disabled=true;
+ try{
+  for(const f of files){
+   if(!current())throw Error('账号已变化');
+   const path=owner+'/'+day+'/'+crypto.randomUUID();
+   const {error}=await sb.storage.from('cf-images').upload(path,f,{contentType:f.type});
+   if(error)throw error;uploaded.push(path);photos.push(path);
+  }
+  if(!current())throw Error('账号已变化');
+  const {error}=await sb.from('cf_records').upsert(row);if(error)throw error;
+  uploaded.length=0;
+  if(!current())return;
+  $('photos').value='';$('preview').replaceChildren();if($('photoCount'))$('photoCount').textContent='尚未选择截图';$('status').textContent='云端保存成功';await refresh();
+ }catch(err){
+  if(uploaded.length&&current())await sb.storage.from('cf-images').remove(uploaded);
+  if(current())$('status').textContent='保存失败：'+err.message;
+ }finally{button.disabled=false;$('photos').disabled=false}
+},true);
 $('export').addEventListener('click',e=>{if(!user)return;e.stopImmediatePropagation();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(cloudRows)],{type:'application/json'}));a.download='couplefit-cloud-records.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)},true);
 await loginState();
