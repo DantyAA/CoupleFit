@@ -725,7 +725,11 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
    e.preventDefault();
    const s=gameSnapshot, species=$('cloudCreditPet').value,kind=$('cloudCreditKind').value;
    if(gameBusy||!s||!user||!member||!creditKinds.includes(kind)||!s.pets.some(p=>p.species===species))return;
-   if(kind==='movement'&&movementProtected(s))return;
+   if(kind==='movement'&&movementProtected(s)){
+     updateMovementProtection();
+     $('cloudPetActionStatus').textContent='当前运动记录已暂停；可选择等价恢复任务，未发放或扣除资源。';
+     return;
+   }
    const day=s.server_day,slot=['movement','rest'].includes(kind)?'activity':kind;
    const account=gameAccountVersion,owner=user.id;
    const current=()=>account===gameAccountVersion&&user?.id===owner&&!!member;
