@@ -31,6 +31,12 @@ $('form').onsubmit=async e=>{
 function render(){window.dispatchEvent(new Event('cf-render'));records.sort((a,b)=>b.date.localeCompare(a.date));$('latest').textContent=['男方','女方'].map(w=>{const r=records.find(x=>x.who===w);return w+'：'+(r?r.weight+'斤':'尚未打卡')}).join(' · ');$('history').replaceChildren();records.forEach(r=>{const p=document.createElement('p');p.textContent=r.date+' '+r.who+' · '+r.weight+'斤 · 体脂 '+(r.fat||'未填')+'%'+(r.unwell?' · 待健康复核':'');$('history').append(p);(r.photos||[]).forEach(f=>{const img=document.createElement('img');img.src=URL.createObjectURL(imageBlob(f));img.onload=()=>URL.revokeObjectURL(img.src);$('history').append(img)})})}
 const start=Date.UTC(2026,11,2);for(let i=0;i<4;i++){const p=document.createElement('p');const fmt=n=>new Date(start+n*86400000).toISOString().slice(0,10);p.textContent='第'+(i+1)+'轮 '+fmt(i*7)+' — '+fmt(i*7+6);$('schedule').append(p)}$('schedule').append('大赛：12月29日总评；5—9日生理期观察。');
 $('export').onclick=async()=>{const out=await Promise.all(records.map(async r=>({...r,photos:await Promise.all((r.photos||[]).map(f=>new Promise((ok,no)=>{const rd=new FileReader();rd.onload=()=>ok(rd.result);rd.onerror=no;rd.readAsDataURL(imageBlob(f))})))})));const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download='couplefit-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};let trendRows=[],metric='weight';
+// Reject coercible non-decimal values (e.g. OCR strings "0x20", booleans and arrays).
+// Preserve source records; these are display/observation filters, never reward gates.
+function observationNumber(value,lo,hi){
+ if(typeof value!=='number'&&(typeof value!=='string'||!/^\d+(?:\.\d+)?$/.test(value.trim())))return null;
+ const n=Number(value);return Number.isFinite(n)&&n>=lo&&n<=hi?n:null;
+}
 function drawTrend(){
  const el=$('trend');el.replaceChildren();
  const [metricName,unit,loValid,hiValid]=({weight:['体重','斤',1,600],fat:['体脂率','%',1,75],muscle:['骨骼肌','kg',1,300],water:['水分','%',1,100],sleep:['睡眠','小时',0,24]})[metric];
@@ -38,7 +44,7 @@ function drawTrend(){
  for(const who of ['男方','女方']){
   const panel=document.createElement('article');panel.className='trend-panel';
   const title=document.createElement('h3');title.textContent=who+' · '+metricName;panel.append(title);
-  const rs=trendRows.filter(r=>r.who===who&&r[metric]!=null&&r[metric]!==''&&Number.isFinite(Number(r[metric]))&&String(r[metric]).trim()!==''&&Number(r[metric])>=loValid&&Number(r[metric])<=hiValid&&Number.isFinite(Date.parse(r.date))).map(r=>({date:r.date,t:Date.parse(r.date),v:Number(r[metric])})).sort((a,b)=>a.t-b.t);
+  const rs=trendRows.filter(r=>r&&r.who===who&&observationNumber(r[metric],loValid,hiValid)!==null&&validHealthDay(r.date,petDay())).map(r=>({date:r.date,t:Date.parse(r.date),v:observationNumber(r[metric],loValid,hiValid)})).sort((a,b)=>a.t-b.t);
   if(!rs.length){const p=document.createElement('p');p.className='trend-empty';p.textContent='暂无'+metricName+'记录，完成打卡后显示';panel.append(p);el.append(panel);continue;}
   const last=rs[rs.length-1],first=rs[0];
   const val=document.createElement('div');val.className='trend-number';val.textContent=last.v.toFixed(1)+' '+unit;panel.append(val);
@@ -57,14 +63,14 @@ function drawTrend(){
 function assessHealthTrend(rows,who,today){
  const ms=86400000,parse=d=>{if(typeof d!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(d))return NaN;const t=Date.parse(d+'T00:00:00Z');return Number.isFinite(t)&&new Date(t).toISOString().slice(0,10)===d?t:NaN};
  const end=parse(today),ranges={weight:[1,600],fat:[1,75],muscle:[1,300],water:[1,100],sleep:[0,24]};
- const result={prior:0,recent:0,excluded:0,duplicates:0,metrics:{},review:false,paired:{priorN:0,recentN:0,metrics:{},ready:false}};
+ const result={prior:0,recent:0,excluded:0,duplicates:0,metrics:{},review:false,paired:{priorN:0,recentN:0,metrics:{},ready:false,inconsistent:0}};
  if(!Number.isFinite(end)||!['男方','女方'].includes(who))return result;
  const groups=new Map();
  for(const row of rows){if(!row||row.who!==who)continue;const t=parse(row.date);if(!Number.isFinite(t)||t>end||t<end-13*ms)continue;const list=groups.get(t)||[];list.push(row);groups.set(t,list)}
  const windows=[[],[]];
  for(const [t,list] of groups){if(list.length!==1){result.duplicates++;continue}const row=list[0];if(row.period===true||row.unwell===true){result.excluded++;continue}windows[t>=end-6*ms?1:0].push(row)}
  [result.prior,result.recent]=windows.map(w=>w.length);
- const number=(row,key)=>{const x=row[key];if((typeof x!=='number'&&typeof x!=='string')||String(x).trim()==='')return null;const n=Number(x),[lo,hi]=ranges[key];return Number.isFinite(n)&&n>=lo&&n<=hi?n:null};
+ const number=(row,key)=>observationNumber(row[key],...ranges[key]);
  const median=values=>{const a=values.slice().sort((x,y)=>x-y);return (a[Math.floor((a.length-1)/2)]+a[Math.ceil((a.length-1)/2)])/2};
  for(const key of Object.keys(ranges)){
   const values=windows.map(w=>w.map(row=>number(row,key)).filter(n=>n!==null));
@@ -73,12 +79,18 @@ function assessHealthTrend(rows,who,today){
   result.metrics[key]={priorN,recentN,prior,recent,delta:enough?recent-prior:null};
  }
  // Joint composition evidence must use the same day for all three readings.
+ let inconsistent=0;
  const paired=windows.map(w=>w.map(row=>{
   const weight=number(row,'weight'),fat=number(row,'fat'),muscle=number(row,'muscle');
-  return [weight,fat,muscle].some(v=>v===null)?null:{weight,fat,muscle,fatMass:weight/2*fat/100};
+  if([weight,fat,muscle].some(v=>v===null))return null;
+  const fatMass=weight/2*fat/100;
+  // Gross unit/entry inconsistency: two non-overlapping estimated components cannot exceed total body mass.
+  // This is a quality flag, not a clinical threshold or diagnosis.
+  if(muscle+fatMass>weight/2){inconsistent++;return null}
+  return {weight,fat,muscle,fatMass};
  }).filter(Boolean));
  const [priorN,recentN]=paired.map(w=>w.length),ready=priorN>=3&&recentN>=3;
- result.paired={priorN,recentN,ready,metrics:{}};
+ result.paired={priorN,recentN,ready,metrics:{},inconsistent};
  if(ready)for(const key of ['weight','fat','muscle','fatMass']){
   const prior=median(paired[0].map(r=>r[key])),recent=median(paired[1].map(r=>r[key]));
   result.paired.metrics[key]={prior,recent,delta:recent-prior};
@@ -92,6 +104,7 @@ function appendPairedComposition(panel,report){
  const add=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;section.append(el)};
  add('h4','独立身体成分复核 · 同日联合样本');
  add('p','前7天 '+paired.priorN+' 日 / 后7天 '+paired.recentN+' 日（每个有效日须同时有体重、体脂率、骨骼肌）');
+ if(paired.inconsistent)add('p','联合读数存在单位或录入不一致 '+paired.inconsistent+' 日，已从联合样本排除；原始记录保留，请核对，无需额外称重。');
  if(!paired.ready)add('p','联合样本不足，暂不评价减脂质量；无需为评分额外称重。');
  else{
   for(const [key,label,unit,deltaUnit] of [['weight','体重','斤','斤'],['fat','体脂率','%','个百分点'],['fatMass','估算脂肪量','kg','kg'],['muscle','骨骼肌读数','kg','kg']]){
@@ -100,7 +113,7 @@ function appendPairedComposition(panel,report){
   }
   const muscle=Number(paired.metrics.muscle.delta.toFixed(2));
   add('p',muscle<0?'骨骼肌读数下降，建议复核测量条件、营养和恢复，不据此诊断肌肉流失。':'骨骼肌读数未见下降（按显示精度），仍不能证明肌肉已得到保护。');
-  if(report.excluded||report.duplicates)add('small','有特殊状态或重复日期被排除；仅展示其余联合样本，不作阶段判定。');
+  if(report.excluded||report.duplicates||paired.inconsistent)add('small','有特殊状态、重复日期或不一致联合读数被排除；仅展示其余联合样本，不作阶段判定。');
  }
  add('small','估算脂肪量按每日体重（斤÷2）×体脂率计算后取中位数。体脂秤存在测量噪声；此处不作医学评分、胜负判定或奖励依据。');
  panel.append(section);
@@ -294,8 +307,8 @@ function saveStageGoal(snapshot,who,mode,target,today){
 // Observational stage evidence only: no numerical change grants or removes rewards.
 function stageCompositionEvidence(trend){
  const p=trend.paired;
- const status=!p.ready?'insufficient':trend.excluded||trend.duplicates?'excluded':p.metrics.muscle.delta<0?'muscle-review':'observe';
- return {rule:1,status,priorN:p.priorN,recentN:p.recentN,excluded:trend.excluded,duplicates:trend.duplicates};
+ const status=!p.ready?'insufficient':trend.excluded||trend.duplicates||p.inconsistent?'excluded':p.metrics.muscle.delta<0?'muscle-review':'observe';
+ return {rule:2,status,priorN:p.priorN,recentN:p.recentN,excluded:trend.excluded,duplicates:trend.duplicates,inconsistent:p.inconsistent};
 }
 function assessStage(snapshot,rows,who,periodStart,today){
  const period=stageWindows(today).completed.find(p=>p.start===periodStart);
@@ -460,12 +473,12 @@ function drawStageReport(){
  if(!report){$('stageSummary').textContent='首个14天阶段结束后可复核；无需等待才能进行日常照护。';$('stageTrend').textContent='';return}
  $('stageSummary').textContent=stageModes[report.goal.mode]+' · 健康日 '+report.careDays+'/'+report.goal.target+' · 恢复 '+report.restDays+'日 · '+(report.issued?'已领取星徽':report.met?'习惯目标已完成':'可继续或调整计划')+(report.saved?' · 已保存复核':'');
  const t=report.trend,c=report.composition;
- const coverage='同日联合样本：前7天 '+c.priorN+' 日 / 后7天 '+c.recentN+' 日 · 特殊状态 '+c.excluded+' 日 · 重复 '+c.duplicates+' 日。';
- const status={insufficient:'体测不足，暂不判断减脂结果；无需额外称重。',excluded:'有特殊状态或重复日期，保留观察值但暂不作阶段判定。','muscle-review':'骨骼肌读数下降，建议复核测量条件、营养和恢复；不能据此诊断肌肉流失。',observe:'仅供观察，骨骼肌读数未下降也不证明肌肉保护。'};
+ const coverage='同日联合样本：前7天 '+c.priorN+' 日 / 后7天 '+c.recentN+' 日 · 特殊状态 '+c.excluded+' 日 · 重复 '+c.duplicates+' 日 · 联合读数不一致 '+c.inconsistent+' 日。';
+ const status={insufficient:'体测不足，暂不判断减脂结果；无需额外称重。',excluded:'有特殊状态、重复日期或不一致联合读数，保留观察值但暂不作阶段判定。','muscle-review':'骨骼肌读数下降，建议复核测量条件、营养和恢复；不能据此诊断肌肉流失。',observe:'仅供观察，骨骼肌读数未下降也不证明肌肉保护。'};
  const paired=t.paired.ready?' 估算脂肪量 '+t.paired.metrics.fatMass.prior.toFixed(2)+' → '+t.paired.metrics.fatMass.recent.toFixed(2)+' kg · 骨骼肌读数 '+t.paired.metrics.muscle.prior.toFixed(2)+' → '+t.paired.metrics.muscle.recent.toFixed(2)+' kg。':'';
  const savedEvidence=report.saved?.composition;
  const savedCounts=savedEvidence&&['priorN','recentN','excluded','duplicates'].every(k=>Number.isInteger(savedEvidence[k])&&savedEvidence[k]>=0&&savedEvidence[k]<=14);
- const saved=report.saved?(savedEvidence?' 已保存复核的证据状态：'+(status[savedEvidence.status]||'未知')+(savedCounts?' 当时联合样本：前7天 '+savedEvidence.priorN+' 日 / 后7天 '+savedEvidence.recentN+' 日 · 特殊状态 '+savedEvidence.excluded+' 日 · 重复 '+savedEvidence.duplicates+' 日。':' 当时样本计数不可用。')+' 当前观察与已保存证据独立；仅主动保存复核才会更新。':' 旧复核记录未包含联合样本证据，原记录保留。'):'';
+ const saved=report.saved?(savedEvidence?' 已保存复核的证据状态：'+(status[savedEvidence.status]||'未知')+(savedCounts?' 当时联合样本：前7天 '+savedEvidence.priorN+' 日 / 后7天 '+savedEvidence.recentN+' 日 · 特殊状态 '+savedEvidence.excluded+' 日 · 重复 '+savedEvidence.duplicates+' 日'+(savedEvidence.rule===2&&Number.isInteger(savedEvidence.inconsistent)&&savedEvidence.inconsistent>=0&&savedEvidence.inconsistent<=14?' · 联合读数不一致 '+savedEvidence.inconsistent+' 日':'')+'。':' 当时样本计数不可用。')+' 当前观察与已保存证据独立；仅主动保存复核才会更新。':' 旧复核记录未包含联合样本证据，原记录保留。'):'';
  $('stageTrend').textContent=coverage+status[c.status]+paired+' 体测变化不影响星徽；可选择恢复、调整或咨询。'+saved;
  $('stageAction').value=report.saved?.action||'continue';
 }
