@@ -15,7 +15,22 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit
+      # Reuse main's mirror fix without replacing this branch's pinned lockfile
+      # or dropping its unit/PWA checks.
+      - name: Use HTTPS Ubuntu package mirrors
+        run: |
+          for f in /etc/apt/sources.list /etc/apt/apt-mirrors.txt /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
+            if [ -f "$f" ]; then
+              sudo sed -i -e 's|http://azure.archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' -e 's|http://archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' -e 's|http://security.ubuntu.com/ubuntu|https://security.ubuntu.com/ubuntu|g' "$f"
+            fi
+          done
+          printf 'Acquire::Retries "2";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/99-couplefit-ci
+      - name: Install both mobile browser dependencies
+        timeout-minutes: 12
+        run: npx playwright install-deps chromium webkit
+      - name: Install both pinned Playwright browsers
+        timeout-minutes: 10
+        run: npx playwright install chromium webkit
       - run: npm test
       - run: npm run build
       - run: npx playwright test -c playwright.pwa.config.cjs --workers=1

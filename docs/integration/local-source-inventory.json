@@ -3750,11 +3750,22 @@
         "System.Xml",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/options/source-options.mjs"
+      ],
+      "verification": [
+        "Full 2146-line source read and SHA verified; one focused state/menu bridge/keybinding/serialization lifecycle plus syntax passed."
+      ],
       "bytes": 48167,
-      "sha256": "cc2a0f9c2ef1d683eebf00a8879c96bdbbd1d636f0dc860b740fc9c38d77fc6c"
+      "sha256": "cc2a0f9c2ef1d683eebf00a8879c96bdbbd1d636f0dc860b740fc9c38d77fc6c",
+      "methodMap": {
+        "path": "docs/integration/OPTIONS_STATE_BATCH_01.md",
+        "reviewedMembers": 35
+      },
+      "remaining": [
+        "Actual complete settings state persistence, platform/network/window/audio commands and settings UI not integrated. Default enableServer flag is not actual networking."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley/Preconditions.cs",

@@ -245,3 +245,9 @@ Debris亦已冻结，累计269/1078有处理记录；实际世界碎片渲染与
 ### 弹体与碎片基础交付，2026-12-04
 
 累计272/1078有处理记录。Projectile/BasicProjectile/Chunk完整逐成员适配；弹弓扣料计划直接构造弹体，不再扣弹；Debris消费Chunk速度。均未标实际世界战斗/碎片拾取完成。下一批主端独占Options.cs、Pan/Wand/Raft、CosmeticPlant的ported模块，另一端请避免重复。
+
+### Options核心与另一端CI修复复用，2026-12-04
+
+累计273/1078有处理记录：Options.cs全2146行/35行为完成可执行适配，平台/网络/完整设置页尚未接。下一批OptionsInputListener/TextEntry仍主端独占。
+
+远端main最新3701a587a16881fa591293886345057c7570e12b（父de788）增加移动CI镜像修复及云端星愿确认。主端已审阅该提交，单独复用其官方HTTPS Ubuntu镜像及APT有限超时、拆分安装步骤；保留本端npm ci锁定版本、原unit/mobile/PWA完整测试和45分钟上限。没有用main较旧Playwright1.51.1覆盖本端1.55.1，也没有覆盖actor-bound cloud。云端星愿/陪伴整批尚未合并，既有actor绑定冲突仍需对齐；不声明已部署SQL或完整合并。
