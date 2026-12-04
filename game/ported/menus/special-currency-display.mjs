@@ -7,7 +7,7 @@ const int=n=>{if(!Number.isInteger(n)||n< -2147483648||n>2147483647)throw Error(
 const value=(record,p)=>int(req(p,'getCurrencyValue',record.fieldId));
 const find=(s,key)=>s.registeredCurrencyDisplays.find(r=>r.key===key);
 function defaultSound(record,direction){return record?.key==='walnuts'&&direction!==0?[{type:'sound',cue:'goldenWalnut'}]:[];}
-function sound(s){return s.currentCurrency===null?null:(s.currentCurrency.playSound??(direction=>({intents:defaultSound(s.currentCurrency,direction)})));}
+function sound(s){const record=s.currentCurrency;return record===null?null:(record.playSound??(direction=>({intents:defaultSound(record,direction)})));}
 function copy(s){return{...s,registeredCurrencyDisplays:s.registeredCurrencyDisplays.slice(),moneyDial:setMoneyDialSoundCallback(s.moneyDial,sound(s))};}
 export function createSpecialCurrencyDisplay(p={}){return{moneyDial:createMoneyDial(3,{onPlaySound:null},p),currentPosition:0,currentCurrency:null,registeredCurrencyDisplays:[],timeToLive:0,drawSprite:null,forcedOnscreenCurrencyType:null};}
 function display(s,record,p){if(record===s.currentCurrency||s.forcedOnscreenCurrencyType!==null&&s.forcedOnscreenCurrencyType!==record)return;s.currentCurrency=record;s.drawSprite=null;s.moneyDial=setMoneyDialSoundCallback(s.moneyDial,null);if(record!==null){s.moneyDial.currentValue=value(record,p);s.moneyDial.previousTargetValue=s.moneyDial.currentValue;s.moneyDial=setMoneyDialSoundCallback(s.moneyDial,sound(s));s.drawSprite=record.drawSprite;}}
