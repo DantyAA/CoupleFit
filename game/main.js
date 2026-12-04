@@ -1379,7 +1379,7 @@ $('bag').onclick=()=>{
  $('dialog').addEventListener('close',()=>gardenView?.dispose(),{once:true});
  async function writeBag(command,message){
   if(busy||!view?.isConnected)return;busy=true;const anchor=view,generation=modalWriteGeneration,revision=save.revision;
-  for(const el of anchor.querySelectorAll('button,select'))el.disabled=true;
+  for(const el of anchor.querySelectorAll('button,select,input'))el.disabled=true;
   try{await modalFarmWrite(anchor,command,revision,generation);if(anchor.isConnected&&$('dialog').open&&generation===modalWriteGeneration)renderBag(message)}
   catch(e){if(anchor.isConnected&&$('dialog').open&&generation===modalWriteGeneration){try{save=store.load();sync();renderBag(e.message)}catch{$('dialog').close();refreshLocalState();toast(e.message)}}}
   finally{busy=false;if(anchor.isConnected&&$('dialog').open&&generation!==modalWriteGeneration){try{save=store.load();sync();renderBag('操作已取消，请重新选择。')}catch{ $('dialog').close();refreshLocalState()}}}
@@ -1390,7 +1390,7 @@ $('bag').onclick=()=>{
    onSelectOwnedTool:kind=>{if(busy||!['hoe','wateringCan'].includes(kind))return;selectTool(kind==='hoe'?'till':'water');$('dialog').close();toast(kind==='hoe'?'已拿起锄头，选择可开垦的土地。':'已拿起浇水壶，选择需要浇水的土地。');},
    onInstanceMove:(from,to,mode,bankRevision)=>writeBag({type:'instanceMove',from,to,mode,bankRevision},'物品已重新摆放。'),
    onInstanceOrganize:bankRevision=>writeBag({type:'instanceOrganize',bankRevision},'背包已整理，相同品质与风味已合并。'),
-   onInstanceSell:(slot,bankRevision)=>writeBag({type:'instanceSell',slot,quantity:1,bankRevision},'已按实例价格出售。'),
+   onInstanceSell:(slot,bankRevision,quantity=1)=>writeBag({type:'instanceSell',slot,quantity,bankRevision},`已按实例价格出售 ${quantity} 个。`),
    onTrade:(side,item,quantity=1)=>writeBag({type:'marketTrade',side,item,quantity},side==='buy'?'购买成功。':`出售了 ${quantity} 个作物。`),
    onExchangeSeeds:(source,target)=>writeBag({type:'exchangeSeeds',source,target},`已用 2 个${CROPS[source].name}换取 1 个${CROPS[target].name}种子。`),
    onStarterSeeds:()=>writeBag({type:'starterSeeds'},'已领取 3 个胡萝卜种子。'),
