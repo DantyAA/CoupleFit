@@ -241,3 +241,7 @@ MiniJukebox另已冻结可执行适配，250/1078有记录；真实曲库、声�
 累计268/1078有处理记录。DropDown/PlusMinus/PlusMinusButton已逐成员适配，尚未实装设置页。Element/Checkbox/Button部分正式消费到现方向键和视野按钮，沿用原界面及原生触屏/键盘；无健康/游戏存档写入。主端继续独占 Projectile/BasicProjectile、Debris、Options.cs 对应模块，另一端请避开。
 
 Debris亦已冻结，累计269/1078有处理记录；实际世界碎片渲染与拾取同事务尚未接。移动CI增加同分支并发组，只取消被新提交取代的旧运行，不删除测试或降低断言；当前提交仍运行原完整CI。本批本机仅运行一次必要设置交互链与构建，未扩矩阵。
+
+### 弹体与碎片基础交付，2026-12-04
+
+累计272/1078有处理记录。Projectile/BasicProjectile/Chunk完整逐成员适配；弹弓扣料计划直接构造弹体，不再扣弹；Debris消费Chunk速度。均未标实际世界战斗/碎片拾取完成。下一批主端独占Options.cs、Pan/Wand/Raft、CosmeticPlant的ported模块，另一端请避免重复。

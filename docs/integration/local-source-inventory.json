@@ -1742,11 +1742,22 @@
         "System",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/world/chunk.mjs"
+      ],
+      "verification": [
+        "Full source read, SHA verified; one focused provider lifecycle and syntax passed."
+      ],
       "bytes": 2522,
-      "sha256": "c5a6b7ed9d255832e8d12f15b7e9f72ebc128c6ddc3abaf7c724084e20e20ac1"
+      "sha256": "c5a6b7ed9d255832e8d12f15b7e9f72ebc128c6ddc3abaf7c724084e20e20ac1",
+      "methodMap": {
+        "path": "docs/integration/CHUNK_BATCH_01.md",
+        "reviewedMembers": 3
+      },
+      "remaining": [
+        "Debris consumes speed helper only; chunk constructor net providers and actual world drop/pickup/render remain unconnected."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley/CollisionMask.cs",
@@ -14171,11 +14182,22 @@
         "StardewValley.TokenizableStrings",
         "System"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/projectiles/basic-projectile.mjs"
+      ],
+      "verification": [
+        "Full source read, SHA verified; one focused provider lifecycle and syntax passed."
+      ],
       "bytes": 11040,
-      "sha256": "408f9fc7eeb14b7ee32bec5523ef0e9046a1d20516c19ee29a18f35863d8581c"
+      "sha256": "408f9fc7eeb14b7ee32bec5523ef0e9046a1d20516c19ee29a18f35863d8581c",
+      "methodMap": {
+        "path": "docs/integration/PROJECTILE_BATCH_01.md",
+        "reviewedMembers": 12
+      },
+      "remaining": [
+        "Slingshot plan constructs projectile without second ammo debit; actual world effect transaction remains unconnected."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Projectiles/DebuffingProjectile.cs",
@@ -14208,11 +14230,22 @@
         "System.Linq",
         "System.Xml.Serialization"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/projectiles/projectile.mjs"
+      ],
+      "verification": [
+        "Full source read, SHA verified; one focused provider lifecycle and syntax passed."
+      ],
       "bytes": 16439,
-      "sha256": "63cc2b4e9b1daed6f82a43a728b2b223d4ce499d9133d423d9728e9006d6481c"
+      "sha256": "63cc2b4e9b1daed6f82a43a728b2b223d4ce499d9133d423d9728e9006d6481c",
+      "methodMap": {
+        "path": "docs/integration/PROJECTILE_BATCH_01.md",
+        "reviewedMembers": 16
+      },
+      "remaining": [
+        "Actual world collision/damage/shooter authority and renderer not connected."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Quests/CraftingQuest.cs",

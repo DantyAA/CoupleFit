@@ -1,5 +1,6 @@
 /** Debris.cs pure transition. Host atomically commits intents and state; no inventory here. */
 import {cloneItemInstance, qualifiedItemId} from '../items/item.mjs';
+import {sourceChunkSpeed} from './chunk.mjs';
 const clone=structuredClone;
 const req=(p,k,...a)=>{if(typeof p[k]!=='function')throw new Error('DEBRIS_PROVIDER_REQUIRED:'+k);return p[k](...a);};
 export const DEBRIS_TYPES=Object.freeze({CHUNKS:0,LETTERS:1,ARCHAEOLOGY:3,OBJECT:4,SPRITECHUNKS:5,RESOURCE:6,NUMBERS:7});
@@ -43,7 +44,7 @@ export function updateSourceDebris(input,{elapsedMilliseconds,location},p={}){le
  if(essential&&authority&&!farmer)farmer=findDebrisPlayer(s,location,p);
  if(s.chunksMoveTowardPlayer){if(s.timeBeforeReturnToDroppingPlayer>0)s.timeBeforeReturnToDroppingPlayer-=total;if(!essential){if(s.playerId!==null&&String(s.playerId)===String(local.id)&&!debrisPlayerInRange(s,position,farmer,p)){s.playerId=null;farmer=null;}if(authority){if(s.playerId!==null&&farmer.locationId!==location.id){s.playerId=null;farmer=null;}if(!farmer)farmer=findDebrisPlayer(s,location,p);}if(farmer&&s.timeBeforeReturnToDroppingPlayer>0&&String(farmer.id)===String(s.droppedByPlayerId))farmer=null;}}
  let anyCouldMove=false;let soundInterval=p.debrisSoundInterval;if(!Number.isFinite(soundInterval))throw new Error('DEBRIS_SOUND_INTERVAL_REQUIRED');
- for(let i=s.chunks.length-1;i>=0;i--){let c=s.chunks[i];intents.push({type:'net-position-extrapolation',chunkIndex:i,speed:Math.hypot(c.xVelocity,c.yVelocity)});if(c.alpha>.1&&visual&&s.timeSinceDoneBouncing>600)c.alpha=(1800-s.timeSinceDoneBouncing)/1000;
+ for(let i=s.chunks.length-1;i>=0;i--){let c=s.chunks[i];intents.push({type:'net-position-extrapolation',chunkIndex:i,speed:sourceChunkSpeed(c)});if(c.alpha>.1&&visual&&s.timeSinceDoneBouncing>600)c.alpha=(1800-s.timeSinceDoneBouncing)/1000;
   if(c.position.x< -128||c.position.y< -64||c.position.x>=location.displayWidth+64||c.position.y>=location.displayHeight+64){s.chunks.splice(i,1);continue;}
   if(s.item&&qualifiedItemId(s.item)==='(O)GoldCoin'){s.animationTimer+=total;if(s.animationTimer>700){s.animationTimer=0;intents.push({type:'gold-coin-sparkle',position:req(p,'randomPositionInRectangle',{x:Math.trunc(c.position.x)+28,y:Math.trunc(c.position.y)+28,width:32,height:28}),sourceRect:{x:144,y:249,width:7,height:7},interval:100,frames:6,loops:1,depth:(s.chunkFinalYLevel+72+(c.position.x+1)/10000)/10000,scale:4});}}
   let canMove=!!farmer;if(canMove){if(s.debrisType===3||s.debrisType===4){canMove=req(p,'couldAcceptItem',farmer,s.item??{itemId:s.itemId,count:1,quality:s.itemQuality},intents);if(!s.item&&s.itemId==='(O)102'&&farmer.hasMenuOpen)canMove=false;}else if(s.debrisType===6)canMove=req(p,'couldAcceptItem',farmer,{itemId:s.itemId,count:1,quality:0},intents);anyCouldMove ||=canMove;if(canMove&&authority)s.playerId=String(farmer.id);}
