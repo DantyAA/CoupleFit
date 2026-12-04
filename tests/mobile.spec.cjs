@@ -1361,7 +1361,7 @@ test('composition observation rejects invalid numbers and incompatible mass with
  const result=await page.evaluate(()=>{
   const who='男方',start='2026-12-02',today='2026-12-16';
   const rows=['02','03','04','05','09','10','11','12'].map(d=>({who,date:'2026-12-'+d,weight:160,fat:25,muscle:32}));
-  const bad=rows.map((r,i)=>i===0?{...r,muscle:75}:r);
+  const bad=rows.map((r,i)=>i===1?{...r,muscle:75}:r);
   const invalid=rows.map((r,i)=>i<2?{...r,fat:i===0?'0x19':true}:r);
   const original=JSON.stringify(bad);
   const snapshot=structuredClone(readLove('pet-v2',null)||pet);
