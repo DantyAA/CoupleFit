@@ -23,7 +23,7 @@ begin
   insert into public.cf_daily_credits(user_id,day,kind)
     select u,s+i,'rest' from generate_series(0,6) i;
   r:=public.cf_stage_assess(u,s,s+14);
-  if r->>'goal_version'<>'2' or r->>'care_days'<>'7' or r->>'met'<>'false' or r->>'trend_available'<>'true'
+  if r->>'goal_version'<>'2' or r->>'care_days'<>'7' or r->>'met'<>'false' or r->>'trend_available'<>'false' or r#>>'{joint,inconsistent}' is distinct from '1' or r#>>'{joint,prior_n}' is distinct from '2'
     or (r#>>'{metrics,fat,delta}')::numeric<>-0.5 or (r#>>'{metrics,muscle,delta}')::numeric<>0 then
     raise exception 'assessment %',r;
   end if;
