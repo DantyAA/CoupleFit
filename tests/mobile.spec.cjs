@@ -30,6 +30,12 @@ export function createClient(){
    if(name==='cf_daily_recovery_status'&&window.cfMockRecoveryDelay)await new Promise(resolve=>{window.cfMockRecoveryRelease=resolve});
    return {data:result};
  }
+ if(name==='cf_competition_confirmation_coverage'){
+   if(window.cfMockCoverageUnavailable||!window.cfMockCoverage)return {error:{code:'PGRST202'}};
+   const data=structuredClone(window.cfMockCoverage);
+   if(window.cfMockCoverageDelay)await new Promise(resolve=>{window.cfMockCoverageRelease=resolve});
+   return {data};
+ }
  if(name==='cf_resource_history_v2'){
    const h=window.cfMockHistoryV2?.[args.p_end];
    if(window.cfMockHistoryV2Error)return {error:{code:window.cfMockHistoryV2Error}};
@@ -1601,4 +1607,71 @@ test('cloud daily recovery is explicit, revisioned and preserves independent saf
  expect(await page.evaluate(()=>{const calls=window.cfMockRpcCalls,i=calls.lastIndexOf('cf_claim_pet_credit');return calls[i-1]})).toBe('cf_daily_recovery_status');
  expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(local);
  await page.screenshot({path:test.info().outputPath('cloud-daily-recovery.png'),fullPage:true});
+});
+
+
+test('cloud competition coverage validates five windows, live consent snapshots and stale reads',async({page})=>{
+ await mockSdk(page,true);
+ await page.clock.setFixedTime(new Date('2026-12-10T12:00:00Z'));
+ await page.goto('/');await page.locator('[data-tab=race]').click();
+ const read=page.locator('#cloudCoverageRead'),status=page.locator('#cloudCoverageStatus'),details=page.locator('#cloudCoverageDetails');
+ await expect(read).toBeEnabled();
+ expect(await page.evaluate(()=>window.cfMockRpcCalls.filter(n=>n==='cf_competition_confirmation_coverage'))).toEqual([]);
+ const before=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await read.click();await expect(status).toContainText('尚未部署');await expect(details).toBeHidden();
+ await page.evaluate(()=>{
+   const as_of='2026-12-10',ranges=[[2,8],[9,15],[16,22],[23,29],[2,29]];
+   const date=d=>'2026-12-'+String(d).padStart(2,'0');
+   window.cfMockCoverage={rule:1,as_of,windows:ranges.map(([start,end],i)=>{
+     const days=[];
+     for(let d=start;d<=Math.min(end,10);d++)days.push({day:date(d),both_confirmed:d===5||d===9,fair_observation:d>=5&&d<=9});
+     return {id:i+1,start_day:date(start),end_day:date(end),observed_days:days.length,both_confirmed_days:days.filter(d=>d.both_confirmed).length,fair_observation_days:days.filter(d=>d.fair_observation).length,fair_both_confirmed_days:days.filter(d=>d.fair_observation&&d.both_confirmed).length,days};
+   })};
+   window.cfMockCoverageOriginal=structuredClone(window.cfMockCoverage);
+ });
+ await read.click();await expect(details).toBeVisible();await expect(status).toContainText('2026-12-10');
+ const windows=details.locator('details');
+ await expect(windows).toHaveCount(5);
+ await windows.nth(0).locator('summary').click();
+ await expect(windows.nth(0)).toContainText('双方有效确认 1 日 / 已到 7 日');
+ await expect(windows.nth(0)).toContainText('公平观察：双方有效确认 1 日 / 已到 4 日');
+ await expect(windows.nth(0)).toContainText('2026-12-05 · 双方有效确认 · 公平观察');
+ await expect(windows.nth(1)).toContainText('双方有效确认 1 日 / 已到 2 日');
+ await expect(windows.nth(2)).toContainText('尚未开始');await expect(windows.nth(3)).toContainText('尚未开始');
+ await expect(windows.nth(4)).toContainText('双方有效确认 2 日 / 已到 9 日');
+ await expect(windows.nth(4)).toContainText('公平观察：双方有效确认 2 日 / 已到 5 日');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.screenshot({path:test.info().outputPath('cloud-competition-coverage.png'),fullPage:true});
+ // A daily confirmation read invalidates the old aggregate; a new read reflects revocation.
+ await page.locator('#cloudConfirmationRead').click();await expect(details).toBeHidden();
+ await page.evaluate(()=>{
+   for(const w of window.cfMockCoverage.windows){const d=w.days.find(x=>x.day==='2026-12-05');if(d){d.both_confirmed=false;w.both_confirmed_days--;w.fair_both_confirmed_days--;}}
+ });
+ await read.click();await expect(windows.nth(4)).toContainText('双方有效确认 1 日 / 已到 9 日');
+ // Each malformed response must clear the old display, not silently convert to zero.
+ for(const kind of ['count','duplicate','fair','crossWindow','future','boolean']){
+   await page.evaluate(kind=>{
+     const p=structuredClone(window.cfMockCoverageOriginal),w=p.windows[0];
+     if(kind==='count')w.both_confirmed_days=99;
+     if(kind==='duplicate')w.days[1].day=w.days[0].day;
+     if(kind==='fair')w.days[0].fair_observation=true;
+     if(kind==='crossWindow'){w.days[3].both_confirmed=false;w.both_confirmed_days--;w.fair_both_confirmed_days--;}
+     if(kind==='future')p.as_of='2026-12-09';
+     if(kind==='boolean')w.days[3].both_confirmed='true';
+     window.cfMockCoverage=p;
+   },kind);
+   await read.click();await expect(status).toContainText('暂不可用');await expect(details).toBeHidden();
+ }
+ await page.evaluate(()=>{window.cfMockCoverage=structuredClone(window.cfMockCoverageOriginal);window.cfMockCoverageDelay=true;});
+ await read.click();await expect(status).toContainText('正在读取');
+ await expect.poll(()=>page.evaluate(()=>typeof window.cfMockCoverageRelease)).toBe('function');
+ await page.evaluate(()=>{
+   const date=document.getElementById('cloudManagementDay');date.value='2026-12-09';date.dispatchEvent(new Event('input',{bubbles:true}));
+   window.cfMockCoverageRelease();window.cfMockCoverageDelay=false;
+ });
+ await expect(read).toBeEnabled();await expect(details).toBeHidden();
+ await read.click();await expect(details).toBeVisible();
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(before);
+ await expect(page.locator('#dailyJudgeVerdict')).toContainText('综合胜负待评');
+ expect(await page.evaluate(()=>window.cfMockRpcCalls.filter(n=>n==='cf_set_management_confirmation'||n==='cf_save_management_evidence'))).toEqual([]);
 });
