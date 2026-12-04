@@ -1,3 +1,4 @@
+import {FISH} from './fishing-store.mjs';
 /** Project-owned objects only. This registry is a live projection of existing
  * crop/workshop catalogs, not an imported original-game item/price dataset. */
 import {CROPS} from './overworld-systems.mjs';
@@ -15,6 +16,7 @@ export function existingObjectDataCatalog(){const entries={};
  function add(id,name,sell,origin){const edibility=WORKSHOP_INGREDIENT_ATTRIBUTES[id]?.edibility,hasEdibility=Number.isInteger(edibility);const hasPrice=Number.isSafeInteger(sell)&&sell>=0;entries[id]={data:normalizeObjectData({Name:name,DisplayName:name,Price:hasPrice?sell:0,...(hasEdibility?{Edibility:edibility}:{}),Texture:null,CustomFields:{'couplefit.origin':origin,'couplefit.priceAvailable':String(hasPrice),'couplefit.atlasAvailable':'false'}}),availability:{price:hasPrice,texture:false,palette:false,category:false,edibility:hasEdibility}};}
  for(const [cropId,crop]of Object.entries(CROPS)){add(crop.produce,crop.name,MARKET_CATALOG[crop.produce]?.sell,'CROPS');add(crop.seed,`${crop.name}种子`,MARKET_CATALOG[crop.seed]?.sell,'CROPS.seed');}
  for(const [id,product]of Object.entries(WORKSHOP_PRODUCTS))add(id,product.name,product.sell,'WORKSHOP_PRODUCTS');
+ for(const [id,fish]of Object.entries(FISH))if(!own(entries,id))add(id,fish.name,undefined,'FISH');
  for(const [id,material]of Object.entries(EXPLORATION_ITEMS))if(!own(entries,id))add(id,material.name,undefined,'EXPLORATION_ITEMS');return entries;
 }
 export function createObjectDataRegistry({entries=existingObjectDataCatalog(),maxStack=999}={}){

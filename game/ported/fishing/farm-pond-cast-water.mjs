@@ -7,6 +7,9 @@ const sourceSize = {width:768, height:427};
 const openWater = {x:252, y:174, width:193, height:94};
 const publicPond = {x:1480, y:475, width:510, height:340};
 
+/** Same fixed water calibration shared by physical pond devices and casts. */
+export function farmPondOpenWater(point){return containsWorldPoint({x:publicPond.x-publicPond.width/2+openWater.x*publicPond.width/sourceSize.width,y:publicPond.y-publicPond.height/2+openWater.y*publicPond.height/sourceSize.height,width:openWater.width*publicPond.width/sourceSize.width,height:openWater.height*publicPond.height/sourceSize.height},point?.x,point?.y);}
+
 /** Create a world-point query from FarmScene's public pondSprite alone.
  * A different layout or texture keeps target selection disabled; the host keeps
  * its fixed south bank action. The host supplies separate bank and cast-line tests.

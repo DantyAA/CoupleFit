@@ -1,0 +1,10 @@
+import {createCrabPotLedger,CRAB_POT_COST} from './crab-pot-host.mjs';
+import trapArt from '../assets/2d/fishing/willow-trap-v1.png';
+export function createCrabPotView({farm,message='',onAction}){const root=document.createElement('div');root.className='crab-pot-view';const intro=document.createElement('p');intro.textContent='用枯木和纤维编鱼笼，以芦苇投饵，休息到下一天后查看捕获。鱼儿进入现有鱼篓，可继续养殖或展示；杂物进入采集袋。';root.append(intro);const status=document.createElement('p');status.setAttribute('role','status');status.textContent=message;root.append(status);let busy=false;const l=farm.crabPots??createCrabPotLedger(farm.calendar),inventory=farm.exploration.inventory;
+ function button(label,cmd,disabled=false){const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=disabled;b.onclick=async()=>{if(busy)return;busy=true;for(const n of root.querySelectorAll('button'))n.disabled=true;try{await onAction(cmd);}catch(e){status.textContent=e.message;}finally{busy=false;}};return b;}
+ for(const [tileId,name]of [['tile-30-9','池中北侧'],['tile-30-10','近岸南侧']]){const t=l.traps.find(t=>t.tileId===tileId),card=document.createElement('section');card.style.cssText='padding:12px 0;border-bottom:1px solid #d8c5a7';const heading=document.createElement('h3');heading.textContent=name;const image=document.createElement('img');image.src=trapArt;image.alt='柳编鱼笼';image.style.cssText='width:76px;height:64px;object-fit:contain;float:right';card.append(image,heading);const text=document.createElement('p');
+  if(!t){text.textContent='制作：枯木4份、野草纤维2份；可在池塘中摆放。';card.append(text,button('制作并放入'+name,{type:'create',tileId},Object.entries(CRAB_POT_COST).some(([k,n])=>(inventory[k]??0)<n)));}
+  else if(t.heldItem){text.textContent='捕获了'+(t.heldItem.displayName??t.heldItem.name)+'，可以收取。';card.append(text,button('收取'+name+'的捕获',{type:'collect',id:t.id}));}
+  else if(t.baited){text.textContent='鱼饵已经放好，明天再来看看。';card.append(text);}
+  else{text.textContent=`还未投饵；采集袋有芦苇 ${inventory.reed??0} 份。`;card.append(text,button('向'+name+'投饵',{type:'bait',id:t.id},(inventory.reed??0)<1),button('收回'+name+'的空笼',{type:'reclaim',id:t.id}));}root.append(card);}
+ return root;}

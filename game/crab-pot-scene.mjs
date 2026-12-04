@@ -1,0 +1,11 @@
+import art from '../assets/2d/fishing/willow-trap-v1.png';
+import {tileFromId} from './farm-grid.mjs';
+const key='willow-trap';
+export function preloadCrabPotAssets(scene){scene.load.image(key,art);}
+function frame(texture){if(texture.has('content'))return;const im=texture.getSourceImage(),w=im.width,h=im.height,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);const a=g.getImageData(0,0,w,h).data;let x0=w,y0=h,x1=-1,y1=-1;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(a[(y*w+x)*4+3]>16){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);}if(x1<x0)throw Error('EMPTY_TRAP_ART');texture.add('content',0,x0,y0,x1-x0+1,y1-y0+1);}
+/** Own static object artwork + animated water, never the original atlas. */
+export function createCrabPotLayer(scene,{canInteract=()=>true}={}){frame(scene.textures.get(key));let signature='',nodes=[];const water=scene.add.graphics().setDepth(490),labelStyle={fontFamily:'serif',fontSize:'13px',color:'#634a2e',backgroundColor:'#fff4dbe8',padding:{x:6,y:3}};
+ const destroyNodes=()=>{for(const n of nodes){n.image.destroy();n.hit.destroy();n.label?.destroy();}nodes=[];};
+ function sync(ledger){const next=JSON.stringify(ledger?.traps??[]);if(signature===next)return;signature=next;destroyNodes();for(const t of ledger?.traps??[]){const p=tileFromId(t.tileId),image=scene.add.image(p.x,p.y-6,key,'content').setDepth(p.y+.1);image.setDisplaySize(47,47*image.frame.height/image.frame.width);const hit=scene.add.zone(p.x,p.y-8,52,52).setDepth(p.y+.5).setInteractive({useHandCursor:true});hit.on('pointerdown',(pointer,x,y,event)=>{if(!canInteract())return;event?.stopPropagation?.();scene.events.emit('crab-pot-interact');});const label=t.heldItem?scene.add.text(p.x,p.y-40,'可收取',labelStyle).setOrigin(.5).setDepth(p.y+1):null;nodes.push({image,hit,label,p});}}
+ function tick(time,reducedMotion=false){water.clear();for(const n of nodes){const bob=reducedMotion?0:Math.sin(time/700+n.p.x)*1.6;n.image.y=n.p.y-6+bob;water.lineStyle(1,0xe6f5d8,.5).strokeEllipse(n.p.x,n.p.y+11,42+(bob+2)*3,10+(bob+2));}}
+ function destroy(){destroyNodes();water.destroy();}scene.events.once('shutdown',destroy);return{sync,tick,destroy};}

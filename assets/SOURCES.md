@@ -209,3 +209,7 @@ Workbench uses the existing generated `2d/interiors/cottage-kitchen-atlas-v1.web
 ### Original world sign, 2026-12-04
 
 `2d/signs/oak-sign-v1.png`: original built-in imagegen output, copied unchanged (1312×1199 RGBA). Prompt: `docs/art-direction/world-sign-v1-prompt.txt`. Runtime samples alpha bounds without editing the source bitmap. Board and displayed item are independent scene objects; item icons reuse the project's existing generated inventory art. No Stardew textures/catalog illustrations included. This is a generated 2D sprite, not a Lux3D model.
+
+### Original willow fish trap, 2026-12-04
+
+`2d/fishing/willow-trap-v1.png`: original built-in imagegen output with a subsequent built-in cutout edit, copied unchanged. Prompt/history: `docs/art-direction/willow-trap-v1-prompt.txt`. Actual browser canvas verified corner alpha0. Independent sprite with runtime bob/ripples; no original-game water/trap atlas. Generated 2D bitmap, not a Lux3D model.

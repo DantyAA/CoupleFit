@@ -217,3 +217,9 @@ Highest priority remains all-file executable adaptation plus immediate formal in
 ### 服装基础与加工正式消费，2026-12-04
 
 Boots、Hat、Clothing新增3源，共245/1078有记录，仍是adapter-only：真实装备目录/装备槽/人物换装渲染尚未接，不能标“衣柜完成”。ColoredObject已被现果酱加工构造正式消费，保留原料/品质/颜色并由同一机器/背包事务保存；分层渲染仍未接。旧实例不被批量改写。下一批主端独占SpecialItem、CrabPot、Ring、CombinedRing的ported/objects适配文件，另一端请避免重复。最高优先级仍为逐文件适配与立即接线，不堆叠重复测试。
+
+### 公共池塘鱼笼与4源交付，2026-12-04
+
+累计249/1078有处理记录，新SpecialItem、CrabPot、Ring、CombinedRing已完整逐成员适配。CrabPot现正式消费制作/投饵/按游戏日捕获/收取；物品只流入原水产鱼篓或采集袋，同farm事务，未建另一套鱼库存。旧客户端必须拒写crabPots；能力supportsCrabPots同时要求统一水产。实际当前池塘两水格，项目独立三鱼目录/普通芦苇饵，源职业和多帧图集仍缺。SpecialItem/Ring/Combined仍adapter-only，不授予实际角色能力。
+
+另一端main已查到de788dac5b3e8679decc3f9985cb7e28786bd0af，最新仅ACCEPTANCE文档；未覆盖本端actor-bound cloud，前述陪伴绑定接口冲突仍需正式对齐后合并。未部署SQL。下一批主端独占ported/objects/{tv,tank-fish,mini-jukebox}.mjs，请勿重复。
