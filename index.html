@@ -629,8 +629,9 @@ function saveManagement(who,day,today,answers,expected){
 /* Fixed competition windows; this is an evidence inventory, not a ranking or settlement. */
 function raceEvidence(asOf,read=readManagement){
  if(!validHealthDay(asOf,asOf)||asOf<'2026-12-02')return [];
- return [7,28].map(length=>{
-  const dates=Array.from({length},(_,i)=>new Date(Date.parse('2026-12-02T00:00:00Z')+i*86400000).toISOString().slice(0,10));
+ const rounds=[...Array.from({length:4},(_,i)=>({id:'small-'+(i+1),round:i+1,length:7,offset:i*7,base:300})),{id:'grand',round:null,length:28,offset:0,base:700}];
+ return rounds.map(({id,round,length,offset,base})=>{
+  const dates=Array.from({length},(_,i)=>new Date(Date.parse('2026-12-02T00:00:00Z')+(offset+i)*86400000).toISOString().slice(0,10));
   const elapsed=dates.filter(day=>day<=asOf);
   const members=['男方','女方'].map(who=>{
    const days=elapsed.map(day=>{
@@ -643,17 +644,19 @@ function raceEvidence(asOf,read=readManagement){
    for(const d of days)counts[d.state]++;
    return {who,days,counts};
   });
-  return {length,start:dates[0],end:dates[length-1],elapsed:elapsed.length,ended:asOf>dates[length-1],members};
+  return {id,round,length,base,start:dates[0],end:dates[length-1],elapsed:elapsed.length,started:asOf>=dates[0],ended:asOf>dates[length-1],members};
  });
 }
 function drawRaceEvidence(asOf){
  const host=$('raceEvidenceSummary');host.replaceChildren();
  const labels={complete:'已形成行为评分',partial:'部分记录',missing:'暂无记录',review:'待复核',unavailable:'记录不可读取'};
  for(const race of raceEvidence(asOf)){
-  const panel=document.createElement('article');panel.className='trend-panel';panel.dataset.raceEvidence=String(race.length);
+  const panel=document.createElement('article');panel.className='trend-panel';panel.dataset.raceEvidence=String(race.length);panel.dataset.raceRound=race.id;
   const add=(parent,tag,t)=>{const el=document.createElement(tag);el.textContent=t;parent.append(el);return el};
-  add(panel,'h3',race.length+'天'+(race.length===7?'小赛':'大赛')+' · 健康证据');
-  add(panel,'p',race.start+' 至 '+race.end+' · 截至所选日已到 '+race.elapsed+'/'+race.length+' 日（'+(race.ended?'阶段已结束':'阶段尚未结束')+'）');
+  add(panel,'h3',(race.round?'第'+race.round+'轮7天小赛':'28天大赛')+' · 健康证据');
+  add(panel,'p',race.start+' 至 '+race.end+' · 截至所选日已到 '+race.elapsed+'/'+race.length+' 日（'+(!race.started?'尚未开始':race.ended?'阶段已结束':'阶段尚未结束')+'）');
+  add(panel,'small','基础奖金 ¥'+race.base+' · 尚未结算');
+  if(!race.started){add(panel,'p','尚无到期日期，不计缺失、不评胜负。');host.append(panel);continue;}
   for(const member of race.members){
    const block=document.createElement('div');block.dataset.raceEvidenceMember=member.who;panel.append(block);
    add(block,'h4',member.who+' · '+member.counts.complete+'/'+race.elapsed+' 日已形成行为评分');

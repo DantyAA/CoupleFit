@@ -957,27 +957,50 @@ test('competition evidence respects fixed windows, missing records and protected
   return {early,late,unchanged:localStorage.getItem('cf-love-pet-v2')===snapshot,before:raceEvidence('2026-12-01')};
  });
  expect(result.before).toEqual([]);
- expect(result.early.map(x=>[x.elapsed,x.ended])).toEqual([[5,false],[5,false]]);
+ expect(result.early.map(x=>[x.elapsed,x.started,x.ended])).toEqual([[5,true,false],[0,false,false],[0,false,false],[0,false,false],[5,true,false]]);
+ expect(result.early.slice(1,4).every(x=>x.members.every(m=>m.days.length===0&&m.counts.missing===0))).toBe(true);
  expect(result.early[0].members[0].counts).toEqual({complete:1,partial:1,missing:2,review:0,unavailable:1});
  expect(result.early[0].members[1].counts.review).toBe(1);
  expect(result.early[0].members[1].days.find(x=>x.day==='2026-12-05')).toMatchObject({state:'review',score:null,protectedDay:true});
- expect(result.late.map(x=>[x.end,x.elapsed,x.ended])).toEqual([['2026-12-08',7,true],['2026-12-29',28,true]]);
- expect(result.late[0].members[1].counts.complete).toBe(0);
- expect(result.late[1].members[1].counts.complete).toBe(2);
+ expect(result.late.map(x=>[x.id,x.start,x.end,x.elapsed,x.ended,x.base])).toEqual([
+  ['small-1','2026-12-02','2026-12-08',7,true,300],
+  ['small-2','2026-12-09','2026-12-15',7,true,300],
+  ['small-3','2026-12-16','2026-12-22',7,true,300],
+  ['small-4','2026-12-23','2026-12-29',7,true,300],
+  ['grand','2026-12-02','2026-12-29',28,true,700]
+ ]);
+ expect(result.late.slice(0,4).flatMap(x=>x.members[0].days.map(d=>d.day))).toEqual(result.late[4].members[0].days.map(d=>d.day));
+ expect(result.late.slice(0,4).map(x=>x.members[1].counts.complete)).toEqual([0,1,0,1]);
+ expect(result.late[4].members[1].counts.complete).toBe(2);
+ expect(result.late[1].members[1].days[0]).toMatchObject({day:'2026-12-09',score:100,protectedDay:true});
+ expect(result.late[1].members[1].days[1]).toMatchObject({day:'2026-12-10',score:null,protectedDay:false});
  expect(result.unchanged).toBe(true);
  await page.locator('[data-tab=race]').click();
- const small=page.locator('[data-race-evidence="7"]'),large=page.locator('[data-race-evidence="28"]');
+ const small=page.locator('[data-race-round="small-1"]'),second=page.locator('[data-race-round="small-2"]'),large=page.locator('[data-race-round="grand"]');
+ await expect(page.locator('[data-race-evidence="7"]')).toHaveCount(4);
  await page.locator('#dailyJudgeDate').fill('2026-12-06');
  await expect(small).toContainText('5/7 日');
  await expect(large).toContainText('5/28 日');
+ await expect(second).toContainText('尚未开始');
+ await expect(second).toContainText('不计缺失');
+ await expect(second.locator('[data-race-evidence-member]')).toHaveCount(0);
  const female=small.locator('[data-race-evidence-member="女方"]');
  await female.locator('summary').click();
  await expect(female.locator('[data-race-evidence-day="2026-12-05"]')).toContainText('待复核 · 约定公平观察');
  await expect(female.locator('[data-race-evidence-day="2026-12-09"]')).toHaveCount(0);
  await expect(small.locator('[data-race-evidence-member="男方"]')).toContainText('不可读取 1');
+ await page.locator('#dailyJudgeDate').fill('2026-12-09');
+ await expect(second).toContainText('1/7 日');
+ const secondFemale=second.locator('[data-race-evidence-member="女方"]');
+ await secondFemale.locator('summary').click();
+ await expect(secondFemale.locator('[data-race-evidence-day="2026-12-09"]')).toContainText('100/100 · 约定公平观察');
+ await expect(secondFemale.locator('[data-race-evidence-day="2026-12-10"]')).toHaveCount(0);
  await page.locator('#dailyJudgeDate').fill('2026-12-30');
  await expect(small).toContainText('7/7 日');
  await expect(large).toContainText('28/28 日');
+ for(const id of ['small-2','small-3','small-4'])await expect(page.locator('[data-race-round="'+id+'"]')).toContainText('7/7 日');
+ await expect(second).toContainText('基础奖金 ¥300 · 尚未结算');
+ await expect(large).toContainText('基础奖金 ¥700 · 尚未结算');
  await expect(page.locator('#dailyJudgeVerdict')).toContainText('综合胜负待评');
  await expect(large).toContainText('不排名');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
