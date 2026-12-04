@@ -626,6 +626,21 @@ function saveManagement(who,day,today,answers,expected){
  if(previous.raw!==expected)return 'conflict';
  try{localStorage.setItem(key,JSON.stringify({rule:1,answers:clean}));return 'saved'}catch{return 'unavailable'}
 }
+/* Match the same dates only. Coverage is not a score, qualification gate or resource condition. */
+function racePairCoverage(members,elapsed){
+ const indexed=members.map(member=>new Map(member.days.map(entry=>[entry.day,entry])));
+ const days=elapsed.map(day=>{
+  const a=indexed[0].get(day),b=indexed[1].get(day);
+  const n=Number(a?.state==='complete')+Number(b?.state==='complete');
+  return {day,state:n===2?'both':n===1?'one':'neither',protectedDay:b?.protectedDay===true};
+ });
+ const counts={both:0,one:0,neither:0,protected:0,protectedBoth:0};
+ for(const entry of days){
+  counts[entry.state]++;
+  if(entry.protectedDay){counts.protected++;if(entry.state==='both')counts.protectedBoth++}
+ }
+ return {days,counts};
+}
 /* Fixed competition windows; this is an evidence inventory, not a ranking or settlement. */
 function raceEvidence(asOf,read=readManagement){
  if(!validHealthDay(asOf,asOf)||asOf<'2026-12-02')return [];
@@ -644,7 +659,7 @@ function raceEvidence(asOf,read=readManagement){
    for(const d of days)counts[d.state]++;
    return {who,days,counts};
   });
-  return {id,round,length,base,start:dates[0],end:dates[length-1],elapsed:elapsed.length,started:asOf>=dates[0],ended:asOf>dates[length-1],members};
+  return {id,round,length,base,start:dates[0],end:dates[length-1],elapsed:elapsed.length,started:asOf>=dates[0],ended:asOf>dates[length-1],members,pair:racePairCoverage(members,elapsed)};
  });
 }
 function drawRaceEvidence(asOf){
@@ -668,6 +683,19 @@ function drawRaceEvidence(asOf){
     line.dataset.raceEvidenceDay=entry.day;
    }
   }
+  const pair=add(panel,'section','');pair.dataset.racePairCoverage='';
+  add(pair,'h4','同日双方证据覆盖（非评分）');
+  const counts=race.pair.counts;
+  add(pair,'p','同日双方完整 '+counts.both+' · 仅一方完整 '+counts.one+' · 双方均未形成完整评分 '+counts.neither);
+  if(counts.protected)add(pair,'p','公平观察 '+counts.protected+' 日，其中同日双方完整 '+counts.protectedBoth+' 日；休息或合理调整照常有效。');
+  const pairDetails=document.createElement('details');pair.append(pairDetails);
+  add(pairDetails,'summary','查看同日覆盖明细');
+  const pairLabels={both:'双方完整',one:'仅一方完整',neither:'双方均未形成完整评分'};
+  for(const entry of race.pair.days){
+   const line=add(pairDetails,'p',entry.day+' · '+pairLabels[entry.state]+(entry.protectedDay?' · 约定公平观察':''));
+   line.dataset.racePairDay=entry.day;
+  }
+  add(pair,'small','仅供核对同一日期的本机证据，不是双方授权或确认，不要求补打卡；不以覆盖率决定胜负、奖金或宠物资源。');
   add(panel,'small','缺失、休息和公平观察不等于失败。仅汇总本机独立健康行为记录，不排名、不计算平均比赛分，不结算奖金或发放资源；正式结果需科学目标及双方确认。');
   host.append(panel);
  }
