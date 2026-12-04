@@ -242,14 +242,14 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
 
 
  function validWishCollection(s){
-   if(!s||s.rule!=='daily_health_choice_v1'||!validCompanionDay(s.server_day)||!Array.isArray(s.available_days)||!Array.isArray(s.claims))return false;
+   if(!s||typeof s!=='object'||Array.isArray(s)||s.rule!=='daily_health_choice_v1'||!validCompanionDay(s.server_day)||!Array.isArray(s.available_days)||!Array.isArray(s.claims))return false;
    const seen=new Set();
    for(const day of s.available_days){
      if(!validCompanionDay(day)||day>s.server_day||seen.has(day))return false;
      seen.add(day);
    }
    for(const c of s.claims){
-     if(!c||!validCompanionDay(c.earned_day)||c.earned_day>s.server_day||seen.has(c.earned_day)||!Object.hasOwn(gameNames,c.species))return false;
+     if(!c||typeof c!=='object'||Array.isArray(c)||!validCompanionDay(c.earned_day)||c.earned_day>s.server_day||seen.has(c.earned_day)||typeof c.species!=='string'||!Object.hasOwn(gameNames,c.species))return false;
      seen.add(c.earned_day);
    }
    return true;
@@ -304,7 +304,10 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
          status.textContent=error?.code==='40001'?'该日期已在另一设备领取；请核对收藏。':'未能确认领取结果；请核对云端收藏，不会自动重试。';
          try{
            const {data,error}=await sb.rpc('cf_wish_collection');
-           if(active()&&!error&&validWishCollection(data))render(data);
+           if(active()&&!error&&validWishCollection(data)){
+             render(data);
+             if(data.claims.some(c=>c.earned_day===args.p_earned_day&&c.species===args.p_species))status.textContent='已核对云端：指定星愿卡已确认收藏；不会自动重试。';
+           }
          }catch{/* result remains unknown */}
        }
      }finally{if(active())setGameBusy(false)}

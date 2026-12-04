@@ -27,6 +27,7 @@ export function createClient(){
      }
      if(window.cfMockWishLost)return {error:{code:'network'}};
    }
+   if(window.cfMockWishBad==='species-array')return {data:{...structuredClone(w),available_days:[],claims:[{earned_day:'2026-12-03',species:['1f430']}]}};
    if(window.cfMockWishBad)return {data:{...structuredClone(w),available_days:['2026-12-31']}};
    return {data:structuredClone(w)};
  }
@@ -1209,6 +1210,10 @@ test('cloud wish choices preserve earned days, confirm idempotently and isolate 
  await read.click();
  await expect(status).toContainText('读取失败');
  await expect(page.locator('#cloudWishForm')).toHaveCount(0);
+ await page.evaluate(()=>{window.cfMockWishBad='species-array'});
+ await read.click();
+ await expect(status).toContainText('读取失败');
+ await expect(page.locator('#cloudWishClaims')).toHaveCount(0);
  await page.evaluate(()=>{window.cfMockWishBad=false});
  await read.click();
  await expect(content).toContainText('可领取 3 张');
@@ -1229,6 +1234,7 @@ test('cloud wish choices preserve earned days, confirm idempotently and isolate 
  await page.evaluate(()=>{window.cfMockWishLost=true});
  await claim('2026-12-03','1f436');
  await expect(status).toContainText('不会自动重试');
+ await expect(status).toContainText('已确认收藏');
  await expect(page.locator('#cloudWishClaims')).toContainText('2026-12-03 · 小狗');
  await expect(page.locator('#cloudWishForm')).toHaveCount(0);
  await expect(content).toContainText('可领取 0 张 · 已收藏 3 张');
