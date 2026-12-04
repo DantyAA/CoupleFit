@@ -603,7 +603,12 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
      $('cloudPetData').hidden=false;
      $('cloudPetStatus').textContent='已读取本人云端档案 · 服务端日期 '+data.server_day;
      $('cloudPetRefresh').disabled=gameBusy;
-     if(recoveryOptIn)await readRecovery(data,recoveryContext(data));
+     if(recoveryOptIn){
+       // An opted-in manual refresh must not race a recovery write or another read.
+       const current=recoveryContext(data),wasBusy=gameBusy;
+       setGameBusy(true);
+       try{await readRecovery(data,current)}finally{if(current()&&!wasBusy)setGameBusy(false)}
+     }
    }catch(error){
      if(version!==gameReadVersion||user?.id!==owner)return;
      clearGamePreview(['PGRST202','42883'].includes(error?.code)?'云端成长服务尚未部署；本机档案保持原样。':'暂时无法读取云端档案；未将错误当作零余额。',true);

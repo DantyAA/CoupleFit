@@ -26,7 +26,9 @@ export function createClient(){
      }
      if(window.cfMockRecoveryLost)return {error:{code:'network'}};
    }
-   return {data:{...structuredClone(p),movement_blocked:window.cfMockRecoveryBad?'false':p.recovery||p.protected}};
+   const result={...structuredClone(p),movement_blocked:window.cfMockRecoveryBad?'false':p.recovery||p.protected};
+   if(name==='cf_daily_recovery_status'&&window.cfMockRecoveryDelay)await new Promise(resolve=>{window.cfMockRecoveryRelease=resolve});
+   return {data:result};
  }
  if(name==='cf_resource_history_v2'){
    const h=window.cfMockHistoryV2?.[args.p_end];
@@ -1511,7 +1513,12 @@ test('cloud daily recovery is explicit, revisioned and preserves independent saf
  await page.evaluate(()=>{window.cfMockRecoveryBad=true});await read.click();await expect(status).toContainText('状态未知');await expect(rest).toBeDisabled();
  await page.evaluate(()=>{window.cfMockRecoveryBad=false;window.cfMockRecoveryUnavailable=true});await read.click();await expect(status).toContainText('尚未部署');await expect(movement).toBeDisabled();
  await page.evaluate(()=>{window.cfMockRecoveryUnavailable=false;window.cfMockSnapshot.data.server_day='2026-12-05';window.cfMockRecovery={server_day:'2026-12-05',revision:0,recovery:false,protected:false}});
- await page.locator('#cloudPetRefresh').click();await expect(status).toContainText('2026-12-05');await expect(rest).toBeEnabled();await expect(movement).toBeEnabled();
+ await page.evaluate(()=>{window.cfMockRecoveryDelay=true});
+ await page.locator('#cloudPetRefresh').click();
+ await expect.poll(()=>page.evaluate(()=>typeof window.cfMockRecoveryRelease)).toBe('function');
+ await expect(read).toBeDisabled();await expect(rest).toBeDisabled();await expect(page.locator('#cloudPetRefresh')).toBeDisabled();
+ await page.evaluate(()=>{window.cfMockRecoveryDelay=false;window.cfMockRecoveryRelease()});
+ await expect(status).toContainText('2026-12-05');await expect(rest).toBeEnabled();await expect(movement).toBeEnabled();
  expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(local);
  await page.screenshot({path:test.info().outputPath('cloud-daily-recovery.png'),fullPage:true});
 });
