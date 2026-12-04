@@ -10786,11 +10786,22 @@
         "System.Collections.Generic",
         "System.Text"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/menus/save-game-menu.mjs"
+      ],
+      "verification": [
+        "Entire source read and SHA verified; one actual-Promise synthetic game-world save/failure/concurrency lifecycle and syntax passed."
+      ],
       "bytes": 5641,
-      "sha256": "d03b5a3a618d008a47879ae11783b93f6ee2cc82330c1645a2a16762aa7d1596"
+      "sha256": "d03b5a3a618d008a47879ae11783b93f6ee2cc82330c1645a2a16762aa7d1596",
+      "methodMap": {
+        "path": "docs/integration/SAVE_GAME_MENU_BATCH_01.md",
+        "reviewedMembers": 8
+      },
+      "remaining": [
+        "Actual project writer, ready/team/farmhand/network/client-option persistence and save menu rendering remain unconnected. No production or health save writes."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/ServerConnectionDialog.cs",

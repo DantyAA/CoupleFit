@@ -267,3 +267,5 @@ Debris亦已冻结，累计269/1078有处理记录；实际世界碎片渲染与
 ### 正式时钟HUD与背包页适配，2026-12-04
 
 累计289/1078有处理记录。DayTimeMoneyBox日期/时间已正式消费到现右上角，保留同一游戏分钟、暂停和检查点；分钟补零为项目明确适配，中文星期为自有文字。实际手机尺寸截图和日历入口通过，未改写农场/健康记录。HUDMessage与InventoryPage仍adapter-only，背包装备/Cursor需要同快照实际接线。主端后续独占IClickableMenu、MoneyDial、SaveGameMenu模块，另一端请避开。
+
+SaveGameMenu亦已交付，累计290/1078有处理记录。真实Promise/进度/失败/并发守护为适配器，尚未替换现游戏保存器，不写健康存档。下一批主端独占GameMenu、IClickableMenu、MoneyDial；另一端勿重复。时钟HUD实际手机尺寸与最终构建已通过；最新GitHub CI需以确切提交结果为准，不把旧版或取消任务记为通过。
