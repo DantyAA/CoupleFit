@@ -259,3 +259,7 @@ Debris亦已冻结，累计269/1078有处理记录；实际世界碎片渲染与
 ### 探索工具、设置整页与文本核心，2026-12-04
 
 累计282/1078有处理记录。Pan/Wand/Raft、OptionsPage、AdvancedGameOptions、TextBox六源完整逐成员适配；仍adapter-only，真实淘金/回城/木筏世界事务与完整设置页、IME尚未接。TextBox的源粘贴长度与Int32规则如实保留，没有改动健康体重表单。主端下一批独占KeyboardDispatcher、InventoryPage、HUDMessage/DayTimeMoneyBox；另一端请避开。每模块一次必要证明及语法，未扩大回归。
+
+### 键盘与事件契约交付，2026-12-04
+
+累计286/1078有处理记录。KeyboardDispatcher/InputButton/IKeyboardSubscriber/TextBoxEvent全成员已适配，TextBox真实适配器链可动态切换subscriber并保持粘贴→字符→命令→特殊键顺序；没有读取系统剪贴板。OptionsInputListener桥消费输入键名，TextBox消费事件/订阅契约，但尚未完整网页输入接线，仍adapter-only。下一批SaveGameMenu、InventoryPage、HUDMessage/DayTimeMoneyBox主端独占。

@@ -1,0 +1,46 @@
+/** KeyboardDispatcher.cs. Explicit session state and authorized input/clipboard bridge; no OS reads here. */
+const copy=structuredClone,fail=code=>{const e=new TypeError(code);e.code=code;throw e;};
+export const SOURCE_KEY_CODES=Object.freeze({Back:8,Enter:13,Tab:9,V:86,LeftControl:162,RightControl:163,LeftWindows:91,RightWindows:92});
+const fn=(p,k)=>typeof p[k]==='function'?p[k]:fail('KEYBOARD_DISPATCHER_PROVIDER_REQUIRED:'+k);
+const key=v=>{if(!(typeof v==='string'&&v.length>0||Number.isInteger(v)&&v>=0&&v<=2147483647))fail('KEYBOARD_SOURCE_KEY_REQUIRED');return v;};
+const char=v=>{if(typeof v!=='string'||v.length!==1)fail('KEYBOARD_UTF16_CHAR_REQUIRED');return v;};
+const id=v=>{if(!(v===null||typeof v==='string'&&v.length>0))fail('KEYBOARD_SUBSCRIBER_ID_REQUIRED');return v;};
+const isKey=(v,name)=>v===name||v===SOURCE_KEY_CODES[name],contains=(keys,name)=>keys.some(v=>isKey(v,name));
+const command=v=>isKey(v,'Back')?'\b':isKey(v,'Enter')?'\r':isKey(v,'Tab')?'\t':null;
+export const isSourceControlCharacter=value=>{char(value);const code=value.charCodeAt(0);return code<=31||code>=127&&code<=159;};
+function clone(value){if(!value||typeof value!=='object'||!Array.isArray(value.commandInputs)||!Array.isArray(value.keysDown)||!Array.isArray(value.charsEntered)||!Array.isArray(value.oldKeyboardState))fail('KEYBOARD_DISPATCHER_STATE_REQUIRED');id(value.subscriberId);if(value.enteredText!==null&&typeof value.enteredText!=='string'||typeof value.pasteResult!=='string')fail('KEYBOARD_DISPATCHER_TEXT_REQUIRED');for(const v of value.commandInputs)char(v);for(const v of value.charsEntered)char(v);for(const v of value.keysDown)key(v);for(const v of value.oldKeyboardState)key(v);for(const k of ['charVersion','commandVersion','keyVersion'])if(!Number.isSafeInteger(value[k])||value[k]<0)fail('KEYBOARD_QUEUE_VERSION_REQUIRED');return copy(value);}
+function editable(value){const s=clone(value);if(s.pendingPoll!==null)fail('KEYBOARD_POLL_PENDING_HOST_BUFFER_REQUIRED');return s;}
+function bump(s,k){if(s[k]===Number.MAX_SAFE_INTEGER)fail('KEYBOARD_QUEUE_VERSION_LIMIT');s[k]++;}
+export function createKeyboardDispatcher(windowId,{platform,isMainInstance}={}){if(typeof windowId!=='string'||!windowId||typeof platform!=='string'||typeof isMainInstance!=='boolean')fail('KEYBOARD_REAL_WINDOW_PLATFORM_REQUIRED');const text=platform==='Unix'||platform==='Win32NT';return{state:{enteredText:null,commandInputs:[],keysDown:[],charsEntered:[],windowId,platform,oldKeyboardState:[],subscriberId:null,pasteResult:'',pendingPoll:null,charVersion:0,commandVersion:0,keyVersion:0},intents:text?[{type:'subscribeWindowTextInput',windowId,callback:'keyboardEventTextInput'}]:[...(isMainInstance?[{type:'initializeNativeKeyboardInput',windowId,requiresActualNativeInput:true}]:[]),{type:'subscribeNativeCharEntered',callback:'keyboardEventInputCharEntered'},{type:'subscribeNativeKeyDown',callback:'keyboardEventInputKeyDown'}]};}
+export const getKeyboardSubscriberId=state=>clone(state).subscriberId;
+export function setKeyboardSubscriber(state,subscriberId){const s=clone(state);id(subscriberId);const intents=[];if(s.subscriberId!==subscriberId){if(s.subscriberId!==null)intents.push({type:'setSubscriberSelected',id:s.subscriberId,value:false});s.subscriberId=subscriberId;if(subscriberId!==null)intents.push({type:'setSubscriberSelected',id:subscriberId,value:true});}return{state:s,intents};}
+export function cleanupKeyboardDispatcher(state){const s=clone(state),text=s.platform==='Unix'||s.platform==='Win32NT',intents=text?[{type:'unsubscribeWindowTextInput',windowId:s.windowId,callback:'keyboardEventTextInput'}]:[{type:'unsubscribeNativeCharEntered',callback:'keyboardEventInputCharEntered'},{type:'unsubscribeNativeKeyDown',callback:'keyboardEventInputKeyDown'}];s.windowId=null;s.pendingPoll=null;return{state:s,intents};}
+/** Private Event_KeyDown is retained though constructor does not register this callback. */
+export function keyboardEventKeyDown(state,keyValue){const s=editable(state);key(keyValue);if(s.subscriberId!==null){const c=command(keyValue);if(c!==null){s.commandInputs.push(c);bump(s,'commandVersion');}s.keysDown.push(keyValue);bump(s,'keyVersion');}return s;}
+export function keyboardEventTextInput(state,{key:keyValue,character}={}){const s=editable(state);if(s.subscriberId===null)return s;key(keyValue);const c=command(keyValue);if(c!==null){s.commandInputs.push(c);bump(s,'commandVersion');return s;}char(character);if(!isSourceControlCharacter(character)){s.charsEntered.push(character);bump(s,'charVersion');}return s;}
+export function keyboardEventInputKeyDown(state,keyValue){const s=editable(state);s.keysDown.push(key(keyValue));bump(s,'keyVersion');return s;}
+/** Source PasteThread only sets an empty string: this path does NOT read system clipboard. */
+export function keyboardPasteThread(state){const s=clone(state);s.pasteResult='';return s;}
+export function keyboardEventInputCharEntered(state,character){let s=editable(state);if(s.subscriberId===null)return s;char(character);if(isSourceControlCharacter(character)){if(character==='\u0016'){s=keyboardPasteThread(s);s.enteredText=s.pasteResult;}else{s.commandInputs.push(character);bump(s,'commandVersion');}}else{s.charsEntered.push(character);bump(s,'charVersion');}return s;}
+export const keyboardShouldSuppress=()=>false;
+export function discardKeyboardInput(state){const s=clone(state);s.enteredText=null;s.charsEntered=[];s.commandInputs=[];s.keysDown=[];bump(s,'charVersion');bump(s,'commandVersion');bump(s,'keyVersion');return s;}
+function deliver(state,method,overload,value,p){const current=clone(state),to=current.subscriberId;if(to===null)return{state:current,intents:[]};const r=fn(p,'deliver')(to,{method,overload,value},current);if(!r||!r.state||!Array.isArray(r.intents))fail('KEYBOARD_REAL_SUBSCRIBER_RESULT_REQUIRED');return{state:clone(r.state),intents:r.intents};}
+/** Dynamic subscriber is re-read after EVERY callback, including mid-queue replacement/deselection. */
+function dispatchQueues(state,p){let s=clone(state),intents=[];if(s.enteredText!==null){if(s.subscriberId!==null&&!keyboardShouldSuppress()){const r=deliver(s,'RecieveTextInput','string',s.enteredText,p);s=r.state;intents.push(...r.intents);}s.enteredText=null;}
+ for(const [field,version,method]of [['charsEntered','charVersion','RecieveTextInput'],['commandInputs','commandVersion','RecieveCommandInput'],['keysDown','keyVersion','RecieveSpecialInput']]){
+  if(s[field].length>0){if(s.subscriberId!==null&&!keyboardShouldSuppress()){const values=copy(s[field]),initialVersion=s[version];for(const value of values){const r=deliver(s,method,field==='keysDown'?'Keys':'char',value,p);s=r.state;intents.push(...r.intents);if(s.subscriberId===null)break;if(s[version]!==initialVersion)fail('KEYBOARD_QUEUE_CHANGED_DURING_DISPATCH:'+field);}}
+   s[field]=[];bump(s,version);
+  }
+ }
+ return{state:s,intents,completed:true};
+}
+/** Poll may stage an authorized asynchronous clipboard request; no ambient clipboard access occurs. */
+export function pollKeyboardDispatcher(state,{keyboardState,clipboardPlatform,windowHasFocus,clipboardPermission='prompt',clipboardText}={},p={}){
+ const s=editable(state);if(!Array.isArray(keyboardState)||typeof clipboardPlatform!=='string'||typeof windowHasFocus!=='boolean'||!['granted','denied','prompt'].includes(clipboardPermission))fail('KEYBOARD_REAL_POLL_CONTEXT_REQUIRED');keyboardState.forEach(key);const modifier=clipboardPlatform==='OSX'?(contains(keyboardState,'LeftWindows')||contains(keyboardState,'RightWindows')):(contains(keyboardState,'LeftControl')||contains(keyboardState,'RightControl')),shortcut=contains(keyboardState,'V')&&!contains(s.oldKeyboardState,'V')&&modifier;
+ if(shortcut&&s.windowId!==null&&windowHasFocus&&clipboardPermission!=='denied'){
+  if(clipboardPermission==='granted'&&Object.hasOwn(arguments[1],'clipboardText')){if(clipboardText!==null&&typeof clipboardText!=='string')fail('KEYBOARD_CLIPBOARD_RESULT_REQUIRED');if(fn(p,'authorizeClipboardText')({windowId:s.windowId,platform:clipboardPlatform,permission:clipboardPermission})!==true)fail('KEYBOARD_CLIPBOARD_AUTHORITY_REQUIRED');if(clipboardText!==null)s.enteredText=clipboardText;}
+  else{s.pendingPoll={keyboardState:copy(keyboardState),clipboardPlatform,windowHasFocus};return{state:s,intents:[{type:'requestClipboardText',windowId:s.windowId,platform:clipboardPlatform,permissionRequired:true,userGesture:'paste-shortcut',resume:'resumeKeyboardClipboardPoll'}],completed:false,needsClipboardResult:true};}
+ }
+ s.oldKeyboardState=copy(keyboardState);return dispatchQueues(s,p);
+}
+export function resumeKeyboardClipboardPoll(state,{permission,text=null,windowHasFocus}={},p={}){const s=clone(state),pending=s.pendingPoll;if(pending===null)fail('KEYBOARD_NO_PENDING_CLIPBOARD_POLL');if(!['granted','denied'].includes(permission)||typeof windowHasFocus!=='boolean'||text!==null&&typeof text!=='string')fail('KEYBOARD_CLIPBOARD_RESUME_REQUIRED');if(permission==='granted'&&windowHasFocus&&pending.windowHasFocus){if(fn(p,'authorizeClipboardText')({windowId:s.windowId,platform:pending.clipboardPlatform,permission})!==true)fail('KEYBOARD_CLIPBOARD_AUTHORITY_REQUIRED');if(text!==null)s.enteredText=text;}s.oldKeyboardState=copy(pending.keyboardState);s.pendingPoll=null;return dispatchQueues(s,p);}

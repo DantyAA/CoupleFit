@@ -1,5 +1,6 @@
 /** TextBox.cs executable state/input/draw plans. Native UI, fonts, filtering,
  * subscriber authority and event handlers are explicit host capabilities. */
+import {assertSourceKeyboardSubscriber,bindSourceTextBoxEvent} from '../input/keyboard-subscriber.mjs';
 const clone=structuredClone;
 const call=(p,k,...args)=>{if(typeof p[k]!=='function')throw Error('TEXT_BOX_PROVIDER_REQUIRED:'+k);return p[k](...args);};
 const measured=(s,text,p)=>{const m=call(p,'measureFont',s.font,text);if(!Number.isFinite(m?.x)||!Number.isFinite(m?.y))throw Error('TEXT_BOX_MEASURE_REQUIRED');return m;};
@@ -58,7 +59,7 @@ export function receiveTextBoxString(input,text,p={}){
  if(s.selected&&(!s.numbersOnly||isInt32(text))&&(s.textLimit===-1||s.text.length<s.textLimit))r.state=setSourceTextBoxText(s,s.text+text,p);
  return r;
 }
-function eventResult(s,event,p){const handler=call(p,'getTextBoxEventHandler',s.id,event);if(handler===null)return null;if(typeof handler!=='function')throw Error('TEXT_BOX_EVENT_HANDLER_REQUIRED');const result=handler(clone(s));if(result===undefined)return{state:s,intents:[]};if(!result?.state||!Array.isArray(result.intents))throw Error('TEXT_BOX_EVENT_RESULT_REQUIRED');return result;}
+function eventResult(s,event,p){const handler=call(p,'getTextBoxEventHandler',s.id,event);if(handler===null)return null;const result=bindSourceTextBoxEvent(handler)(clone(s));if(result===undefined)return{state:s,intents:[]};if(!result?.state||!Array.isArray(result.intents))throw Error('TEXT_BOX_EVENT_RESULT_REQUIRED');return result;}
 export function receiveTextBoxCommand(input,command,p={}){
  const r=inputResult(input),s=r.state;if(!s.selected)return r;
  if(command==='\b'&&s.text.length){const event=eventResult(s,'backspace',p);if(event)return event;r.state=setSourceTextBoxText(s,s.text.slice(0,-1),p);if(call(p,'getGameMode')!==3)r.intents.push({type:'sound',cue:'tinyWhip'});}
@@ -67,3 +68,11 @@ export function receiveTextBoxCommand(input,command,p={}){
 }
 export const receiveTextBoxSpecialInput=(s,key)=>inputResult(s);
 export function hoverSourceTextBox(s,x,y){return{state:clone(s),intents:x>s.x&&x<s.x+s.width&&y>s.y&&y<s.y+s.height?[{type:'setFreeCursorDrag'}]:[]};}
+
+/** Actual subscriber bridge; caller owns transient textbox state and ordered
+ * native effects. No text is persisted or sent to another account here. */
+export function createTextBoxSubscriber({readState,commitState,applyIntents,providers}){
+ if(![readState,commitState,applyIntents].every(f=>typeof f==='function'))throw Error('TEXT_BOX_STATE_AUTHORITY_REQUIRED');
+ const run=r=>{commitState(r.state);applyIntents(r.intents);return r;};
+ return assertSourceKeyboardSubscriber({get selected(){return readState().selected;},set selected(value){run(setSourceTextBoxSelected(readState(),value,providers));},receiveCharacter:value=>run(receiveTextBoxCharacter(readState(),value,providers)),receiveString:value=>run(receiveTextBoxString(readState(),value,providers)),receiveCommand:value=>run(receiveTextBoxCommand(readState(),value,providers)),receiveSpecial:value=>run(receiveTextBoxSpecialInput(readState(),value))});
+}

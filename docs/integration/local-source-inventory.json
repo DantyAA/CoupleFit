@@ -2821,11 +2821,22 @@
       "imports": [
         "Microsoft.Xna.Framework.Input"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/input/keyboard-subscriber.mjs"
+      ],
+      "verification": [
+        "Entire source reviewed with verified SHA; one focused input/subscriber lifecycle and syntax passed."
+      ],
       "bytes": 293,
-      "sha256": "c9b178acefbba4e564c89e8477e7ece713760a6db7971142a2e6f217759b1a8d"
+      "sha256": "c9b178acefbba4e564c89e8477e7ece713760a6db7971142a2e6f217759b1a8d",
+      "methodMap": {
+        "path": "docs/integration/INPUT_CONTRACTS_BATCH_01.md",
+        "reviewedMembers": 4
+      },
+      "remaining": [
+        "TextBox transient subscriber bridge consumes contract; actual native/DOM dispatch remains unconnected."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley/ISalable.cs",
@@ -2884,11 +2895,22 @@
       "imports": [
         "Microsoft.Xna.Framework.Input"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/input/input-button.mjs"
+      ],
+      "verification": [
+        "Entire source reviewed with verified SHA; one focused input/subscriber lifecycle and syntax passed."
+      ],
       "bytes": 1342,
-      "sha256": "abf4f66a697a5a12504f78b1fb30e89417c0a9a5381d642c64dc4eaf3b0e3fc5"
+      "sha256": "abf4f66a697a5a12504f78b1fb30e89417c0a9a5381d642c64dc4eaf3b0e3fc5",
+      "methodMap": {
+        "path": "docs/integration/INPUT_CONTRACTS_BATCH_01.md",
+        "reviewedMembers": 3
+      },
+      "remaining": [
+        "OptionsInputListener bridge consumes source labels; actual keyboard rebinding/settings page and localization catalog remain unconnected."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley/InputState.cs",
@@ -3167,11 +3189,22 @@
         "System.Collections.Generic",
         "System.Threading"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/input/keyboard-dispatcher.mjs"
+      ],
+      "verification": [
+        "Entire source reviewed with verified SHA; one focused input/subscriber lifecycle and syntax passed."
+      ],
       "bytes": 4951,
-      "sha256": "0e80caf86257c7660246cb721b9c64220588bee2985915e8937f674e175b8c17"
+      "sha256": "0e80caf86257c7660246cb721b9c64220588bee2985915e8937f674e175b8c17",
+      "methodMap": {
+        "path": "docs/integration/KEYBOARD_DISPATCHER_BATCH_01.md",
+        "reviewedMembers": 10
+      },
+      "remaining": [
+        "Actual DOM/native event/focus delivery and explicit clipboard permission bridge remain unconnected."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley/KeyboardInput.cs",
@@ -10997,11 +11030,22 @@
       "path": "Stardew Valley/StardewValley.Menus/TextBoxEvent.cs",
       "namespace": "StardewValley.Menus",
       "imports": [],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/input/keyboard-subscriber.mjs"
+      ],
+      "verification": [
+        "Entire source reviewed with verified SHA; one focused input/subscriber lifecycle and syntax passed."
+      ],
       "bytes": 83,
-      "sha256": "ac8cd7bfe2f24c258ead1941d2ee8913b4883c14ac4c74c0ea50189135732877"
+      "sha256": "ac8cd7bfe2f24c258ead1941d2ee8913b4883c14ac4c74c0ea50189135732877",
+      "methodMap": {
+        "path": "docs/integration/INPUT_CONTRACTS_BATCH_01.md",
+        "reviewedMembers": 1
+      },
+      "remaining": [
+        "TextBox consumes sender delegate contract; real settings/DOM handlers remain unconnected."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/TextCreditsBlock.cs",
