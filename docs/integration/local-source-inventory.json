@@ -9415,11 +9415,22 @@
         "System.Collections.Generic",
         "System.Linq"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/menus/collections-page.mjs"
+      ],
+      "verification": [
+        "Entire source read, SHA verified; one focused actual-provider lifecycle and syntax passed."
+      ],
       "bytes": 29721,
-      "sha256": "0ecc9ecb6f664aa9bc699f13b066101c73401eb532eec3ff13b4c4b585dd6557"
+      "sha256": "0ecc9ecb6f664aa9bc699f13b066101c73401eb532eec3ff13b4c4b585dd6557",
+      "methodMap": {
+        "path": "docs/integration/COLLECTIONS_EXIT_BATCH_01.md",
+        "reviewedMembers": 16
+      },
+      "remaining": [
+        "Actual project collection catalogs, earned stats, letter pages/renderer not integrated; source ordering requires real source catalog or explicit project ordering."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/ColorPicker.cs",
@@ -9681,11 +9692,22 @@
         "Microsoft.Xna.Framework",
         "Microsoft.Xna.Framework.Graphics"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/menus/exit-page.mjs"
+      ],
+      "verification": [
+        "Entire source read, SHA verified; one focused actual-provider lifecycle and syntax passed."
+      ],
       "bytes": 4089,
-      "sha256": "94a17b6ffa8298a8fbb1163bf488389e221067334a1b1f7f9ccdc142cf5d6c21"
+      "sha256": "94a17b6ffa8298a8fbb1163bf488389e221067334a1b1f7f9ccdc142cf5d6c21",
+      "methodMap": {
+        "path": "docs/integration/COLLECTIONS_EXIT_BATCH_01.md",
+        "reviewedMembers": 6
+      },
+      "remaining": [
+        "Actual readiness/confirmation/options-save success and authorized exit consumption not integrated. Adapter does not exit app."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/FarmerBoxButton.cs",
@@ -10863,11 +10885,22 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/menus/shipping-menu.mjs"
+      ],
+      "verification": [
+        "Entire source read, SHA verified; one focused actual-provider lifecycle and syntax passed."
+      ],
       "bytes": 31651,
-      "sha256": "53e83c181bced718c3bf617f5b0e16c790131cfd1ef893819e3241cff8e3b1a1"
+      "sha256": "53e83c181bced718c3bf617f5b0e16c790131cfd1ef893819e3241cff8e3b1a1",
+      "methodMap": {
+        "path": "docs/integration/SHIPPING_MENU_BATCH_01.md",
+        "reviewedMembers": 19
+      },
+      "remaining": [
+        "Actual overnight reporting UI, shipping stats batch authority, save/team/new-day host and themed art remain unconnected. No payout happens in adapter."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/ShopMenu.cs",
@@ -10906,11 +10939,22 @@
         "System.Collections.Generic",
         "System.Linq"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/menus/skills-page.mjs"
+      ],
+      "verification": [
+        "Entire source read, SHA verified; one focused actual-provider lifecycle and syntax passed."
+      ],
       "bytes": 32172,
-      "sha256": "2a609b0fbf0d5b8c4dd4794e8770da6aa3d556f7660c2e40f003f16d106c83c3"
+      "sha256": "2a609b0fbf0d5b8c4dd4794e8770da6aa3d556f7660c2e40f003f16d106c83c3",
+      "methodMap": {
+        "path": "docs/integration/SKILLS_PAGE_BATCH_01.md",
+        "reviewedMembers": 7
+      },
+      "remaining": [
+        "Actual role/skills page, real progression catalog/avatar and theme assets not integrated. Health/BMI is not fabricated skill level."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/SkipForClickableAggregation.cs",
@@ -10978,11 +11022,22 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/menus/special-currency-display.mjs"
+      ],
+      "verification": [
+        "Entire source read, SHA verified; one focused actual-provider lifecycle and syntax passed."
+      ],
       "bytes": 8043,
-      "sha256": "02cd2c1e7ab073b1932b479021400c432ec25d9239264e555f1924a8eb0b3eb1"
+      "sha256": "02cd2c1e7ab073b1932b479021400c432ec25d9239264e555f1924a8eb0b3eb1",
+      "methodMap": {
+        "path": "docs/integration/SPECIAL_CURRENCY_BATCH_01.md",
+        "reviewedMembers": 15
+      },
+      "remaining": [
+        "Actual native Net subscriptions, authoritative fields, themed icon/animation/sound and HUD not integrated. No wallet or health-points writes."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/SpecialOrdersBoard.cs",

@@ -275,3 +275,7 @@ MoneyDial已完整适配，累计291/1078有处理记录；仅显示动画，不
 ### Source menu foundations and formal notices, 2026-12-04
 
 293/1078 source records. IClickableMenu and GameMenu are executable adapters; full project page wiring remains. HUDMessage now drives existing DOM toast/initial notice lifetime and alpha, with stable 60/120Hz behavior and protection for newer notices and blocking storage errors. No persistence or rewards are written. Icons/achievements remain unconnected. Actual mobile lifecycle and production build passed; no expanded matrix. Main team owns SkillsPage, ShippingMenu, CollectionsPage and ExitPage next.
+
+### Shipping, skill/collection/exit pages and special-currency display, 2026-12-04
+
+298/1078 source records. Five newly frozen adapters: ShippingMenu, SkillsPage, CollectionsPage, ExitPage and SpecialCurrencyDisplay. These are not complete project pages. Real stats/collections/save/team/exit authority and themed rendering still need integration. Special currency display only reads real external values and reuses MoneyDial; it never creates a wallet or awards health points. Current main-team ownership: SocialPage, ProfileMenu and the Bundle dependency group (agent checking exact pending files). Other computer must avoid duplicate parsing.
