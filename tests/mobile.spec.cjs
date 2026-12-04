@@ -14,6 +14,13 @@ export function createClient(){
  throw Error('unexpected fixture table '+name)},
  rpc:async(name,args)=>{window.cfMockRpcCalls.push(name);
 
+ if(name==='cf_resource_history'){
+   const h=window.cfMockHistory?.[args.p_end];
+   if(window.cfMockHistoryUnavailable||!h)return {error:{code:'PGRST202'}};
+   const result=structuredClone(h);
+   if(window.cfMockHistoryDelayed===args.p_end)await new Promise(resolve=>{window.cfMockHistoryRelease=resolve});
+   return {data:result};
+ }
  if(['cf_wish_collection','cf_claim_wish_choice'].includes(name)){
    const w=window.cfMockWishes;
    if(!w)return {error:{code:'PGRST202'}};
@@ -1248,4 +1255,51 @@ test('cloud wish choices preserve earned days, confirm idempotently and isolate 
  await expect(content).toContainText('已收藏 3 张');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  await page.screenshot({path:test.info().outputPath('cloud-wish-choice.png'),fullPage:true});
+});
+
+test('cloud resource history is read-only, window-bound and rejects stale or malformed data',async({page})=>{
+ await mockSdk(page,true);
+ await page.addInitScript(()=>{
+   window.cfMockSnapshot={data:{schema_version:1,server_day:'2026-12-03',coins:4,food:1,care:{tokens:2},pets:[]}};
+ });
+ await page.goto('/');
+ await page.locator('[data-destination=garden]').click();
+ const read=page.locator('#cloudHistoryRead'),status=page.locator('#cloudHistoryStatus'),content=page.locator('#cloudHistoryContent'),end=page.locator('#cloudHistoryEnd');
+ await expect(read).toBeEnabled();await expect(end).toHaveValue('2026-12-03');
+ const before=await page.evaluate(()=>({local:localStorage.getItem('cf-love-pet-v2'),wallet:JSON.stringify(window.cfMockSnapshot)}));
+ expect(await page.evaluate(()=>window.cfMockRpcCalls)).toEqual(['cf_game_snapshot']);
+ await read.click();await expect(status).toContainText('尚未部署');await expect(content).toBeEmpty();
+ await page.evaluate(()=>{
+   const h={schema_version:1,server_day:'2026-12-03',start_day:'2026-11-20',end_day:'2026-12-03',
+     credits:[{day:'2026-12-03',slot:'activity',kind:'rest',coins:1,food:0,xp:2,species:'1f430',stage_start:'2026-12-02',goal_version:1},
+       {day:'2026-12-02',slot:'meal',kind:'meal',coins:1,food:1,xp:2,species:null,stage_start:null,goal_version:null}],
+     spends:[{day:'2026-12-03',species:'1f430',item:'treat',coins:0,food:1,request_id:'20000000-0000-4000-8000-000000000001'}]};
+   window.cfMockHistory={'2026-12-03':h,'2026-11-19':{...h,start_day:'2026-11-06',end_day:'2026-11-19',credits:[],spends:[]}};
+ });
+ await read.click();await expect(status).toContainText('已读取本人');
+ await expect(page.locator('#cloudHistoryCredits li')).toHaveCount(2);
+ await expect(page.locator('#cloudHistoryCredits')).toContainText('主动休息 / 恢复');
+ await expect(page.locator('#cloudHistoryCredits')).toContainText('经验归属：兔兔');
+ await expect(page.locator('#cloudHistoryCredits')).toContainText('版本 1');
+ await expect(page.locator('#cloudHistoryCredits')).toContainText('经验尚未分配');
+ await expect(page.locator('#cloudHistorySpends')).toContainText('20000000-0000-4000-8000-000000000001');
+ await expect(content).toContainText('2026-11-20 至 2026-12-03');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.screenshot({path:test.info().outputPath('cloud-resource-history.png'),fullPage:true});
+ // A malformed duplicate is not a zero balance or a valid empty ledger.
+ await page.evaluate(()=>{const h=window.cfMockHistory['2026-12-03'];h.credits.push(h.credits[0]);});
+ await read.click();await expect(status).toContainText('读取失败');await expect(content).toBeEmpty();
+ await page.evaluate(()=>{window.cfMockHistory['2026-12-03'].credits.pop();window.cfMockHistoryDelayed='2026-12-03';});
+ await read.click();await expect.poll(()=>page.evaluate(()=>typeof window.cfMockHistoryRelease)).toBe('function');
+ await end.fill('2026-11-19');await expect(content).toBeEmpty();
+ await read.click();await expect(content).toContainText('2026-11-06 至 2026-11-19');
+ await expect(content).toContainText('此区间暂无记录');
+ await page.evaluate(()=>window.cfMockHistoryRelease());
+ await expect(content).toContainText('2026-11-06 至 2026-11-19');
+ await expect(page.locator('#cloudHistoryCredits')).toHaveCount(0);
+ await expect(page.locator('#cloudPetWallet')).toHaveText('星星 4 · 零食 1 · 星徽 2');
+ expect(await page.evaluate(()=>({local:localStorage.getItem('cf-love-pet-v2'),wallet:JSON.stringify(window.cfMockSnapshot)}))).toEqual(before);
+ expect(await page.evaluate(()=>window.cfMockRpcCalls.every(x=>['cf_game_snapshot','cf_resource_history'].includes(x)))).toBe(true);
+ await page.locator('#cloudPetRefresh').click();
+ await expect(end).toHaveValue('2026-12-03');await expect(content).toBeEmpty();
 });
