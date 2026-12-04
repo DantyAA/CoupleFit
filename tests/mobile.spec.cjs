@@ -949,18 +949,22 @@ test('competition evidence respects fixed windows, missing records and protected
   set('男方','2026-12-03',{rule:1,answers:{sleep:'partial'}});
   localStorage.setItem('cf-management-v1|男方|2026-12-04','invalid');
   set('女方','2026-12-05',{rule:1,answers:{adaptation:'review'}});
+  set('男方','2026-12-09',complete);
   set('女方','2026-12-09',complete);
   set('女方','2026-12-29',complete);
   set('女方','2026-12-30',complete);
   const snapshot=localStorage.getItem('cf-love-pet-v2');
   const early=raceEvidence('2026-12-06'),late=raceEvidence('2026-12-30');
-  return {early,late,unchanged:localStorage.getItem('cf-love-pet-v2')===snapshot,before:raceEvidence('2026-12-01')};
+  return {early,late,snapshot,unchanged:localStorage.getItem('cf-love-pet-v2')===snapshot,before:raceEvidence('2026-12-01')};
  });
  expect(result.before).toEqual([]);
  expect(result.early.map(x=>[x.elapsed,x.started,x.ended])).toEqual([[5,true,false],[0,false,false],[0,false,false],[0,false,false],[5,true,false]]);
  expect(result.early.slice(1,4).every(x=>x.members.every(m=>m.days.length===0&&m.counts.missing===0))).toBe(true);
  expect(result.early[0].members[0].counts).toEqual({complete:1,partial:1,missing:2,review:0,unavailable:1});
  expect(result.early[0].members[1].counts.review).toBe(1);
+ expect(result.early[0].pair.counts).toEqual({both:0,one:1,neither:4,protected:2,protectedBoth:0});
+ expect(result.early.slice(1,4).every(x=>x.pair.days.length===0&&Object.values(x.pair.counts).every(n=>n===0))).toBe(true);
+ expect(result.early[0].pair.days.find(x=>x.day==='2026-12-05')).toEqual({day:'2026-12-05',state:'neither',protectedDay:true});
  expect(result.early[0].members[1].days.find(x=>x.day==='2026-12-05')).toMatchObject({state:'review',score:null,protectedDay:true});
  expect(result.late.map(x=>[x.id,x.start,x.end,x.elapsed,x.ended,x.base])).toEqual([
   ['small-1','2026-12-02','2026-12-08',7,true,300],
@@ -972,6 +976,10 @@ test('competition evidence respects fixed windows, missing records and protected
  expect(result.late.slice(0,4).flatMap(x=>x.members[0].days.map(d=>d.day))).toEqual(result.late[4].members[0].days.map(d=>d.day));
  expect(result.late.slice(0,4).map(x=>x.members[1].counts.complete)).toEqual([0,1,0,1]);
  expect(result.late[4].members[1].counts.complete).toBe(2);
+ expect(result.late[4].pair.counts).toEqual({both:1,one:2,neither:25,protected:5,protectedBoth:1});
+ expect(result.late[1].pair.counts).toEqual({both:1,one:0,neither:6,protected:1,protectedBoth:1});
+ expect(result.late[2].pair.counts).toEqual({both:0,one:0,neither:7,protected:0,protectedBoth:0});
+ expect(result.late.slice(0,4).flatMap(x=>x.pair.days)).toEqual(result.late[4].pair.days);
  expect(result.late[1].members[1].days[0]).toMatchObject({day:'2026-12-09',score:100,protectedDay:true});
  expect(result.late[1].members[1].days[1]).toMatchObject({day:'2026-12-10',score:null,protectedDay:false});
  expect(result.unchanged).toBe(true);
@@ -984,6 +992,10 @@ test('competition evidence respects fixed windows, missing records and protected
  await expect(second).toContainText('尚未开始');
  await expect(second).toContainText('不计缺失');
  await expect(second.locator('[data-race-evidence-member]')).toHaveCount(0);
+ await expect(second.locator('[data-race-pair-coverage]')).toHaveCount(0);
+ const earlyPair=small.locator('[data-race-pair-coverage]');
+ await expect(earlyPair).toContainText('同日双方完整 0 · 仅一方完整 1 · 双方均未形成完整评分 4');
+ await expect(earlyPair).toContainText('不要求补打卡');
  const female=small.locator('[data-race-evidence-member="女方"]');
  await female.locator('summary').click();
  await expect(female.locator('[data-race-evidence-day="2026-12-05"]')).toContainText('待复核 · 约定公平观察');
@@ -995,6 +1007,12 @@ test('competition evidence respects fixed windows, missing records and protected
  await secondFemale.locator('summary').click();
  await expect(secondFemale.locator('[data-race-evidence-day="2026-12-09"]')).toContainText('100/100 · 约定公平观察');
  await expect(secondFemale.locator('[data-race-evidence-day="2026-12-10"]')).toHaveCount(0);
+ const secondPair=second.locator('[data-race-pair-coverage]');
+ await expect(secondPair).toContainText('同日双方完整 1 · 仅一方完整 0 · 双方均未形成完整评分 0');
+ await expect(secondPair).toContainText('公平观察 1 日，其中同日双方完整 1 日');
+ await secondPair.locator('summary').click();
+ await expect(secondPair.locator('[data-race-pair-day="2026-12-09"]')).toContainText('双方完整 · 约定公平观察');
+ await expect(secondPair.locator('[data-race-pair-day="2026-12-10"]')).toHaveCount(0);
  await page.locator('#dailyJudgeDate').fill('2026-12-30');
  await expect(small).toContainText('7/7 日');
  await expect(large).toContainText('28/28 日');
@@ -1003,6 +1021,10 @@ test('competition evidence respects fixed windows, missing records and protected
  await expect(large).toContainText('基础奖金 ¥700 · 尚未结算');
  await expect(page.locator('#dailyJudgeVerdict')).toContainText('综合胜负待评');
  await expect(large).toContainText('不排名');
+ await expect(large.locator('[data-race-pair-coverage]')).toContainText('同日双方完整 1 · 仅一方完整 2 · 双方均未形成完整评分 25');
+ await expect(large.locator('[data-race-pair-coverage]')).toContainText('不是双方授权或确认');
+ await expect(large.locator('[data-race-pair-day="2026-12-30"]')).toHaveCount(0);
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(result.snapshot);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  await page.screenshot({path:test.info().outputPath('competition-evidence-windows.png'),fullPage:true});
 });
