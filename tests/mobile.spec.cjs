@@ -151,14 +151,15 @@ export function createClient(){
  const s=window.cfMockSnapshot.data;
  if(args.p_day!==s.server_day||window.cfMockCreditReject)return {error:{code:'22023'}};
  const slot=['movement','rest'].includes(args.p_kind)?'activity':args.p_kind;
- const old=(window.cfMockCredits||={})[slot];
+ const key=s.server_day+':'+slot;
+ const old=(window.cfMockCredits||={})[key];
  if(old)return {data:{inserted:false,...old}};
  const p=s.pets.find(p=>p.species===args.p_species);
  if(!p)return {error:{code:'42501'}};
  if(args.p_kind==='movement'&&(window.cfMockRecovery?.recovery||window.cfMockRecovery?.protected))return {error:{code:'22023'}};
  const event={user_id:user.id,day:s.server_day,slot,kind:args.p_kind};
  const assignment={user_id:user.id,day:s.server_day,slot,species:p.species};
- window.cfMockCredits[slot]={event,assignment};
+ window.cfMockCredits[key]={event,assignment};
  s.coins++;if(['meal','measurement'].includes(args.p_kind))s.food++;p.xp+=args.p_kind==='measurement'?5:2;
  if(window.cfMockCreditLost)return {error:{code:'network'}};
  return {data:{inserted:true,event,assignment}};
@@ -1551,6 +1552,7 @@ test('cloud daily recovery is explicit, revisioned and preserves independent saf
  await expect(page.locator('#cloudPetActionStatus')).toContainText('云端健康记录已确认');
  await expect(read).toBeEnabled();
  expect(await page.evaluate(()=>window.cfMockRpcCalls.filter(x=>x==='cf_claim_pet_credit'))).toHaveLength(2);
+ await expect(page.locator('#cloudPetWallet')).toHaveText('星星 2 · 零食 0 · 星徽 0');
  expect(await page.evaluate(()=>{const calls=window.cfMockRpcCalls,i=calls.lastIndexOf('cf_claim_pet_credit');return calls[i-1]})).toBe('cf_daily_recovery_status');
  expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(local);
  await page.screenshot({path:test.info().outputPath('cloud-daily-recovery.png'),fullPage:true});
