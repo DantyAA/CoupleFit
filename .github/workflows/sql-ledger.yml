@@ -68,6 +68,10 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/stage_composition_quality.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/daily_recovery.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/competition_confirmation_coverage.sql
+          # Earlier stage fixtures deliberately model future dates with private clock seams.
+          # Apply the real-clock write guard after those rollback-only fixtures.
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261204182000_record_validation.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/sql/record_validation.sql
       - name: Concurrent retries
         shell: bash
         run: |
