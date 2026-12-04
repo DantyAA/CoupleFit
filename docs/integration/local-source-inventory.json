@@ -4195,11 +4195,22 @@
         "StardewValley.Menus",
         "System"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/world/torch.mjs"
+      ],
+      "verification": [
+        "Entire source reviewed with verified SHA; one focused provider proof and syntax passed. Formal host verification only where explicitly documented."
+      ],
       "bytes": 11926,
-      "sha256": "39f69c0316d6ef5c93e3ff5b10f960a2e603be593cb01d76641ec9cd7b494b18"
+      "sha256": "39f69c0316d6ef5c93e3ff5b10f960a2e603be593cb01d76641ec9cd7b494b18",
+      "methodMap": {
+        "path": "docs/integration/TORCH_BATCH_01.md",
+        "reviewedMembers": 17
+      },
+      "remaining": [
+        "Actual world Object/LightSource rendering and cooking provider integration remain."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley/Utility.cs",
@@ -13218,11 +13229,22 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/objects/default-phone-handler.mjs"
+      ],
+      "verification": [
+        "Entire source reviewed with verified SHA; one focused provider proof and syntax passed. Formal host verification only where explicitly documented."
+      ],
       "bytes": 16550,
-      "sha256": "21997a9c896f8082ed3ac2e98b7c608139d165bdff7679742a56359deafe9ef4"
+      "sha256": "21997a9c896f8082ed3ac2e98b7c608139d165bdff7679742a56359deafe9ef4",
+      "methodMap": {
+        "path": "docs/integration/PHONE_BATCH_01.md",
+        "reviewedMembers": 10
+      },
+      "remaining": [
+        "Actual caller/catalog/shop/world providers and phone scene integration remain."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Objects/FairyBoxTrinketEffect.cs",
@@ -13358,11 +13380,22 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/objects/phone-handler.mjs"
+      ],
+      "verification": [
+        "Entire source reviewed with verified SHA; one focused provider proof and syntax passed. Formal host verification only where explicitly documented."
+      ],
       "bytes": 1348,
-      "sha256": "c54db1e06a56dea39c17d01927dd39b6fb351368a9ec8184335dbc0e75e2e6f3"
+      "sha256": "c54db1e06a56dea39c17d01927dd39b6fb351368a9ec8184335dbc0e75e2e6f3",
+      "methodMap": {
+        "path": "docs/integration/PHONE_BATCH_01.md",
+        "reviewedMembers": 4
+      },
+      "remaining": [
+        "Phone handler contract exists; actual world registration not integrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Objects/IceOrbTrinketEffect.cs",
@@ -13473,11 +13506,22 @@
         "StardewValley.Tools",
         "System"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/objects/mannequin.mjs"
+      ],
+      "verification": [
+        "Entire source reviewed with verified SHA; one focused provider proof and syntax passed. Formal host verification only where explicitly documented."
+      ],
       "bytes": 16330,
-      "sha256": "4901a602364f1eb3ba4384ad8015a09aae62acfeff33b28fb0f945da8084f0e5"
+      "sha256": "4901a602364f1eb3ba4384ad8015a09aae62acfeff33b28fb0f945da8084f0e5",
+      "methodMap": {
+        "path": "docs/integration/MANNEQUIN_BATCH_01.md",
+        "reviewedMembers": 23
+      },
+      "remaining": [
+        "Actual equipment slots, mutex authority, wardrobe/world and renderer not integrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Objects/MiniJukebox.cs",
@@ -13546,11 +13590,22 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/objects/phone.mjs"
+      ],
+      "verification": [
+        "Entire source reviewed with verified SHA; one focused provider proof and syntax passed. Formal host verification only where explicitly documented."
+      ],
       "bytes": 6408,
-      "sha256": "124462add2ae69eb4b59efd169ae6099183b5fc952d134d738b70ef052cd1460"
+      "sha256": "124462add2ae69eb4b59efd169ae6099183b5fc952d134d738b70ef052cd1460",
+      "methodMap": {
+        "path": "docs/integration/PHONE_BATCH_01.md",
+        "reviewedMembers": 13
+      },
+      "remaining": [
+        "Actual world phone, call persistence/audio and real callback dispatch not integrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Objects/RainbowHairTrinketEffect.cs",
@@ -13726,11 +13781,24 @@
         "System.Collections.Generic",
         "System.Text"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/objects/tv.mjs",
+        "game/tv-forecast-host.mjs",
+        "game/main.js"
+      ],
+      "verification": [
+        "Entire source reviewed with verified SHA; one focused provider proof and syntax passed. Formal host verification only where explicitly documented."
+      ],
       "bytes": 28187,
-      "sha256": "24bc6d473ff941e53d73793d12d47f807dfb0cea130d10101c4f8c8e59fb398d"
+      "sha256": "24bc6d473ff941e53d73793d12d47f807dfb0cea130d10101c4f8c8e59fb398d",
+      "methodMap": {
+        "path": "docs/integration/TV_BATCH_01.md",
+        "reviewedMembers": 25
+      },
+      "remaining": [
+        "Existing calendar consumes source tomorrow forecast with authoritative project weather. Physical TV, channel UI, programmes and recipe/team authority remain unconnected."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Objects/TankFish.cs",
@@ -13743,11 +13811,24 @@
         "System.Collections.Generic",
         "System.Diagnostics.CodeAnalysis"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/objects/tank-fish.mjs",
+        "game/tank-fish-motion-host.mjs",
+        "game/ported/fishing/fish-tank-scene-layer.mjs"
+      ],
+      "verification": [
+        "Entire source reviewed with verified SHA; one focused provider proof and syntax passed. Formal host verification only where explicitly documented."
+      ],
       "bytes": 20202,
-      "sha256": "88f69869225e47bc4dce0d2c37c81e290b1bc40864a7726a76b6d13b7dd015e2"
+      "sha256": "88f69869225e47bc4dce0d2c37c81e290b1bc40864a7726a76b6d13b7dd015e2",
+      "methodMap": {
+        "path": "docs/integration/TANK_FISH_BATCH_01.md",
+        "reviewedMembers": 9
+      },
+      "remaining": [
+        "Actual three-slot aquarium movement/mask and reduced-motion freeze connected. Source segmented atlas, hats and all fish types remain unconnected."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Objects/ToolSkinTrinketEffect.cs",
@@ -16919,11 +17000,22 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-adapted",
+      "destination": [
+        "game/ported/objects/default-phone-handler.mjs"
+      ],
+      "verification": [
+        "Entire source reviewed with verified SHA; one focused provider proof and syntax passed. Formal host verification only where explicitly documented."
+      ],
       "bytes": 3223,
-      "sha256": "20f08ffac78f687d560570d0c7eff8d25df435f55e41420360f691289b3f9242"
+      "sha256": "20f08ffac78f687d560570d0c7eff8d25df435f55e41420360f691289b3f9242",
+      "methodMap": {
+        "path": "docs/integration/PHONE_BATCH_01.md",
+        "reviewedMembers": 10
+      },
+      "remaining": [
+        "Ten fields normalized; actual phone world/content providers not integrated."
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData/JukeboxTrackData.cs",
@@ -16945,11 +17037,22 @@
         "Microsoft.Xna.Framework.Content",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "data-adapted",
+      "destination": [
+        "game/ported/objects/mannequin.mjs"
+      ],
+      "verification": [
+        "Entire source reviewed with verified SHA; one focused provider proof and syntax passed. Formal host verification only where explicitly documented."
+      ],
       "bytes": 526,
-      "sha256": "640b3d81fb0a0ebadb7cf442f7a0a43d4db5f885e9b57690bc4696ac09bb0a8e"
+      "sha256": "640b3d81fb0a0ebadb7cf442f7a0a43d4db5f885e9b57690bc4696ac09bb0a8e",
+      "methodMap": {
+        "path": "docs/integration/MANNEQUIN_BATCH_01.md",
+        "reviewedMembers": 9
+      },
+      "remaining": [
+        "Nine fields normalized; actual mannequin catalog/world not integrated."
+      ]
     },
     {
       "path": "StardewValley.GameData/StardewValley.GameData/ModFarmType.cs",

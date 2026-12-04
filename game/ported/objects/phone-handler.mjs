@@ -1,0 +1,8 @@
+/** IPhoneHandler.cs executable provider contract. No built-in numbers or network. */
+const fail=code=>{const e=new TypeError(code);e.code=code;throw e;};
+export const PHONE_HANDLER_METHODS=Object.freeze(['checkForIncomingCall','tryHandleIncomingCall','getOutgoingNumbers','tryHandleOutgoingCall']);
+export function createPhoneHandler(methods){for(const name of PHONE_HANDLER_METHODS)if(typeof methods?.[name]!=='function')fail('PHONE_HANDLER_METHOD_REQUIRED:'+name);return Object.freeze(Object.fromEntries(PHONE_HANDLER_METHODS.map(name=>[name,methods[name]])));}
+export function checkPhoneHandlerIncoming(handler,rng){const r=handler.checkForIncomingCall(structuredClone(rng));if(!r||!(r.callId===null||typeof r.callId==='string')||!Object.hasOwn(r,'rng'))fail('PHONE_HANDLER_INCOMING_RESULT_REQUIRED');return{callId:r.callId,rng:structuredClone(r.rng)};}
+export function tryPhoneHandlerIncoming(handler,callId){const r=handler.tryHandleIncomingCall(callId);if(!r||typeof r.handled!=='boolean'||!(r.action===null||r.action&&typeof r.action==='object'))fail('PHONE_HANDLER_INCOMING_ACTION_REQUIRED');return{handled:r.handled,action:structuredClone(r.action)};}
+export function getPhoneHandlerOutgoingNumbers(handler){const rows=handler.getOutgoingNumbers();if(!Array.isArray(rows)||rows.some(row=>!row||typeof row.callId!=='string'||typeof row.text!=='string'))fail('PHONE_HANDLER_NUMBER_PAIRS_REQUIRED');return structuredClone(rows);}
+export function tryPhoneHandlerOutgoing(handler,callId){const r=handler.tryHandleOutgoingCall(callId);if(!r||typeof r.handled!=='boolean'||!Array.isArray(r.intents))fail('PHONE_HANDLER_OUTGOING_RESULT_REQUIRED');return structuredClone(r);}

@@ -8,11 +8,12 @@ function makeScene() {
   const sprites = [];
   const assets = new Map();
   const frames = new Map();
-  const scene = {
+  const graphics=()=>({destroyed:0,clear(){return this},fillStyle(){return this},fillRect(x,y,width,height){this.rect={x,y,width,height};return this},lineStyle(){return this},strokeCircle(){return this},setDepth(){return this},setMask(mask){this.mask=mask;return this},createGeometryMask(){return{geometryMask:this,destroy(){this.destroyed=true}}},destroy(){this.destroyed++}});
+  const scene = {make:{graphics},
     events: new EventEmitter(),
     textures: {exists: key => assets.has(key),get:key => frames.get(key)},
     load: {image: (key,url) => assets.set(key,url)},
-    add: {image(x,y,key,frame) {
+    add: {graphics,image(x,y,key,frame) {
       assert.ok(assets.has(key));
       if (frame !== undefined) assert.ok(frames.get(key)?.has(frame));
       const sprite = {
@@ -21,6 +22,7 @@ function makeScene() {
         setPosition(x,y) { return Object.assign(this,{x,y}); },
         setDisplaySize(displayWidth,displayHeight) {return Object.assign(this,{displayWidth,displayHeight});},
         setDepth(depth) { return Object.assign(this,{depth}); },
+        setMask(mask){this.mask=mask;return this;},
         setFlipX(flipX) { return Object.assign(this,{flipX}); },
         destroy() { this.destroyed++; }
       };
@@ -83,7 +85,7 @@ test('mounted layers display actual slots, follow placement and stop motion or c
   assert.equal(minnow.x,swamX);
   media.matches = true;
   layer.update(50);
-  assert.equal(minnow.x,baseX);
+  assert.equal(minnow.x,swamX); // Reduced motion freezes the current pose without teleporting.
 
   layer.render([{...placement,x:210,flipX:true,tank:{...tank,slots:['silverMinnow',null,null]}}]);
   assert.equal(sprites.length,3);

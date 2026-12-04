@@ -1,3 +1,4 @@
+import {createProjectTankFishMotion,TANK_MOTION_BOUNDS} from '../../tank-fish-motion-host.mjs';
 import {FishTankError,TANK_CAPACITY} from './fish-tank-rules.mjs';
 import {layoutTankBottomItems} from './tank-bottom-layout.mjs';
 
@@ -64,7 +65,7 @@ export function createFishTankSceneLayer(scene) {
   }
 
   function removeTank(node) {
-    node.body.destroy();
+    node.body.destroy();node.bubbleGraphics.destroy();node.mask.destroy();node.maskShape.destroy();
     for (const fish of node.fish) fish?.sprite.destroy();
     for (const item of node.bottom.values()) item.sprite.destroy();
   }
@@ -90,20 +91,18 @@ export function createFishTankSceneLayer(scene) {
     }
   }
 
-  function positionFish(node, motionTime) {
-    for (const [index,fish] of node.fish.entries()) {
-      if (!fish) continue;
-      const sway = motionTime ? Math.sin(motionTime / 1050 + index * 1.9) : 0;
-      const bob = motionTime ? Math.sin(motionTime / 1500 + index * 2.2) : 0;
-      fish.sprite.setPosition(fish.x + sway * node.width * .02, fish.y + bob * node.height * .028);
-    }
+  function glassRect(node){return{x:node.x-node.width*.47,y:node.y-node.height*.84,width:node.width*.94,height:node.height*.69};}
+  function project(node,x,y){const r=glassRect(node);return{x:r.x+(node.flipX?1-x/TANK_MOTION_BOUNDS.width:x/TANK_MOTION_BOUNDS.width)*r.width,y:r.y+y/TANK_MOTION_BOUNDS.height*r.height};}
+  function positionFish(node) {
+    for(const fish of node.fish){if(!fish)continue;const q=fish.motion.position(),p=project(node,q.x,q.y);fish.sprite.setPosition(p.x,p.y).setFlipX(node.flipX===fish.motion.state.facingLeft);}
   }
+  function bubbles(node,deltaMs){const r=glassRect(node),g=node.bubbleGraphics;g.clear().lineStyle(.7,0xf0fff1,.65);node.bubbles=node.bubbles.filter(b=>{b.y-=deltaMs*.006;b.life-=deltaMs;if(b.life<=0||b.y<r.y)return false;g.strokeCircle(b.x,b.y,b.radius);return true;});}
 
   function layoutTank(node, entry) {
     const {tank,x,y,width,depth,flipX=false} = entry;
     const height = width * (297/896);
     node.width = width;
-    node.height = height;
+    node.height = height;node.x=x;node.y=y;node.flipX=flipX;const glass=glassRect(node);node.maskShape.clear().fillStyle(0xffffff).fillRect(glass.x,glass.y,glass.width,glass.height);node.bubbleGraphics.setDepth(depth+.02);node.bubbles=[];
     node.body.setPosition(x,y).setDisplaySize(width,height).setDepth(depth).setFlipX(flipX);
     for (const [index,species] of tank.slots.entries()) {
       let fish = node.fish[index];
@@ -112,7 +111,7 @@ export function createFishTankSceneLayer(scene) {
         node.fish[index] = fish = null;
       }
       if (!fish && Object.hasOwn(SPECIES_URLS,species) && scene.textures.exists(fishKey(species))) {
-        fish = {species,sprite:createNode(fishKey(species),.5)};
+        fish = {species,sprite:createNode(fishKey(species),.5).setMask(node.mask),motion:createProjectTankFishMotion({homeId:tank.homeId,furnitureId:tank.furnitureId,species,slot:index,tilesWide:2})};
         node.fish[index] = fish;
       }
       if (!fish) continue;
@@ -125,7 +124,7 @@ export function createFishTankSceneLayer(scene) {
       const scale = Math.min(width * .196 / sprite.width,height * .42 / sprite.height);
       sprite.setDisplaySize(sprite.width * scale,sprite.height * scale).setDepth(depth + .01).setFlipX(flipX);
     }
-    positionFish(node,reducedMotion?.matches ? 0 : elapsed);
+    positionFish(node);
     syncBottomItems(node,bottomPlacements(entry,height));
   }
 
@@ -140,7 +139,7 @@ export function createFishTankSceneLayer(scene) {
         keep.add(key);
         let node = tanks.get(key);
         if (!node) {
-          node = {body:createNode(TANK_TEXTURE,1),fish:Array(TANK_CAPACITY).fill(null),bottom:new Map()};
+          const maskShape=scene.make.graphics({add:false}),mask=maskShape.createGeometryMask(),bubbleGraphics=scene.add.graphics().setMask(mask);node = {body:createNode(TANK_TEXTURE,1),fish:Array(TANK_CAPACITY).fill(null),bottom:new Map(),maskShape,mask,bubbleGraphics,bubbles:[]};
           tanks.set(key,node);
         }
         layoutTank(node,entry);
@@ -155,9 +154,13 @@ export function createFishTankSceneLayer(scene) {
 
   function update(deltaMs, {active = true} = {}) {
     if (destroyed || !active || globalThis.document?.hidden) return;
-    if (reducedMotion?.matches) elapsed = 0;
-    else if (Number.isFinite(deltaMs) && deltaMs > 0) elapsed += Math.min(deltaMs,100);
-    for (const node of tanks.values()) positionFish(node,elapsed);
+    if(reducedMotion?.matches)return;
+    if(!Number.isFinite(deltaMs)||deltaMs<=0)return;
+    const dt=Math.min(deltaMs,100);elapsed+=dt;
+    for(const node of tanks.values()){
+      for(const fish of node.fish){if(!fish)continue;for(const effect of fish.motion.advance(dt)){if(effect.type!=='appendTankBubble'||node.bubbles.length>=24)continue;const p=project(node,effect.bubble.x,TANK_MOTION_BOUNDS.height-effect.bubble.y-effect.bubble.z*4);node.bubbles.push({...p,radius:Math.max(.65,node.width*.006),life:1800});}}
+      positionFish(node);bubbles(node,dt);
+    }
   }
 
   function destroy() {

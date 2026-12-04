@@ -225,3 +225,9 @@ Boots、Hat、Clothing新增3源，共245/1078有记录，仍是adapter-only：�
 另一端main已查到de788dac5b3e8679decc3f9985cb7e28786bd0af，最新仅ACCEPTANCE文档；未覆盖本端actor-bound cloud，前述陪伴绑定接口冲突仍需正式对齐后合并。未部署SQL。下一批主端独占ported/objects/{tv,tank-fish,mini-jukebox}.mjs，请勿重复。
 
 MiniJukebox另已冻结可执行适配，250/1078有记录；真实曲库、声音与队列尚未接，不标已播放。主端TV/TankFish/Phone三份下一批仍在独占处理中。持续以正式宿主接入与逐文件适配并行，勿等全目录解析完再消费。
+
+### 鱼缸运动、天气与9源交付，2026-12-04
+
+累计259/1078有处理记录，不代表完整接入259个玩法。TankFish正式驱动现鱼缸运动/边界/气泡，TV明日预报消费到现日历，均部分接入。Phone/IPhoneHandler/DefaultPhoneHandler、Torch、Mannequin为可执行适配器；IncomingPhoneCallData/MannequinData为数据适配，实际电话/装备/灯具宿主仍待接。主端继续独占 BreakableContainer、OptionsElement/Checkbox/Slider/Button、Slingshot 对应ported模块，另一端避免重复。
+
+用户再次要求速度优先：逐文件适配与正式接线并行，每批立即更新实时台账；仅必要构建、守恒和防误写检查，不扩重复测试矩阵。main端actor绑定冲突仍未解，不覆盖cloud或假称已合并/部署。
