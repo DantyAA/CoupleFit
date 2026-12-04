@@ -13488,11 +13488,22 @@
         "StardewValley.Menus",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/objects/mini-jukebox.mjs"
+      ],
+      "verification": [
+        "Entire source reviewed with SHA verified; one focused actual-provider lifecycle and syntax passed."
+      ],
       "bytes": 2981,
-      "sha256": "f1a24e12896f2ef9d82bdba823c7d39372489fb4a1db7589cd02dfe5612d5278"
+      "sha256": "f1a24e12896f2ef9d82bdba823c7d39372489fb4a1db7589cd02dfe5612d5278",
+      "methodMap": {
+        "path": "docs/integration/MINI_JUKEBOX_BATCH_01.md",
+        "reviewedMembers": 7
+      },
+      "remaining": [
+        "Real project music catalog/audio source/queue, world music mutations and note renderer not yet connected. No audio playback or source assets claimed."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Objects/MusicPlayerTrinketEffect.cs",

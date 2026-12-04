@@ -223,3 +223,5 @@ Boots、Hat、Clothing新增3源，共245/1078有记录，仍是adapter-only：�
 累计249/1078有处理记录，新SpecialItem、CrabPot、Ring、CombinedRing已完整逐成员适配。CrabPot现正式消费制作/投饵/按游戏日捕获/收取；物品只流入原水产鱼篓或采集袋，同farm事务，未建另一套鱼库存。旧客户端必须拒写crabPots；能力supportsCrabPots同时要求统一水产。实际当前池塘两水格，项目独立三鱼目录/普通芦苇饵，源职业和多帧图集仍缺。SpecialItem/Ring/Combined仍adapter-only，不授予实际角色能力。
 
 另一端main已查到de788dac5b3e8679decc3f9985cb7e28786bd0af，最新仅ACCEPTANCE文档；未覆盖本端actor-bound cloud，前述陪伴绑定接口冲突仍需正式对齐后合并。未部署SQL。下一批主端独占ported/objects/{tv,tank-fish,mini-jukebox}.mjs，请勿重复。
+
+MiniJukebox另已冻结可执行适配，250/1078有记录；真实曲库、声音与队列尚未接，不标已播放。主端TV/TankFish/Phone三份下一批仍在独占处理中。持续以正式宿主接入与逐文件适配并行，勿等全目录解析完再消费。
