@@ -1,3 +1,4 @@
+import {farmClockProjection} from './day-time-hud-host.mjs';
 import {bindProjectBooleanOption,bindProjectOptionButton} from './options-controls-host.mjs';
 import {farmBroadcastForecast} from './tv-forecast-host.mjs';
 import {createCrabPotView} from './crab-pot-view.mjs';
@@ -207,7 +208,7 @@ function readClock(){
 }
 function loadClockForDate(){const date=clockDate(save.calendar);if(date===clockDay)return;clockDay=date;const stored=readClock();dayClock=stored?.date===date?stored.clock:createDayClock();clockDirty=false;clockDisplay=''}
 {const stored=readClock();if(stored?.date===clockDay)dayClock=stored.clock}
-function renderClock(){const label=`${SEASON_NAMES[save.calendar.season]} · ${save.calendar.day}日 ${formatDayClock(dayClock)}`;if(label!==clockDisplay){$('game-date').textContent=label;clockDisplay=label}}
+function renderClock(){const clock=farmClockProjection(save.calendar,dayClock),label=`${SEASON_NAMES[save.calendar.season]} · ${clock.dateText} ${clock.timeText}`;if(label!==clockDisplay){$('game-date').textContent=label;clockDisplay=label}}
 function checkpointClock(){
  if(!clockDirty||localStateUnavailable)return;
  try{

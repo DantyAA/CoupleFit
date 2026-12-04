@@ -2712,11 +2712,22 @@
         "StardewValley.Menus",
         "System"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/world/hud-message.mjs"
+      ],
+      "verification": [
+        "Full source read with verified SHA; one focused provider lifecycle/syntax passed. Clock formal mobile and final build passed; see HUD_CLOCK_FORMAL_BATCH_01.md."
+      ],
       "bytes": 9771,
-      "sha256": "2b5d7ca1aae5d34e3d4702e8a5877a986dfe19462b4ca619a14ef9b524d1e293"
+      "sha256": "2b5d7ca1aae5d34e3d4702e8a5877a986dfe19462b4ca619a14ef9b524d1e293",
+      "methodMap": {
+        "path": "docs/integration/HUD_CLOCK_BATCH_01.md",
+        "reviewedMembers": 9
+      },
+      "remaining": [
+        "Actual toast renderer/sound/item-icon providers not integrated; existing notice UI not yet replaced."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley/HairStyleMetadata.cs",
@@ -9508,11 +9519,24 @@
         "System",
         "System.Text"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "partial-runtime-connected",
+      "destination": [
+        "game/ported/menus/day-time-money-box.mjs",
+        "game/day-time-hud-host.mjs",
+        "game/main.js"
+      ],
+      "verification": [
+        "Full source read with verified SHA; one focused provider lifecycle/syntax passed. Clock formal mobile and final build passed; see HUD_CLOCK_FORMAL_BATCH_01.md."
+      ],
       "bytes": 19324,
-      "sha256": "781003d230ce91e691570defd5ed86490ba209df6c924421817785f1c77298f1"
+      "sha256": "781003d230ce91e691570defd5ed86490ba209df6c924421817785f1c77298f1",
+      "methodMap": {
+        "path": "docs/integration/HUD_CLOCK_BATCH_01.md",
+        "reviewedMembers": 13
+      },
+      "remaining": [
+        "Date/time projection connected to real HUD, preserving existing minute authority and two-digit minute adaptation. MoneyDial/quest animation/money/native box and full source drawing not connected."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/DialogueBox.cs",
@@ -9858,11 +9882,22 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/menus/inventory-page.mjs"
+      ],
+      "verification": [
+        "Full source read with verified SHA; one focused provider lifecycle/syntax passed. Clock formal mobile and final build passed; see HUD_CLOCK_FORMAL_BATCH_01.md."
+      ],
       "bytes": 31321,
-      "sha256": "fffcd0b571484b7f7636eb34f580ea7d9cf5f7feee160e0c67ed12a1ca2bf810"
+      "sha256": "fffcd0b571484b7f7636eb34f580ea7d9cf5f7feee160e0c67ed12a1ca2bf810",
+      "methodMap": {
+        "path": "docs/integration/INVENTORY_PAGE_BATCH_01.md",
+        "reviewedMembers": 15
+      },
+      "remaining": [
+        "Actual equipment/cursor/inventory same-snapshot persistence and avatar/gear rendering not integrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/InviteCodeDialog.cs",

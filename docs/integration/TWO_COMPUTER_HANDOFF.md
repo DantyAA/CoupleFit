@@ -263,3 +263,7 @@ Debris亦已冻结，累计269/1078有处理记录；实际世界碎片渲染与
 ### 键盘与事件契约交付，2026-12-04
 
 累计286/1078有处理记录。KeyboardDispatcher/InputButton/IKeyboardSubscriber/TextBoxEvent全成员已适配，TextBox真实适配器链可动态切换subscriber并保持粘贴→字符→命令→特殊键顺序；没有读取系统剪贴板。OptionsInputListener桥消费输入键名，TextBox消费事件/订阅契约，但尚未完整网页输入接线，仍adapter-only。下一批SaveGameMenu、InventoryPage、HUDMessage/DayTimeMoneyBox主端独占。
+
+### 正式时钟HUD与背包页适配，2026-12-04
+
+累计289/1078有处理记录。DayTimeMoneyBox日期/时间已正式消费到现右上角，保留同一游戏分钟、暂停和检查点；分钟补零为项目明确适配，中文星期为自有文字。实际手机尺寸截图和日历入口通过，未改写农场/健康记录。HUDMessage与InventoryPage仍adapter-only，背包装备/Cursor需要同快照实际接线。主端后续独占IClickableMenu、MoneyDial、SaveGameMenu模块，另一端请避开。
