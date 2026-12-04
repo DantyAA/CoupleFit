@@ -14,6 +14,14 @@ export function createClient(){
  throw Error('unexpected fixture table '+name)},
  rpc:async(name,args)=>{window.cfMockRpcCalls.push(name);
 
+ if(name==='cf_resource_history_v2'){
+   const h=window.cfMockHistoryV2?.[args.p_end];
+   if(window.cfMockHistoryV2Error)return {error:{code:window.cfMockHistoryV2Error}};
+   if(!h)return {error:{code:'PGRST202'}};
+   const result=structuredClone(h);
+   if(window.cfMockHistoryV2Delayed===args.p_end)await new Promise(resolve=>{window.cfMockHistoryV2Release=resolve});
+   return {data:result};
+ }
  if(name==='cf_resource_history'){
    const h=window.cfMockHistory?.[args.p_end];
    if(window.cfMockHistoryUnavailable||!h)return {error:{code:'PGRST202'}};
@@ -1277,6 +1285,7 @@ test('cloud resource history is read-only, window-bound and rejects stale or mal
    window.cfMockHistory={'2026-12-03':h,'2026-11-19':{...h,start_day:'2026-11-06',end_day:'2026-11-19',credits:[],spends:[]}};
  });
  await read.click();await expect(status).toContainText('已读取本人');
+ await expect(page.locator('#cloudHistoryLegacy')).toContainText('不代表没有记录');
  await expect(page.locator('#cloudHistoryCredits li')).toHaveCount(2);
  await expect(page.locator('#cloudHistoryCredits')).toContainText('主动休息 / 恢复');
  await expect(page.locator('#cloudHistoryCredits')).toContainText('经验归属：兔兔');
@@ -1299,7 +1308,49 @@ test('cloud resource history is read-only, window-bound and rejects stale or mal
  await expect(page.locator('#cloudHistoryCredits')).toHaveCount(0);
  await expect(page.locator('#cloudPetWallet')).toHaveText('星星 4 · 零食 1 · 星徽 2');
  expect(await page.evaluate(()=>({local:localStorage.getItem('cf-love-pet-v2'),wallet:JSON.stringify(window.cfMockSnapshot)}))).toEqual(before);
- expect(await page.evaluate(()=>window.cfMockRpcCalls.every(x=>['cf_game_snapshot','cf_resource_history'].includes(x)))).toBe(true);
+ expect(await page.evaluate(()=>window.cfMockRpcCalls.every(x=>['cf_game_snapshot','cf_resource_history','cf_resource_history_v2'].includes(x)))).toBe(true);
  await page.locator('#cloudPetRefresh').click();
  await expect(end).toHaveValue('2026-12-03');await expect(content).toBeEmpty();
+});
+
+test('cloud collection history v2 shows original sources and fails closed without changing resources',async({page})=>{
+ await mockSdk(page,true);
+ await page.addInitScript(()=>{
+   window.cfMockSnapshot={data:{schema_version:1,server_day:'2026-12-28',coins:4,food:1,care:{tokens:2},pets:[]}};
+   const h={schema_version:2,server_day:'2026-12-28',start_day:'2026-12-15',end_day:'2026-12-28',credits:[],spends:[],
+     collection_events:[
+       {day:'2026-12-28',kind:'wish_selection',source_key:'2026-12-02',earned_day:'2026-12-02',species:'1f430',tokens:0},
+       {day:'2026-12-27',kind:'keepsake_redemption',source_key:'1f430',species:'1f430',tokens:-1},
+       {day:'2026-12-26',kind:'stage_award',source_key:'2026-12-02',stage_start:'2026-12-02',tokens:1},
+       {day:'2026-12-25',kind:'care_award',source_key:'2',tier:2,tokens:1}]};
+   window.cfMockHistoryV2={'2026-12-28':h,'2026-12-14':{...h,start_day:'2026-12-01',end_day:'2026-12-14',collection_events:[]}};
+ });
+ await page.goto('/');
+ await page.locator('[data-destination=garden]').click();
+ const read=page.locator('#cloudHistoryRead'),status=page.locator('#cloudHistoryStatus'),content=page.locator('#cloudHistoryContent'),end=page.locator('#cloudHistoryEnd'),rows=page.locator('#cloudHistoryCollections');
+ await expect(end).toHaveValue('2026-12-28');
+ const before=await page.evaluate(()=>({local:localStorage.getItem('cf-love-pet-v2'),wallet:JSON.stringify(window.cfMockSnapshot)}));
+ await read.click();await expect(status).toContainText('已读取本人云端');
+ await expect(rows.locator('li')).toHaveCount(4);
+ await expect(rows).toContainText('健康资格日 2026-12-02');
+ await expect(rows).toContainText('−1 星徽');
+ await expect(rows).toContainText('阶段 2026-12-02');
+ await expect(rows).toContainText('第 2 档');
+ await expect(page.locator('#cloudHistoryLegacy')).toHaveCount(0);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.screenshot({path:test.info().outputPath('cloud-collection-history-v2.png'),fullPage:true});
+ await page.evaluate(()=>{const h=window.cfMockHistoryV2['2026-12-28'];h.collection_events.push(h.collection_events[0]);});
+ await read.click();await expect(status).toContainText('读取失败');await expect(content).toBeEmpty();
+ await page.evaluate(()=>{const h=window.cfMockHistoryV2['2026-12-28'];h.collection_events.pop();h.collection_events[0].tokens=1;});
+ await read.click();await expect(status).toContainText('读取失败');await expect(content).toBeEmpty();
+ await page.evaluate(()=>{window.cfMockHistoryV2['2026-12-28'].collection_events[0].tokens=0;window.cfMockHistoryV2Error='42501';});
+ await read.click();await expect(status).toContainText('读取失败');await expect(content).toBeEmpty();
+ expect(await page.evaluate(()=>window.cfMockRpcCalls.includes('cf_resource_history'))).toBe(false);
+ await page.evaluate(()=>{window.cfMockHistoryV2Error=null;window.cfMockHistoryV2Delayed='2026-12-28';});
+ await read.click();await expect.poll(()=>page.evaluate(()=>typeof window.cfMockHistoryV2Release)).toBe('function');
+ await end.fill('2026-12-14');await read.click();await expect(content).toContainText('2026-12-01 至 2026-12-14');
+ await page.evaluate(()=>window.cfMockHistoryV2Release());
+ await expect(content).toContainText('2026-12-01 至 2026-12-14');await expect(rows).toHaveCount(0);
+ expect(await page.evaluate(()=>({local:localStorage.getItem('cf-love-pet-v2'),wallet:JSON.stringify(window.cfMockSnapshot)}))).toEqual(before);
+ expect(await page.evaluate(()=>window.cfMockRpcCalls.every(x=>['cf_game_snapshot','cf_resource_history_v2'].includes(x)))).toBe(true);
 });
