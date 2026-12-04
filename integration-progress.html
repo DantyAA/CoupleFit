@@ -5,10 +5,11 @@
 </style></head><body>
 <a href="./game/">返回游戏</a><h1>逐文件解析与接入进度</h1>
 <p>以提交中的真实台账统计，每5秒重新读取。已分析、数据适配和独立试玩均不等于完整接入；素材制作也不计作源文件完成。</p>
+<p><strong>当前安排：主 agent 单独整合已有模块，暂停新增解析批次。</strong>优先完成实际入口、数据与资源事务、交互和保存。以下默认显示已有模块的接入积压。</p>
 <div id="stats" class="stats"></div><progress id="completion" max="1078" value="0"></progress>
 <p id="updated" role="status">正在读取台账…</p><p id="error" role="alert"></p>
 <label>文件 <input id="search" placeholder="搜索源路径或方法/剩余事项"></label>
-<label>显示 <select id="filter"><option value="worked">已有处理记录</option><option value="all">全部文件</option><option value="pending">待解析</option><option value="complete">完整接入</option></select></label>
+<label>显示 <select id="filter"><option value="integration">已有模块待完整接入</option><option value="worked">已有处理记录</option><option value="all">全部文件</option><option value="pending">待解析</option><option value="complete">完整接入</option></select></label>
 <p id="count"></p><div class="table"><table><thead><tr><th>来源文件</th><th>状态</th><th>实际接入 / 验证 / 缺口</th></tr></thead><tbody id="files"></tbody></table></div>
 <script type="module">
 const $=id=>document.getElementById(id);
@@ -17,7 +18,7 @@ const complete=f=>['integrated-enum-adapter','fully-integrated'].includes(f.stat
 let files=[],last='';
 function render(){
  const query=$('search').value.toLowerCase(),filter=$('filter').value;
- const shown=files.filter(f=>(filter==='all'||filter==='worked'&&f.status!=='pending-analysis'||filter==='pending'&&f.status==='pending-analysis'||filter==='complete'&&complete(f))&&JSON.stringify(f).toLowerCase().includes(query));
+ const shown=files.filter(f=>(filter==='all'||filter==='integration'&&f.status!=='pending-analysis'&&!complete(f)||filter==='worked'&&f.status!=='pending-analysis'||filter==='pending'&&f.status==='pending-analysis'||filter==='complete'&&complete(f))&&JSON.stringify(f).toLowerCase().includes(query));
  $('count').textContent=`显示 ${shown.length} 个文件`;
  const fragment=document.createDocumentFragment();
  for(const f of shown){const row=document.createElement('tr');for(const value of [f.path,names[f.status]??f.status]){const cell=document.createElement('td');cell.textContent=value;row.append(cell)}
