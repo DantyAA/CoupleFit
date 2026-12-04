@@ -1,3 +1,4 @@
+import {bindProjectBooleanOption,bindProjectOptionButton} from './options-controls-host.mjs';
 import {farmBroadcastForecast} from './tv-forecast-host.mjs';
 import {createCrabPotView} from './crab-pot-view.mjs';
 import {preloadCrabPotAssets,createCrabPotLayer} from './crab-pot-scene.mjs';
@@ -613,8 +614,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)suspendCont
 // Fail closed if a snapshot could not be validated; a later valid storage event
 // or returning to the page retries the read without changing the saved bytes.
 document.addEventListener('click',e=>{if(localStateUnavailable&&e.target.closest?.('#till,#plant,#water,#harvest,#gather,#reclaim-soil,#clear-crop,#build-place,#build-move,#build-rotate,#build-remove,#path-place,#path-remove,#original-path-remove,#original-path-restore,#tree-plant,#tree-gather,#tree-remove,#original-tree-remove,#pet-room,#next-day')){e.preventDefault();e.stopImmediatePropagation();toast('本机存档无法读取，已暂停修改，请检查后重试。')}},true);
-$('toggle-zoom').onclick=()=>{if(!world?.cameras?.main)return;const close=world.cameras.main.zoom<0.9;world.cameras.main.setZoom(close?1:0.8);$('toggle-zoom').setAttribute('aria-pressed',String(close));$('toggle-zoom').textContent=close?'视野：近景':'视野：宽景';toast(close?'已切换到近景。':'已切换到宽景。')};
-$('toggle-dpad').onclick=()=>{const pad=$('direction-pad');pad.hidden=!pad.hidden;$('toggle-dpad').setAttribute('aria-expanded',String(!pad.hidden));if(pad.hidden){directionPointers.clear();directionKeys.clear();if(world)world.dirs={}}};
+bindProjectOptionButton($('toggle-zoom'),()=>{if(!world?.cameras?.main)return;const close=world.cameras.main.zoom<0.9;world.cameras.main.setZoom(close?1:0.8);$('toggle-zoom').setAttribute('aria-pressed',String(close));$('toggle-zoom').textContent=close?'视野：近景':'视野：宽景';toast(close?'已切换到近景。':'已切换到宽景。')});
+bindProjectBooleanOption($('toggle-dpad'),{read:()=>!$('direction-pad').hidden,write:visible=>{const pad=$('direction-pad');pad.hidden=!visible;$('toggle-dpad').setAttribute('aria-expanded',String(visible));if(pad.hidden){directionPointers.clear();directionKeys.clear();if(world)world.dirs={}}}});
 for(const b of document.querySelectorAll('[data-dir]')){
  const dir=b.dataset.dir;
  const clear=e=>{if(directionPointers.get(e.pointerId)!==dir)return;directionPointers.delete(e.pointerId);refreshDirection(dir)};

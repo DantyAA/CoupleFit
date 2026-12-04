@@ -1947,11 +1947,22 @@
         "StardewValley.Network",
         "System"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/world/debris.mjs"
+      ],
+      "verification": [
+        "Full source read and SHA verified; one atomic metadata pickup/capacity recovery lifecycle plus syntax passed."
+      ],
       "bytes": 28491,
-      "sha256": "0da04fa554fbcb8a72f6ea46f3075df3200ec7f97a8f6bde83403629454a6940"
+      "sha256": "0da04fa554fbcb8a72f6ea46f3075df3200ec7f97a8f6bde83403629454a6940",
+      "methodMap": {
+        "path": "docs/integration/DEBRIS_BATCH_01.md",
+        "reviewedMembers": 28
+      },
+      "remaining": [
+        "World chunks, collision/magnet authority and inventory commits not integrated. Host must commit planAddItem intents once; pickups are audit only."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley/DebugCommands.cs",
@@ -10170,9 +10181,11 @@
         "Microsoft.Xna.Framework.Graphics",
         "System"
       ],
-      "status": "adapter-not-integrated",
+      "status": "partial-runtime-connected",
       "destination": [
-        "game/ported/menus/options-button.mjs"
+        "game/ported/menus/options-button.mjs",
+        "game/options-controls-host.mjs",
+        "game/main.js"
       ],
       "verification": [
         "Full source reviewed and SHA verified; one focused actual-provider lifecycle and syntax passed."
@@ -10184,7 +10197,7 @@
         "reviewedMembers": 3
       },
       "remaining": [
-        "Actual settings UI/player projectile world/drop authority and rendering require formal host integration; see member map for exact dependencies."
+        "Actual direction-pad toggle or camera button consumes source state/input with fresh DOM settings. Original draw atlas/audio and complete settings menu remain unconnected; see OPTIONS_FORMAL_BATCH_01.md."
       ]
     },
     {
@@ -10194,9 +10207,11 @@
         "Microsoft.Xna.Framework",
         "Microsoft.Xna.Framework.Graphics"
       ],
-      "status": "adapter-not-integrated",
+      "status": "partial-runtime-connected",
       "destination": [
-        "game/ported/menus/options-checkbox.mjs"
+        "game/ported/menus/options-checkbox.mjs",
+        "game/options-controls-host.mjs",
+        "game/main.js"
       ],
       "verification": [
         "Full source reviewed and SHA verified; one focused actual-provider lifecycle and syntax passed."
@@ -10208,7 +10223,7 @@
         "reviewedMembers": 3
       },
       "remaining": [
-        "Actual settings UI/player projectile world/drop authority and rendering require formal host integration; see member map for exact dependencies."
+        "Actual direction-pad toggle or camera button consumes source state/input with fresh DOM settings. Original draw atlas/audio and complete settings menu remain unconnected; see OPTIONS_FORMAL_BATCH_01.md."
       ]
     },
     {
@@ -10221,11 +10236,22 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/menus/options-drop-down.mjs"
+      ],
+      "verification": [
+        "Full source read, SHA verified; one focused provider lifecycle and syntax passed."
+      ],
       "bytes": 5829,
-      "sha256": "f420db7746909feab832a6c8615cf146f7b4080d07c5007c86f3cfd2e4d5305c"
+      "sha256": "f420db7746909feab832a6c8615cf146f7b4080d07c5007c86f3cfd2e4d5305c",
+      "methodMap": {
+        "path": "docs/integration/OPTIONS_CONTROLS_BATCH_01.md",
+        "reviewedMembers": 7
+      },
+      "remaining": [
+        "Real settings catalog/UI, control draw VM, pointer snap and actual sound/render providers not integrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/OptionsElement.cs",
@@ -10236,9 +10262,11 @@
         "Microsoft.Xna.Framework.Input",
         "StardewValley.BellsAndWhistles"
       ],
-      "status": "adapter-not-integrated",
+      "status": "partial-runtime-connected",
       "destination": [
-        "game/ported/menus/options-element.mjs"
+        "game/ported/menus/options-element.mjs",
+        "game/options-controls-host.mjs",
+        "game/main.js"
       ],
       "verification": [
         "Full source reviewed and SHA verified; one focused actual-provider lifecycle and syntax passed."
@@ -10250,7 +10278,7 @@
         "reviewedMembers": 8
       },
       "remaining": [
-        "Actual settings UI/player projectile world/drop authority and rendering require formal host integration; see member map for exact dependencies."
+        "Actual direction-pad toggle or camera button consumes source state/input with fresh DOM settings. Original draw atlas/audio and complete settings menu remain unconnected; see OPTIONS_FORMAL_BATCH_01.md."
       ]
     },
     {
@@ -10295,11 +10323,22 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/menus/options-plus-minus.mjs"
+      ],
+      "verification": [
+        "Full source read, SHA verified; one focused provider lifecycle and syntax passed."
+      ],
       "bytes": 3900,
-      "sha256": "b871136182bfbb655ae4f4a6ca76d5034c3e731f253f4f11053d20cc640bac59"
+      "sha256": "b871136182bfbb655ae4f4a6ca76d5034c3e731f253f4f11053d20cc640bac59",
+      "methodMap": {
+        "path": "docs/integration/OPTIONS_CONTROLS_BATCH_01.md",
+        "reviewedMembers": 4
+      },
+      "remaining": [
+        "Real settings catalog/UI, control draw VM, pointer snap and actual sound/render providers not integrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/OptionsPlusMinusButton.cs",
@@ -10310,11 +10349,22 @@
         "System",
         "System.Collections.Generic"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/menus/options-plus-minus-button.mjs"
+      ],
+      "verification": [
+        "Full source read, SHA verified; one focused provider lifecycle and syntax passed."
+      ],
       "bytes": 1951,
-      "sha256": "9d15d9d1a0800f83c55787b37c11b9a225fc1071e76aa6c92891240ce22f6e56"
+      "sha256": "9d15d9d1a0800f83c55787b37c11b9a225fc1071e76aa6c92891240ce22f6e56",
+      "methodMap": {
+        "path": "docs/integration/OPTIONS_CONTROLS_BATCH_01.md",
+        "reviewedMembers": 3
+      },
+      "remaining": [
+        "Real settings catalog/UI, control draw VM, pointer snap and actual sound/render providers not integrated."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.Menus/OptionsSlider.cs",

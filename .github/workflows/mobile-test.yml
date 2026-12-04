@@ -2,6 +2,9 @@ name: Mobile browser tests
 on:
   push:
   workflow_dispatch:
+concurrency:
+  group: mobile-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   mobile:
     runs-on: ubuntu-22.04

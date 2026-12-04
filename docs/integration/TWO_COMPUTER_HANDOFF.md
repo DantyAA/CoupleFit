@@ -235,3 +235,9 @@ MiniJukebox另已冻结可执行适配，250/1078有记录；真实曲库、声�
 ### 设置基础、弹弓和容器适配，2026-12-04
 
 累计265/1078有处理记录。OptionsElement/Checkbox/Slider/Button、Slingshot、BreakableContainer 六源已逐成员适配，尚未实际设置页/世界弹体/掉落事务接线，不算完整玩法。后续主端独占 OptionsDropDown/PlusMinus/PlusMinusButton、Projectile/BasicProjectile、Debris 对应ported模块，另一端请避开。用户要求减少重复测试已执行，每批仅一次必要证明及语法检查。
+
+### 设置控件滚动接线，2026-12-04
+
+累计268/1078有处理记录。DropDown/PlusMinus/PlusMinusButton已逐成员适配，尚未实装设置页。Element/Checkbox/Button部分正式消费到现方向键和视野按钮，沿用原界面及原生触屏/键盘；无健康/游戏存档写入。主端继续独占 Projectile/BasicProjectile、Debris、Options.cs 对应模块，另一端请避开。
+
+Debris亦已冻结，累计269/1078有处理记录；实际世界碎片渲染与拾取同事务尚未接。移动CI增加同分支并发组，只取消被新提交取代的旧运行，不删除测试或降低断言；当前提交仍运行原完整CI。本批本机仅运行一次必要设置交互链与构建，未扩矩阵。
