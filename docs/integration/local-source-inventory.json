@@ -14106,11 +14106,13 @@
         "game/world-sign-host.mjs",
         "game/world-sign-scene.mjs",
         "game/world-sign-view.mjs",
-        "game/farm-calendar-store.mjs"
+        "game/farm-calendar-store.mjs",
+        "game/world-sign-move-controls.mjs"
       ],
       "verification": [
         "Actual farm transaction create/display/clear/move/reclaim and failed-save resource conservation passed.",
-        "Formal workbench now crafts three project placeable kits, reusing exact inventory/adjacent-chest source material flows. Sign/trap placement consumes owned kit before materials, atomically in same farm snapshot. Resource/refund/failure proof and Android+iPhone full craft/bag/place flow passed; existing direct-placement rules retained."
+        "Formal workbench now crafts three project placeable kits, reusing exact inventory/adjacent-chest source material flows. Sign/trap placement consumes owned kit before materials, atomically in same farm snapshot. Resource/refund/failure proof and Android+iPhone full craft/bag/place flow passed; existing direct-placement rules retained.",
+        "Formal move UI now consumes existing move transaction with source-art ghost preview, confirm/cancel, live version/lifecycle cancellation and collision refresh. Android/iPhone actual invalid preview, cancellation without writes, confirmed move, display/inventory preservation and reload passed. Move save-failure and sign revision conflict leave original bytes unchanged."
       ],
       "bytes": 4885,
       "sha256": "e9a484b4887a26d665b18065d2af0e63d1dd74f74959cdf84856420427854dd4",
@@ -14119,10 +14121,11 @@
         "reviewedMembers": 6
       },
       "remaining": [
-        "Move has transaction support but no dedicated move UI yet; unsupported item illustrations use explicit name fallback; multiplayer transport not connected."
+        "Local nearby move UI connected. Long-distance moving, all item illustrations, dedicated character carry animation and multiplayer transport/ownership remain incomplete."
       ],
       "additionalMethodMaps": [
-        "docs/integration/WORKBENCH_PLACEABLE_KITS_BATCH_01.md"
+        "docs/integration/WORKBENCH_PLACEABLE_KITS_BATCH_01.md",
+        "docs/integration/WORLD_SIGN_MOVE_FORMAL_BATCH_01.md"
       ]
     },
     {

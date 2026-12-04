@@ -2,9 +2,9 @@ import './context-actions.css';
 
 /** Presentation only. The caller supplies fresh target/inventory decisions and
  * owns authorization, transactions and cancellation of queued domain writes. */
-export function createContextActions({onAction}={}){
+export function createContextActions({onAction,rootId='context-actions'}={}){
  if(typeof onAction!=='function')throw new TypeError('Context action callback required');
- const root=document.createElement('section');root.id='context-actions';root.className='world-context-actions';root.hidden=true;root.setAttribute('role','group');root.setAttribute('aria-label','可用操作');
+ const root=document.createElement('section');root.id=rootId;root.className='world-context-actions';root.hidden=true;root.setAttribute('role','group');root.setAttribute('aria-label','可用操作');
  const heading=document.createElement('strong'),description=document.createElement('p'),list=document.createElement('div');list.className='world-context-list';root.append(heading,description,list);document.body.append(root);
  let destroyed=false,pending=false,generation=0,point={x:0,y:0},actions=[];
  function close(){if(destroyed)return;generation++;root.hidden=true;root.removeAttribute('aria-busy');}

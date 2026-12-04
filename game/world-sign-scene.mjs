@@ -12,4 +12,5 @@ export function createWorldSignLayer(scene,{canInteract=()=>true}={}){boardFrame
   return{board,target,icons,tileId:sign.tileId};}
  function sync(ledger){if(disposed)return;const key=JSON.stringify(ledger?.signs??[]);if(last===key)return;last=key;for(const n of nodes.values())remove(n);nodes.clear();for(const sign of ledger?.signs??[])nodes.set(sign.id,make(sign));}
  function destroy(){if(disposed)return;disposed=true;for(const n of nodes.values())remove(n);nodes.clear();}
- scene.events.once('shutdown',destroy);return{nodes,sync,destroy};}
+ function preview(sign,tileId,valid){const node=make({...sign,tileId});node.target.disableInteractive().setVisible(false);node.board.setAlpha(.6).setTint(valid?0xffffff:0xffb8a6);for(const icon of node.icons)icon.setAlpha(icon.alpha*.6);return{destroy:()=>remove(node)};}
+ scene.events.once('shutdown',destroy);return{nodes,sync,preview,destroy};}
