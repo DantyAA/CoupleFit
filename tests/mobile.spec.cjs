@@ -167,6 +167,7 @@ export function createClient(){
  const key=s.server_day+':'+slot;
  const old=(window.cfMockCredits||={})[key];
  if(old)return {data:{inserted:false,...old}};
+ if(args.p_kind==='measurement'&&window.cfMockMeasurementInvalid)return {error:{code:'22023',message:'confirmed cloud measurement required'}};
  const p=s.pets.find(p=>p.species===args.p_species);
  if(!p)return {error:{code:'42501'}};
  if(args.p_kind==='movement'&&(window.cfMockRecovery?.recovery||window.cfMockRecovery?.protected))return {error:{code:'22023'}};
@@ -1740,4 +1741,55 @@ test('cloud measurement validation precedes uploads and saves the confirmed inpu
  await expect(page.locator('#photos')).toBeEnabled();
  await page.locator('[data-tab=history]').click();await expect(page.locator('#history')).toContainText('160斤');
  await page.screenshot({path:test.info().outputPath('measurement-validation-cloud.png'),fullPage:true});
+});
+
+
+test('legacy local measurement first credit uses full input quality without clawback',async({page})=>{
+ await page.context().route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.clock.setFixedTime(new Date('2026-12-03T12:00:00Z'));
+ await page.goto('/');
+ const result=await page.evaluate(()=>{
+  const today=petDay(), base={who:'男方',date:today,weight:'160',fat:'25',muscle:'30',water:'50',sleep:'0',unwell:true};
+  const snapshot=()=>JSON.parse(JSON.stringify(readLove('pet-v2',null)||pet));
+  const before=snapshot();
+  const invalid=[{...base,fat:76},{...base,muscle:'0x20'},{...base,water:101},{...base,sleep:-1},{...base,weight:0.5},{...base,weight:true}];
+  const eligible=invalid.map(row=>measurementRewardEligible(row,today));
+  healthRewardRows=invalid;petReward(invalid);
+  const rejected=snapshot(), deniedWish=!eligibleStarDay();
+  const corrected={...base,fat:'',muscle:null,water:undefined};
+  healthRewardRows=[corrected];petReward(healthRewardRows);
+  const earned=snapshot(), earnedWish=eligibleStarDay();
+  healthRewardRows=[{...base,fat:76}];petReward(healthRewardRows);
+  const edited=snapshot(), preservedWish=eligibleStarDay();
+  healthRewardRows=[corrected];petReward(healthRewardRows);
+  return {eligible,deniedWish,earnedWish,preservedWish,rejectedUnchanged:JSON.stringify(before)===JSON.stringify(rejected),editedUnchanged:JSON.stringify(earned)===JSON.stringify(edited),replayUnchanged:JSON.stringify(earned)===JSON.stringify(snapshot()),coins:earned.coins-before.coins,food:earned.food-before.food,xp:earned.owned[earned.active].xp-before.owned[before.active].xp,ledger:earned.ledger.length-before.ledger.length,claims:earned.claimed.filter(k=>k==='男方|'+today).length};
+ });
+ expect(result).toEqual({eligible:[false,false,false,false,false,false],deniedWish:true,earnedWish:true,preservedWish:true,rejectedUnchanged:true,editedUnchanged:true,replayUnchanged:true,coins:1,food:1,xp:5,ledger:1,claims:1});
+ await page.locator('[data-destination=garden]').click();
+ await page.screenshot({path:test.info().outputPath('local-measurement-guard.png'),fullPage:true});
+});
+
+test('cloud invalid legacy measurement explains optional correction and preserves independent recovery',async({page})=>{
+ await mockSdk(page,true);
+ await page.addInitScript(()=>{
+  window.cfMockSnapshot={data:{schema_version:1,server_day:'2026-12-04',coins:0,food:0,care:{tokens:0,care_days:0},pets:[{species:'1f430',display_name:'合成兔',profile_revision:0,xp:0,level:1,life_stage:'young',scarf:false,keepsake:false}]}};
+  window.cfMockMeasurementInvalid=true;
+ });
+ await page.goto('/');await page.locator('[data-destination=garden]').click();
+ const status=page.locator('#cloudPetActionStatus'),wallet=page.locator('#cloudPetWallet');
+ const local=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ const claim=async kind=>{await page.locator('#cloudCreditKind').selectOption(kind);await page.locator('#cloudCreditForm button').click();};
+ await claim('measurement');
+ await expect(status).toContainText('不必补称');await expect(status).toContainText('恢复任务');
+ await expect(wallet).toHaveText('星星 0 · 零食 0 · 星徽 0');
+ await expect(page.locator('#cloudPetList li').first()).toContainText('0 XP');
+ await page.screenshot({path:test.info().outputPath('cloud-measurement-quality.png'),fullPage:true});
+ await claim('rest');await expect(wallet).toHaveText('星星 1 · 零食 0 · 星徽 0');
+ await page.evaluate(()=>{window.cfMockMeasurementInvalid=false});
+ await claim('measurement');await expect(wallet).toHaveText('星星 2 · 零食 1 · 星徽 0');
+ await expect(page.locator('#cloudPetList li').first()).toContainText('7 XP');
+ await page.evaluate(()=>{window.cfMockMeasurementInvalid=true});
+ await claim('measurement');await expect(status).toContainText('不重复发放资源');
+ await expect(wallet).toHaveText('星星 2 · 零食 1 · 星徽 0');
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(local);
 });

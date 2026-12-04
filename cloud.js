@@ -757,7 +757,9 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
      $('cloudPetActionStatus').textContent=(data.inserted?'云端健康记录已确认。':'此健康名额已记录，不重复发放资源。')+' 成长归属：'+(s.pets.find(p=>p.species===assignment.species)?.display_name||gameNames[assignment.species])+'。';
    }catch(error){
      if(!current())return;
-     $('cloudPetActionStatus').textContent=error?.code==='22023'?'服务端未接受该记录；请核对服务端日期、已保存体测和个人恢复安排。不会自动重试。':'未能确认健康记录结果，已请求刷新；不会自动重试。';
+     $('cloudPetActionStatus').textContent=kind==='measurement'&&error?.code==='22023'&&error?.message==='confirmed cloud measurement required'
+        ?'服务端未接受体测奖励：当天云端体测缺失或数值、单位需核对（体重斤、骨骼肌kg、体脂及水分%、睡眠小时）。可保留原记录或逐项修正，不必补称；也可选择恢复任务。已有资源不受影响，不会自动重试。'
+        :error?.code==='22023'?'服务端未接受该记录；请核对服务端日期、已保存体测和个人恢复安排。不会自动重试。':'未能确认健康记录结果，已请求刷新；不会自动重试。';
    }finally{
      if(current()){try{await refreshGamePreview()}finally{if(current())setGameBusy(false)}}
    }

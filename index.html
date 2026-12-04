@@ -364,9 +364,8 @@ function saveStageReview(snapshot,rows,who,periodStart,action,today){
 }
 
 function measurementRewardEligible(row,today){
- if(!row||!['男方','女方'].includes(row.who)||!validHealthDay(row.date,today))return false;
- const v=row.weight;if(typeof v!=='number'&&(typeof v!=='string'||!/^\d+(?:\.\d+)?$/.test(v.trim())))return false;
- const n=Number(v);return Number.isFinite(n)&&n>0&&n<=600;
+ // Reuse input-quality validation for first credit, not an outcome target.
+ return validateMeasurementInput(row,today)===null;
 }
 function petReward(rows){
  let count=0;
@@ -578,7 +577,7 @@ document.querySelectorAll('[data-tab=check],[data-destination=check]').forEach(b
 drawHabits();
 function eligibleStarDay(){
  const today=localDay(),snapshot=readLove('pet-v2',null)||pet,claimed=new Set(snapshot.claimed||[]);
- return healthRewardRows.some(r=>r?.date===today&&['男方','女方'].includes(r.who)&&measurementRewardEligible(r,today)&&claimed.has(r.who+'|'+today))
+ return healthRewardRows.some(r=>r?.date===today&&['男方','女方'].includes(r.who)&&claimed.has(r.who+'|'+today))
  || Object.entries(snapshot.habits||{}).some(([key,h])=>{if(h?.day!==today)return false;const e=healthHabitEvent(h.who,h.day,h.kind,today);return !!e&&e.key===key&&e.slot===h.slot&&claimed.has(key)});
 }
 function openWorld(screen){document.body.dataset.screen=screen;document.querySelectorAll('[data-page]').forEach(s=>s.hidden=s.dataset.page!==screen);document.querySelectorAll('[data-tab]').forEach(b=>{const active=b.dataset.tab===screen;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});window.scrollTo(0,0)}document.querySelectorAll('[data-destination]').forEach(b=>b.onclick=()=>openWorld(b.dataset.destination));document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.body.dataset.screen=b.dataset.tab}));function dailyCareEvidence(snapshot,rows,who,day,today){
