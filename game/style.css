@@ -29,3 +29,7 @@ dialog{border:2px solid #946440;border-radius:18px;max-width:460px;width:calc(10
 .bottom{height:0;bottom:0}.bottom>.context-actions{display:none!important}.bottom>.plot-info{display:none!important}.bottom .status{bottom:calc(15px + env(safe-area-inset-bottom))}.advanced-tools{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.advanced-tools button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;position:relative}.advanced-tools .stack-count{position:absolute;right:12px;top:16px;font-size:11px}.advanced-tools kbd{display:none}.advanced-tools .tool-art{width:25px;height:25px}.build-controls{bottom:calc(15px + env(safe-area-inset-bottom));width:min(600px,calc(100vw - 92px));left:12px;transform:none}.dpad{bottom:calc(18px + env(safe-area-inset-bottom))}
 /* A passive meal status belongs beside the existing clock, not a HUD action. */
 .food-effect-status{display:block;color:#637653;font-size:11px;line-height:1.5;border-top:1px solid #a99a7255;margin-top:5px;padding-top:4px;letter-spacing:.03em}.food-effect-status[hidden]{display:none}
+.camera-zoom-setting{display:grid;grid-template-columns:1fr auto;gap:6px;padding:10px 12px;border:1px solid #c7a17c;border-radius:12px;background:#fff4df;color:#704e36}
+.camera-zoom-setting input{grid-column:1/-1;width:100%;min-height:36px;margin:0;accent-color:#a56c45;touch-action:pan-y}
+.camera-zoom-setting span{grid-column:1/-1;font-size:10px;color:#8f755b}
+.camera-zoom-setting output{font-variant-numeric:tabular-nums;font-weight:700}

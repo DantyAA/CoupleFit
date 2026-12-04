@@ -10567,12 +10567,17 @@
         "Microsoft.Xna.Framework.Input",
         "System"
       ],
-      "status": "adapter-not-integrated",
+      "status": "partial-runtime-connected",
       "destination": [
-        "game/ported/menus/options-slider.mjs"
+        "game/ported/menus/options-slider.mjs",
+        "game/options-controls-host.mjs",
+        "game/camera-zoom-setting.mjs",
+        "game/main.js",
+        "game/index.html"
       ],
       "verification": [
-        "Full source reviewed and SHA verified; one focused actual-provider lifecycle and syntax passed."
+        "Full source reviewed and SHA verified; one focused actual-provider lifecycle and syntax passed.",
+        "Formal farm camera range consumes existing source slider value calculation with native pointer/keyboard UI; Android and iPhone real zoom, free-pan retention, reload, default reset and farm/health isolation passed. Preference failure/corruption proof and production build passed."
       ],
       "bytes": 2297,
       "sha256": "17a8d9371d798448c812c5e854a831cf8c461d42ff6666b8f4105c7b655bd56b",
@@ -10581,7 +10586,10 @@
         "reviewedMembers": 5
       },
       "remaining": [
-        "Actual settings UI/player projectile world/drop authority and rendering require formal host integration; see member map for exact dependencies."
+        "Formal outdoor camera setting connected. Source draw VM, complete settings catalog and source gamepad navigation remain unconnected; indoor zoom remains independently owned."
+      ],
+      "additionalMethodMaps": [
+        "docs/integration/OPTIONS_SLIDER_FORMAL_BATCH_01.md"
       ]
     },
     {
