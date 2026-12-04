@@ -4828,11 +4828,22 @@
         "StardewValley.Menus",
         "System"
       ],
-      "status": "pending-analysis",
-      "destination": null,
-      "verification": [],
+      "status": "adapter-not-integrated",
+      "destination": [
+        "game/ported/menus/money-dial.mjs"
+      ],
+      "verification": [
+        "Entire source read with verified SHA; one animation/callback and HUD provider bridge conservation proof plus syntax passed."
+      ],
       "bytes": 4294,
-      "sha256": "e3bbe42e0953a092ef2c681cfea34295bdfd6dc665b7ed263bba76dca4c0edef"
+      "sha256": "e3bbe42e0953a092ef2c681cfea34295bdfd6dc665b7ed263bba76dca4c0edef",
+      "methodMap": {
+        "path": "docs/integration/MONEY_DIAL_BATCH_01.md",
+        "reviewedMembers": 3
+      },
+      "remaining": [
+        "Actual HUD MoneyDial handle/texture/sound/particle providers not integrated; external money targets only, no wallet writes."
+      ]
     },
     {
       "path": "Stardew Valley/StardewValley.BellsAndWhistles/Opossum.cs",

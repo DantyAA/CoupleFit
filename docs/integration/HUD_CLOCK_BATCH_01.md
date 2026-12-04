@@ -84,3 +84,7 @@ createMoneyDial/drawMoneyDial真实句柄与绘制，未绑定或JSON克隆丢�
 ## 唯一必要证明
 
 `node /tmp/couplefit-hud-clock-proof.mjs` PASS：一次合成链包含源中文日期/分钟、真实native MoneyDial输入123不改钱、Quest/5%zoom计划、通知timer与金币提示、Item质量/stack不变、源component-ms fade与112高计数/特殊框VM。两个模块syntax通过；没有矩阵、没有私人健康数据。
+
+## 根端来源与文案边界补充
+
+数字彩蛋的三段英文原文不随适配器内置，改为真实getNumbersEasterEggMessage('quarterMillion'|'million'|'millionDelayed')项目文案provider。阈值、mail去重与延迟通知计划保持源流程；宿主没配文案不得伪称已播报。现日期/时间正式接线范围见HUD_CLOCK_FORMAL_BATCH_01.md，未执行彩蛋/发邮件。
