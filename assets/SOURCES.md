@@ -213,3 +213,7 @@ Workbench uses the existing generated `2d/interiors/cottage-kitchen-atlas-v1.web
 ### Original willow fish trap, 2026-12-04
 
 `2d/fishing/willow-trap-v1.png`: original built-in imagegen output with a subsequent built-in cutout edit, copied unchanged. Prompt/history: `docs/art-direction/willow-trap-v1-prompt.txt`. Actual browser canvas verified corner alpha0. Independent sprite with runtime bob/ripples; no original-game water/trap atlas. Generated 2D bitmap, not a Lux3D model.
+
+### Original seated avatar, 2026-12-04
+
+`2d/avatar-male-seated-v1.png`: built-in imagegen output using the project's existing `2d/avatar-male.webp` as the identity/style reference; copied unchanged. Four directional seated poses, 1254×1254 with alpha, sampled as 627×627 frames by Phaser. Full prompt and generation details: `docs/art-direction/seated-avatar-v1-prompt.txt`. No chair, original-game character or third-party illustration included. This is generated 2D art, not a new Lux3D model or complete skeletal sit/stand animation.

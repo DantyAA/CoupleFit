@@ -1,0 +1,11 @@
+Built-in imagegen, 2026-12-04. Reference: assets/2d/avatar-male.webp.
+Output copied unchanged to assets/2d/avatar-male-seated-v1.png.
+Actual output: 1254x1254 RGBA with alpha, 2x2 cells of 627x627.
+Cell order: front, right, back, left. This is a generated 2D pose sheet, not a Lux3D model or a skeletal animation. Existing 3D-model requirements remain unchanged.
+
+Final prompt:
+Use case: identity-preserve. Asset type: production 2D game seated-character sprite sheet, transparent background. Input image is the existing original game avatar, identity and art style reference. Preserve exactly his brown tousled hair, gentle brown eyes, cream rolled-sleeve shirt, brown suspenders, olive-brown trousers and boots, cute proportions and warm fine watercolor rendering. Draw this SAME character sitting naturally upright on an invisible chair, knees bent 90 degrees, thighs horizontal, feet below knees, hands relaxed on thighs. No chair, furniture, ground, shadow, scenery, text, borders or labels. Full body with no clipping. Four equal square cells in an exact 2x2 grid, generous transparent gutters, each figure centered with matching head size and body scale: top left facing camera/front; top right facing screen right in true side profile; bottom left facing away/back; bottom right facing screen left in true side profile. Elevated farm-game camera slightly looking down, orthographic, no perspective foreshortening extremes. Visually match the original face and illustration quality; do not change clothes or make a new character. Real transparent alpha, no white or checkered background. Intended canvas 1024x1024, each cell 512x512, no visible grid.
+
+The generator returned a different canvas size than requested. Runtime uses the verified actual 627px cell size; no external crop, paint, resize or content edit was performed.
+
+Verified unchanged output SHA256: 24f74a7287eef41ee77a0d567c5cc0f18d254406d25515b1a512e8d1b2200f27

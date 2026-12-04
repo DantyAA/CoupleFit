@@ -2873,12 +2873,15 @@
         "Microsoft.Xna.Framework",
         "System.Collections.Generic"
       ],
-      "status": "adapter-not-integrated",
+      "status": "partial-runtime-connected",
       "destination": [
-        "game/ported/furniture/furniture.mjs"
+        "game/ported/furniture/furniture.mjs",
+        "game/interior-seating-host.mjs",
+        "game/interior-scene.mjs"
       ],
       "verification": [
-        "Interface reviewed with Furniture core; not yet consumed by actual seating."
+        "Interface reviewed with Furniture core; not yet consumed by actual seating.",
+        "Formal room now approaches actual placed chair/bench before source seat selection and facing, renders original generated four-direction seated art, and stands before movement/edit/exit. Nearest free seat, occupancy, distance, rotation and room immutability proof passed; Android and iPhone real chair sit/stand/edit with unchanged building bytes and health sentinel passed."
       ],
       "bytes": 534,
       "sha256": "ef9be90c87715f25d3b1a22de8f91a29e1f694dda39fe0efb49238a61d724c00",
@@ -2887,7 +2890,10 @@
         "reviewedMembers": 10
       },
       "remaining": [
-        "Actual room seating bridge remains."
+        "Actual local chair/bench seating bridge connected. Full sit/stand animation, female/BMI poses, all oriented furniture art/front-layer rendering and authoritative multiplayer occupancy remain; other special furniture/light world providers incomplete."
+      ],
+      "additionalMethodMaps": [
+        "docs/integration/INTERIOR_SEATING_FORMAL_BATCH_01.md"
       ]
     },
     {
@@ -13716,11 +13722,14 @@
       "destination": [
         "game/ported/furniture/furniture.mjs",
         "game/furniture-source-host.mjs",
-        "game/interior-layout.mjs"
+        "game/interior-layout.mjs",
+        "game/interior-seating-host.mjs",
+        "game/interior-scene.mjs"
       ],
       "verification": [
         "Agent read full source and verified one conservation/rotation chain.",
-        "Actual surfacePlace/surfaceTake now consume source DropIn/PickHeldObject plans per existing four slots. Existing movement/rotation/reclaim and overflow conservation checks passed."
+        "Actual surfacePlace/surfaceTake now consume source DropIn/PickHeldObject plans per existing four slots. Existing movement/rotation/reclaim and overflow conservation checks passed.",
+        "Formal room now approaches actual placed chair/bench before source seat selection and facing, renders original generated four-direction seated art, and stands before movement/edit/exit. Nearest free seat, occupancy, distance, rotation and room immutability proof passed; Android and iPhone real chair sit/stand/edit with unchanged building bytes and health sentinel passed."
       ],
       "bytes": 57947,
       "sha256": "a67d31219065554eabab7c296a41d43e5668b760d677868e0042902ec79cacf9",
@@ -13729,7 +13738,10 @@
         "reviewedMembers": 88
       },
       "remaining": [
-        "Sit/stand dedicated 2D animation and actual scene seat host remain; lighting/special rendering/world providers remain; no claimed multiplayer authority."
+        "Actual local chair/bench seating bridge connected. Full sit/stand animation, female/BMI poses, all oriented furniture art/front-layer rendering and authoritative multiplayer occupancy remain; other special furniture/light world providers incomplete."
+      ],
+      "additionalMethodMaps": [
+        "docs/integration/INTERIOR_SEATING_FORMAL_BATCH_01.md"
       ]
     },
     {
