@@ -9,6 +9,22 @@ test('requires explicit opt-in and reads only the local adopted cat',async()=>{
  const next=JSON.parse(original);next.owned['1f431'].xp=95;storage.setItem(LOCAL_HEALTH_PET_KEY,JSON.stringify(next));assert.equal(view.read().profile.level,4);
  view.setEnabled(false);assert.equal(view.read().enabled,false);assert.equal(storage.getItem(LOCAL_HEALTH_PET_KEY),JSON.stringify(next));
 });
+test('hidden growth never reads the diary until the player opts in',async()=>{
+ const {createLocalHealthCatView,LOCAL_HEALTH_CAT_LINK_KEY,LOCAL_HEALTH_PET_KEY}=await import('../game/local-health-cat.mjs');
+ const storage=memory(),read=storage.getItem;
+ let diaryReads=0;
+ storage.getItem=key=>{if(key===LOCAL_HEALTH_PET_KEY)diaryReads++;return read(key)};
+ const view=createLocalHealthCatView({storage});
+ storage.setItem(LOCAL_HEALTH_PET_KEY,'{bad');
+ assert.deepEqual(view.read(),{enabled:false,profile:null});
+ view.setEnabled(false);
+ assert.deepEqual(view.read(),{enabled:false,profile:null});
+ assert.equal(diaryReads,0);
+ assert.throws(()=>view.setEnabled(true),{code:'INVALID_SOURCE'});
+ assert.equal(diaryReads,1);
+ assert.equal(read(LOCAL_HEALTH_CAT_LINK_KEY),'{"schemaVersion":1,"enabled":false}');
+ assert.equal(read(LOCAL_HEALTH_PET_KEY),'{bad');
+});
 test('malformed or unreadable data cannot overwrite either save',async()=>{
  const {createLocalHealthCatView,LOCAL_HEALTH_CAT_LINK_KEY,LOCAL_HEALTH_PET_KEY}=await import('../game/local-health-cat.mjs');
  const storage=memory(),view=createLocalHealthCatView({storage});storage.setItem(LOCAL_HEALTH_CAT_LINK_KEY,'{bad');storage.setItem(LOCAL_HEALTH_PET_KEY,'{bad');

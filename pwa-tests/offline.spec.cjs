@@ -67,6 +67,18 @@ test('built health shell and game load after the server disconnects without cach
   await expect(page.locator('#game-date')).toContainText('2日');
   await page.getByLabel('打开更多功能').click();
   await page.getByRole('button',{name:'拍摄当前地图'}).click();const photo=page.getByRole('img',{name:'刚刚拍摄的小岛地图画面'});await expect(photo).toBeVisible();await expect.poll(()=>photo.evaluate(el=>el.naturalWidth)).toBeGreaterThan(100);await page.getByRole('button',{name:'收入本机相册'}).click();await expect(page.getByRole('status').filter({hasText:'已收入本机相册'})).toBeVisible();await page.getByRole('button',{name:'查看相册'}).click();await expect(page.getByRole('img',{name:'保存的小岛照片'})).toHaveCount(1);await page.locator('#close').click();
+  const beforeFeed=await page.evaluate(()=>window.CoupleFit2D.getState().save);
+  await page.getByRole('button',{name:'照顾团团'}).click();
+  await page.getByRole('button',{name:'喂一点点'}).click();
+  const bowl=page.locator('.pet-room-food-bowl');
+  await expect(bowl).toBeVisible();
+  await expect.poll(()=>bowl.evaluate(image=>image.naturalWidth)).toBeGreaterThan(0);
+  const petPhoto=page.getByRole('region',{name:'团团留影'});
+  await petPhoto.getByRole('button',{name:'给团团留影'}).click();
+  await expect.poll(()=>petPhoto.getByRole('img').evaluate(image=>image.naturalWidth)).toBe(720);
+  const afterFeed=await page.evaluate(()=>window.CoupleFit2D.getState().save);
+  expect(afterFeed.inventory).toEqual(beforeFeed.inventory);
+  expect(afterFeed.pet.interactions).toBe(beforeFeed.pet.interactions+1);
   expect(await page.evaluate(()=>fetch('/uncached-private?marker=synthetic',{cache:'no-store'}).then(()=>true,()=>false))).toBe(false);
  }finally{if(!stopped)await new Promise(resolve=>{server.close(resolve);server.closeAllConnections?.()})}
 });

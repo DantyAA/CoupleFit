@@ -138,25 +138,79 @@ test('the cat inspects a crop from within its follow radius and leaves when the 
   assert.ok(next.moving && next.position.x < position.x);
 });
 
-test('the cat skips a crop that would require leaving the leash and stops when its target changes', () => {
+test('the cat visits a visible crop instead of looking through solid scenery', () => {
+  const navigator = createNavigator({width:300,height:240,radius:2,cellSize:12,obstacles:[
+    {x:138,y:88,width:24,height:4}, {x:138,y:108,width:24,height:4},
+    {x:138,y:92,width:4,height:16}, {x:158,y:92,width:4,height:16},
+  ]});
+  const hidden = {id:'hidden',kind:'ready',x:150,y:100};
+  const visible = {id:'visible',kind:'seedling',x:116,y:146};
+  const leader = {x:100,y:100};
+  let position = {x:118,y:100};
+  const blockedView = {x:126,y:100};
+  assert.ok(navigator.findPath(position,blockedView)?.length);
+  assert.ok(navigator.isWalkable(hidden));
+  assert.equal(navigator.segmentClear(blockedView,hidden),false);
+
+  const follow = createCompanionFollow({speed:130,stopDistance:60,resumeDistance:90,farmCuriosity:true,rng:()=>0});
+  let observation;
+  for (let now=0;now<13000;now+=100) {
+    const frame = follow.update({position,leader,now,delta:100,navigator,farmInterests:[hidden,visible]});
+    assert.notEqual(frame.interestId,'hidden');
+    position = frame.position;
+    if (frame.lookAt) { observation = frame; break; }
+  }
+  assert.equal(observation?.interestId,'visible');
+  assert.deepEqual(observation.lookAt,{x:visible.x,y:visible.y});
+  assert.ok(navigator.segmentClear(observation.position,visible));
+});
+
+test('the cat skips routes outside its leash and only looks back after an observed crop disappears', () => {
   const nav = {isWalkable:()=>true,segmentClear:()=>true,findPath:(_start,goal)=>goal.x>100?[{x:260,y:100},goal]:[goal]};
   const follow = createCompanionFollow({speed:130,stopDistance:60,resumeDistance:90,farmCuriosity:true,rng:()=>0});
   const leader = {x:100,y:100};
   const farmInterests = [{id:'blocked',kind:'ready',x:150,y:100},{id:'watered',kind:'watered',x:60,y:100}];
   let position = {x:84,y:100};
-  let result;
-  let frame = 0;
-  for (;frame<110;frame++) {
-    result = follow.update({position,leader,now:frame*100,delta:100,navigator:nav,farmInterests});
+  let now = 0;
+  function frame(interests, owner = leader, delta = 100) {
+    const result = follow.update({position,leader:owner,now:now+=delta,delta,navigator:nav,farmInterests:interests});
     position = result.position;
+    return result;
+  }
+  let result;
+  for (let i=0;i<110;i++) {
+    result = frame(farmInterests);
     if (result.lookAt) break;
     assert.notEqual(result.interestId,'blocked');
   }
   assert.equal(result.farmPose,'sniff');
   assert.equal(result.interestId,'watered');
-  const afterHarvest = follow.update({position,leader,now:(frame+1)*100,delta:100,navigator:nav,farmInterests:[]});
-  assert.equal(afterHarvest.farmPose,undefined);
-  assert.deepEqual(afterHarvest.position,position);
+  const observationSpot = {...position};
+  const glance = frame([]);
+  assert.equal(glance.farmPose,'look');
+  assert.equal(glance.interestId,undefined);
+  assert.equal(glance.moving,false);
+  assert.deepEqual(glance.position,observationSpot);
+  assert.deepEqual(glance.lookAt,leader);
+  const shiftedOwner = {x:106,y:100};
+  const cappedGlance = frame([],shiftedOwner,10000);
+  assert.deepEqual(cappedGlance.lookAt,shiftedOwner);
+  assert.deepEqual(cappedGlance.position,observationSpot);
+  for (let i=0;i<12;i++) result = frame([]);
+  assert.equal(result.lookAt,undefined);
+  assert.deepEqual(result.position,observationSpot);
+
+  const replacement = [{id:'new',kind:'seedling',x:35,y:100}];
+  for (let i=0;i<30;i++) {
+    result = frame(replacement);
+    if (result.interestId === 'new') break;
+  }
+  assert.equal(result.farmPose,'walk');
+  const approachSpot = {...position};
+  const cancelled = frame([]);
+  assert.equal(cancelled.lookAt,undefined);
+  assert.equal(cancelled.interestId,undefined);
+  assert.deepEqual(cancelled.position,approachSpot);
 });
 
 test('a wandering cat pauses and watches when the nearby player moves', () => {
@@ -283,4 +337,67 @@ test('the farm cat notices a crop change early but finishes an observation witho
     const result = frame([crop,{...ripened}]);
     assert.notEqual(result.farmPose,'look');
   }
+});
+
+test('the farm cat quietly visits only a visible lawn bloom and moves on when it stops blooming', async () => {
+  const {createGarden} = await import('../game/garden-rules.mjs');
+  const {getPetFlowerInterests} = await import('../game/pet-flower-interests.mjs');
+  const calendar = {year:1,season:'spring',day:1};
+  const garden = createGarden(calendar);
+  const plant = {id:'flower-1',kind:'gazania',tileId:'tile-2-2',growth:3,settledDay:garden.lastDay,wateredDay:-1};
+  const buildings = {
+    garden:{
+      ...garden,
+      nextId:4,
+      planterBeds:['object-1'],
+      plants:[
+        plant,
+        {id:'flower-2',kind:'gazania',planterId:'object-1',growth:3,settledDay:garden.lastDay,wateredDay:-1},
+        {...plant,id:'flower-3',tileId:'tile-3-3',growth:1}
+      ]
+    }
+  };
+  const before = structuredClone(buildings);
+  const blooms = getPetFlowerInterests({buildings,calendar});
+  assert.deepEqual(blooms,[{id:'garden:flower-1',kind:'flower',x:120,y:120}]);
+  assert.ok(Object.isFrozen(blooms) && Object.isFrozen(blooms[0]));
+  assert.deepEqual(buildings,before);
+  assert.deepEqual(getPetFlowerInterests({buildings:{},calendar}),[]);
+  assert.deepEqual(getPetFlowerInterests({buildings:{garden:{}},calendar}),[]);
+  assert.deepEqual(getPetFlowerInterests({buildings,calendar:{...calendar,day:0}}),[]);
+
+  const options = {width:240,height:240,radius:0,cellSize:12};
+  const open = createNavigator(options);
+  const hidden = createNavigator({...options,obstacles:[{x:113,y:113,width:14,height:14}]});
+  const follower = createCompanionFollow({speed:130,stopDistance:60,resumeDistance:90,farmCuriosity:true,rng:()=>0});
+  const leader = {x:60,y:120};
+  let position = {x:80,y:120};
+  let now = 0;
+  function frame(farmInterests, navigator) {
+    const result = follower.update({position,leader,now,delta:100,navigator,farmInterests});
+    position = result.position;
+    now += 100;
+    return result;
+  }
+
+  for (let i=0;i<100;i++) assert.equal(frame(blooms,hidden).interestId,undefined);
+  frame([],open);
+  for (let i=0;i<25;i++) assert.equal(frame(blooms,open).interestId,undefined);
+  let observation;
+  for (let i=0;i<90;i++) {
+    const result = frame(blooms,open);
+    if (result.farmPose === 'look') { observation = result; break; }
+  }
+  assert.equal(observation?.interestId,'garden:flower-1');
+  assert.deepEqual(observation.lookAt,{x:120,y:120});
+  assert.ok(open.segmentClear(observation.position,blooms[0]));
+
+  const past = structuredClone(buildings);
+  past.garden.plants[0].growth = 2;
+  const after = getPetFlowerInterests({buildings:past,calendar});
+  assert.deepEqual(after,[]);
+  const cancelled = frame(after,open);
+  assert.equal(cancelled.lookAt,undefined);
+  assert.equal(cancelled.interestId,undefined);
+  assert.deepEqual(cancelled.position,observation.position);
 });

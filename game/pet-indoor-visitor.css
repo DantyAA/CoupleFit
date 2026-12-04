@@ -1,0 +1,27 @@
+.pet-indoor-visitor {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+}
+
+.pet-indoor-visitor::after {
+  position: absolute;
+  inset: auto 22% 2%;
+  height: 8%;
+  border-radius: 50%;
+  background: #6e553e38;
+  z-index: -1;
+  content: '';
+}
+
+.pet-indoor-visitor > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  filter: drop-shadow(0 2px 2px #624c3d40);
+}
+
+.pet-indoor-visitor > .pet-indoor-visitor-facing-left {
+  transform: scaleX(-1);
+}

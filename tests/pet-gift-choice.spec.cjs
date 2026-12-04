@@ -84,12 +84,35 @@ test('touching the cat and keyboard activation give the same local care',async({
  await page.reload();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.pet.affection)).toBe(2);
 });
 test('a cooked meal can become a picnic with the cat without spending a different item',async({page})=>{
+ await page.addInitScript(()=>{
+  window.petSoupPhotoCrops=[];
+  const draw=CanvasRenderingContext2D.prototype.drawImage;
+  CanvasRenderingContext2D.prototype.drawImage=function(source,...args){
+   if(this.canvas.width===720&&this.canvas.height===480&&args.length===8&&
+     (source.currentSrc||source.src||'').includes('cottage-kitchen-atlas-v1')){
+    window.petSoupPhotoCrops.push(args.slice(0,4));
+   }
+   return draw.call(this,source,...args);
+  };
+ });
  await page.addInitScript(()=>{if(!localStorage.getItem('couplefit-farm-calendar-v2'))localStorage.setItem('couplefit-farm-calendar-v2',JSON.stringify({schemaVersion:2,revision:1,inventory:{carrotSeed:4,strawberrySeed:3,pumpkinSeed:2,carrot:2,strawberry:1,pumpkin:0},plots:{},pet:{affection:0,interactions:0,lastAction:null},calendar:{year:1,season:'spring',day:1}}))});
  await page.goto(gameUrl);await expect.poll(()=>page.evaluate(()=>Boolean(window.CoupleFit2D?.getState().player))).toBe(true);
  await openGameMenuAction(page,'kitchen');await page.getByRole('button',{name:'制作胡萝卜汤'}).click();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.dishes.carrot_soup)).toBe(1);
  await page.locator('#close').click();await page.locator('#pet-room').click();const select=page.getByLabel('选择农场礼物');await select.selectOption('carrot_soup');await page.getByRole('button',{name:'送收获礼物'}).click();
  await expect(page.getByRole('status').filter({hasText:'准备了胡萝卜汤，记录了一次陪伴'})).toBeVisible();
  const result=await page.evaluate(()=>window.CoupleFit2D.getState().save);expect(result.dishes.carrot_soup).toBe(0);expect(result.inventory.strawberry).toBe(1);expect(result.pet.interactions).toBe(1);
+ const plate=page.locator('.pet-room-placed-gift .kitchen-object-icon > span');
+ await expect(plate).toBeVisible();
+ await expect(plate).toHaveCSS('background-image',/cottage-kitchen-atlas-v1/);
+ await page.getByRole('button',{name:'给团团留影'}).click();
+ await expect(page.getByRole('img',{name:'团团的小屋留影'})).toBeVisible();
+ const {actual,expected}=await page.evaluate(async()=>{
+  const {KITCHEN_ART_FRAMES}=await import('/game/cooperative-kitchen-art.mjs');
+  const {x,y,width,height}=KITCHEN_ART_FRAMES.food_plated;
+  return {actual:window.petSoupPhotoCrops,expected:[[x,y,width,height]]};
+ });
+ expect(actual).toEqual(expected);
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().save)).toEqual(result);
  await page.reload();await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D?.getState().save?.pet.interactions)).toBe(1);
 });
 test('a stale picnic selection cannot spend a different dish or crop',async({page})=>{
@@ -127,8 +150,7 @@ test('planting leaves a keepsake available even if the crop is later cleared',as
  await readyGame(page);
  await clickGameWorld(page,504,744);
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().selectedPlot)).toBe('tile-10-15');
- await page.getByLabel('打开农事工具').click();
- await page.locator('#plant').click();
+ await page.locator('[data-context-action=plant-carrot]').click();
  await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.plots['tile-10-15']?.crop),{timeout:10000}).toBe('carrot');
  await openGameMenuAction(page,'toggle-build');
  await openBuildCategory(page,'整理土地');
@@ -142,18 +164,39 @@ test('nearby care responds to feeding and play without using farm items',async({
  const inventory=await page.evaluate(()=>window.CoupleFit2D.getState().save.inventory);
  await page.locator('#pet-room').click();
  const sprite=page.locator('.pet-room-cat-sprite');
+ const ball=page.getByRole('button',{name:'拨动小布球',includeHidden:true});
+ const bowl=page.locator('.pet-room-food-bowl');
+ await expect(ball).toBeHidden();
+ await expect(bowl).toBeHidden();
  await page.getByRole('button',{name:'喂一点点'}).click();
  await expect(sprite).toHaveCSS('animation-name','cat-care-feed');
+ await expect(bowl).toBeVisible();
+ await expect.poll(()=>bowl.evaluate(image=>image.complete&&image.naturalWidth>0)).toBe(true);
  await expect(page.getByRole('status').filter({hasText:'团团低头吃了几口。'})).toBeVisible();
+ await expect.poll(()=>page.evaluate(()=>performance.getEntriesByType('resource').some(entry=>entry.name.includes('silver-cat-tail-swish')))).toBe(true);
  await page.getByRole('button',{name:'陪团团玩'}).click();
- await expect.poll(()=>page.locator('.pet-room-portrait').evaluate(portrait=>[
-   getComputedStyle(portrait.querySelector('.pet-room-cat-sprite')).animationName,
-   getComputedStyle(portrait,'::after').animationName,
- ])).toEqual(['cat-care-play','pet-room-ball-roll']);
+ await expect(bowl).toBeHidden();
+ await expect.poll(()=>page.locator('.pet-room-portrait-stage').evaluate(stage=>[
+   getComputedStyle(stage.querySelector('.pet-room-cat-sprite')).animationName,
+   getComputedStyle(stage.querySelector('.pet-room-play-ball')).animationName,
+ ])).toEqual(['cat-care-play, cat-tail-swish','pet-room-ball-roll']);
+ await expect(sprite).toHaveCSS('background-image',/silver-cat-tail-swish/);
  await expect(page.getByRole('status').filter({hasText:'你陪团团玩了一会儿。'})).toBeVisible();
  const saved=await page.evaluate(()=>window.CoupleFit2D.getState().save);
  expect(saved.inventory).toEqual(inventory);
  expect(saved.pet.interactions).toBe(2);
+ await expect(ball).toHaveCSS('animation-name','none');
+ await expect(ball).toBeVisible();
+ await expect(ball).toHaveCSS('width','44px');
+ await ball.focus();
+ await page.keyboard.press('Enter');
+ await expect(ball).toHaveCSS('animation-name','pet-room-ball-roll');
+ await expect(page.getByRole('status').filter({hasText:'你拨了拨小布球。'})).toBeVisible();
+ await expect(ball).toHaveCSS('animation-name','none');
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().save)).toEqual(saved);
+ await page.getByRole('button',{name:'喂一点点'}).click();
+ await expect.poll(()=>page.evaluate(()=>window.CoupleFit2D.getState().save.pet.interactions)).toBe(3);
+ await expect(ball).toBeHidden();
 });
 
 test('reduced motion keeps the saved care and skips the portrait animation',async({page})=>{
@@ -164,8 +207,16 @@ test('reduced motion keeps the saved care and skips the portrait animation',asyn
  await page.getByRole('button',{name:'陪团团玩'}).click();
  await expect(page.getByRole('status').filter({hasText:'你陪团团玩了一会儿。'})).toBeVisible();
  await expect(page.locator('.pet-room-cat-sprite')).toHaveCSS('animation-name','none');
- await expect.poll(()=>page.locator('.pet-room-portrait').evaluate(
-   portrait=>getComputedStyle(portrait,'::after').animationName
- )).toBe('pet-room-ball-still');
- expect(await page.evaluate(()=>window.CoupleFit2D.getState().save.pet.interactions)).toBe(1);
+ await expect(page.locator('.pet-room-cat-sprite')).toHaveCSS('background-image',/silver-cat-blink/);
+ const ball=page.getByRole('button',{name:'拨动小布球'});
+ await expect(ball).toBeVisible();
+ await expect(ball).toHaveCSS('animation-name','none');
+ const saved=await page.evaluate(()=>window.CoupleFit2D.getState().save);
+ expect(saved.pet.interactions).toBe(1);
+ await ball.click();
+ await expect(page.getByRole('status').filter({hasText:'你拨了拨小布球。'})).toBeVisible();
+ await expect(ball).toBeVisible();
+ await expect(ball).toHaveCSS('animation-name','none');
+ await expect(page.locator('.pet-room-cat-sprite')).toHaveCSS('animation-name','none');
+ expect(await page.evaluate(()=>window.CoupleFit2D.getState().save)).toEqual(saved);
 });
