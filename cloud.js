@@ -92,6 +92,24 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
      select.append(option);
    }
  }
+ // Additive joint report; quality observation only, never a reward score.
+ const jointStageMetrics={weight:['体重','斤',1,600],fat:['体脂率','个百分点',1,75],muscle:['骨骼肌量','kg',1,300],fatMass:['估算脂肪量','kg',0.005,225]};
+ function validStageJoint(r){
+   if(!Object.hasOwn(r,'joint'))return true;
+   const j=r.joint;
+   if(!j||j.rule_version!==1||![j.prior_n,j.recent_n].every(n=>validCount(n)&&n<=7)||
+      !validCount(j.inconsistent)||j.prior_n+j.recent_n+j.inconsistent+r.special_days>14||
+      typeof j.ready!=='boolean'||j.ready!==(j.prior_n>=3&&j.recent_n>=3)||
+      !j.metrics||typeof j.metrics!=='object'||Array.isArray(j.metrics))return false;
+   if(!['weight','fat','muscle'].every(k=>j.prior_n<=r.metrics[k].prior_n&&j.recent_n<=r.metrics[k].recent_n))return false;
+   if(r.trend_available!==(j.ready&&j.inconsistent===0&&r.special_days===0))return false;
+   if(!j.ready)return Object.keys(j.metrics).length===0;
+   return Object.keys(j.metrics).length===4&&Object.entries(jointStageMetrics).every(([k,[,,lo,hi]])=>{
+     const m=j.metrics[k];
+     return !!m&&[m.prior,m.recent,m.delta].every(Number.isFinite)&&
+       [m.prior,m.recent].every(n=>n>=lo-1e-9&&n<=hi+1e-9)&&Math.abs(m.delta-(m.recent-m.prior))<1e-8;
+   });
+ }
  function validStagePreview(p,stage){
    const r=p?.report;
    if(!r||r.rule_version!==1||r.stage_start!==stage||Date.parse(r.stage_end)-Date.parse(stage)!==13*stageDayMs||
@@ -103,16 +121,31 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
    return Object.keys(stageMetrics).every(k=>{
      const m=r.metrics?.[k];if(!m||![m.prior_n,m.recent_n].every(n=>validCount(n)&&n<=7))return false;
      return m.prior_n>=3&&m.recent_n>=3?[m.prior,m.recent,m.delta].every(Number.isFinite):[m.prior,m.recent,m.delta].every(v=>v===null);
-   });
+   })&&validStageJoint(r);
  }
  function renderStagePreview(p){
    stagePreview=p;const r=p.report;
-   $('cloudReviewStatus').textContent='有效健康日 '+r.care_days+' / '+r.goal_target+' 天 · 恢复 '+r.rest_days+' 天 · 特殊状态 '+r.special_days+' 天 · '+(p.revision?'上次决定：'+stageActions[p.action]:'尚未确认')+' · '+(p.awarded?'已获得阶段星徽':'尚未获得阶段星徽')+'。'+(r.trend_available?'可观察多日趋势，不等同实际减脂或医学结论。':'趋势不足或有特殊状态，不作减脂结果判定。');
+   $('cloudReviewStatus').textContent='有效健康日 '+r.care_days+' / '+r.goal_target+' 天 · 恢复 '+r.rest_days+' 天 · 特殊状态 '+r.special_days+' 天 · '+(p.revision?'上次决定：'+stageActions[p.action]:'尚未确认')+' · '+(p.awarded?'已获得阶段星徽':'尚未获得阶段星徽')+'。'+(!Object.hasOwn(r,'joint')?'联合样本质量未知，不作减脂结果判定。':r.trend_available?'可观察多日趋势，不等同实际减脂或医学结论。':'趋势不足、数据不一致或有特殊状态，不作减脂结果判定。');
    const list=$('cloudReviewMetrics');list.replaceChildren();
    for(const [key,[label,unit]] of Object.entries(stageMetrics)){
      const m=r.metrics[key],li=document.createElement('li');
      li.textContent=label+'：'+(m.delta===null?'样本不足，暂不评价':(m.delta>0?'+':'')+m.delta.toFixed(1)+' '+unit)+'（有效日 '+m.prior_n+' / '+m.recent_n+'）';
      list.append(li);
+   }
+   const appendNote=text=>{const li=document.createElement('li');li.textContent=text;list.append(li);};
+   if(!Object.hasOwn(r,'joint')){
+     appendNote('旧版报告未提供同日联合样本质量；上述单项读数不可拼接为减脂结果。');
+   }else{
+     const j=r.joint;
+     appendNote('同日联合样本：前7天 '+j.prior_n+' 日 / 后7天 '+j.recent_n+' 日 · 身体成分不一致 '+j.inconsistent+' 日（已排除）。');
+     if(j.ready){
+       for(const [key,[label,unit]] of Object.entries(jointStageMetrics)){
+         const m=j.metrics[key];
+         appendNote('联合观察 · '+label+'：'+m.prior.toFixed(1)+' → '+m.recent.toFixed(1)+'（'+(m.delta>0?'+':'')+m.delta.toFixed(1)+' '+unit+'）');
+       }
+       appendNote(j.metrics.muscle.delta<0?'骨骼肌读数下降，建议复核；不等同肌肉流失。':'骨骼肌读数未下降，也不能证明肌肉保护。');
+     }else appendNote('联合样本不足，暂不评价；无需额外称重。');
+     appendNote('联合观察仅用于复核体测质量，不决定比赛、奖金或宠物奖励。');
    }
    $('cloudReviewAction').value='';$('cloudReviewForm').hidden=false;
  }
@@ -128,7 +161,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
      if(!validStagePreview(data,stage))throw Error('unexpected stage preview');
      renderStagePreview(data);
    }catch(error){
-     if(current())clearStageReview(['PGRST202','42883'].includes(error?.code)?'云端复核服务尚未部署。':'阶段报告暂不可用，请重新读取。');
+     if(current()&&$('cloudReviewStage').value===stage)clearStageReview(['PGRST202','42883'].includes(error?.code)?'云端复核服务尚未部署。':'阶段报告暂不可用，请重新读取。');
    }
  }
  $('cloudReviewStage').onchange=()=>clearStageReview('请读取所选阶段。');

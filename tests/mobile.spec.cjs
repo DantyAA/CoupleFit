@@ -682,6 +682,7 @@ test('completed stage review is explicit, read-only until confirm and reconciles
  await expect(status).toContainText('不作减脂结果判定');
  await expect(page.locator('#cloudReviewMetrics')).toContainText('体脂率：-0.5 个百分点');
  await expect(page.locator('#cloudReviewMetrics')).toContainText('骨骼肌量：样本不足');
+ await expect(page.locator('#cloudReviewMetrics')).toContainText('旧版报告未提供同日联合样本质量');
  await expect(action).toHaveValue('');
  await expect(page.locator('#cloudPetWallet')).toContainText('星徽 0');
  await page.evaluate(()=>{window.cfMockReviewLost=true});
@@ -702,6 +703,37 @@ test('completed stage review is explicit, read-only until confirm and reconciles
  expect(await page.evaluate(()=>window.cfMockRpcCalls)).toEqual(['cf_game_snapshot','cf_stage_review_preview','cf_confirm_stage_review','cf_game_snapshot','cf_stage_review_preview','cf_confirm_stage_review','cf_game_snapshot','cf_stage_review_preview','cf_confirm_stage_review','cf_game_snapshot','cf_stage_review_preview']);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  await page.screenshot({path:test.info().outputPath('cloud-stage-review.png'),fullPage:true});
+});
+
+test('cloud stage joint quality is explicit, validated and never creates rewards by reading',async({page})=>{
+ await mockSdk(page,true);
+ await page.addInitScript(()=>{
+   window.cfMockSnapshot={data:{schema_version:1,server_day:'2026-12-16',coins:3,food:1,care:{tokens:0},stage_goal:{stage_start:'2026-12-16',stage_end:'2026-12-29',version:0,mode:'observe',target:7},pets:[]}};
+   window.cfMockReview=(()=>{const metric=(prior,recent)=>({prior_n:4,recent_n:4,prior,recent,delta:recent-prior});const joint=(prior,recent)=>({prior,recent,delta:recent-prior});
+return {revision:0,action:null,awarded:false,report:{rule_version:1,stage_start:'2026-12-02',stage_end:'2026-12-15',goal_mode:'observe',goal_version:1,goal_target:7,care_days:1,rest_days:1,special_days:0,met:false,trend_available:false,metrics:{weight:metric(160,158),fat:metric(25,24),muscle:metric(32,31.5),water:metric(50,50),sleep:metric(7,7)},joint:{rule_version:1,prior_n:3,recent_n:4,inconsistent:1,ready:true,metrics:{weight:joint(160,158),fat:joint(25,24),muscle:joint(32,31.5),fatMass:joint(20,18.96)}}}};})();
+ });
+ await page.goto('/');await page.locator('[data-destination=garden]').click();
+ const form=page.locator('#cloudReviewForm'),status=page.locator('#cloudReviewStatus'),list=page.locator('#cloudReviewMetrics'),read=page.locator('#cloudReviewRead');
+ await expect(read).toBeVisible();
+ const localBefore=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await read.click();await expect(form).toBeVisible();
+ await expect(list).toContainText('前7天 3 日 / 后7天 4 日 · 身体成分不一致 1 日');
+ await expect(list).toContainText('联合观察 · 估算脂肪量：20.0 → 19.0');
+ await expect(list).toContainText('不等同肌肉流失');
+ await expect(status).toContainText('不作减脂结果判定');
+ await page.screenshot({path:test.info().outputPath('cloud-stage-joint.png'),fullPage:true});
+ await page.evaluate(()=>{window.cfMockReview.report.joint.metrics.fatMass.delta=7});
+ await read.click();await expect(form).toBeHidden();await expect(status).toContainText('暂不可用');await expect(list).toBeEmpty();
+ await page.evaluate(()=>{const r=window.cfMockReview.report;r.joint={rule_version:1,prior_n:2,recent_n:4,inconsistent:1,ready:false,metrics:{}}});
+ await read.click();await expect(form).toBeVisible();await expect(list).toContainText('无需额外称重');
+ await page.evaluate(()=>{window.cfMockReview.report.trend_available=true});
+ await read.click();await expect(form).toBeHidden();await expect(status).toContainText('暂不可用');
+ await page.evaluate(()=>{const r=window.cfMockReview.report;r.trend_available=false;r.joint=null});
+ await read.click();await expect(form).toBeHidden();await expect(status).toContainText('暂不可用');
+ await expect(page.locator('#cloudPetWallet')).toHaveText('星星 3 · 零食 1 · 星徽 0');
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(localBefore);
+ expect(await page.evaluate(()=>window.cfMockRpcCalls)).toEqual(['cf_game_snapshot',...Array(5).fill('cf_stage_review_preview')]);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
 });
 
 test('daily care judge keeps missing data pending, values rest equally and never changes wallet',async({page})=>{
