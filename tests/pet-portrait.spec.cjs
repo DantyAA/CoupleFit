@@ -148,6 +148,8 @@ test('the shutter keeps Tuantuan’s visible blink frame from the original sheet
 test('the shutter captures the visible approved tail frame',async({page})=>{
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.addInitScript(()=>{
+    // The integrated farm loads more than the browser's default 250 entries.
+    performance.setResourceTimingBufferSize(2000);
     window.petTailFrames=[];
     const draw=CanvasRenderingContext2D.prototype.drawImage;
     CanvasRenderingContext2D.prototype.drawImage=function(source,...args){
