@@ -1354,3 +1354,44 @@ test('cloud collection history v2 shows original sources and fails closed withou
  expect(await page.evaluate(()=>({local:localStorage.getItem('cf-love-pet-v2'),wallet:JSON.stringify(window.cfMockSnapshot)}))).toEqual(before);
  expect(await page.evaluate(()=>window.cfMockRpcCalls.every(x=>['cf_game_snapshot','cf_resource_history_v2'].includes(x)))).toBe(true);
 });
+
+test('composition observation rejects invalid numbers and incompatible mass without penalizing recovery',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-12-16T12:00:00Z'));
+ await page.goto('/');
+ const result=await page.evaluate(()=>{
+  const who='男方',start='2026-12-02',today='2026-12-16';
+  const rows=['02','03','04','05','09','10','11','12'].map(d=>({who,date:'2026-12-'+d,weight:160,fat:25,muscle:32}));
+  const bad=rows.map((r,i)=>i===0?{...r,muscle:75}:r);
+  const invalid=rows.map((r,i)=>i<2?{...r,fat:i===0?'0x19':true}:r);
+  const original=JSON.stringify(bad);
+  const snapshot=structuredClone(readLove('pet-v2',null)||pet);
+  applyHealthHabit(snapshot,healthHabitEvent(who,start,'rest',start));
+  const before=snapshot.careTokens||0;
+  const report=assessStage(snapshot,bad,who,start,today);
+  saveStageReview(snapshot,bad,who,start,'recover',today);
+  const saved=snapshot.stageReviews[report.key].composition;
+  const repeat=saveStageReview(snapshot,bad,who,start,'recover',today);
+  // Isolate the observation view from the reward-bearing ingestion callback.
+  trendRows=[...bad,{who,date:'2026-12-15',weight:'0x20'},{who,date:'2026-12-16',weight:[160]},{who,date:'2026-12-17',weight:170},{who,date:'2026-11-31',weight:180}];
+  drawTrend();drawHealthReview();
+  return {good:assessHealthTrend(rows,who,'2026-12-15').paired,
+   bad:report.composition,invalid:assessHealthTrend(invalid,who,'2026-12-15').paired,
+   saved,delta:(snapshot.careTokens||0)-before,repeat,unchanged:JSON.stringify(bad)===original};
+ });
+ expect(result.good.ready).toBe(true);
+ expect(result.bad.status).toBe('excluded');
+ expect(result.bad.inconsistent).toBe(1);
+ expect(result.bad.priorN).toBe(3);
+ expect(result.invalid.ready).toBe(false);
+ expect(result.saved.rule).toBe(2);
+ expect(result.saved.inconsistent).toBe(1);
+ expect(result.delta).toBe(1);
+ expect(result.repeat).toBe(false);
+ expect(result.unchanged).toBe(true);
+ await page.locator('[data-tab=trend]').click();
+ await expect(page.locator('#trend .trend-panel').first()).toContainText('8 次记录');
+ await expect(page.locator('#healthReview')).toContainText('联合读数存在单位或录入不一致 1 日');
+ await expect(page.locator('#healthReview')).toContainText('原始记录保留');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.screenshot({path:test.info().outputPath('composition-quality.png'),fullPage:true});
+});
