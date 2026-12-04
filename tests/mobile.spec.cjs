@@ -10,8 +10,15 @@ export function createClient(){
  window.cfSdkFixtureLoaded=true;
  return {auth:{getUser:async()=>({data:{user:${signedIn?'user':'null'}}}),signOut:async()=>({error:null})},
  from(name){if(name==='cf_members')return {select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'男方'}})})})};
- if(name==='cf_records')return {select:()=>({order:async()=>({data:[],error:null})})};
+ if(name==='cf_records')return {
+   select:()=>({order:async()=>({data:structuredClone(window.cfMockRecords||[]),error:null})}),
+   upsert:async row=>{(window.cfMockRecordWrites||=[]).push(structuredClone(row));window.cfMockRecords=[structuredClone(row),...(window.cfMockRecords||[]).filter(x=>x.user_id!==row.user_id||x.day!==row.day)];return {error:null}}
+ };
  throw Error('unexpected fixture table '+name)},
+ storage:{from:()=>({
+   upload:async path=>{(window.cfMockUploads||=[]).push(path);if(window.cfMockUploadDelay)await new Promise(resolve=>{window.cfMockUploadRelease=resolve});return {error:null}},
+   remove:async()=>({error:null})
+ })},
  rpc:async(name,args)=>{window.cfMockRpcCalls.push(name);
 
  if(['cf_daily_recovery_status','cf_set_daily_recovery'].includes(name)){
@@ -1674,4 +1681,63 @@ test('cloud competition coverage validates five windows, live consent snapshots 
  expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(before);
  await expect(page.locator('#dailyJudgeVerdict')).toContainText('综合胜负待评');
  expect(await page.evaluate(()=>window.cfMockRpcCalls.filter(n=>n==='cf_set_management_confirmation'||n==='cf_save_management_evidence'))).toEqual([]);
+});
+
+
+test('local measurement writes reject invalid dates and units even if form constraints are bypassed',async({page})=>{
+ await page.goto('/');
+ await expect(page.locator('#mode')).toHaveText('本地试用模式');
+ await page.locator('[data-tab=check]').click();
+ const day=await page.locator('#date').inputValue();
+ const submit=()=>page.locator('#form').evaluate(form=>form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));
+ const before=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await page.locator('#weight').fill('160');
+ await page.locator('#date').fill('9999-12-31');await submit();
+ await expect(page.locator('#status')).toContainText('不可保存未来日期');
+ await page.locator('#date').fill(day);
+ await page.locator('#muscle').fill('301');await submit();
+ await expect(page.locator('#status')).toContainText('骨骼肌');
+ expect(await page.evaluate(()=>window.cfLocal.getRecords())).toEqual([]);
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(before);
+ await page.locator('#muscle').fill('');
+ await page.locator('#sleep').fill('0');
+ await page.locator('#form button').click();
+ await expect(page.locator('#status')).toHaveText('已保存');
+ await expect.poll(()=>page.evaluate(()=>window.cfLocal.getRecords().length)).toBe(1);
+ expect(await page.evaluate(()=>window.cfLocal.getRecords()[0].sleep)).toBe('0');
+ await page.reload();await expect.poll(()=>page.evaluate(()=>window.cfLocal.getRecords().length)).toBe(1);
+ await page.locator('[data-tab=check]').click();
+ await page.screenshot({path:test.info().outputPath('measurement-validation-local.png'),fullPage:true});
+});
+
+test('cloud measurement validation precedes uploads and saves the confirmed input snapshot',async({page})=>{
+ await mockSdk(page,true);await page.goto('/');
+ await expect(page.locator('#mode')).toHaveText('云端同步 · 男方');
+ await page.locator('[data-tab=check]').click();
+ const day=await page.locator('#date').inputValue();
+ const submit=()=>page.locator('#form').evaluate(form=>form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));
+ await page.locator('#weight').fill('160');
+ await page.locator('#photos').setInputFiles({name:'synthetic.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=','base64')});
+ await page.locator('#date').fill('9999-12-31');await submit();
+ await expect(page.locator('#status')).toContainText('不可保存未来日期');
+ await page.locator('#date').fill(day);await page.locator('#muscle').fill('301');await submit();
+ await expect(page.locator('#status')).toContainText('骨骼肌');
+ expect(await page.evaluate(()=>[window.cfMockUploads||[],window.cfMockRecordWrites||[]])).toEqual([[],[]]);
+ await page.locator('#muscle').fill('32');await page.locator('#sleep').fill('0');await page.locator('#notes').fill('synthetic original');
+ await page.evaluate(()=>{window.cfMockUploadDelay=true});
+ await page.locator('#form button').click();
+ await expect.poll(()=>page.evaluate(()=>typeof window.cfMockUploadRelease==='function')).toBe(true);
+ await expect(page.locator('#photos')).toBeDisabled();
+ await page.locator('#weight').fill('170');await page.locator('#notes').fill('synthetic edited during upload');
+ await page.evaluate(()=>window.cfMockUploadRelease());
+ await expect(page.locator('#status')).toHaveText('云端保存成功');
+ const writes=await page.evaluate(()=>window.cfMockRecordWrites);
+ expect(writes).toHaveLength(1);
+ expect(writes[0]).toMatchObject({user_id:'00000000-0000-4000-8000-000000000001',day,weight:160,muscle:32,sleep:0,fat:null,notes:'synthetic original'});
+ expect(writes[0].photos).toHaveLength(1);
+ expect(writes[0].photos[0]).toContain('/'+day+'/');
+ expect(await page.evaluate(()=>window.cfLocal.getRecords())).toEqual([]);
+ await expect(page.locator('#photos')).toBeEnabled();
+ await page.locator('[data-tab=history]').click();await expect(page.locator('#history')).toContainText('160斤');
+ await page.screenshot({path:test.info().outputPath('measurement-validation-cloud.png'),fullPage:true});
 });
