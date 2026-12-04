@@ -829,6 +829,68 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
    shareRevoke.disabled=managementBusy||!ready;
  }
 
+ // Read-only coverage is separate from scores and payout.
+ const coverageRead=$('cloudCoverageRead');
+ const coverageDates=[['2026-12-02','2026-12-08'],['2026-12-09','2026-12-15'],['2026-12-16','2026-12-22'],['2026-12-23','2026-12-29'],['2026-12-02','2026-12-29']];
+ function validCoverage(p){
+   const date=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+   if(!p||p.rule!==1||!date(p.as_of)||!Array.isArray(p.windows)||p.windows.length!==5)return false;
+   const seen=new Map();
+   return p.windows.every((w,i)=>{
+     const [start,end]=coverageDates[i];
+     if(!w||w.id!==i+1||w.start_day!==start||w.end_day!==end||!Array.isArray(w.days))return false;
+     const expected=Math.max(0,Math.round((Date.parse(p.as_of<end?p.as_of:end)-Date.parse(start))/86400000)+1);
+     if(w.days.length!==expected||w.observed_days!==expected)return false;
+     let mutual=0,fair=0,fairMutual=0;
+     for(let j=0;j<expected;j++){
+       const d=w.days[j],day=new Date(Date.parse(start)+j*86400000).toISOString().slice(0,10);
+       const isFair=day>='2026-12-05'&&day<='2026-12-09';
+       if(!d||d.day!==day||typeof d.both_confirmed!=='boolean'||d.fair_observation!==isFair)return false;
+       if(seen.has(day)&&seen.get(day)!==d.both_confirmed)return false;
+       seen.set(day,d.both_confirmed);
+       mutual+=Number(d.both_confirmed);fair+=Number(isFair);fairMutual+=Number(isFair&&d.both_confirmed);
+     }
+     return w.both_confirmed_days===mutual&&w.fair_observation_days===fair&&w.fair_both_confirmed_days===fairMutual;
+   });
+ }
+ function clearCoverage(message='尚未读取云端比赛覆盖。'){
+   if(!coverageRead)return;
+   const details=$('cloudCoverageDetails');details.hidden=true;details.replaceChildren();
+   $('cloudCoverageStatus').textContent=message;
+ }
+ function renderCoverage(p){
+   const details=$('cloudCoverageDetails');details.replaceChildren();
+   for(const w of p.windows){
+     const section=document.createElement('details');
+     const title=document.createElement('summary');
+     title.textContent=(w.id===5?'28天大赛':'第'+w.id+'轮小赛')+' · '+w.start_day+' 至 '+w.end_day;
+     const count=document.createElement('p');
+     count.textContent=w.observed_days?'双方有效确认 '+w.both_confirmed_days+' 日 / 已到 '+w.observed_days+' 日':'尚未开始';
+     const fair=document.createElement('p');
+     fair.className='trend-meta';fair.textContent='公平观察：双方有效确认 '+w.fair_both_confirmed_days+' 日 / 已到 '+w.fair_observation_days+' 日';
+     const list=document.createElement('ul');
+     for(const d of w.days){
+       const li=document.createElement('li');li.textContent=d.day+' · '+(d.both_confirmed?'双方有效确认':'尚无双方有效确认')+(d.fair_observation?' · 公平观察':'');list.append(li);
+     }
+     section.append(title,count,fair,list);details.append(section);
+   }
+   details.hidden=false;
+   $('cloudCoverageStatus').textContent='服务器 UTC '+p.as_of+' 的只读快照。其他设备修改或撤回后请重新读取；不代表最终比分。';
+ }
+ if(coverageRead)coverageRead.onclick=async()=>{
+   if(managementBusy||!user||!member)return;
+   const current=managementContext(managementDay.value);
+   setManagementBusy(true);clearCoverage('正在读取五个比赛窗口…');
+   try{
+     const {data,error}=await sb.rpc('cf_competition_confirmation_coverage');
+     if(!current())return;if(error)throw error;
+     if(!validCoverage(data))throw Error('unexpected competition coverage');
+     renderCoverage(data);
+   }catch(error){
+     if(current())clearCoverage(['PGRST202','42883'].includes(error?.code)?'云端比赛覆盖服务尚未部署。':'云端比赛覆盖暂不可用，请重新读取。');
+   }finally{if(current())setManagementBusy(false)}
+ };
+
  // Explicit review of the exact server-issued pair; never store partner evidence locally.
  let confirmationPreview=null;
  const confirmationRead=$('cloudConfirmationRead'),confirmationAccept=$('cloudConfirmationAccept'),confirmationRevoke=$('cloudConfirmationRevoke');
@@ -858,7 +920,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
    confirmationRevoke.disabled=managementBusy||!ready||!p.own_confirmed;
  }
  function clearConfirmation(message='尚未读取确认报告。'){
-   confirmationPreview=null;
+   confirmationPreview=null;clearCoverage();
    if(!confirmationRead)return;
    $('cloudConfirmationDetails').hidden=true;
    for(const id of ['cloudConfirmationOwn','cloudConfirmationPartner','cloudConfirmationResult'])$(id).textContent='';
@@ -970,6 +1032,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
    managementBusy=busy;
    for(const el of managementPanelControls.querySelectorAll('button,input,select'))el.disabled=busy;
    updateShareButtons();updateConfirmationButtons();
+   if(coverageRead)coverageRead.disabled=busy||!user||!member;
  }
  function resetManagementAccount(message,enabled=false){
    ++managementRequest;clearManagementPreview(message);managementPanelControls.hidden=!enabled;
