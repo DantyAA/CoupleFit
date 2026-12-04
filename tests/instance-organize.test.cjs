@@ -1,0 +1,21 @@
+const{test}=require('node:test');const assert=require('node:assert/strict');
+test('bag organize merges only exact variants and atomically preserves ownership through reload, replay and write failure',async()=>{
+ const{createFarmCalendarStore,FARM_CALENDAR_SAVE_KEY}=await import('../game/farm-calendar-store.mjs');
+ const data=new Map([['health-sentinel','unchanged']]);let reject=false;
+ const storage={getItem:k=>data.get(k)??null,setItem(k,v){if(reject)throw Error('synthetic write failure');data.set(k,v)}};
+ const store=createFarmCalendarStore({storage,supportsItemInstances:true});let state=store.load();
+ const jam={itemId:'strawberry_preserve',internalName:'Jam',displayName:'合成测试果酱',count:7,quality:0,maxStack:10,price:86,preserveId:'strawberry',modData:{origin:'synthetic'},color:{r:210,g:120,b:130},customMetadata:{batch:['fixture']}};
+ const variants=[jam,null,{...jam,count:6},{...jam,count:2,quality:2},{...jam,count:5,preserveId:'carrot'}];
+ state.itemInstances={schemaVersion:1,revision:0,capacity:24,slots:variants,lastTickSlotChanged:'0'};storage.setItem(FARM_CALENDAR_SAVE_KEY,JSON.stringify(state));
+ const ownership=slots=>{const groups={};for(const item of slots)if(item){const{count,...meta}=item,key=JSON.stringify(meta);groups[key]=(groups[key]??0)+count;}return groups;};
+ const expected=ownership(variants),inventory=structuredClone(state.inventory),coins=state.coins,revision=state.itemInstances.revision;
+ state=store.commit({type:'instanceOrganize',bankRevision:revision},{expectedRevision:state.revision});
+ assert.deepEqual(ownership(state.itemInstances.slots),expected);assert.equal(state.itemInstances.slots.length,24);
+ const strawberry=state.itemInstances.slots.filter(i=>i?.quality===0&&i.preserveId==='strawberry');assert.deepEqual(strawberry.map(i=>i.count).sort((a,b)=>a-b),[3,10]);
+ assert.equal(state.itemInstances.slots.filter(Boolean).length,4);assert.ok(state.itemInstances.slots.slice(4).every(i=>i===null));
+ assert.equal(state.coins,coins);assert.deepEqual(state.inventory,inventory);assert.deepEqual(store.load(),state);
+ const raw=storage.getItem(FARM_CALENDAR_SAVE_KEY);
+ assert.throws(()=>store.commit({type:'instanceOrganize',bankRevision:revision},{expectedRevision:state.revision}),{code:'REVISION_CONFLICT'});assert.equal(storage.getItem(FARM_CALENDAR_SAVE_KEY),raw);
+ reject=true;assert.throws(()=>store.commit({type:'instanceOrganize',bankRevision:state.itemInstances.revision},{expectedRevision:state.revision}),{code:'STORAGE_WRITE'});reject=false;
+ assert.equal(storage.getItem(FARM_CALENDAR_SAVE_KEY),raw);assert.deepEqual(store.load(),state);assert.equal(data.get('health-sentinel'),'unchanged');
+});

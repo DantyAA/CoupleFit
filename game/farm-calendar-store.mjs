@@ -7,7 +7,7 @@ import {createItemInstanceBank} from './item-instance-bank.mjs';
 import {applyWorkbenchCraft} from './workbench-host.mjs';
 import {WORKBENCH_RECIPE_CATALOG} from './workbench-catalog.mjs';
 import {createProjectItemRegistry} from './project-item-registry.mjs';
-import {moveInstanceSlots} from './instance-slot-menu-host.mjs';
+import {moveInstanceSlots,organizeInstanceSlots} from './instance-slot-menu-host.mjs';
 import {createFoodBuffLedger,validateFoodBuffLedger,consumeFarmDish,clearFoodBuffsOnNewDay} from './food-buff-host.mjs';
 import {createQuestDeliveryBasket,validateQuestDeliveryBasket,applyQuestBasketAction,questBasketCount} from './quest-delivery-basket-host.mjs';
 import {createIslandOrders,validateIslandOrders,applyIslandOrderAction,applyIslandOrderEvents,expireIslandOrders} from './special-order-host.mjs';
@@ -431,6 +431,11 @@ export function createFarmCalendarStore({storage,supportsCooperativeKitchen=fals
           const context=checkedGrassContext(workbenchContext);
           const result=applyWorkbenchCraft({ledger:state.storageChests??createStorageChestLedger(),bank:state.itemInstances??createItemInstanceBank(24)},command.command,{buildingSnapshot:context.buildings,actorPosition:context.player,lockHeld:context.lockHeld===true,recipeCatalog:WORKBENCH_RECIPE_CATALOG,registry:createProjectItemRegistry(),clockTicks:()=>String(BigInt(Date.now())*10000n+621355968000000000n)});
           state.storageChests=result.ledger;state.itemInstances=result.bank;break;
+        }
+        case 'instanceOrganize': {
+          if(!supportsItemInstances||!state.itemInstances)fail('ITEM_INSTANCES_NOT_READY','实例背包不可用。');
+          if(!exact(command,['type','bankRevision'])||!integer(expectedRevision)||!integer(command.bankRevision)||command.bankRevision!==state.itemInstances.revision)fail('REVISION_CONFLICT','背包已变化，请重新打开后整理。');
+          state.itemInstances=organizeInstanceSlots(state.itemInstances,{clockTicks:()=>String(BigInt(Date.now())*10000n+621355968000000000n)});break;
         }
         case 'instanceMove': {
           if(!supportsItemInstances||!state.itemInstances)fail('ITEM_INSTANCES_NOT_READY','实例背包不可用。');

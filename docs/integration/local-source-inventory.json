@@ -10009,14 +10009,18 @@
         "game/ported/inventory/item-grab-menu.mjs",
         "game/storage-chest-host.mjs",
         "game/storage-chest-view.mjs",
-        "game/main.js"
+        "game/main.js",
+        "game/instance-slot-menu-host.mjs",
+        "game/farm-calendar-store.mjs",
+        "game/inventory-view.mjs"
       ],
       "verification": [
         "Entire local source read with exact SHA; focused executable model proof and syntax passed.",
         "Real farm/mobile chest organize, deposit/withdraw, metadata, failed-write refusal, reload and health sentinel passed in one bounded proof.",
         "Formal chest view creates the source dual-inventory model with real snapshot capacities and MenuWithInventory base layout.",
         "Formal chest target slot all/half/one command consumes source closed transfer; focused conservation and actual mobile target-slot move/reload passed.",
-        "Exit adapter now delegates source MenuWithInventory four-policy rescue; ReturnToMenu uses player GUI, ReturnToPlayer/emergency use explicit real Farmer provider. Focused conservation proof passed."
+        "Exit adapter now delegates source MenuWithInventory four-policy rescue; ReturnToMenu uses player GUI, ReturnToPlayer/emergency use explicit real Farmer provider. Focused conservation proof passed.",
+        "Formal instance bag organize consumes existing organizer through same-farm CAS; exact metadata/count conservation, capacity, failed writes, stale bank revision and health sentinel proof passed."
       ],
       "bytes": 51096,
       "sha256": "2aa6ba20808e97ec0af328d6c54cd7e3729929b8cb29dadf6878878744255ac3",
@@ -10026,6 +10030,9 @@
       },
       "remaining": [
         "Formal chest closed transactions connected; held-item exit adapter is executable but formal UI has no persisted cursor. Shipping, color, real world callbacks and multiplayer remain incomplete."
+      ],
+      "additionalMethodMaps": [
+        "docs/integration/INVENTORY_ORGANIZE_FORMAL_BATCH_01.md"
       ]
     },
     {

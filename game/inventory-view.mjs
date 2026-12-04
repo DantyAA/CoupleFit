@@ -25,7 +25,7 @@ const crops = [
  * Call again with fresh snapshots when inventory changes. The caller owns the
  * container, dialog, persistence, and the selected seed's game action.
  */
-export function createInventoryView({inventory, itemInstances, ownedTools, onSelectOwnedTool, foodBuffs, onConsumeDish, materials, fish, dishes, exploration, coins=0, currentCrop, onSelectSeed, onInstanceMove, onInstanceSell, onSaveSeeds, onExchangeSeeds, onStarterSeeds, onTrade, canGetStarterSeeds = false, message = ''}) {
+export function createInventoryView({inventory, itemInstances, ownedTools, onSelectOwnedTool, foodBuffs, onConsumeDish, materials, fish, dishes, exploration, coins=0, currentCrop, onSelectSeed, onInstanceMove, onInstanceOrganize, onInstanceSell, onSaveSeeds, onExchangeSeeds, onStarterSeeds, onTrade, canGetStarterSeeds = false, message = ''}) {
   const root = document.createElement('div');
   root.className = 'inventory-view';
 
@@ -118,6 +118,7 @@ export function createInventoryView({inventory, itemInstances, ownedTools, onSel
   }
   if(itemInstances?.slots.some(Boolean)){
     const grid=section('物品收藏',`已用 ${itemInstances.slots.filter(Boolean).length}/${itemInstances.capacity} 格 · 品质与风味分别保存。`);
+    if(onInstanceOrganize){const toolbar=document.createElement('div');toolbar.className='inventory-bank-toolbar';const organize=document.createElement('button');organize.type='button';organize.textContent='整理背包';organize.setAttribute('aria-label','整理背包，合并相同物品并排序');organize.disabled=itemInstances.slots.filter(Boolean).length<2;organize.onclick=()=>onInstanceOrganize(itemInstances.revision);const hint=document.createElement('span');hint.textContent='同品质、同风味才合并';toolbar.append(hint,organize);grid.before(toolbar);}
     let moving=null;const slotTiles=[];let moveControls=null;
     const images={carrot:carrotImage,strawberry:strawberryImage,pumpkin:pumpkinImage,strawberry_preserve:jamImage,pond_roe:new URL('../assets/2d/fishing/pond-roe.webp',import.meta.url).href,aged_roe:new URL('../assets/2d/fishing/pond-roe.webp',import.meta.url).href};
     function chooseTarget(slot){

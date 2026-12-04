@@ -60,4 +60,7 @@
 .inventory-instance-grid .inventory-item {min-height:112px;padding:8px 4px;justify-content:flex-start}
 .inventory-instance-grid .inventory-item--empty {justify-content:center}
 .inventory-slot-actions[hidden] {display:none}
+.inventory-bank-toolbar {display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 12px;font-size:12px;color:#795b43}
+.inventory-bank-toolbar button {border:1px solid #b58b60;border-radius:12px;background:#f7e7cc;color:#68492f;padding:8px 14px;font:inherit;white-space:nowrap;cursor:pointer}
+.inventory-bank-toolbar button:disabled {opacity:.5;cursor:default}
 .inventory-slot-actions button,.inventory-instance-grid .inventory-instance-select {min-height:24px;padding:2px;margin:0;border:0;box-shadow:none;font-size:11px}

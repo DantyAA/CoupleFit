@@ -2,7 +2,17 @@
  * cursor item; closing the UI cannot lose or duplicate items. */
 import {createInventoryMenu,inventoryMenuLeftClick,inventoryMenuRightClick} from './ported/inventory/inventory-menu.mjs';
 import {validateItemInstanceBank} from './item-instance-bank.mjs';
+import {organizeItemGrabItems} from './ported/inventory/item-grab-menu.mjs';
 const fail=code=>{const e=new Error(code);e.code=code;throw e;};
+export function organizeInstanceSlots(bank,{clockTicks}={}){
+ validateItemInstanceBank(bank);
+ if(bank.revision===Number.MAX_SAFE_INTEGER)fail('INSTANCE_REVISION_LIMIT');
+ const slots=Array.from({length:bank.capacity},(_,i)=>bank.slots[i]??null);
+ const sorted=organizeItemGrabItems(slots);
+ const tick=clockTicks?.();if(typeof tick!=='string'||!/^\d+$/.test(tick))fail('INSTANCE_TICKS_REQUIRED');
+ const next={...bank,revision:bank.revision+1,slots:sorted,lastTickSlotChanged:tick};
+ validateItemInstanceBank(next);return next;
+}
 export function moveInstanceSlots(bank,{from,to,mode='all'},{clockTicks}={}){
  validateItemInstanceBank(bank);
  if(!['all','one','half'].includes(mode)||![from,to].every(n=>Number.isInteger(n)&&n>=0&&n<bank.capacity)||from===to)fail('INVALID_INSTANCE_MOVE');

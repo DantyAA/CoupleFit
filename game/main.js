@@ -1372,6 +1372,7 @@ $('animals').onclick=()=>{
  renderAnimal();
 };
 $('bag').onclick=()=>{
+ if(!world?.player){toast('小岛正在载入，请稍候再打开背包。');return}
  refreshLocalState();if(localStateUnavailable){toast('本机存档无法读取，已暂停修改，请检查后重试。');return}
  let fish=null;try{fish=createFarmFishingStore({farmStore:store,onCommit:next=>{save=next;syncAfterSave();}}).load().inventory}catch(e){toast(e.message)}
  show('随身背包','');let view,busy=false,gardenView=null;
@@ -1388,6 +1389,7 @@ $('bag').onclick=()=>{
   const next=createInventoryView({inventory:save.inventory,itemInstances:save.itemInstances,ownedTools:(()=>{const registry=createProjectItemRegistry({typeDefinitions:[createProjectToolItemProvider({tools:save.tools??createTools(),sourceTools:save.sourceTools??null})]});return ['hoe','wateringCan','axe','pickaxe'].map(id=>registry.createItem('(T)'+id));})(),materials:buildings.materials,exploration:save.exploration.inventory,fish,dishes:save.dishes,foodBuffs:save.foodBuffs,onConsumeDish:recipe=>writeBag({type:'consumeDish',recipe},'已享用料理，今日屋外行走稍轻快。'),coins:save.coins,currentCrop,message,canGetStarterSeeds:Object.keys(save.plots).length===0&&Object.values(CROPS).every(({seed,produce})=>save.inventory[seed]===0&&save.inventory[produce]===0),
    onSelectOwnedTool:kind=>{if(busy||!['hoe','wateringCan'].includes(kind))return;selectTool(kind==='hoe'?'till':'water');$('dialog').close();toast(kind==='hoe'?'已拿起锄头，选择可开垦的土地。':'已拿起浇水壶，选择需要浇水的土地。');},
    onInstanceMove:(from,to,mode,bankRevision)=>writeBag({type:'instanceMove',from,to,mode,bankRevision},'物品已重新摆放。'),
+   onInstanceOrganize:bankRevision=>writeBag({type:'instanceOrganize',bankRevision},'背包已整理，相同品质与风味已合并。'),
    onInstanceSell:(slot,bankRevision)=>writeBag({type:'instanceSell',slot,quantity:1,bankRevision},'已按实例价格出售。'),
    onTrade:(side,item,quantity=1)=>writeBag({type:'marketTrade',side,item,quantity},side==='buy'?'购买成功。':`出售了 ${quantity} 个作物。`),
    onExchangeSeeds:(source,target)=>writeBag({type:'exchangeSeeds',source,target},`已用 2 个${CROPS[source].name}换取 1 个${CROPS[target].name}种子。`),
