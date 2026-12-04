@@ -26,7 +26,7 @@ begin
   end if;
   if fresh or new.fat is distinct from old.fat then
     if new.fat is not null and not (new.fat between 1 and 75) then
-      raise exception 'invalid measurement fat (%)' using errcode='22023';
+      raise exception 'invalid measurement fat (percent)' using errcode='22023';
     end if;
   end if;
   if fresh or new.muscle is distinct from old.muscle then
@@ -36,7 +36,7 @@ begin
   end if;
   if fresh or new.water is distinct from old.water then
     if new.water is not null and not (new.water between 1 and 100) then
-      raise exception 'invalid measurement water (%)' using errcode='22023';
+      raise exception 'invalid measurement water (percent)' using errcode='22023';
     end if;
   end if;
   if fresh or new.sleep is distinct from old.sleep then
