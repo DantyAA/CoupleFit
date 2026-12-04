@@ -464,6 +464,31 @@ test('individual fixed-stage review rewards adherence or recovery, never weight 
  await page.screenshot({path:test.info().outputPath('stage-review.png'),fullPage:true});
 });
 
+test('current individual stage progress is read-only, counts rest equally and resets at stage boundary',async({page})=>{
+ await page.context().route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.clock.setFixedTime(new Date('2026-12-02T12:00:00Z'));
+ await page.goto('/');await page.locator('[data-tab=check]').click();
+ await page.locator('#who').selectOption('男方');
+ await page.locator('#stageTarget').fill('1');await page.locator('#saveStageGoal').click();
+ await expect(page.locator('#stageProgress')).toContainText('健康日 0/1');
+ await page.locator('[data-habit=rest]').click();
+ await expect(page.locator('#stageProgress')).toContainText('健康日 1/1 · 恢复 1 日');
+ await expect(page.locator('#saveStageReview')).toBeDisabled();
+ const before=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await page.locator('#who').selectOption('女方');
+ await expect(page.locator('#stageProgress')).toContainText('健康日 0/7');
+ await page.locator('#who').selectOption('男方');
+ await expect(page.locator('#stageProgress')).toContainText('已达到自选习惯目标');
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(before);
+ await page.clock.setFixedTime(new Date('2026-12-16T12:00:00Z'));
+ await page.reload();await page.locator('[data-tab=check]').click();await page.locator('#who').selectOption('男方');
+ await expect(page.locator('#stageProgress')).toContainText('健康日 0/7');
+ await expect(page.locator('#stageSummary')).toContainText('健康日 1/1');
+ const state=await page.evaluate(()=>JSON.parse(localStorage.getItem('cf-love-pet-v2')));
+ expect(state.claimed.filter(k=>k.startsWith('stage-review|'))).toHaveLength(0);
+ await page.screenshot({path:test.info().outputPath('current-stage-progress.png'),fullPage:true});
+});
+
 test('cloud game preview is read-only, scoped and fails closed without touching local resources',async({page})=>{
  await page.context().route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
  await mockSdk(page,true);
