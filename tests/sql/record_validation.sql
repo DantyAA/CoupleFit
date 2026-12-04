@@ -14,9 +14,12 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
 do $$
 declare u uuid:=auth.uid(); d date:=(statement_timestamp() at time zone 'UTC')::date;
-  wallet jsonb; first_claim jsonb; repeat_claim jsonb;
+  wallet jsonb; game_wallet jsonb; first_claim jsonb; repeat_claim jsonb;
+  credit_count bigint;
 begin
   wallet:=public.cf_care_wallet();
+  game_wallet:=public.cf_game_wallet();
+  select count(*) into credit_count from public.cf_daily_credits where user_id=u;
   begin
     insert into public.cf_records(user_id,day,weight) values(u,d,0);
     raise exception 'zero weight accepted';
@@ -53,7 +56,9 @@ begin
     perform public.cf_claim_daily_credit('measurement');
     raise exception 'invalid write enabled reward';
   exception when invalid_parameter_value then null; end;
-  if public.cf_care_wallet() is distinct from wallet then raise exception 'invalid writes minted resources'; end if;
+  if public.cf_care_wallet() is distinct from wallet or public.cf_game_wallet() is distinct from game_wallet
+    or (select count(*) from public.cf_daily_credits where user_id=u)<>credit_count
+    then raise exception 'invalid writes minted resources'; end if;
   insert into public.cf_records(user_id,day,weight,sleep,period,unwell) values(u,d,150,0,true,true);
   insert into public.cf_records(user_id,day,weight,fat,muscle,water,sleep) values(u,d+1,151,25,30,55,8);
   begin
@@ -77,10 +82,19 @@ begin
     insert into public.cf_records(user_id,day,weight) values('00000000-0000-4000-8000-000000000002',d-1,150);
     raise exception 'cross-account write accepted';
   exception when insufficient_privilege then null; end;
-  if public.cf_care_wallet() is distinct from wallet then raise exception 'saving alone minted resources'; end if;
+  if public.cf_care_wallet() is distinct from wallet or public.cf_game_wallet() is distinct from game_wallet
+    or (select count(*) from public.cf_daily_credits where user_id=u)<>credit_count
+    then raise exception 'saving alone minted resources'; end if;
   first_claim:=public.cf_claim_daily_credit('measurement');
   repeat_claim:=public.cf_claim_daily_credit('measurement');
   if first_claim->>'inserted' is distinct from 'true' or repeat_claim->>'inserted' is distinct from 'false'
     or first_claim->'event' is distinct from repeat_claim->'event' then raise exception 'measurement idempotency'; end if;
+  if (first_claim->'event'->>'coins')::int is distinct from 1
+    or (first_claim->'event'->>'food')::int is distinct from 1
+    or (first_claim->'event'->>'xp')::int is distinct from 5
+    or (select count(*) from public.cf_daily_credits where user_id=u)<>credit_count+1
+    or (public.cf_game_wallet()->>'coins')::int is distinct from (game_wallet->>'coins')::int+1
+    or (public.cf_game_wallet()->>'food')::int is distinct from (game_wallet->>'food')::int+1
+    then raise exception 'measurement credit quantity changed or duplicated'; end if;
 end $$;
 rollback;
