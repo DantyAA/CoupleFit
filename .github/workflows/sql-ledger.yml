@@ -160,3 +160,24 @@ jobs:
           species="$(psql -X -At -c "select species from public.cf_wish_claims where earned_day=$day")"
           psql -X -v ON_ERROR_STOP=1 -c "$auth select public.cf_claim_wish_choice($day,'$species');"
           test "$(psql -X -At -c 'select count(*) from public.cf_wish_claims')" = 1
+
+      - name: Concurrent daily recovery selection
+        shell: bash
+        run: |
+          set -euo pipefail
+          auth="set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);"
+          day="(now() at time zone 'UTC')::date"
+          psql -X -v ON_ERROR_STOP=1 -c "$auth select public.cf_set_daily_recovery($day,0,true);" > /tmp/recovery1.log &
+          a=$!
+          psql -X -v ON_ERROR_STOP=1 -c "$auth select public.cf_set_daily_recovery($day,0,true);" > /tmp/recovery2.log &
+          b=$!
+          wait "$a"
+          wait "$b"
+          cat /tmp/recovery1.log /tmp/recovery2.log
+          test "$(psql -X -At -c 'select count(*) from public.cf_daily_recovery where recovery and revision=1')" = 1
+          test "$(grep -h -c '"revision": 1' /tmp/recovery1.log /tmp/recovery2.log | awk '{s+=$1} END {print s}')" = 2
+          if psql -X -v ON_ERROR_STOP=1 -c "$auth select public.cf_set_daily_recovery($day,0,false);" > /tmp/recovery-stale.log 2>&1; then
+            echo 'Stale recovery change unexpectedly succeeded'; exit 1
+          fi
+          grep -q 'recovery revision changed' /tmp/recovery-stale.log
+          test "$(psql -X -At -c 'select count(*) from public.cf_daily_recovery where recovery and revision=1')" = 1
