@@ -353,6 +353,36 @@ function stageCompositionEvidence(trend){
  const status=!p.ready?'insufficient':trend.excluded||trend.duplicates||p.inconsistent?'excluded':p.metrics.muscle.delta<0?'muscle-review':'observe';
  return {rule:2,status,priorN:p.priorN,recentN:p.recentN,excluded:trend.excluded,duplicates:trend.duplicates,inconsistent:p.inconsistent};
 }
+// A saved review captures the numbers actually observed, not just sample counts.
+// Copy known numeric fields only; older reviews without a snapshot remain readable.
+function stageObservedComposition(p){
+ if(!p?.ready||!p.spread||!p.water)return null;
+ const metrics={},spread={};
+ for(const key of ['weight','fat','muscle','fatMass']){
+  const m=p.metrics?.[key];
+  if(!m||![m.prior,m.recent,m.delta].every(Number.isFinite))return null;
+  metrics[key]={prior:m.prior,recent:m.recent,delta:m.delta};
+ }
+ for(const key of ['fatMass','muscle']){
+  const r=p.spread[key];
+  if(!r||!r.prior||!r.recent||![r.prior.min,r.prior.max,r.recent.min,r.recent.max].every(Number.isFinite)||r.prior.min>r.prior.max||r.recent.min>r.recent.max||typeof r.overlap!=='boolean')return null;
+  spread[key]={prior:{min:r.prior.min,max:r.prior.max},recent:{min:r.recent.min,max:r.recent.max},overlap:r.overlap};
+ }
+ const w=p.water;
+ if(![w.priorN,w.recentN].every(n=>Number.isInteger(n)&&n>=0&&n<=7))return null;
+ if(w.priorN>=3&&w.recentN>=3? ![w.prior,w.recent].every(n=>Number.isFinite(n)&&n>=1&&n<=100):w.prior!==null||w.recent!==null)return null;
+ return {ready:true,metrics,spread,water:{priorN:w.priorN,recentN:w.recentN,prior:w.prior,recent:w.recent}};
+}
+function savedStageObservationText(saved,current){
+ if(!saved)return '';
+ if(!Object.hasOwn(saved,'observations'))return ' 旧复核未保存具体观察数值，不用当前数据回填。';
+ if(saved.observations===null)return ' 当时联合样本不足，未保存具体观察数值。'+(current?' 当前已有新观察，可自主重新复核。':'');
+ const o=stageObservedComposition(saved.observations);
+ if(!o)return ' 已保存的具体观察数值暂不可读，原记录保留。';
+ const fmt=n=>n.toFixed(2);
+ const summary=' 当时估算脂肪量 '+fmt(o.metrics.fatMass.prior)+' → '+fmt(o.metrics.fatMass.recent)+' kg · 骨骼肌读数 '+fmt(o.metrics.muscle.prior)+' → '+fmt(o.metrics.muscle.recent)+' kg。'+pairedSpreadSummary(o);
+ return summary+(JSON.stringify(o)!==JSON.stringify(current)?' 当前观察与当时数值不同，只有主动保存才更新复核；已有星徽不变。':'');
+}
 // Use identical habit evidence for the current preview and completed review.
 function stageHabitCounts(snapshot,who,period,today){
  if(!['男方','女方'].includes(who)||!period||!validHealthDay(today,today)||!validHealthDay(period.start,today)||!validHealthDay(period.end,period.end)||period.end<period.start)return null;
@@ -390,7 +420,7 @@ function saveStageReview(snapshot,rows,who,periodStart,action,today){
  // A recovery day is a valid alternative. No direction or size of body change affects payout.
  const eligible=report.met||(action==='recover'&&report.restDays>0);
  const grant=eligible&&!report.issued;
- const review={action,day:today,goalMode:report.goal.mode,target:report.goal.target,careDays:report.careDays,restDays:report.restDays,trendAvailable:report.composition.status==='observe'||report.composition.status==='muscle-review',composition:report.composition};
+ const review={action,day:today,goalMode:report.goal.mode,target:report.goal.target,careDays:report.careDays,restDays:report.restDays,trendAvailable:report.composition.status==='observe'||report.composition.status==='muscle-review',composition:report.composition,observations:stageObservedComposition(report.trend.paired)};
  if(!grant&&report.saved&&JSON.stringify(report.saved)===JSON.stringify(review))return false;
  snapshot.stageReviews??={};snapshot.stageReviews[report.key]=review;
  if(grant){
@@ -536,7 +566,7 @@ function drawStageReport(){
  const savedEvidence=report.saved?.composition;
  const savedCounts=savedEvidence&&['priorN','recentN','excluded','duplicates'].every(k=>Number.isInteger(savedEvidence[k])&&savedEvidence[k]>=0&&savedEvidence[k]<=14);
  const saved=report.saved?(savedEvidence?' 已保存复核的证据状态：'+(status[savedEvidence.status]||'未知')+(savedCounts?' 当时联合样本：前7天 '+savedEvidence.priorN+' 日 / 后7天 '+savedEvidence.recentN+' 日 · 特殊状态 '+savedEvidence.excluded+' 日 · 重复 '+savedEvidence.duplicates+' 日'+(savedEvidence.rule===2&&Number.isInteger(savedEvidence.inconsistent)&&savedEvidence.inconsistent>=0&&savedEvidence.inconsistent<=14?' · 联合读数不一致 '+savedEvidence.inconsistent+' 日':'')+'。':' 当时样本计数不可用。')+' 当前观察与已保存证据独立；仅主动保存复核才会更新。':' 旧复核记录未包含联合样本证据，原记录保留。'):'';
- $('stageTrend').textContent=coverage+status[c.status]+paired+' '+pairedSpreadSummary(t.paired)+' 体测变化不影响星徽；可选择恢复、调整或咨询。'+saved;
+ $('stageTrend').textContent=coverage+status[c.status]+paired+' '+pairedSpreadSummary(t.paired)+' 体测变化不影响星徽；可选择恢复、调整或咨询。'+saved+savedStageObservationText(report.saved,stageObservedComposition(t.paired));
  $('stageAction').value=report.saved?.action||'continue';
 }
 $('stagePeriod').onchange=()=>{$('stageFeedback').textContent='';drawStageReport()};
