@@ -181,7 +181,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
  const stageDayMs=86400000,stageAnchor=Date.parse('2026-12-02');
  function clearStageReview(message=''){
    stagePreview=null;$('cloudReviewForm').hidden=true;$('cloudReviewStatus').textContent=message;
-   $('cloudReviewMetrics').replaceChildren();$('cloudReviewAction').value='';renderCloudStageDraft();
+   $('cloudReviewMetrics').replaceChildren();$('cloudReviewAction').value='';renderCloudStageEvidence(null);renderCloudStageDraft();
  }
  function renderStageReviewSelector(s){
    const select=$('cloudReviewStage');select.replaceChildren();clearStageReview();clearStageArchive();
@@ -286,6 +286,13 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
    $('cloudStageMode').value=draft.mode;
    $('cloudPetActionStatus').textContent='已填入云端安排方向草稿，健康日目标不变；需本人主动保存，不增加资源。';
  };
+ function renderCloudStageEvidence(r){
+   const panel=$('cloudStageEvidencePanel'),text=$('cloudStageEvidenceText');
+   // A cached older PWA shell may not have this optional panel.
+   if(!panel||!text)return;
+   const assessment=r&&window.cfStageEvidenceAssessment?.({mode:r.goal_mode,met:r.met,quality:!!r.joint&&r.special_days===0&&r.joint.inconsistent===0,paired:r.joint});
+   panel.hidden=!assessment;text.textContent=assessment?.text||'';
+ }
  function renderStagePreview(p){
    stagePreview=p;const r=p.report;
    $('cloudReviewStatus').textContent='有效健康日 '+r.care_days+' / '+r.goal_target+' 天 · 恢复 '+r.rest_days+' 天 · 特殊状态 '+r.special_days+' 天 · '+(p.revision?'上次决定：'+stageActions[p.action]:'尚未确认')+' · '+(p.awarded?'已获得阶段星徽':'尚未获得阶段星徽')+'。'+(!Object.hasOwn(r,'joint')?'联合样本质量未知，不作减脂结果判定。':r.trend_available?'可观察多日趋势，不等同实际减脂或医学结论。':'趋势不足、数据不一致或有特殊状态，不作减脂结果判定。');
@@ -319,7 +326,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
      }else appendNote('联合样本不足，暂不评价；无需额外称重。');
      appendNote('联合观察仅用于复核体测质量，不决定比赛、奖金或宠物奖励。');
    }
-   $('cloudReviewAction').value='';$('cloudReviewForm').hidden=false;renderCloudStageDraft();
+   $('cloudReviewAction').value='';$('cloudReviewForm').hidden=false;renderCloudStageEvidence(r);renderCloudStageDraft();
  }
 
  // Archive reads are explicit and independent of the current recomputed report.

@@ -2129,6 +2129,8 @@ test('cloud next stage draft uses only recent validated own report and never sav
  await expect(read).toBeVisible();await expect(panel).toBeHidden();await expect(apply).toBeDisabled();
  const local=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2')),before=await page.evaluate(()=>JSON.stringify(window.cfMockSnapshot));
  await read.click();await expect(draft).toContainText('今日恢复状态尚未核对');await expect(apply).toBeEnabled();
+ await expect(page.locator('#cloudStageEvidenceText')).toContainText('观察范围重叠');
+ await expect(page.locator('#cloudStageEvidenceText')).toContainText('不是医学安全认证');
  await target.fill('5');await apply.click();await expect(mode).toHaveValue('maintain');await expect(target).toHaveValue('5');
  await expect(page.locator('#cloudPetActionStatus')).toContainText('需本人主动保存');
  await page.locator('#cloudRecoveryRead').click();await expect(draft).toContainText('可继续观察');await apply.click();await expect(mode).toHaveValue('observe');
@@ -2136,12 +2138,54 @@ test('cloud next stage draft uses only recent validated own report and never sav
  await expect(draft).toContainText('优先恢复');await apply.click();await expect(mode).toHaveValue('recover');
  await page.screenshot({path:test.info().outputPath('cloud-next-stage-draft.png'),fullPage:true});
  await stage.selectOption('2026-12-02');await expect(panel).toBeHidden();await expect(apply).toBeDisabled();
+ await expect(page.locator('#cloudStageEvidencePanel')).toBeHidden();await expect(page.locator('#cloudStageEvidenceText')).toBeEmpty();
  await stage.selectOption('2026-12-16');await expect(panel).toBeHidden();
  await page.evaluate(()=>{window.cfMockReview.report.joint.metrics.muscle.delta=8});
- await read.click();await expect(page.locator('#cloudReviewStatus')).toContainText('暂不可用');await expect(panel).toBeHidden();
+ await read.click();await expect(page.locator('#cloudReviewStatus')).toContainText('暂不可用');await expect(panel).toBeHidden();await expect(page.locator('#cloudStageEvidencePanel')).toBeHidden();
  expect(await page.evaluate(()=>JSON.stringify(window.cfMockSnapshot))).toBe(before);
  expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(local);
  expect(await page.evaluate(()=>window.cfMockRpcCalls.every(n=>['cf_game_snapshot','cf_stage_review_preview','cf_daily_recovery_status'].includes(n)))).toBe(true);
  await expect(page.locator('#cloudPetWallet')).toHaveText('星星 3 · 零食 1 · 星徽 2');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+});
+
+test('shared stage evidence distinguishes personal direction and uncertain composition without rewards',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-12-30T12:00:00Z'));
+ await page.goto('/');await page.locator('[data-tab=check]').click();await page.locator('#who').selectOption('男方');
+ const outcomes=await page.evaluate(()=>{
+  const m=(prior,recent)=>({prior,recent,delta:recent-prior}),r=(a,b,c,d,overlap)=>({prior:{min:a,max:b},recent:{min:c,max:d},overlap});
+  const input={mode:'observe',met:true,quality:true,paired:{ready:true,metrics:{fatMass:m(20,18),muscle:m(32,32)},spread:{fatMass:r(19.5,20.5,17.5,18.5,false),muscle:r(31,33,31,33,true)},water:{prior:51,recent:50}}};
+  const decide=f=>{const v=JSON.parse(JSON.stringify(input));f(v);const before=JSON.stringify(v),result=stageEvidenceAssessment(v);if(JSON.stringify(v)!==before)throw Error('mutated input');return result};
+  return [
+    decide(()=>{}),decide(v=>v.quality=false),decide(v=>v.paired.ready=false),decide(v=>delete v.paired.spread),decide(v=>v.paired.water.prior=null),
+    decide(v=>{v.paired.metrics.muscle=m(32,31)}),decide(v=>{v.paired.spread.fatMass=r(18,21,17,20,true)}),
+    decide(v=>{v.paired.metrics.fatMass=m(20,22);v.paired.spread.fatMass=r(19,21,21.5,23,false)}),
+    decide(v=>{v.paired.spread.fatMass.overlap=true}),decide(v=>v.mode='recover'),decide(v=>{v.mode='maintain';v.met=false}),decide(v=>v.mode='invalid')
+  ];
+ });
+ expect(outcomes.map(x=>x?.state||null)).toEqual(["direction","review","insufficient","insufficient","insufficient","review","uncertain","review","insufficient","direction","direction",null]);
+ expect(outcomes[0].text).toContain('仍不能证明真实减脂或肌肉保护');
+ expect(outcomes[9].text).toContain('此方向不要求体重或体脂下降');
+ expect(outcomes[10].text).toContain('不必补打卡');
+ expect(await page.evaluate(()=>stageNextPlan({goal:{mode:'observe'},met:true,composition:{excluded:0,duplicates:0,inconsistent:0},trend:{paired:{ready:true,metrics:{muscle:{delta:0}},water:{prior:51,recent:50}}}},false,'maintain').mode)).toBe('maintain');
+ await page.evaluate(()=>{
+  const s=JSON.parse(localStorage.getItem('cf-love-pet-v2'))||pet;
+  s.stageGoals={...s.stageGoals,'男方|2026-12-30':{mode:'maintain',target:5,version:1},'女方|2026-12-16':{mode:'recover',target:7,version:1}};
+  localStorage.setItem('cf-love-pet-v2',JSON.stringify(s));
+  healthRewardRows=['16','17','18','23','24','25'].map((d,i)=>({who:'男方',date:'2026-12-'+d,weight:160,fat:i<3?25:23,muscle:32,water:51}));
+  drawStage();
+ });
+ await page.locator('#stagePeriod').selectOption('2026-12-16');
+ const before=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await expect(page.locator('#stageEvidenceText')).toContainText('后段读数范围低于前段');
+ await expect(page.locator('#stageEvidenceText')).toContainText('不是医学安全认证');
+ await expect(page.locator('#stageDraftText')).toContainText('健康维持');
+ await page.screenshot({path:test.info().outputPath('stage-evidence-assessment.png'),fullPage:true});
+ await page.locator('#who').selectOption('女方');
+ await expect(page.locator('#stageEvidenceText')).toContainText('此方向不要求体重或体脂下降');
+ await expect(page.locator('#stageEvidenceText')).toContainText('无需额外称重');
+ await page.locator('#stagePeriod').selectOption('2026-12-02');
+ await expect(page.locator('#stageEvidenceText')).not.toContainText('休息与恢复');
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(before);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
 });
