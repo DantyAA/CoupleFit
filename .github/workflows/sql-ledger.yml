@@ -87,6 +87,8 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/stage_habit_evidence.sql
           # Re-run original progress assertions after the additive report upgrade.
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/current_stage_progress.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261205210000_pet_skills.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/sql/pet_skills.sql
       - name: Concurrent retries
         shell: bash
         run: |
