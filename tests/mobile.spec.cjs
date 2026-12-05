@@ -2238,3 +2238,49 @@ test('stage habit evidence distinguishes categories, excludes invalid events and
  await expect(completed).toContainText('不要求补打卡');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
 });
+
+
+test('cloud stage habit evidence is bounded, historically preserved and read-only',async({page})=>{
+ await mockSdk(page,true);
+ await page.addInitScript(()=>{
+   window.cfMockSnapshot={data:{schema_version:1,server_day:'2026-12-18',coins:3,food:1,care:{tokens:2},stage_goal:{stage_start:'2026-12-16',stage_end:'2026-12-29',version:1,mode:'observe',target:7},pets:[]}};
+   const habits={rule_version:1,recorded_days:3,meal_days:2,movement_days:1,rest_days:1,sleep_days:1};
+   window.cfGoodHabits=habits;
+   window.cfMockStageProgress={rule_version:1,server_day:'2026-12-18',stage:{stage_start:'2026-12-16',stage_end:'2026-12-29',elapsed_days:3,goal_mode:'observe',goal_target:7,goal_version:1,care_days:2,rest_days:1,met:false,habit_evidence:{...habits}}};
+   const absent={prior_n:0,recent_n:0,prior:null,recent:null,delta:null};
+   const report={rule_version:1,stage_start:'2026-12-02',stage_end:'2026-12-15',goal_mode:'observe',goal_version:1,goal_target:7,care_days:2,rest_days:1,special_days:0,met:false,trend_available:false,metrics:{weight:absent,fat:absent,muscle:absent,water:absent,sleep:absent}};
+   window.cfMockReview={revision:2,action:'recover',awarded:true,report:{...report,habit_evidence:{...habits}}};
+   window.cfMockStageArchive={'2026-12-02':{stage_start:'2026-12-02',latest_revision:2,earliest_revision:1,history_complete:true,versions:[{revision:1,action:'continue',awarded:false,reviewed_at:'2026-12-16T08:00:00Z',report},{revision:2,action:'recover',awarded:true,reviewed_at:'2026-12-17T08:00:00Z',report:{...report,habit_evidence:{...habits,meal_days:1,sleep_days:2}}}]}};
+ });
+ await page.goto('/');await page.locator('[data-destination=garden]').click();
+ const progress=page.locator('#cloudStageProgressRead'),status=page.locator('#cloudStageProgressStatus'),habits=page.locator('#cloudStageProgressHabits');
+ const read=page.locator('#cloudReviewRead'),form=page.locator('#cloudReviewForm'),metrics=page.locator('#cloudReviewMetrics');
+ const archive=page.locator('#cloudStageArchiveRead'),list=page.locator('#cloudStageArchiveList');
+ const before=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await progress.click();await expect(habits).toContainText('均衡饮食 2 日 · 计划内活动 1 日 · 主动恢复 1 日 · 睡眠照护 1 日');
+ await expect(habits).toContainText('不要求补打卡');
+ for(const fault of [{recorded_days:4},{rest_days:0},{movement_days:3},{meal_days:1.5},{rule_version:2},{meal_days:0,sleep_days:0}]){
+   await page.evaluate(f=>{window.cfMockStageProgress.stage.habit_evidence={...window.cfGoodHabits,...f}},fault);
+   await progress.click();await expect(status).toContainText('不视为零进度');await expect(habits).toBeEmpty();
+ }
+ await page.evaluate(()=>{delete window.cfMockStageProgress.stage.habit_evidence});
+ await progress.click();await expect(habits).toContainText('旧版报告未提供');
+ await page.evaluate(()=>{window.cfMockStageProgress.stage.habit_evidence={...window.cfGoodHabits}});
+ await progress.click();await expect(habits).toContainText('均衡饮食 2 日');
+ await read.click();await expect(form).toBeVisible();await expect(metrics).toContainText('主动恢复 1 日');
+ await page.evaluate(()=>{window.cfMockReview.report.habit_evidence=null});
+ await read.click();await expect(form).toBeHidden();await expect(metrics).toBeEmpty();await expect(page.locator('#cloudReviewStatus')).toContainText('暂不可用');
+ await page.evaluate(()=>{window.cfMockReview.report.habit_evidence={...window.cfGoodHabits}});
+ await read.click();await expect(form).toBeVisible();
+ await archive.click();await expect(list.locator('li')).toHaveCount(2);
+ await list.locator('summary').first().click();await expect(list.locator('li').first()).toContainText('均衡饮食 1 日');
+ await list.locator('summary').nth(1).click();await expect(list.locator('li').nth(1)).toContainText('旧版报告未提供当时习惯分类');
+ await page.screenshot({path:test.info().outputPath('cloud-stage-habit-evidence.png'),fullPage:true});
+ await page.evaluate(()=>{window.cfMockStageArchive['2026-12-02'].versions[1].report.habit_evidence.rest_days=9});
+ await archive.click();await expect(list).toBeEmpty();await expect(page.locator('#cloudStageArchiveStatus')).toContainText('不视为空历史');
+ await page.locator('#cloudPetRefresh').click();await expect(habits).toBeEmpty();await expect(metrics).toBeEmpty();
+ await expect(page.locator('#cloudPetWallet')).toHaveText('星星 3 · 零食 1 · 星徽 2');
+ expect(await page.evaluate(()=>window.cfMockRpcCalls.every(x=>['cf_game_snapshot','cf_current_stage_progress','cf_stage_review_preview','cf_stage_review_history'].includes(x)))).toBe(true);
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(before);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+});
