@@ -256,11 +256,6 @@ function petCommit(mutator,message){
  catch(e){pet=previous;petDraw();$('petMessage').textContent='本机保存失败，请检查存储空间后重试。';return false}
  petDraw();if(message)$('petMessage').textContent=message;return true;
 }
-function ledger(label,coins=0,food=0,key=''){
- pet.coins+=coins;pet.food+=food;
- if(pet.coins<0||pet.food<0)throw Error('余额不足');
- pet.ledger.push({day:petDay(),label,coins,food,key,pet:pet.active});
-}
 function logPet(s){pet.journal.unshift(s);pet.journal=pet.journal.slice(0,24)}
 function validHealthDay(day,today){
  if(typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(day)||day>today)return false;
@@ -341,11 +336,42 @@ function claimCareMilestone(snapshot,who,today){
  snapshot.careTokens=tokens+pending.length;
  return true;
 }
+// Fixed-price local consumption. Historical entries are evidence, not permission to debit again.
+// Legacy ledger-only unlocks require reconciliation; never silently repair inventory or balances.
+function applyLocalPetSpend(snapshot,code,item,today){
+ const p=snapshot?.owned?.[code];
+ if(!p||snapshot.active!==code||!validHealthDay(today,today)||
+    !Array.isArray(snapshot.ledger)||!Array.isArray(snapshot.claimed))return false;
+ const catalog={
+  treat:{label:'分享零食',coins:0,food:-1,tokens:0,xp:0},
+  decor:{label:'小屋装饰',coins:-3,food:0,tokens:0,xp:0,key:'spend|decor'},
+  scarf:{label:'制作星光围巾',coins:-3,food:0,tokens:0,xp:10,key:'spend|scarf|'+code},
+  trip:{label:'旅行车票',coins:-2,food:0,tokens:0,xp:30,key:'spend|trip|'+code+'|'+today},
+  keepsake:{label:'兑换成长纪念挂饰',coins:0,food:0,tokens:-1,xp:0,key:'keepsake|'+code}
+ };
+ if(!Object.hasOwn(catalog,item))return false;
+ const d=catalog[item],tokens=snapshot.careTokens??0;
+ if(!Number.isSafeInteger(p.xp)||p.xp<d.xp||
+    !safeCreditAmounts([[snapshot.coins,d.coins],[snapshot.food,d.food],[tokens,d.tokens]]))return false;
+ if((item==='decor'&&snapshot.decor)||(item==='scarf'&&p.wardrobe)||
+    (item==='trip'&&typeof p.tripDay==='string'&&p.tripDay>=today)||(item==='keepsake'&&p.keepsake))return false;
+ if(d.key&&(creditKeyRecorded(snapshot,d.key)||snapshot.ledger.some(e=>
+    e?.label===d.label&&(item==='decor'||e.pet===code)&&
+    (item!=='trip'||typeof e.day==='string'&&e.day>=today))))return false;
+ // Treats are repeatable explicit purchases, with distinct local receipt identifiers.
+ const key=d.key||'spend|treat|'+code+'|'+today+'|'+snapshot.ledger.length;
+ if(creditKeyRecorded(snapshot,key))return false;
+ snapshot.coins+=d.coins;snapshot.food+=d.food;
+ if(d.tokens)snapshot.careTokens=tokens+d.tokens;
+ if(item==='decor')snapshot.decor=true;
+ if(item==='scarf')p.wardrobe=true;
+ if(item==='trip')p.tripDay=today;
+ if(item==='keepsake')p.keepsake=true;
+ snapshot.ledger.push({day:today,label:d.label,coins:d.coins,food:d.food,...(d.tokens?{tokens:d.tokens}:{}),key,pet:code});
+ return true;
+}
 function unlockCareKeepsake(snapshot,today){
- const p=snapshot.owned?.[snapshot.active];
- if(!p||p.keepsake||!Number.isSafeInteger(snapshot.careTokens)||snapshot.careTokens<1||!validHealthDay(today,today))return false;
- snapshot.careTokens--;p.keepsake=true;
- snapshot.ledger.push({day:today,label:'兑换成长纪念挂饰',coins:0,food:0,tokens:-1,key:'keepsake|'+snapshot.active,pet:snapshot.active});return true;
+ return applyLocalPetSpend(snapshot,snapshot?.active,'keepsake',today);
 }
 
 
@@ -511,9 +537,9 @@ function companionInteraction(action,animation,message){
 $('petFavorite').onchange=()=>{const favorite=$('petFavorite').value;petCommit(()=>setCompanionFavorite(pet,pet.active,favorite))};
 $('petHug').onclick=()=>companionInteraction('hug','play','给你一个暖暖的抱抱。');
 $('petFeed').onclick=()=>companionInteraction('feed','feed','好吃！基础餐免费，随时都能照顾我。');
-$('petTreat').onclick=()=>{if(pet.food<1){$('petMessage').textContent='还没有零食，基础餐仍然免费。';return}if(petCommit(()=>{if(pet.food<1)return false;ledger('分享零食',0,-1)},'好吃！谢谢你的特别零食。'))petAnimate('feed')};
+$('petTreat').onclick=()=>{if(pet.food<1){$('petMessage').textContent='还没有零食，基础餐仍然免费。';return}const code=pet.active;if(petCommit(()=>applyLocalPetSpend(pet,code,'treat',petDay()),'好吃！谢谢你的特别零食。'))petAnimate('feed');else $('petMessage').textContent='零食未扣除，请核对本机余额；基础餐仍然免费。'};
 $('petPlay').onclick=()=>companionInteraction('play','play','和你一起玩真开心！陪伴不消耗资源，也不刷经验。');
-$('petDecor').onclick=()=>{if(pet.decor){$('petMessage').textContent='小屋已经布置好啦！';return}if(pet.coins<3){$('petMessage').textContent='收集3颗星星就可以布置小屋。';return}petCommit(()=>{if(pet.decor||pet.coins<3)return false;ledger('小屋装饰',-3);pet.decor=true},'新装饰解锁！')};
+$('petDecor').onclick=()=>{if(pet.decor){$('petMessage').textContent='小屋已经布置好啦！';return}if(pet.coins<3){$('petMessage').textContent='收集3颗星星就可以布置小屋。';return}const code=pet.active;if(!petCommit(()=>applyLocalPetSpend(pet,code,'decor',petDay()),'新装饰解锁！'))$('petMessage').textContent='装饰未扣款，请核对历史消费与余额。'};
 function zooDraw(){
  const grid=$('adoptGrid');grid.replaceChildren();
  for(const [name,code] of species){
@@ -536,13 +562,15 @@ $('petTrip').onclick=()=>{
  const p=currentPet();if(p.tripDay===petDay()){$('petMessage').textContent='今天已经旅行过啦，明天还可以出发。';return}
  if(p.xp<30||pet.coins<2){$('petMessage').textContent='旅行需要宠物达到 Lv.2，并拥有2颗星星。';return}
  const places=['花园','海边','森林','星星小镇'],place=places[new Date().getDate()%places.length];
- petCommit(()=>{const q=currentPet();if(q.tripDay===petDay()||q.xp<30||pet.coins<2)return false;ledger('旅行车票',-2);q.tripDay=petDay();logPet(q.name+'寄来'+place+'明信片')},'收到'+place+'的旅行明信片！');
+ const code=pet.active,day=petDay();
+ if(!petCommit(()=>{if(!applyLocalPetSpend(pet,code,'trip',day))return false;logPet(currentPet().name+'寄来'+place+'明信片')},'收到'+place+'的旅行明信片！'))$('petMessage').textContent='旅行未扣款，请核对历史消费与余额。';
 };
 $('petWardrobe').onclick=()=>{
  const p=currentPet();if(!p.wardrobe&&(p.xp<10||pet.coins<3)){$('petMessage').textContent='围巾需要10经验和3颗星星，解锁后可自由换装。';return}
- if(petCommit(()=>{const q=currentPet();if(!q.wardrobe){if(q.xp<10||pet.coins<3)return false;ledger('制作星光围巾',-3);q.wardrobe=true}q.dressed=!q.dressed},'衣柜已更新，解锁后的装扮可免费切换。'))zooDraw();
+ const code=pet.active;
+ if(petCommit(()=>{if(pet.active!==code)return false;const q=currentPet();if(!q.wardrobe&&!applyLocalPetSpend(pet,code,'scarf',petDay()))return false;q.dressed=!q.dressed},'衣柜已更新，解锁后的装扮可免费切换。'))zooDraw();else $('petMessage').textContent='围巾未扣款，请核对历史消费与余额。';
 };
-$('petKeepsake').onclick=()=>{petCommit(()=>unlockCareKeepsake(pet,petDay()),'成长纪念挂饰已加入当前宠物收藏。');drawHabits()};
+$('petKeepsake').onclick=()=>{const code=pet.active;if(!petCommit(()=>applyLocalPetSpend(pet,code,'keepsake',petDay()),'成长纪念挂饰已加入当前宠物收藏。'))$('petMessage').textContent='挂饰未扣款，请核对历史消费与星徽。';drawHabits()};
 let healthRewardRows=window.cfLocal.getRecords();
 const oldTrend=window.cfSetTrend;
 window.cfSetTrend=rows=>{oldTrend(rows);healthRewardRows=rows;petReward(rows);if(typeof drawCollection==='function'&&document.getElementById('gachaDraw'))window.dispatchEvent(new Event('cf-health-rows'))};
