@@ -106,7 +106,7 @@ function assessHealthTrend(rows,who,today){
   // Gross unit/entry inconsistency: two non-overlapping estimated components cannot exceed total body mass.
   // This is a quality flag, not a clinical threshold or diagnosis.
   if(muscle+fatMass>weight/2){inconsistent++;return null}
-  return {weight,fat,muscle,fatMass};
+  return {weight,fat,muscle,fatMass,water:number(row,'water')};
  }).filter(Boolean));
  const [priorN,recentN]=paired.map(w=>w.length),ready=priorN>=3&&recentN>=3;
  result.paired={priorN,recentN,ready,metrics:{},inconsistent};
@@ -114,8 +114,31 @@ function assessHealthTrend(rows,who,today){
   const prior=median(paired[0].map(r=>r[key])),recent=median(paired[1].map(r=>r[key]));
   result.paired.metrics[key]={prior,recent,delta:recent-prior};
  }
+ // Descriptive observed ranges, not a confidence interval or a clinical threshold.
+ if(ready){
+  const span=values=>({min:Math.min(...values),max:Math.max(...values)});
+  result.paired.spread={};
+  for(const key of ['fatMass','muscle']){
+   const prior=span(paired[0].map(r=>r[key])),recent=span(paired[1].map(r=>r[key]));
+   result.paired.spread[key]={prior,recent,overlap:prior.min<=recent.max&&recent.min<=prior.max};
+  }
+  const water=paired.map(w=>w.map(r=>r.water).filter(v=>v!==null));
+  const [priorN,recentN]=water.map(v=>v.length);
+  result.paired.water={priorN,recentN,prior:priorN>=3&&recentN>=3?median(water[0]):null,recent:priorN>=3&&recentN>=3?median(water[1]):null};
+ }
  result.review=['weight','fat','muscle'].every(k=>result.metrics[k].delta!==null)&&result.excluded===0&&result.duplicates===0;
  return result;
+}
+function pairedSpreadSummary(paired){
+ if(!paired?.ready||!paired.spread)return '';
+ const fmt=n=>n.toFixed(2);
+ const parts=['fatMass','muscle'].map(key=>{
+  const m=paired.spread[key],name=key==='fatMass'?'估算脂肪量':'骨骼肌读数';
+  return name+'范围：前 '+fmt(m.prior.min)+'–'+fmt(m.prior.max)+' / 后 '+fmt(m.recent.min)+'–'+fmt(m.recent.max)+' kg（'+(m.overlap?'范围重叠':'范围未重叠')+'）';
+ });
+ const w=paired.water;
+ parts.push('同日水分读数：前 '+w.priorN+' 日 / 后 '+w.recentN+' 日'+(w.prior===null?'，样本不足，仅提示测量条件可能影响读数':'，中位数 '+fmt(w.prior)+'% → '+fmt(w.recent)+'%'));
+ return parts.join('；')+'。范围重叠提示变化难以区分，未重叠也不能证明真实减脂或肌肉变化。水分变化可能影响体脂秤估计；不要为缩小波动而限制饮水或补称。';
 }
 function appendPairedComposition(panel,report){
  const paired=report.paired;
@@ -130,6 +153,7 @@ function appendPairedComposition(panel,report){
    const m=paired.metrics[key],delta=Number(m.delta.toFixed(2));
    add('p',label+'：'+m.prior.toFixed(2)+' → '+m.recent.toFixed(2)+' '+unit+'（'+(delta>0?'+':'')+delta.toFixed(2)+' '+deltaUnit+'）');
   }
+  add('p',pairedSpreadSummary(paired));
   const muscle=Number(paired.metrics.muscle.delta.toFixed(2));
   add('p',muscle<0?'骨骼肌读数下降，建议复核测量条件、营养和恢复，不据此诊断肌肉流失。':'骨骼肌读数未见下降（按显示精度），仍不能证明肌肉已得到保护。');
   if(report.excluded||report.duplicates||paired.inconsistent)add('small','有特殊状态、重复日期或不一致联合读数被排除；仅展示其余联合样本，不作阶段判定。');
@@ -512,7 +536,7 @@ function drawStageReport(){
  const savedEvidence=report.saved?.composition;
  const savedCounts=savedEvidence&&['priorN','recentN','excluded','duplicates'].every(k=>Number.isInteger(savedEvidence[k])&&savedEvidence[k]>=0&&savedEvidence[k]<=14);
  const saved=report.saved?(savedEvidence?' 已保存复核的证据状态：'+(status[savedEvidence.status]||'未知')+(savedCounts?' 当时联合样本：前7天 '+savedEvidence.priorN+' 日 / 后7天 '+savedEvidence.recentN+' 日 · 特殊状态 '+savedEvidence.excluded+' 日 · 重复 '+savedEvidence.duplicates+' 日'+(savedEvidence.rule===2&&Number.isInteger(savedEvidence.inconsistent)&&savedEvidence.inconsistent>=0&&savedEvidence.inconsistent<=14?' · 联合读数不一致 '+savedEvidence.inconsistent+' 日':'')+'。':' 当时样本计数不可用。')+' 当前观察与已保存证据独立；仅主动保存复核才会更新。':' 旧复核记录未包含联合样本证据，原记录保留。'):'';
- $('stageTrend').textContent=coverage+status[c.status]+paired+' 体测变化不影响星徽；可选择恢复、调整或咨询。'+saved;
+ $('stageTrend').textContent=coverage+status[c.status]+paired+' '+pairedSpreadSummary(t.paired)+' 体测变化不影响星徽；可选择恢复、调整或咨询。'+saved;
  $('stageAction').value=report.saved?.action||'continue';
 }
 $('stagePeriod').onchange=()=>{$('stageFeedback').textContent='';drawStageReport()};
