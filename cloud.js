@@ -260,8 +260,9 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
    if(p.action==='recover'||r.goal_mode==='recover')return result('recover','延续自主恢复方向，身体允许时再调整。');
    if(!recovery)return result('maintain','今日恢复状态尚未核对；先维持合理安排，可自主休息，不提高减脂力度。');
    if(r.special_days||j?.inconsistent)return result('maintain','阶段有特殊状态或读数质量问题，先维持合理安排，不要求补称。');
-   if(!r.trend_available||!j?.ready||!j.water||j.water.prior===null||j.water.recent===null)return result('maintain','同日联合体测或水分证据不足，不要求补称或加大减脂力度。');
-   if(j.metrics.muscle.delta<0)return result('maintain','骨骼肌读数下降，先复核营养、恢复与测量条件，不据此诊断肌肉流失。');
+   if(!r.trend_available||typeof window.cfStageDraftEvidenceGuard!=='function')return result('maintain','同日联合体测或评估版本证据不足，不要求补称或加大减脂力度。');
+   const guard=window.cfStageDraftEvidenceGuard({mode:r.goal_mode,met:r.met,quality:true,paired:j});
+   if(guard)return result('maintain',guard);
    if(!r.met||p.action==='adjust')return result('maintain','选择可持续的习惯安排，可自主降低目标，不要求补打卡。');
    if(currentMode==='maintain'||r.goal_mode==='maintain')return result('maintain','延续健康维持方向，不必为了成长而减重。');
    return result('observe','可继续观察体脂趋势与肌肉读数，不能确认减脂成功或提高运动强度。');

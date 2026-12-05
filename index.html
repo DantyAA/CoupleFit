@@ -606,18 +606,27 @@ function stageEvidenceAssessment({mode,met,quality,paired}={}){
  return finish('direction','估算脂肪量后段读数范围低于前段，骨骼肌中位读数未下降；仍不能证明真实减脂或肌肉保护，不据此提高减脂强度。'+water);
 }
 window.cfStageEvidenceAssessment=stageEvidenceAssessment;
+// Use the same evidence gate for draft advice as for the visible interpretation.
+// Missing/invalid evidence or a review state never suggests moving toward fat loss.
+function stageDraftEvidenceGuard(input){
+ const assessment=stageEvidenceAssessment(input);
+ if(!assessment||assessment.state==='insufficient')return '联合体测、观察范围或同日水分证据不足，不要求补称或加大减脂力度。';
+ if(assessment.state==='review')return '阶段读数需要复核，先维持合理安排，不据此扩大热量缺口或增加运动。 '+assessment.text;
+ return null;
+}
+window.cfStageDraftEvidenceGuard=stageDraftEvidenceGuard;
 
 // A conservative, editable next-stage direction; never a clinical target or reward gate.
 function stageNextPlan(report,recoveryToday=false,currentMode='observe'){
  if(!report)return null;
  const c=report.composition,p=report.trend.paired;
  const result=(mode,reason)=>({mode,reason});
- if(recoveryToday)return result('recover','今日已有恢复保护，优先休息，不要求运动或称重。');
+ if(recoveryToday||currentMode==='recover')return result('recover','今日已有恢复保护或当前选择恢复，优先休息，不要求运动或称重。');
  if(report.saved?.action==='consult')return result('maintain','上次选择寻求专业建议；先维持合理安排，获得建议后再调整。');
  if(report.saved?.action==='recover'||report.goal.mode==='recover')return result('recover','延续自主恢复方向，身体允许时再调整。');
  if(c.excluded||c.duplicates||c.inconsistent)return result('maintain','阶段有特殊状态或读数质量问题；先维持合理安排，按需要恢复，不补称。');
- if(!p.ready||!p.water||p.water.prior===null||p.water.recent===null)return result('maintain','联合体测或同日水分证据不足；不据此加大减脂力度，也不要求补称。');
- if(p.metrics.muscle.delta<0)return result('maintain','骨骼肌读数下降，先复核营养、恢复和测量条件，不据此诊断肌肉流失。');
+ const guard=stageDraftEvidenceGuard({mode:report.goal.mode,met:report.met,quality:true,paired:p});
+ if(guard)return result('maintain',guard);
  if(!report.met||report.saved?.action==='adjust')return result('maintain','先选择可持续的习惯安排，可自主降低目标，无需补打卡。');
  if(currentMode==='maintain'||report.goal.mode==='maintain')return result('maintain','延续健康维持方向，不必为了成长而减重。');
  return result('observe','可继续观察体脂趋势与肌肉读数，不能据此确认减脂成功或提高运动强度。');

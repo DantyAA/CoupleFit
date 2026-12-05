@@ -2089,11 +2089,12 @@ test('next stage direction draft is conservative, personal and never auto saves 
  await page.clock.setFixedTime(new Date('2026-12-30T12:00:00Z'));
  await page.goto('/');await page.locator('[data-tab=check]').click();await page.locator('#who').selectOption('男方');
  const result=await page.evaluate(()=>{
-  const report={goal:{mode:'observe'},met:true,composition:{excluded:0,duplicates:0,inconsistent:0},trend:{paired:{ready:true,metrics:{muscle:{delta:0}},water:{prior:51,recent:50}}}};
+  const m=(prior,recent)=>({prior,recent,delta:recent-prior}),range=(a,b,c,d,overlap)=>({prior:{min:a,max:b},recent:{min:c,max:d},overlap});
+  const report={goal:{mode:'observe'},met:true,composition:{excluded:0,duplicates:0,inconsistent:0},trend:{paired:{ready:true,metrics:{muscle:m(32,32),fatMass:m(20,18)},spread:{muscle:range(31,33,31,33,true),fatMass:range(19,21,17,18.5,false)},water:{prior:51,recent:50}}}};
   const decide=(fn,recovery=false)=>{const copy=JSON.parse(JSON.stringify(report));fn(copy);return stageNextPlan(copy,recovery).mode};
-  return [decide(()=>{}),decide(r=>r.goal.mode='maintain'),decide(r=>r.goal.mode='recover'),decide(r=>r.saved={action:'consult'}),decide(r=>r.saved={action:'recover'}),decide(r=>r.composition.excluded=1),decide(r=>r.composition.duplicates=1),decide(r=>r.composition.inconsistent=1),decide(r=>r.trend.paired.ready=false),decide(r=>r.trend.paired.water.prior=null),decide(r=>r.trend.paired.metrics.muscle.delta=-0.1),decide(r=>r.met=false),decide(r=>r.saved={action:'adjust'}),decide(()=>{},true),stageNextPlan(null)];
+  return [decide(()=>{}),decide(r=>r.goal.mode='maintain'),decide(r=>r.goal.mode='recover'),decide(r=>r.saved={action:'consult'}),decide(r=>r.saved={action:'recover'}),decide(r=>r.composition.excluded=1),decide(r=>r.composition.duplicates=1),decide(r=>r.composition.inconsistent=1),decide(r=>r.trend.paired.ready=false),decide(r=>r.trend.paired.water.prior=null),decide(r=>r.trend.paired.metrics.muscle.delta=-0.1),decide(r=>r.met=false),decide(r=>r.saved={action:'adjust'}),decide(()=>{},true),stageNextPlan(null),decide(r=>delete r.trend.paired.spread),decide(r=>{r.trend.paired.metrics.fatMass=m(20,22);r.trend.paired.spread.fatMass=range(19,21,21.5,23,false)}),decide(r=>r.trend.paired.spread.fatMass.overlap=true),stageNextPlan(report,false,'recover').mode];
  });
- expect(result).toEqual(['observe','maintain','recover','maintain','recover','maintain','maintain','maintain','maintain','maintain','maintain','maintain','maintain','recover',null]);
+ expect(result).toEqual(['observe','maintain','recover','maintain','recover','maintain','maintain','maintain','maintain','maintain','maintain','maintain','maintain','recover',null,'maintain','maintain','maintain','recover']);
  const period=page.locator('#stagePeriod'),draft=page.locator('#stageDraftText'),apply=page.locator('#stageDraftApply'),mode=page.locator('#stageMode'),target=page.locator('#stageTarget');
  await period.selectOption('2026-12-02');await expect(apply).toBeDisabled();
  await period.selectOption('2026-12-16');await expect(apply).toBeEnabled();await expect(draft).toContainText('健康维持');await expect(draft).toContainText('不要求补称');
@@ -2136,7 +2137,13 @@ test('cloud next stage draft uses only recent validated own report and never sav
  await page.locator('#cloudRecoveryRead').click();await expect(draft).toContainText('可继续观察');await apply.click();await expect(mode).toHaveValue('observe');
  await page.evaluate(()=>{window.cfMockRecovery.protected=true});await page.locator('#cloudRecoveryRead').click();
  await expect(draft).toContainText('优先恢复');await apply.click();await expect(mode).toHaveValue('recover');
+ await page.evaluate(()=>{window.cfMockRecovery.protected=false;window.cfOriginalDraftReview=JSON.stringify(window.cfMockReview);const j=window.cfMockReview.report.joint;j.metrics.fatMass={prior:20,recent:22,delta:2};j.spread.fatMass={prior:{min:19,max:21},recent:{min:21.5,max:23},overlap:false}});
+ await page.locator('#cloudRecoveryRead').click();await read.click();await expect(draft).toContainText('阶段读数需要复核');await apply.click();await expect(mode).toHaveValue('maintain');
+ await expect(page.locator('#cloudStageEvidenceText')).toContainText('后段读数范围高于前段');
  await page.screenshot({path:test.info().outputPath('cloud-next-stage-draft.png'),fullPage:true});
+ await page.evaluate(()=>{window.cfMockReview=JSON.parse(window.cfOriginalDraftReview);delete window.cfMockReview.report.joint.spread;delete window.cfMockReview.report.joint.water});
+ await read.click();await expect(draft).toContainText('证据不足');await apply.click();await expect(mode).toHaveValue('maintain');
+ await page.evaluate(()=>{window.cfMockReview=JSON.parse(window.cfOriginalDraftReview)});
  await stage.selectOption('2026-12-02');await expect(panel).toBeHidden();await expect(apply).toBeDisabled();
  await expect(page.locator('#cloudStageEvidencePanel')).toBeHidden();await expect(page.locator('#cloudStageEvidenceText')).toBeEmpty();
  await stage.selectOption('2026-12-16');await expect(panel).toBeHidden();
