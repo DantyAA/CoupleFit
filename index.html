@@ -272,13 +272,32 @@ function healthHabitEvent(who,day,kind,today){
  if(!Object.prototype.hasOwnProperty.call(definitions,kind))return null;
  const [slot,label,food]=definitions[kind];return {who,day,kind,slot,label,key:'habit|'+who+'|'+day+'|'+slot,coins:1,food,xp:2};
 }
-function applyHealthHabit(snapshot,event){
- if(!event||!snapshot.owned?.[snapshot.active]||snapshot.claimed.includes(event.key))return false;
- if(!snapshot.habits)snapshot.habits={};
- snapshot.claimed.push(event.key);
- snapshot.habits[event.key]={who:event.who,day:event.day,kind:event.kind,slot:event.slot,planVersion:event.planVersion??0};
- snapshot.coins+=event.coins;snapshot.food+=event.food;snapshot.owned[snapshot.active].xp+=event.xp;
- snapshot.ledger.push({day:event.day,label:event.label+' · '+event.who,coins:event.coins,food:event.food,key:event.key,pet:snapshot.active,xp:event.xp});
+// A partially migrated snapshot must never earn a second credit for an existing slot.
+function habitSlotRecorded(snapshot,key){
+ return (Array.isArray(snapshot.claimed)&&snapshot.claimed.includes(key))||
+  (!!snapshot.habits&&Object.hasOwn(snapshot.habits,key))||
+  (Array.isArray(snapshot.ledger)&&snapshot.ledger.some(e=>e?.key===key));
+}
+function applyHealthHabit(snapshot,event,today=petDay(),rows=[],formSpecial=false){
+ if(!snapshot||!event||!validHealthDay(today,today)||!validHealthDay(event.day,today))return false;
+ const canonical=healthHabitEvent(event.who,event.day,event.kind,event.day);
+ if(!canonical||!Object.keys(canonical).every(k=>event[k]===canonical[k]))return false;
+ const p=snapshot.owned?.[snapshot.active];
+ if(!p||!Array.isArray(snapshot.claimed)||!Array.isArray(snapshot.ledger)||
+    (snapshot.habits!=null&&(typeof snapshot.habits!=='object'||Array.isArray(snapshot.habits)))||
+    habitSlotRecorded(snapshot,canonical.key))return false;
+ // Recheck safety against the latest snapshot at the write boundary.
+ if(canonical.kind==='movement'&&localRecoveryRequired(snapshot,rows,canonical.who,canonical.day,formSpecial))return false;
+ const version=carePlan(snapshot,canonical.who).version;
+ const planVersion=event.planVersion??(canonical.day===today?version:0);
+ if(!Number.isSafeInteger(planVersion)||planVersion<0||(canonical.day===today&&planVersion!==version))return false;
+ const amounts=[[snapshot.coins,canonical.coins],[snapshot.food,canonical.food],[p.xp,canonical.xp]];
+ if(amounts.some(([n,delta])=>!Number.isSafeInteger(n)||n<0||!Number.isSafeInteger(n+delta)))return false;
+ snapshot.habits??={};
+ snapshot.claimed.push(canonical.key);
+ snapshot.habits[canonical.key]={who:canonical.who,day:canonical.day,kind:canonical.kind,slot:canonical.slot,planVersion};
+ snapshot.coins+=canonical.coins;snapshot.food+=canonical.food;p.xp+=canonical.xp;
+ snapshot.ledger.push({day:canonical.day,label:canonical.label+' · '+canonical.who,coins:canonical.coins,food:canonical.food,key:canonical.key,pet:snapshot.active,xp:canonical.xp});
  return true;
 }
 
@@ -728,16 +747,16 @@ function drawHabits(){
  $('habitSummary').textContent=who+' · '+day+' · 已记录 '+done+'/3 项';
  document.querySelectorAll('[data-habit]').forEach(b=>{
   const event=healthHabitEvent(who,day,b.dataset.habit,day);
-  b.disabled=!event||snapshot.claimed.includes(event.key)||(b.dataset.habit==='movement'&&recovery);
+  b.disabled=!event||habitSlotRecorded(snapshot,event.key)||(b.dataset.habit==='movement'&&recovery);
  });
 }
 document.querySelectorAll('[data-habit]').forEach(b=>b.onclick=()=>{
  const today=petDay(),event=healthHabitEvent($('who').value,today,b.dataset.habit,today);
  if(!event)return;
- if(petCommit(()=>{if(event.kind==='movement'&&localRecoveryRequired(pet,window.cfLocal.getRecords(),event.who,today,$('period').checked||$('unwell').checked))return false;event.planVersion=carePlan(pet,event.who).version;return applyHealthHabit(pet,event)},'')){
+ if(petCommit(()=>{if(event.kind==='movement'&&localRecoveryRequired(pet,window.cfLocal.getRecords(),event.who,today,$('period').checked||$('unwell').checked))return false;event.planVersion=carePlan(pet,event.who).version;return applyHealthHabit(pet,event,today,window.cfLocal.getRecords(),$('period').checked||$('unwell').checked)},'')){
   $('habitFeedback').textContent=event.label+'已记录，当前宠物 +2经验，全家 +1星'+(event.food?'、+1零食':'')+'。';
   drawCollection();
- }else $('habitFeedback').textContent='未新增奖励：本项目已记录或本机保存失败。';
+ }else $('habitFeedback').textContent='未新增奖励：已有记录、计划或健康状态变化、数据需复核，或本机保存失败。';
  drawHabits();
 });
 function changeDailySafety(choice){

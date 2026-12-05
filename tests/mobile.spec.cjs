@@ -2313,3 +2313,53 @@ test('historical prize draft has exact band boundaries and never settles a compe
  await expect(draft).toHaveCount(1);
  await expect(page.locator('[data-race-round="small-1"]')).toContainText('尚未结算');
 });
+
+
+test('local habit ledger rejects forged rewards and partial-history replay without mutation',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-12-06T12:00:00Z'));
+ await page.goto('/');await page.locator('[data-tab=check]').click();
+ const result=await page.evaluate(()=>{
+  const today='2026-12-06',who='男方',seed=structuredClone(readLove('pet-v2',null)||pet);
+  const make=(kind='meal',day=today,member=who)=>healthHabitEvent(member,day,kind,day);
+  const rejected=[];
+  const reject=(change,event,rows=[],special=false)=>{
+   const s=structuredClone(seed);change(s);const before=JSON.stringify(s);
+   rejected.push(!applyHealthHabit(s,event,today,rows,special)&&before===JSON.stringify(s));
+  };
+  for(const patch of [{coins:99},{xp:999},{food:5},{key:'forged'},{slot:'sleep'},{label:'forged'},{who:'未知'},{planVersion:-1},{planVersion:99}])reject(()=>{}, {...make(),...patch});
+  reject(()=>{},make('meal','2026-12-07'));
+  reject(s=>s.claimed.push(make().key),make());
+  reject(s=>{s.habits??={};s.habits[make().key]={legacy:true}},make());
+  reject(s=>s.ledger.push({key:make().key}),make());
+  reject(s=>{s.coins=Number.MAX_SAFE_INTEGER},make());
+  reject(s=>{s.owned[s.active].xp=-1},make());
+  reject(s=>setDailySafetyChoice(s,who,today,'rest',today),make('movement'));
+  reject(s=>saveCarePlan(s,who,'recovery',today,today),make('movement'));
+  reject(s=>saveStageGoal(s,who,'recover',7,today),make('movement'));
+  reject(()=>{},make('movement'),[{who,date:today,unwell:true}]);
+  reject(()=>{},make('movement'),[],true);
+  const a=structuredClone(seed),b=structuredClone(seed);
+  const rest=applyHealthHabit(a,make('rest'),today),move=applyHealthHabit(b,make('movement'),today);
+  const prior=JSON.stringify(a),repeat=applyHealthHabit(a,make('movement'),today);
+  const equal=a.coins===b.coins&&a.food===b.food&&a.owned[a.active].xp===b.owned[b.active].xp;
+  return {rejected,rest,move,repeat,unchanged:prior===JSON.stringify(a),equal,
+    other:applyHealthHabit(a,make('rest',today,'女方'),today),resource:a.coins-seed.coins,xp:a.owned[a.active].xp-seed.owned[seed.active].xp};
+ });
+ expect(result.rejected).toEqual(Array(20).fill(true));
+ expect(result).toMatchObject({rest:true,move:true,repeat:false,unchanged:true,equal:true,other:true,resource:2,xp:4});
+ // A legacy ledger-only entry blocks the button and survives reload, without repairing or minting balances.
+ await page.locator('#who').selectOption('男方');
+ await page.evaluate(()=>{
+  const s=structuredClone(readLove('pet-v2',null)||pet),day=petDay(),event=healthHabitEvent('男方',day,'meal',day);
+  s.ledger.push({day,label:'旧记录',coins:1,food:1,key:event.key,pet:s.active});
+  localStorage.setItem('cf-love-pet-v2',JSON.stringify(s));
+ });
+ await page.reload();await page.locator('[data-tab=check]').click();await page.locator('#who').selectOption('男方');
+ await expect(page.locator('[data-habit=meal]')).toBeDisabled();
+ const before=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await page.evaluate(()=>document.querySelector('[data-habit=meal]').onclick());
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(before);
+ await expect(page.locator('[data-habit=rest]')).toBeEnabled();
+ await page.screenshot({path:test.info().outputPath('habit-ledger-replay-protection.png'),fullPage:true});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+});
