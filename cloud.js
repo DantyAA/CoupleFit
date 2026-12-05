@@ -470,6 +470,71 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
  };
 
 
+
+ const cloudSkills=[['greeting',30,'花园问候','给你一个温柔的问候。'],['starlight',90,'星光祝福','愿你今天好好照顾自己，休息也很好。'],['story',180,'陪伴故事','每一次自由选择的陪伴，都是我们的故事。']];
+ function validPetSkills(s,species){
+   if(!s||s.rule_version!==1||s.species!==species||!validCount(s.xp)||!validCount(s.revision)||!Array.isArray(s.unlocked))return false;
+   const expected=cloudSkills.filter(k=>s.xp>=k[1]).map(k=>k[0]);
+   return s.unlocked.length===expected.length&&expected.every((k,i)=>s.unlocked[i]===k)
+     &&(s.signature_skill===null||expected.includes(s.signature_skill));
+ }
+ function attachPetSkills(li,pet){
+   const panel=document.createElement('div');panel.className='cloud-skills';
+   const read=document.createElement('button');read.type='button';read.className='cloud-skills-read';read.textContent='读取云端成长技能';read.disabled=gameBusy;
+   const status=document.createElement('p');status.className='cloud-skills-status';status.setAttribute('role','status');
+   const content=document.createElement('div');content.className='cloud-skills-content';
+   panel.append(read,status,content);li.append(panel);
+   let snapshot=null;
+   const current=()=>panel.isConnected&&!!user&&!!member&&!!gameSnapshot?.pets.includes(pet);
+   function render(s){
+     snapshot=s;content.replaceChildren();
+     const info=document.createElement('p');info.textContent='已入账健康经验 '+s.xp+' XP · 技能与陪伴免费，不增加资源';content.append(info);
+     for(const [key,xp,name] of cloudSkills){
+       const line=document.createElement('p');line.textContent=name+' · '+xp+' XP · '+(s.unlocked.includes(key)?'已解锁':'未解锁');content.append(line);
+     }
+     const form=document.createElement('form'),label=document.createElement('label'),select=document.createElement('select');
+     label.textContent='专属技能（自主选择）';select.disabled=gameBusy;
+     for(const [key,name] of [['','暂不设置'],...cloudSkills.filter(k=>s.unlocked.includes(k[0])).map(k=>[k[0],k[2]])]){
+       const option=document.createElement('option');option.value=key;option.textContent=name;select.append(option);
+     }
+     select.value=s.signature_skill||'';label.append(select);
+     const save=document.createElement('button');save.type='submit';save.textContent='保存云端技能';save.disabled=gameBusy;
+     form.append(label,save);form.onsubmit=e=>{e.preventDefault();void run('cf_set_pet_skill',{p_skill:select.value||null,p_revision:s.revision},s)};
+     content.append(form);
+     const perform=document.createElement('button');perform.type='button';perform.className='cloud-skills-perform';perform.textContent='免费表演';
+     perform.dataset.locked=String(s.signature_skill===null);perform.disabled=gameBusy||s.signature_skill===null;
+     perform.onclick=()=>{if(!gameBusy&&current()&&snapshot===s&&s.signature_skill!==null)status.textContent=cloudSkills.find(k=>k[0]===s.signature_skill)[3]+'（免费文字反馈，不写入资源）';};
+     content.append(perform);
+   }
+   async function run(rpc,args={},expected=null){
+     if(gameBusy||!current()||(expected&&snapshot!==expected))return;
+     if(expected&&args.p_skill!==null&&!expected.unlocked.includes(args.p_skill))return;
+     const account=gameAccountVersion,owner=user.id,version=gameReadVersion;
+     const active=()=>current()&&account===gameAccountVersion&&owner===user?.id&&version===gameReadVersion;
+     setGameBusy(true);snapshot=null;content.replaceChildren();status.textContent='正在核对云端技能…';
+     try{
+       const {data,error}=await sb.rpc(rpc,{p_species:pet.species,...args});
+       if(!active())return;
+       if(error)throw error;
+       if(!validPetSkills(data,pet.species))throw Error('invalid skill response');
+       if(expected&&(data.signature_skill!==args.p_skill||data.revision<expected.revision||
+         (expected.signature_skill!==args.p_skill&&data.revision<=expected.revision)))throw Error('unconfirmed skill');
+       render(data);status.textContent=expected?'云端技能选择已确认；不扣资源。':'已读取本人宠物成长技能。';
+     }catch(error){
+       if(!active())return;
+       if(!expected)status.textContent=['PGRST202','42883'].includes(error?.code)?'云端技能服务尚未部署；本机技能保持原样。':'云端技能读取失败，未将错误当作未解锁。';
+       else{
+         status.textContent=error?.code==='40001'?'另一设备已修改技能；请核对后自行决定。':'未能确认技能选择；请核对，不会自动重试。';
+         try{
+           const {data,error}=await sb.rpc('cf_pet_skills',{p_species:pet.species});
+           if(active()&&!error&&validPetSkills(data,pet.species))render(data);
+         }catch{/* result remains unknown */}
+       }
+     }finally{if(active())setGameBusy(false)}
+   }
+   read.onclick=()=>void run('cf_pet_skills');
+ }
+
  const companionActions={feed:'基础餐',play:'陪玩',pat:'摸头',hug:'抱抱',bath:'泡泡浴',care:'基础护理'};
  const companionFavorites=['play','pat','hug','bath'];
  function validCompanionDay(day){
@@ -776,6 +841,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
        }
        li.append(purchases);
        attachCompanionship(li,pet);
+       attachPetSkills(li,pet);
        $('cloudPetList').append(li);
      }
      if(!data.pets.length){const li=document.createElement('li');li.textContent='云端暂无已领养宠物；本机宠物未被迁移。';$('cloudPetList').append(li);}
