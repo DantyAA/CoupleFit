@@ -7,7 +7,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
  let recoveryOptIn=false,recoveryStatus=null;
  const gameNames={'1f430':'兔兔','1f431':'猫咪','1f436':'小狗','1f43b':'小熊','1f43c':'熊猫','1f98a':'狐狸','1f427':'企鹅','1f439':'仓鼠','1f9a6':'水獭'};
  function clearGamePreview(message,canRefresh=false){
-   $('cloudHistoryPanel')?.remove();$('cloudWishPanel')?.remove();gameSnapshot=null;recoveryStatus=null;renderRecoveryStatus();clearStageReview();$('cloudReviewPanel').hidden=true;$('cloudReviewStage').replaceChildren();$('cloudStageForm').hidden=true;$('cloudStageSummary').textContent='';$('cloudAdoptForm').hidden=true;$('cloudPetData').hidden=true;$('cloudPetWallet').textContent='';
+   $('cloudHistoryPanel')?.remove();$('cloudWishPanel')?.remove();$('cloudStageProgressPanel')?.remove();gameSnapshot=null;recoveryStatus=null;renderRecoveryStatus();clearStageReview();$('cloudReviewPanel').hidden=true;$('cloudReviewStage').replaceChildren();$('cloudStageForm').hidden=true;$('cloudStageSummary').textContent='';$('cloudAdoptForm').hidden=true;$('cloudPetData').hidden=true;$('cloudPetWallet').textContent='';
    $('cloudPetList').replaceChildren();$('cloudCreditForm').hidden=true;$('cloudCareProgress').textContent='';$('cloudDailyCredits').replaceChildren();$('cloudClaimCare').disabled=true;$('cloudClaimCare').dataset.locked='true';$('cloudPetStatus').textContent=message;
    $('cloudPetRefresh').disabled=!canRefresh;
  }
@@ -50,6 +50,44 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
    const g=s.stage_goal;
    summary.textContent=g.stage_start+' 至 '+g.stage_end+' · '+stageModes[g.mode]+' · 自主目标 '+g.target+' 天'+(g.version?' · 版本 '+g.version:' · 尚未保存个人安排');
    $('cloudStageMode').value=g.mode;$('cloudStageTarget').value=g.target;
+   attachCurrentStageProgress(s);
+ }
+ // Read only; never infer progress from local storage, balances or missing responses.
+ function validCurrentStageProgress(p,s){
+   if(!validStageGoal(s)||!validCompanionDay(s.server_day)||p?.rule_version!==1||p.server_day!==s.server_day)return false;
+   const g=s.stage_goal,t=p.stage;
+   if(!t||typeof t!=='object'||Array.isArray(t)||!validCompanionDay(g.stage_start)||!validCompanionDay(g.stage_end)||
+      t.stage_start!==g.stage_start||t.stage_end!==g.stage_end||t.goal_mode!==g.mode||
+      t.goal_target!==g.target||t.goal_version!==g.version)return false;
+   const elapsed=(Date.parse(s.server_day)-Date.parse(g.stage_start))/86400000+1;
+   return Number.isInteger(elapsed)&&elapsed>=1&&elapsed<=14&&t.elapsed_days===elapsed&&
+      validCount(t.care_days)&&t.care_days<=elapsed&&validCount(t.rest_days)&&t.rest_days<=t.care_days&&
+      typeof t.met==='boolean'&&t.met===(t.care_days>=g.target);
+ }
+ function attachCurrentStageProgress(s){
+   $('cloudStageProgressPanel')?.remove();
+   const panel=document.createElement('div');panel.id='cloudStageProgressPanel';
+   const heading=document.createElement('h3');heading.textContent='本人云端阶段进度';
+   const status=document.createElement('p');status.id='cloudStageProgressStatus';status.setAttribute('role','status');
+   status.textContent='尚未读取本人阶段进度；本机进度不代表云端已同步。';
+   const read=document.createElement('button');read.id='cloudStageProgressRead';read.type='button';read.textContent='读取本人阶段进度';read.disabled=gameBusy;
+   const note=document.createElement('small');note.textContent='恢复日等价计入，不要求连续或补打卡；仅观察健康习惯，不提前发星徽，不作为减脂结果或比赛分数。';
+   panel.append(heading,status,read,note);$('cloudStageForm').after(panel);
+   read.onclick=async()=>{
+     if(gameBusy||!user||!member||gameSnapshot!==s||!panel.isConnected)return;
+     const context=recoveryContext(s),current=()=>context()&&panel.isConnected;
+     setGameBusy(true);status.textContent='正在读取本人云端阶段进度…';
+     try{
+       const {data,error}=await sb.rpc('cf_current_stage_progress');
+       if(!current())return;
+       if(error)throw error;
+       if(!validCurrentStageProgress(data,s))throw Error('unexpected current stage progress');
+       const t=data.stage;
+       status.textContent=data.server_day+' UTC · 已记录健康日 '+t.care_days+'/'+t.goal_target+' · 恢复 '+t.rest_days+' 日 · 本阶段已到 '+t.elapsed_days+'/14 日 · '+(t.met?'已达到自主习惯目标，可按需要休息。':'按身体状态自主安排。');
+     }catch(error){
+       if(current())status.textContent=['PGRST202','42883'].includes(error?.code)?'云端阶段进度服务尚未部署；本机进度不受影响。':'云端阶段进度暂不可用或安排已变化；请刷新档案后重新读取，不视为零进度。';
+     }finally{if(current())setGameBusy(false)}
+   };
  }
  $('cloudStageForm').onsubmit=async e=>{
    e.preventDefault();
