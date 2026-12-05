@@ -2083,3 +2083,34 @@ test('cloud stage review archive is explicit, validates versions and never write
  expect(await page.evaluate(()=>window.cfMockRpcCalls.every(x=>['cf_game_snapshot','cf_stage_review_history'].includes(x)))).toBe(true);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
 });
+
+
+test('next stage direction draft is conservative, personal and never auto saves or grants rewards',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-12-30T12:00:00Z'));
+ await page.goto('/');await page.locator('[data-tab=check]').click();await page.locator('#who').selectOption('男方');
+ const result=await page.evaluate(()=>{
+  const report={goal:{mode:'observe'},met:true,composition:{excluded:0,duplicates:0,inconsistent:0},trend:{paired:{ready:true,metrics:{muscle:{delta:0}},water:{prior:51,recent:50}}}};
+  const decide=(fn,recovery=false)=>{const copy=JSON.parse(JSON.stringify(report));fn(copy);return stageNextPlan(copy,recovery).mode};
+  return [decide(()=>{}),decide(r=>r.goal.mode='maintain'),decide(r=>r.goal.mode='recover'),decide(r=>r.saved={action:'consult'}),decide(r=>r.saved={action:'recover'}),decide(r=>r.composition.excluded=1),decide(r=>r.composition.duplicates=1),decide(r=>r.composition.inconsistent=1),decide(r=>r.trend.paired.ready=false),decide(r=>r.trend.paired.water.prior=null),decide(r=>r.trend.paired.metrics.muscle.delta=-0.1),decide(r=>r.met=false),decide(r=>r.saved={action:'adjust'}),decide(()=>{},true),stageNextPlan(null)];
+ });
+ expect(result).toEqual(['observe','maintain','recover','maintain','recover','maintain','maintain','maintain','maintain','maintain','maintain','maintain','maintain','recover',null]);
+ const period=page.locator('#stagePeriod'),draft=page.locator('#stageDraftText'),apply=page.locator('#stageDraftApply'),mode=page.locator('#stageMode'),target=page.locator('#stageTarget');
+ await period.selectOption('2026-12-02');await expect(apply).toBeDisabled();
+ await period.selectOption('2026-12-16');await expect(apply).toBeEnabled();await expect(draft).toContainText('健康维持');await expect(draft).toContainText('不要求补称');
+ const before=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await target.fill('5');await apply.click();await expect(mode).toHaveValue('maintain');await expect(target).toHaveValue('5');await expect(page.locator('#stageGoalFeedback')).toContainText('需主动保存');
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(before);
+ await page.locator('#who').selectOption('女方');await expect(mode).toHaveValue('observe');await expect(target).toHaveValue('7');
+ await page.locator('#dailySafetyRest').click();await expect(draft).toContainText('休息与恢复');
+ const rested=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await apply.click();await expect(mode).toHaveValue('recover');
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(rested);
+ await page.locator('#saveStageGoal').click();
+ const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('cf-love-pet-v2')));
+ expect(saved.stageGoals['女方|2026-12-30'].mode).toBe('recover');expect(saved.stageGoals['男方|2026-12-30']).toBeUndefined();
+ const old=JSON.parse(rested);
+ for(const field of ['coins','food','careTokens','claimed','ledger','owned'])expect(saved[field]).toEqual(old[field]);
+ await expect(page.locator('[data-habit=movement]')).toBeDisabled();await expect(page.locator('[data-habit=rest]')).toBeEnabled();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.screenshot({path:test.info().outputPath('stage-next-plan-draft.png'),fullPage:true});
+});
