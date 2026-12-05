@@ -2458,3 +2458,57 @@ test('local pet consumption uses fixed prices and refuses legacy duplicate debit
  await page.screenshot({path:test.info().outputPath('local-consumption-replay-protection.png'),fullPage:true});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
 });
+
+
+test('voluntary travel destinations save independent postcards with a single debit',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-12-06T12:00:00Z'));
+ await page.goto('/');
+ const rejected=await page.evaluate(()=>{
+  const day=petDay(),code='1f430',other='1f431';
+  const seed=()=>({active:code,owned:{[code]:{xp:30},[other]:{xp:30}},coins:8,food:0,claimed:[],ledger:[]});
+  const out=[];
+  for(const [patch,place,d,c] of [
+   [s=>{},'unknown',day,code],[s=>{},'sea','2026-02-30',code],[s=>{},'sea',day,other],
+   [s=>s.coins=1,'sea',day,code],[s=>s.owned[code].xp=29,'sea',day,code],
+   [s=>s.owned[code].postcards={},'sea',day,code],
+   [s=>s.owned[code].postcards=[{day,place:'sea'}],'sea',day,code],
+   [s=>s.ledger.push({label:'旅行车票',pet:code,day}),'sea',day,code]
+  ]){const s=seed();patch(s);const before=JSON.stringify(s);out.push(!applyLocalPetTravel(s,c,place,d)&&JSON.stringify(s)===before)}
+  const s=seed();s.owned[code].postcards=[{day:'2026-12-05',place:'garden'}];
+  const saved=applyLocalPetTravel(s,code,'sea',day);
+  return {out,saved,cards:s.owned[code].postcards,coins:s.coins,xp:s.owned[code].xp,ledger:s.ledger.length};
+ });
+ expect(rejected).toEqual({out:Array(8).fill(true),saved:true,cards:[{day:'2026-12-05',place:'garden'},{day:'2026-12-06',place:'sea'}],coins:6,xp:30,ledger:1});
+ await page.evaluate(()=>{
+  const s=structuredClone(readLove('pet-v2',null)||pet);
+  s.active='1f430';s.owned={'1f430':{name:'合成兔',xp:30,tripDay:'2026-12-05'},'1f431':{name:'合成猫',xp:30}};
+  s.coins=6;s.food=0;s.ledger=[];s.claimed=[];
+  localStorage.setItem('cf-love-pet-v2',JSON.stringify(s));
+ });
+ await page.reload();await page.locator('[data-tab=home]').click();await page.locator('[data-destination=garden]').click();
+ await page.locator('#petPostcardPanel summary').click();
+ await expect(page.locator('#petPostcardCount')).toHaveText('已收藏 0 张明信片');
+ await page.locator('#petTripPlace').selectOption('sea');await page.locator('#petTrip').click();
+ await expect(page.locator('#petPostcards')).toContainText('海边 明信片');
+ await expect(page.locator('#petCoins')).toHaveText('星星 4');
+ const before=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await page.locator('#petTripPlace').selectOption('forest');await page.locator('#petTrip').click();
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(before);
+ await page.locator('#petSwitch').locator('..').locator('..').locator('summary').click();
+ await page.locator('#petSwitch').selectOption('1f431');
+ await expect(page.locator('#petPostcardCount')).toHaveText('已收藏 0 张明信片');
+ await page.locator('#petTripPlace').selectOption('forest');await page.locator('#petTrip').click();
+ await expect(page.locator('#petPostcards')).toContainText('森林 明信片');
+ await expect(page.locator('#petCoins')).toHaveText('星星 2');
+ await expect(page.locator('#petXp')).toHaveText('经验 30');
+ await page.reload();await page.locator('[data-tab=home]').click();await page.locator('[data-destination=garden]').click();
+ await page.locator('#petPostcardPanel summary').click();
+ await expect(page.locator('#petPostcards')).toContainText('森林 明信片');
+ await page.locator('#petSwitch').locator('..').locator('..').locator('summary').click();
+ await page.locator('#petSwitch').selectOption('1f430');
+ await expect(page.locator('#petPostcards')).toContainText('海边 明信片');
+ await expect(page.locator('#petPostcards')).not.toContainText('森林');
+ await expect(page.locator('#petXp')).toHaveText('经验 30');
+ await page.screenshot({path:test.info().outputPath('independent-travel-postcards.png'),fullPage:true});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+});
