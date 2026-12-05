@@ -1986,3 +1986,43 @@ test('saved local stage review retains numerical evidence until explicit re-revi
  await expect(page.locator('#stageTrend')).not.toContainText('旧复核未保存具体观察数值');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
 });
+
+
+test('explicit stage review version history preserves legacy and avoids duplicate rewards',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-12-16T12:00:00Z'));
+ await page.goto('/');await page.locator('[data-tab=check]').click();await page.locator('#who').selectOption('男方');
+ const key='stage-review|男方|2026-12-02';
+ await page.evaluate(key=>{
+  const s=JSON.parse(localStorage.getItem('cf-love-pet-v2'))||pet;
+  s.stageReviews={...s.stageReviews,[key]:{action:'continue',day:'2026-12-16',goalMode:'observe',target:7,careDays:0,restDays:0}};
+  localStorage.setItem('cf-love-pet-v2',JSON.stringify(s));
+  const who='男方';
+  healthRewardRows=['02','03','04','09','10','11'].map((d,i)=>({who,date:'2026-12-'+d,weight:160,fat:i<3?25:24,muscle:i<3?32:31,water:i<3?51:50}));
+  drawStage();
+ },key);
+ const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('cf-love-pet-v2')));
+ const history=page.locator('#stageHistory'),items=page.locator('#stageHistoryList li');
+ const legacy=await read();await expect(history).toBeVisible();
+ await history.locator('summary').click();await expect(items).toHaveCount(1);await expect(items.first()).toContainText('旧复核未保存具体观察数值');
+ expect(await read()).toEqual(legacy);
+ await page.locator('#saveStageReview').click();
+ let after=await read();expect(after.stageReviewHistory[key]).toHaveLength(2);
+ expect(after.stageReviewHistory[key][0]).toEqual(legacy.stageReviews[key]);
+ expect(after.stageReviewHistory[key][1]).toEqual(after.stageReviews[key]);
+ await page.locator('#saveStageReview').click();expect(await read()).toEqual(after);
+ await page.evaluate(()=>{healthRewardRows=healthRewardRows.map((r,i)=>i>=3?{...r,fat:23,water:49}:r);drawStage()});
+ expect(await read()).toEqual(after);
+ await page.locator('#stageAction').selectOption('adjust');await page.locator('#saveStageReview').click();
+ const changed=await read();expect(changed.stageReviewHistory[key]).toHaveLength(3);
+ expect(changed.stageReviewHistory[key].slice(0,2)).toEqual(after.stageReviewHistory[key]);
+ expect(changed.stageReviewHistory[key][2].observations.metrics.fatMass.recent).toBeCloseTo(18.4,8);
+ for(const field of ['coins','food','careTokens','claimed','ledger','owned'])expect(changed[field]).toEqual(legacy[field]);
+ await history.locator('summary').click();await expect(items).toHaveCount(3);
+ await expect(items.nth(0)).toContainText('版本 3');await expect(items.nth(0)).toContainText('18.40 kg');
+ await expect(items.nth(1)).toContainText('19.20 kg');await expect(items.nth(2)).toContainText('旧复核未保存具体观察数值');
+ await page.screenshot({path:test.info().outputPath('stage-review-version-history.png'),fullPage:true});
+ await page.locator('#who').selectOption('女方');await expect(history).toBeHidden();await expect(items).toHaveCount(0);
+ await page.reload();await page.locator('[data-tab=check]').click();await page.locator('#who').selectOption('男方');
+ await history.locator('summary').click();await expect(items).toHaveCount(3);expect(await read()).toEqual(changed);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+});
