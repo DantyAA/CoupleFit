@@ -2512,3 +2512,49 @@ test('voluntary travel destinations save independent postcards with a single deb
  await page.screenshot({path:test.info().outputPath('independent-travel-postcards.png'),fullPage:true});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
 });
+
+
+test('companion skills unlock only from individual health XP and free performances never spend or grow',async({page})=>{
+ await page.context().route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.clock.setFixedTime(new Date('2026-12-06T12:00:00Z'));
+ await page.goto('/');
+ expect(await page.evaluate(()=>[0,29,30,89,90,179,180,-1,30.5,'180'].map(xp=>availableCompanionSkills({xp}).length))).toEqual([0,0,1,1,2,2,3,0,0,0]);
+ await page.evaluate(()=>{
+  const s=structuredClone(readLove('pet-v2',null)||pet);
+  s.active='1f430';s.owned={'1f430':{name:'合成兔',xp:28},'1f431':{name:'合成猫',xp:180,memories:{hug:{first:'2026-12-02',last:'2026-12-03'}}}};
+  s.coins=0;s.food=0;s.ledger=[];s.claimed=[];s.habits={};
+  localStorage.setItem('cf-love-pet-v2',JSON.stringify(s));
+ });
+ await page.reload();await page.locator('[data-destination=garden]').click();
+ await page.locator('#petSkillPanel summary').click();
+ await expect(page.locator('#petPerform')).toBeDisabled();
+ await expect(page.locator('#petSkillList')).toContainText('花园问候 · 需要 30 健康经验');
+ await page.locator('#petFeed').click();await page.locator('#petCare').click();
+ await expect(page.locator('#petXp')).toHaveText('经验 28');
+ expect(await page.evaluate(()=>{const s=structuredClone(pet),b=JSON.stringify(s);return !chooseCompanionSkill(s,s.active,'greeting')&&!chooseCompanionSkill(s,'1f431','story')&&JSON.stringify(s)===b})).toBeTruthy();
+ await page.locator('[data-tab=check]').click();
+ await page.locator('[data-habit=rest]').click();
+ await page.locator('[data-tab=home]').click();await page.locator('[data-destination=garden]').click();
+ await expect(page.locator('#petXp')).toHaveText('经验 30');
+ await expect(page.locator('#petSkillList')).toContainText('花园问候 · 已解锁');
+ await page.locator('#petSignature').selectOption('greeting');
+ const before=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await page.locator('#petPerform').click();await expect(page.locator('#petSkillFeedback')).toContainText('温柔的问候');
+ await page.locator('#petPerform').click();
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(before);
+ await page.locator('#petSwitch').locator('..').locator('..').locator('summary').click();
+ await page.locator('#petSwitch').selectOption('1f431');
+ await expect(page.locator('#petSignature')).toHaveValue('');
+ await page.locator('#petSignature').selectOption('story');await page.locator('#petPerform').click();
+ await expect(page.locator('#petSkillFeedback')).toContainText('2026-12-02 的抱抱');
+ await page.reload();await page.locator('[data-destination=garden]').click();await page.locator('#petSkillPanel summary').click();
+ await expect(page.locator('#petSignature')).toHaveValue('story');
+ await page.locator('#petSwitch').locator('..').locator('..').locator('summary').click();
+ await page.locator('#petSwitch').selectOption('1f430');
+ await expect(page.locator('#petSignature')).toHaveValue('greeting');
+ const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('cf-love-pet-v2')));
+ expect(saved.owned['1f430'].xp).toBe(30);expect(saved.owned['1f431'].xp).toBe(180);
+ expect(saved.coins).toBe(1);expect(saved.food).toBe(0);expect(saved.ledger).toHaveLength(1);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.screenshot({path:test.info().outputPath('independent-companion-skills.png'),fullPage:true});
+});
