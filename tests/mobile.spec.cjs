@@ -2407,3 +2407,54 @@ return {rejected,first,replay,unchanged,other,totals,careBlocked,saved,reviewBlo
  await page.screenshot({path:test.info().outputPath('measurement-milestone-ledger-guard.png'),fullPage:true});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
 });
+
+
+test('local pet consumption uses fixed prices and refuses legacy duplicate debits',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-12-06T12:00:00Z'));
+ await page.goto('/');
+ const result=await page.evaluate(()=>{
+  const day=petDay(),code='1f430',other='1f431';
+  const seed=()=>({active:code,owned:{[code]:{name:'合成兔',xp:30},[other]:{name:'合成猫',xp:30}},coins:10,food:3,careTokens:2,claimed:[],ledger:[]});
+  const rejected=[];
+  const reject=(patch,item='scarf',c=code,d=day)=>{const s=seed();patch(s);const before=JSON.stringify(s);rejected.push(!applyLocalPetSpend(s,c,item,d)&&before===JSON.stringify(s))};
+  reject(s=>s.coins='10');reject(s=>s.food=NaN);reject(s=>s.careTokens=-1);reject(s=>s.owned[code].xp=9);
+  reject(s=>s.ledger=null);reject(s=>s.ledger.push({key:'spend|scarf|'+code}));reject(s=>s.ledger.push({label:'制作星光围巾',pet:code,key:''}));reject(s=>s.claimed.push('spend|scarf|'+code));
+  reject(s=>s.ledger.push({label:'小屋装饰',pet:other}),'decor');reject(s=>s.ledger.push({label:'旅行车票',pet:code,day}),'trip');
+  reject(s=>s.owned[code].tripDay='2026-12-07','trip');reject(s=>s.ledger.push({key:'keepsake|'+code}),'keepsake');
+  reject(s=>{},'treat',other);reject(s=>{},'bad');reject(s=>{},'trip',code,'2026-02-30');reject(s=>s.food=0,'treat');reject(s=>s.coins=2,'decor');
+  const s=seed(),scarf=applyLocalPetSpend(s,code,'scarf',day),scarfReplay=applyLocalPetSpend(s,code,'scarf',day);
+  const decor=applyLocalPetSpend(s,code,'decor',day),decorReplay=applyLocalPetSpend(s,code,'decor',day);
+  const trip=applyLocalPetSpend(s,code,'trip',day),tripReplay=applyLocalPetSpend(s,code,'trip',day);
+  s.active=other;const otherTrip=applyLocalPetSpend(s,other,'trip',day);
+  const treats=applyLocalPetSpend(s,other,'treat',day)&&applyLocalPetSpend(s,other,'treat',day);
+  const keepsake=unlockCareKeepsake(s,day),keepsakeReplay=unlockCareKeepsake(s,day);
+  return {rejected,scarf,scarfReplay,decor,decorReplay,trip,tripReplay,otherTrip,treats,keepsake,keepsakeReplay,coins:s.coins,food:s.food,tokens:s.careTokens,xp:[s.owned[code].xp,s.owned[other].xp],keys:s.ledger.map(e=>e.key),owned:[s.owned[code].wardrobe,s.owned[other].keepsake],decorated:s.decor};
+ });
+ expect(result.rejected).toEqual(Array(17).fill(true));
+ expect(result).toMatchObject({scarf:true,scarfReplay:false,decor:true,decorReplay:false,trip:true,tripReplay:false,otherTrip:true,treats:true,keepsake:true,keepsakeReplay:false,coins:0,food:1,tokens:1,xp:[30,30],owned:[true,true],decorated:true});
+ expect(result.keys.length).toBe(7);
+ expect(new Set(result.keys).size).toBe(result.keys.length);
+ await page.evaluate(()=>{
+  const s=structuredClone(readLove('pet-v2',null)||pet);
+  s.coins=10;s.food=0;s.careTokens=1;s.owned[s.active].xp=30;s.owned[s.active].wardrobe=false;s.owned[s.active].tripDay='';s.owned[s.active].keepsake=false;s.decor=false;
+  for(const [label,coins,tokens] of [['制作星光围巾',-3,0],['旅行车票',-2,0],['小屋装饰',-3,0],['兑换成长纪念挂饰',0,-1]])s.ledger.push({day:petDay(),label,coins,food:0,tokens,key:'',pet:s.active});
+  localStorage.setItem('cf-love-pet-v2',JSON.stringify(s));
+ });
+ await page.reload();await page.locator('[data-tab=home]').click();await page.locator('[data-destination=garden]').click();
+ const before=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ for(const id of ['petWardrobe','petTrip','petDecor','petKeepsake']){
+  await page.locator('#'+id).click();
+  await expect(page.locator('#petMessage')).toContainText('未扣款');
+  expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(before);
+ }
+ await page.locator('#petFeed').click();
+ await expect(page.locator('#petFood')).toHaveText('零食 0');
+ await expect(page.locator('#petCoins')).toHaveText('星星 10');
+ await expect(page.locator('#petXp')).toHaveText('经验 30');
+ await page.reload();await page.locator('[data-tab=home]').click();await page.locator('[data-destination=garden]').click();
+ await page.locator('#petWardrobe').click();
+ await expect(page.locator('#petMessage')).toContainText('未扣款');
+ await expect(page.locator('#petCoins')).toHaveText('星星 10');
+ await page.screenshot({path:test.info().outputPath('local-consumption-replay-protection.png'),fullPage:true});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+});
