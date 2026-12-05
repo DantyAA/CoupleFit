@@ -1945,3 +1945,44 @@ test('cloud composition ranges validate optional evidence without modifying rewa
  expect(await page.evaluate(()=>window.cfMockRpcCalls)).toEqual(['cf_game_snapshot',...Array(11).fill('cf_stage_review_preview')]);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
 });
+
+
+test('saved local stage review retains numerical evidence until explicit re-review',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-12-16T12:00:00Z'));
+ await page.goto('/');await page.locator('[data-tab=check]').click();await page.locator('#who').selectOption('男方');
+ await page.evaluate(()=>{
+  const who='男方';
+  healthRewardRows=['02','03','04','09','10','11'].map((d,i)=>({who,date:'2026-12-'+d,weight:160,fat:i<3?25:24,muscle:i<3?32:31,water:i<3?51:50}));
+  drawStage();
+ });
+ await page.locator('#saveStageReview').click();
+ const key='stage-review|男方|2026-12-02';
+ const before=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ const old=JSON.parse(before);
+ expect(old.stageReviews[key].observations.metrics.fatMass.prior).toBe(20);
+ expect(old.stageReviews[key].observations.metrics.fatMass.recent).toBeCloseTo(19.2,8);
+ expect(old.stageReviews[key].observations.metrics.fatMass.delta).toBeCloseTo(-0.8,8);
+ expect(old.stageReviews[key].observations.water).toEqual({priorN:3,recentN:3,prior:51,recent:50});
+ await expect(page.locator('#stageTrend')).toContainText('当时估算脂肪量 20.00 → 19.20 kg');
+ await page.evaluate(()=>{healthRewardRows=healthRewardRows.map((r,i)=>i>=3?{...r,fat:23,water:49}:r);drawStage()});
+ await expect(page.locator('#stageTrend')).toContainText('估算脂肪量 20.00 → 18.40 kg');
+ await expect(page.locator('#stageTrend')).toContainText('当时估算脂肪量 20.00 → 19.20 kg');
+ await expect(page.locator('#stageTrend')).toContainText('当前观察与当时数值不同');
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(before);
+ await page.screenshot({path:test.info().outputPath('stage-saved-numeric-evidence.png'),fullPage:true});
+ await page.locator('#saveStageReview').click();
+ const changed=JSON.parse(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2')));
+ expect(changed.stageReviews[key].observations.metrics.fatMass.recent).toBeCloseTo(18.4,8);
+ expect(changed.stageReviews[key].observations.water.recent).toBe(49);
+ for(const field of ['coins','food','careTokens','claimed','ledger','owned'])expect(changed[field]).toEqual(old[field]);
+ await expect(page.locator('#stageTrend')).not.toContainText('当前观察与当时数值不同');
+ // Legacy evidence cannot be backfilled from current measurements.
+ await page.evaluate(key=>{const s=JSON.parse(localStorage.getItem('cf-love-pet-v2'));delete s.stageReviews[key].observations;localStorage.setItem('cf-love-pet-v2',JSON.stringify(s));drawStage()},key);
+ const legacy=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await expect(page.locator('#stageTrend')).toContainText('旧复核未保存具体观察数值，不用当前数据回填');
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(legacy);
+ await page.locator('#who').selectOption('女方');
+ await expect(page.locator('#stageTrend')).not.toContainText('当时估算脂肪量');
+ await expect(page.locator('#stageTrend')).not.toContainText('旧复核未保存具体观察数值');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+});
