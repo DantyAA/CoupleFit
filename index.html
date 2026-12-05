@@ -129,6 +129,16 @@ function assessHealthTrend(rows,who,today){
  result.review=['weight','fat','muscle'].every(k=>result.metrics[k].delta!==null)&&result.excluded===0&&result.duplicates===0;
  return result;
 }
+// Keep marginal metric coverage distinct from same-day evidence and hydration quality.
+function trendReviewQuality(report){
+ const p=report?.paired;
+ if(!p||!['excluded','duplicates'].every(k=>Number.isInteger(report[k])&&report[k]>=0)||!Number.isInteger(p.inconsistent)||p.inconsistent<0)return {state:'insufficient',text:'联合观察证据不足，暂不评价减脂质量；无需补称。'};
+ if(report.excluded||report.duplicates||p.inconsistent)return {state:'review',text:'存在特殊状态、重复日期或单位不一致；仅展示其余读数，暂不评价减脂质量。按需要休息，无需补称。'};
+ if(p.ready!==true||![p.priorN,p.recentN].every(n=>Number.isInteger(n)&&n>=3&&n<=7))return {state:'insufficient',text:'同日联合样本不足；各项独立中位数不等于联合身体成分证据，无需补称。'};
+ const w=p.water;
+ if(!w||![['prior',p.priorN],['recent',p.recentN]].every(([side,n])=>Number.isInteger(w[side+'N'])&&w[side+'N']>=3&&w[side+'N']<=n&&Number.isFinite(w[side])&&w[side]>=1&&w[side]<=100))return {state:'hydration',text:'同日水分观察不足；仅展示联合读数，不据此调整减脂强度。正常饮水，无需补称。'};
+ return {state:'observe',text:'同日联合样本及水分覆盖满足观察条件；仍不能证明真实减脂或肌肉保护，不据此提高减脂强度。'};
+}
 function pairedSpreadSummary(paired){
  if(!paired?.ready||!paired.spread)return '';
  const fmt=n=>n.toFixed(2);
@@ -167,7 +177,7 @@ function drawHealthReview(){
  for(const who of ['男方','女方']){
   const report=assessHealthTrend(trendRows,who,today),panel=document.createElement('article');panel.className='trend-panel';
   const title=document.createElement('h3');title.textContent=who+' · 14天复核';panel.append(title);
-  const status=document.createElement('p');status.className='trend-meta';status.textContent=report.review?'体重、体脂与骨骼肌记录满足展示条件，仍需结合身体状态复核。':'记录不足或有待复核日期，不作减脂阶段判定。';panel.append(status);
+  const status=document.createElement('p');status.className='trend-meta';const quality=trendReviewQuality(report);status.dataset.trendQuality=quality.state;status.textContent=quality.text;panel.append(status);
   const coverage=document.createElement('p');coverage.className='trend-meta';coverage.textContent='前7天 '+report.prior+' 日 / 后7天 '+report.recent+' 日 · 特殊状态 '+report.excluded+' 日 · 重复 '+report.duplicates+' 日';panel.append(coverage);
   for(const [key,label,unit] of [['weight','体重','斤'],['fat','体脂','%'],['muscle','骨骼肌','kg'],['water','水分','%'],['sleep','睡眠','小时']]){
    const m=report.metrics[key],line=document.createElement('p');line.textContent=label+'：'+(m?.delta==null?'记录不足（'+(m?.priorN||0)+' / '+(m?.recentN||0)+' 日）':m.prior.toFixed(1)+' → '+m.recent.toFixed(1)+' '+unit+'（变化 '+(m.delta>0?'+':'')+m.delta.toFixed(1)+(unit==='%'?' 个百分点':' '+unit)+'）');panel.append(line)
