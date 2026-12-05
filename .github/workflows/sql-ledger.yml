@@ -71,6 +71,10 @@ jobs:
           # Completed-stage spread fixtures use the private clock before the real-date guard.
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261205023000_stage_composition_spread.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/stage_composition_spread.sql
+          # Synthetic latest-only legacy row to verify history backfill without inventing versions.
+          psql -X -v ON_ERROR_STOP=1 -c "insert into public.cf_stage_reviews(user_id,stage_start,revision,action,report) values('00000000-0000-4000-8000-000000000002',date '2026-12-16',3,'adjust','{\"legacy_fixture\":true}'::jsonb);"
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261205070000_stage_review_history.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/sql/stage_review_history.sql
           # Earlier stage fixtures deliberately model future dates with private clock seams.
           # Apply the real-clock write guard after those rollback-only fixtures.
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261204182000_record_validation.sql
