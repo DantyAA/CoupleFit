@@ -1865,3 +1865,36 @@ test('cloud current stage progress is private read-only and rejects mismatched g
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  await page.screenshot({path:test.info().outputPath('cloud-current-stage-progress.png'),fullPage:true});
 });
+
+
+test('descriptive composition ranges and matched water readings are observational only',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-12-15T12:00:00Z'));
+ await page.goto('/');
+ const result=await page.evaluate(()=>{
+  const who='男方',today='2026-12-15',rows=[2,3,4,9,10,11].map((d,i)=>({who,date:'2026-12-'+String(d).padStart(2,'0'),weight:160,fat:[24,25,26,23,24,25][i],muscle:[31,32,33,30,31,32][i],water:[50,51,52,49,50,51][i]}));
+  const original=JSON.stringify(rows),stored=localStorage.getItem('cf-love-pet-v2');
+  const report=assessHealthTrend(rows,who,today);
+  const missing=assessHealthTrend(rows.map((r,i)=>i===0?{...r,water:null}:r),who,today).paired;
+  const separate=assessHealthTrend(rows.map((r,i)=>({...r,muscle:i<3?32:30})),who,today).paired;
+  const extra=assessHealthTrend([...rows.map((r,i)=>i===0?{...r,water:null}:r),{who,date:'2026-12-05',water:65}],who,today).paired;
+  const invalid=assessHealthTrend(rows.map((r,i)=>i===0?{...r,water:true}:r),who,today).paired;
+  const panel=document.createElement('article');panel.id='synthetic-spread-review';
+  appendPairedComposition(panel,report);document.querySelector('main').append(panel);
+  return {paired:report.paired,missing,separate,extra,invalid,other:assessHealthTrend(rows,'女方',today).paired,insufficient:pairedSpreadSummary(assessHealthTrend(rows.slice(1),who,today).paired),unchanged:original===JSON.stringify(rows)&&localStorage.getItem('cf-love-pet-v2')===stored};
+ });
+ expect(result.paired.spread.muscle).toEqual({prior:{min:31,max:33},recent:{min:30,max:32},overlap:true});
+ expect(result.paired.spread.fatMass.overlap).toBe(true);
+ expect(result.paired.water).toEqual({priorN:3,recentN:3,prior:51,recent:50});
+ expect(result.missing.water).toEqual({priorN:2,recentN:3,prior:null,recent:null});
+ expect(result.extra.water).toEqual(result.missing.water);
+ expect(result.invalid.water).toEqual(result.missing.water);
+ expect(result.separate.spread.muscle.overlap).toBe(false);
+ expect(result.other.ready).toBe(false);
+ expect(result.insufficient).toBe('');
+ expect(result.unchanged).toBe(true);
+ await expect(page.locator('#synthetic-spread-review')).toContainText('范围重叠');
+ await expect(page.locator('#synthetic-spread-review')).toContainText('51.00% → 50.00%');
+ await expect(page.locator('#synthetic-spread-review')).toContainText('不要为缩小波动而限制饮水或补称');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.screenshot({path:test.info().outputPath('composition-spread-observation.png'),fullPage:true});
+});
