@@ -81,6 +81,22 @@ export function createClient(){
    if(window.cfMockWishBad)return {data:{...structuredClone(w),available_days:['2026-12-31']}};
    return {data:structuredClone(w)};
  }
+ if(['cf_pet_skills','cf_set_pet_skill'].includes(name)){
+   const pet=window.cfMockSnapshot.data.pets.find(p=>p.species===args.p_species);
+   if(!pet)return {error:{code:'42501'}};
+   if(!window.cfMockSkills)return {error:{code:'PGRST202'}};
+   const s=window.cfMockSkills[pet.species]||={rule_version:1,species:pet.species,xp:pet.xp,revision:0,signature_skill:null,unlocked:[['greeting',30],['starlight',90],['story',180]].filter(k=>pet.xp>=k[1]).map(k=>k[0])};
+   if(name==='cf_set_pet_skill'){
+     if(args.p_skill!==null&&!s.unlocked.includes(args.p_skill))return {error:{code:'22023'}};
+     if(s.signature_skill!==args.p_skill){
+       if(s.revision!==args.p_revision)return {error:{code:'40001'}};
+       s.signature_skill=args.p_skill;s.revision++;
+     }
+     if(window.cfMockSkillLost)return {error:{code:'network'}};
+   }
+   if(window.cfMockSkillBad)return {data:{...structuredClone(s),unlocked:['story']}};
+   return {data:structuredClone(s)};
+ }
  if(['cf_pet_companionship','cf_record_pet_memory','cf_set_pet_favorite'].includes(name)){
    const s=window.cfMockSnapshot.data;
    if(!s.pets.some(p=>p.species===args.p_species))return {error:{code:'42501'}};
@@ -2557,4 +2573,55 @@ test('companion skills unlock only from individual health XP and free performanc
  expect(saved.coins).toBe(1);expect(saved.food).toBe(0);expect(saved.ledger).toHaveLength(1);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  await page.screenshot({path:test.info().outputPath('independent-companion-skills.png'),fullPage:true});
+});
+
+
+test('cloud pet skills are explicit, versioned, independently unlocked and resource neutral',async({page})=>{
+ await mockSdk(page,true);
+ await page.addInitScript(()=>{
+   window.cfMockSnapshot={data:{schema_version:1,server_day:'2026-12-03',coins:4,food:1,care:{tokens:2},pets:[
+     {species:'1f430',display_name:'合成甲',profile_revision:0,xp:90,level:4,life_stage:'mature',scarf:false,keepsake:false},
+     {species:'1f431',display_name:'合成乙',profile_revision:0,xp:0,level:1,life_stage:'young',scarf:false,keepsake:false}]}};
+ });
+ await page.goto('/');
+ await page.locator('[data-destination=garden]').click();
+ const a=page.locator('.cloud-skills').first(),b=page.locator('.cloud-skills').nth(1);
+ await expect(a.locator('.cloud-skills-read')).toBeEnabled();
+ const before=await page.evaluate(()=>({local:localStorage.getItem('cf-love-pet-v2'),wallet:JSON.stringify(window.cfMockSnapshot)}));
+ expect(await page.evaluate(()=>window.cfMockRpcCalls)).toEqual(['cf_game_snapshot']);
+ await a.locator('.cloud-skills-read').click();
+ await expect(a.locator('.cloud-skills-status')).toContainText('尚未部署');
+ await expect(a.locator('select')).toHaveCount(0);
+ await page.evaluate(()=>{window.cfMockSkills={};window.cfMockSkillBad=true});
+ await a.locator('.cloud-skills-read').click();
+ await expect(a.locator('.cloud-skills-status')).toContainText('读取失败');
+ await expect(a.locator('select')).toHaveCount(0);
+ await page.evaluate(()=>{window.cfMockSkillBad=false});
+ await a.locator('.cloud-skills-read').click();
+ await expect(a.locator('select option')).toHaveCount(3);
+ await expect(a.locator('.cloud-skills-perform')).toBeDisabled();
+ await a.locator('select').selectOption('starlight');await a.locator('form button').click();
+ await expect(a.locator('select')).toHaveValue('starlight');
+ const calls=await page.evaluate(()=>window.cfMockRpcCalls.length);
+ await a.locator('.cloud-skills-perform').click();
+ await a.locator('.cloud-skills-perform').click();
+ await expect(a.locator('.cloud-skills-status')).toContainText('免费文字反馈');
+ expect(await page.evaluate(()=>window.cfMockRpcCalls.length)).toBe(calls);
+ await page.evaluate(()=>{const s=window.cfMockSkills['1f430'];s.signature_skill='greeting';s.revision++});
+ await a.locator('select').selectOption('');await a.locator('form button').click();
+ await expect(a.locator('.cloud-skills-status')).toContainText('另一设备已修改');
+ await expect(a.locator('select')).toHaveValue('greeting');
+ await page.evaluate(()=>{window.cfMockSkillLost=true});
+ await a.locator('select').selectOption('');await a.locator('form button').click();
+ await expect(a.locator('.cloud-skills-status')).toContainText('不会自动重试');
+ await expect(a.locator('select')).toHaveValue('');
+ await expect(a.locator('.cloud-skills-perform')).toBeDisabled();
+ expect(await page.evaluate(()=>window.cfMockRpcCalls.slice(-2))).toEqual(['cf_set_pet_skill','cf_pet_skills']);
+ await b.locator('.cloud-skills-read').click();
+ await expect(b.locator('select option')).toHaveCount(1);
+ await expect(b.locator('.cloud-skills-perform')).toBeDisabled();
+ await expect(page.locator('#cloudPetWallet')).toHaveText('星星 4 · 零食 1 · 星徽 2');
+ expect(await page.evaluate(()=>({local:localStorage.getItem('cf-love-pet-v2'),wallet:JSON.stringify(window.cfMockSnapshot)}))).toEqual(before);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.screenshot({path:test.info().outputPath('cloud-pet-skills.png'),fullPage:true});
 });
