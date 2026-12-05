@@ -199,6 +199,30 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
  }
  // Additive joint report; quality observation only, never a reward score.
  const jointStageMetrics={weight:['体重','斤',1,600],fat:['体脂率','个百分点',1,75],muscle:['骨骼肌量','kg',1,300],fatMass:['估算脂肪量','kg',0.005,225]};
+ // Optional as a pair for old stage reports; malformed new evidence must not be confirmed.
+ function validStageSpread(r){
+   const j=r.joint,hasSpread=Object.hasOwn(j,'spread'),hasWater=Object.hasOwn(j,'water');
+   if(!hasSpread&&!hasWater)return true;
+   if(!hasSpread||!hasWater||!j.ready)return false;
+   const s=j.spread,w=j.water;
+   if(!s||typeof s!=='object'||Array.isArray(s)||Object.keys(s).length!==2||!w||
+      typeof w!=='object'||Array.isArray(w))return false;
+   const eps=1e-8;
+   for(const k of ['fatMass','muscle']){
+     const m=j.metrics[k],v=s[k],[,,lo,hi]=jointStageMetrics[k];
+     if(!m||!v||typeof v.overlap!=='boolean')return false;
+     for(const side of ['prior','recent']){
+       const b=v[side];
+       if(!b||![b.min,b.max,m[side]].every(Number.isFinite)||
+          b.min<lo-eps||b.max>hi+eps||b.min>b.max||m[side]<b.min-eps||m[side]>b.max+eps)return false;
+     }
+     if(v.overlap!==(v.prior.min<=v.recent.max&&v.recent.min<=v.prior.max))return false;
+   }
+   if(!['prior_n','recent_n'].every(k=>validCount(w[k])&&w[k]<=j[k]&&w[k]<=r.metrics.water[k]))return false;
+   return w.prior_n>=3&&w.recent_n>=3?
+     [w.prior,w.recent].every(n=>Number.isFinite(n)&&n>=1&&n<=100):
+     w.prior===null&&w.recent===null;
+ }
  function validStageJoint(r){
    if(!Object.hasOwn(r,'joint'))return true;
    const j=r.joint;
@@ -208,8 +232,8 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
       !j.metrics||typeof j.metrics!=='object'||Array.isArray(j.metrics))return false;
    if(!['weight','fat','muscle'].every(k=>j.prior_n<=r.metrics[k].prior_n&&j.recent_n<=r.metrics[k].recent_n))return false;
    if(r.trend_available!==(j.ready&&j.inconsistent===0&&r.special_days===0))return false;
-   if(!j.ready)return Object.keys(j.metrics).length===0;
-   return Object.keys(j.metrics).length===4&&Object.entries(jointStageMetrics).every(([k,[,,lo,hi]])=>{
+   if(!j.ready)return Object.keys(j.metrics).length===0&&!Object.hasOwn(j,'spread')&&!Object.hasOwn(j,'water');
+   return validStageSpread(r)&&Object.keys(j.metrics).length===4&&Object.entries(jointStageMetrics).every(([k,[,,lo,hi]])=>{
      const m=j.metrics[k];
      return !!m&&[m.prior,m.recent,m.delta].every(Number.isFinite)&&
        [m.prior,m.recent].every(n=>n>=lo-1e-9&&n<=hi+1e-9)&&Math.abs(m.delta-(m.recent-m.prior))<1e-8;
@@ -248,6 +272,15 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
          const m=j.metrics[key];
          appendNote('联合观察 · '+label+'：'+m.prior.toFixed(1)+' → '+m.recent.toFixed(1)+'（'+(m.delta>0?'+':'')+m.delta.toFixed(1)+' '+unit+'）');
        }
+       if(Object.hasOwn(j,'spread')){
+         for(const k of ['fatMass','muscle']){
+           const v=j.spread[k],range=b=>b.min.toFixed(2)+'–'+b.max.toFixed(2)+' kg';
+           appendNote(jointStageMetrics[k][0]+'观察范围：前7天 '+range(v.prior)+' / 后7天 '+range(v.recent)+' · '+(v.overlap?'范围重叠，难以区分变化':'范围未重叠，仍不能证明真实变化')+'。');
+         }
+         const w=j.water;
+         appendNote('同日水分：前7天 '+w.prior_n+' 日 / 后7天 '+w.recent_n+' 日 · '+(w.prior===null?'样本不足，暂不评价':w.prior.toFixed(2)+'% → '+w.recent.toFixed(2)+'%')+'。');
+         appendNote('观察范围不是置信区间；水分可能影响体脂秤估计，不要为缩小波动而限制饮水或补称。');
+       }else appendNote('旧版联合报告未提供观察范围及同日水分覆盖。');
        appendNote(j.metrics.muscle.delta<0?'骨骼肌读数下降，建议复核；不等同肌肉流失。':'骨骼肌读数未下降，也不能证明肌肉保护。');
      }else appendNote('联合样本不足，暂不评价；无需额外称重。');
      appendNote('联合观察仅用于复核体测质量，不决定比赛、奖金或宠物奖励。');
