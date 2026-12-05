@@ -52,6 +52,22 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
    $('cloudStageMode').value=g.mode;$('cloudStageTarget').value=g.target;
    attachCurrentStageProgress(s);
  }
+ // Additive server evidence. Old reports remain readable; present but invalid fields fail closed.
+ function validCloudHabitEvidence(report,days){
+   if(!Object.hasOwn(report,'habit_evidence'))return true;
+   const e=report.habit_evidence;
+   if(!e||typeof e!=='object'||Array.isArray(e)||e.rule_version!==1||Object.keys(e).length!==6||
+      !['recorded_days','meal_days','movement_days','rest_days','sleep_days'].every(k=>validCount(e[k])&&e[k]<=days))return false;
+   const n=e.recorded_days,care=report.care_days,rest=report.rest_days,
+     total=e.meal_days+e.movement_days+e.rest_days+e.sleep_days;
+   return e.rest_days===rest&&care<=n&&e.meal_days<=n&&e.sleep_days<=n&&
+      e.movement_days+e.rest_days<=n&&total>=n+care-rest&&total<=n+2*care;
+ }
+ function cloudHabitEvidenceText(report){
+   const e=report.habit_evidence;
+   if(!e)return '旧版报告未提供当时习惯分类，不用当前记录回填。';
+   return '已记录 '+e.recorded_days+' 日：均衡饮食 '+e.meal_days+' 日 · 计划内活动 '+e.movement_days+' 日 · 主动恢复 '+e.rest_days+' 日 · 睡眠照护 '+e.sleep_days+' 日。仅为记录覆盖，不是各项任务配额；不要求补打卡。';
+ }
  // Read only; never infer progress from local storage, balances or missing responses.
  function validCurrentStageProgress(p,s){
    if(!validStageGoal(s)||!validCompanionDay(s.server_day)||p?.rule_version!==1||p.server_day!==s.server_day)return false;
@@ -62,7 +78,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
    const elapsed=(Date.parse(s.server_day)-Date.parse(g.stage_start))/86400000+1;
    return Number.isInteger(elapsed)&&elapsed>=1&&elapsed<=14&&t.elapsed_days===elapsed&&
       validCount(t.care_days)&&t.care_days<=elapsed&&validCount(t.rest_days)&&t.rest_days<=t.care_days&&
-      typeof t.met==='boolean'&&t.met===(t.care_days>=g.target);
+      typeof t.met==='boolean'&&t.met===(t.care_days>=g.target)&&validCloudHabitEvidence(t,elapsed);
  }
  function attachCurrentStageProgress(s){
    $('cloudStageProgressPanel')?.remove();
@@ -70,13 +86,14 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
    const heading=document.createElement('h3');heading.textContent='本人云端阶段进度';
    const status=document.createElement('p');status.id='cloudStageProgressStatus';status.setAttribute('role','status');
    status.textContent='尚未读取本人阶段进度；本机进度不代表云端已同步。';
+   const habits=document.createElement('p');habits.id='cloudStageProgressHabits';
    const read=document.createElement('button');read.id='cloudStageProgressRead';read.type='button';read.textContent='读取本人阶段进度';read.disabled=gameBusy;
    const note=document.createElement('small');note.textContent='恢复日等价计入，不要求连续或补打卡；仅观察健康习惯，不提前发星徽，不作为减脂结果或比赛分数。';
-   panel.append(heading,status,read,note);$('cloudStageForm').after(panel);
+   panel.append(heading,status,habits,read,note);$('cloudStageForm').after(panel);
    read.onclick=async()=>{
      if(gameBusy||!user||!member||gameSnapshot!==s||!panel.isConnected)return;
      const context=recoveryContext(s),current=()=>context()&&panel.isConnected;
-     setGameBusy(true);status.textContent='正在读取本人云端阶段进度…';
+     setGameBusy(true);habits.textContent='';status.textContent='正在读取本人云端阶段进度…';
      try{
        const {data,error}=await sb.rpc('cf_current_stage_progress');
        if(!current())return;
@@ -84,6 +101,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
        if(!validCurrentStageProgress(data,s))throw Error('unexpected current stage progress');
        const t=data.stage;
        status.textContent=data.server_day+' UTC · 已记录健康日 '+t.care_days+'/'+t.goal_target+' · 恢复 '+t.rest_days+' 日 · 本阶段已到 '+t.elapsed_days+'/14 日 · '+(t.met?'已达到自主习惯目标，可按需要休息。':'按身体状态自主安排。');
+       habits.textContent=cloudHabitEvidenceText(t);
      }catch(error){
        if(current())status.textContent=['PGRST202','42883'].includes(error?.code)?'云端阶段进度服务尚未部署；本机进度不受影响。':'云端阶段进度暂不可用或安排已变化；请刷新档案后重新读取，不视为零进度。';
      }finally{if(current())setGameBusy(false)}
@@ -250,7 +268,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
    return Object.keys(stageMetrics).every(k=>{
      const m=r.metrics?.[k];if(!m||![m.prior_n,m.recent_n].every(n=>validCount(n)&&n<=7))return false;
      return m.prior_n>=3&&m.recent_n>=3?[m.prior,m.recent,m.delta].every(Number.isFinite):[m.prior,m.recent,m.delta].every(v=>v===null);
-   })&&validStageJoint(r);
+   })&&validStageJoint(r)&&validCloudHabitEvidence(r,14);
  }
  // Read-only, qualitative suggestion. Unknown current recovery never implies permission to intensify.
  function cloudNextStagePlan(p,currentMode,recovery){
@@ -304,6 +322,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
      list.append(li);
    }
    const appendNote=text=>{const li=document.createElement('li');li.textContent=text;list.append(li);};
+   appendNote(cloudHabitEvidenceText(r));
    if(!Object.hasOwn(r,'joint')){
      appendNote('旧版报告未提供同日联合样本质量；上述单项读数不可拼接为减脂结果。');
    }else{
@@ -360,6 +379,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
      details.append(summary);
      const note=t=>{const p=document.createElement('p');p.textContent=t;details.append(p)};
      note('当时安排：'+stageModes[r.goal_mode]+' · 健康日 '+r.care_days+'/'+r.goal_target+' · 恢复 '+r.rest_days+' 日 · 特殊状态 '+r.special_days+' 日 · '+(v.awarded?'当时已获得阶段星徽':'当时尚未获得阶段星徽'));
+     note(cloudHabitEvidenceText(r));
      for(const [k,[label,unit]] of Object.entries(stageMetrics)){
        const m=r.metrics[k];note(label+'：'+(m.prior===null?'样本不足':m.prior.toFixed(2)+' → '+m.recent.toFixed(2)+' '+unit)+'（有效日 '+m.prior_n+'/'+m.recent_n+'）');
      }
