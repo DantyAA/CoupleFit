@@ -861,8 +861,33 @@ function raceEvidence(asOf,read=readManagement){
   return {id,round,length,base,start:dates[0],end:dates[length-1],elapsed:elapsed.length,started:asOf>=dates[0],ended:asOf>dates[length-1],members,pair:racePairCoverage(members,elapsed)};
  });
 }
+/* Historical prize proposal only. Not a confirmed rule or a settlement function. */
+const draftPrizeBands=[{"max":2,"percent":0,"label":"0–2"},{"max":5,"percent":80,"label":">2–5"},{"max":10,"percent":90,"label":">5–10"},{"max":15,"percent":100,"label":">10–15"},{"max":20,"percent":120,"label":">15–20"},{"max":25,"percent":140,"label":">20–25"},{"max":30,"percent":160,"label":">25–30"},{"max":100,"percent":200,"label":">30–100"}];
+function draftPrizeAmount(base,difference){
+ if(![300,700].includes(base)||typeof difference!=='number'||!Number.isFinite(difference)||difference<0||difference>100)return null;
+ const band=draftPrizeBands.find(b=>difference<=b.max);
+ return base*band.percent/100;
+}
+function drawDraftPrizeRules(host){
+ const details=document.createElement('details');details.id='draftPrizeRules';details.className='trend-panel';
+ const add=(parent,tag,value)=>{const el=document.createElement(tag);el.textContent=value;parent.append(el);return el};
+ add(details,'summary','奖金差值规则草案 · 尚待双方确认');
+ add(details,'p','历史约定：小赛基础300元，大赛基础700元，各赛段独立结算；每日评比不每日结算。以下档位、边界及赛段综合分算法尚待最终确认，不是应付金额。');
+ add(details,'p','原综合评分草案（100分）：科学体重管理25、减脂质量20、肌肉保护15、健康生活习惯30、自律执行10。与本页独立健康管理行为评分不同，不能直接代入奖金表。');
+ const table=document.createElement('table');table.style.width='100%';table.style.fontSize='0.85rem';details.append(table);
+ const head=document.createElement('thead');table.append(head);const header=document.createElement('tr');head.append(header);
+ for(const label of ['综合分差','小赛草案','大赛草案']){const th=add(header,'th',label);th.scope='col'}
+ const body=document.createElement('tbody');table.append(body);
+ for(const band of draftPrizeBands){
+   const row=document.createElement('tr');body.append(row);
+   add(row,'td',band.label);add(row,'td','¥'+draftPrizeAmount(300,band.max));add(row,'td','¥'+draftPrizeAmount(700,band.max));
+ }
+ add(details,'small','健康优先：不按绝对减重判胜，不奖励节食、脱水或过度运动；缺失记录不算零分，恢复及12月5–9日公平观察不得直接扣分。正式结算必须先完成健康安全复核、赛段综合分及双方一致确认。目前不计算胜负、不付款、不改变宠物资源。');
+ host.append(details);
+}
 function drawRaceEvidence(asOf){
  const host=$('raceEvidenceSummary');host.replaceChildren();
+ drawDraftPrizeRules(host);
  const labels={complete:'已形成行为评分',partial:'部分记录',missing:'暂无记录',review:'待复核',unavailable:'记录不可读取'};
  for(const race of raceEvidence(asOf)){
   const panel=document.createElement('article');panel.className='trend-panel';panel.dataset.raceEvidence=String(race.length);panel.dataset.raceRound=race.id;
