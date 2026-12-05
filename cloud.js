@@ -7,7 +7,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
  let recoveryOptIn=false,recoveryStatus=null;
  const gameNames={'1f430':'兔兔','1f431':'猫咪','1f436':'小狗','1f43b':'小熊','1f43c':'熊猫','1f98a':'狐狸','1f427':'企鹅','1f439':'仓鼠','1f9a6':'水獭'};
  function clearGamePreview(message,canRefresh=false){
-   $('cloudHistoryPanel')?.remove();$('cloudWishPanel')?.remove();$('cloudStageProgressPanel')?.remove();gameSnapshot=null;recoveryStatus=null;renderRecoveryStatus();clearStageReview();$('cloudReviewPanel').hidden=true;$('cloudReviewStage').replaceChildren();$('cloudStageForm').hidden=true;$('cloudStageSummary').textContent='';$('cloudAdoptForm').hidden=true;$('cloudPetData').hidden=true;$('cloudPetWallet').textContent='';
+   $('cloudHistoryPanel')?.remove();$('cloudWishPanel')?.remove();$('cloudStageProgressPanel')?.remove();gameSnapshot=null;recoveryStatus=null;renderRecoveryStatus();clearStageReview();clearStageArchive();$('cloudReviewPanel').hidden=true;$('cloudReviewStage').replaceChildren();$('cloudStageForm').hidden=true;$('cloudStageSummary').textContent='';$('cloudAdoptForm').hidden=true;$('cloudPetData').hidden=true;$('cloudPetWallet').textContent='';
    $('cloudPetList').replaceChildren();$('cloudCreditForm').hidden=true;$('cloudCareProgress').textContent='';$('cloudDailyCredits').replaceChildren();$('cloudClaimCare').disabled=true;$('cloudClaimCare').dataset.locked='true';$('cloudPetStatus').textContent=message;
    $('cloudPetRefresh').disabled=!canRefresh;
  }
@@ -184,7 +184,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
    $('cloudReviewMetrics').replaceChildren();$('cloudReviewAction').value='';
  }
  function renderStageReviewSelector(s){
-   const select=$('cloudReviewStage');select.replaceChildren();clearStageReview();
+   const select=$('cloudReviewStage');select.replaceChildren();clearStageReview();clearStageArchive();
    const current=validStageGoal(s)?Date.parse(s.stage_goal.stage_start):stageAnchor;
    // Completed periods only; no automatic read or write.
    const stages=(current-stageAnchor)/(14*stageDayMs);
@@ -287,6 +287,74 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
    }
    $('cloudReviewAction').value='';$('cloudReviewForm').hidden=false;
  }
+
+ // Archive reads are explicit and independent of the current recomputed report.
+ function validStageHistory(h,stage){
+   if(!h||h.stage_start!==stage||!validCount(h.latest_revision)||typeof h.history_complete!=='boolean'||!Array.isArray(h.versions))return false;
+   const rows=h.versions;
+   if(!rows.length)return h.latest_revision===0&&h.earliest_revision===null&&h.history_complete;
+   if(h.earliest_revision!==rows[0]?.revision||h.latest_revision!==rows[rows.length-1]?.revision||
+      h.history_complete!==(h.earliest_revision===1&&rows.length===h.latest_revision))return false;
+   return rows.every((v,i)=>v&&validCount(v.revision)&&v.revision>0&&
+     (i===0||v.revision>rows[i-1].revision&&(!rows[i-1].awarded||v.awarded))&&
+     typeof v.reviewed_at==='string'&&/^\d{4}-\d{2}-\d{2}T/.test(v.reviewed_at)&&Number.isFinite(Date.parse(v.reviewed_at))&&
+     validStagePreview(v,stage));
+ }
+ const stageArchive=document.createElement('div');stageArchive.id='cloudStageArchive';
+ const archiveTitle=document.createElement('h3');archiveTitle.textContent='本人云端复核历史';
+ const archiveRead=document.createElement('button');archiveRead.type='button';archiveRead.id='cloudStageArchiveRead';archiveRead.textContent='读取所选阶段历史';
+ const archiveStatus=document.createElement('p');archiveStatus.id='cloudStageArchiveStatus';archiveStatus.setAttribute('role','status');
+ const archiveList=document.createElement('ol');archiveList.id='cloudStageArchiveList';
+ stageArchive.append(archiveTitle,archiveRead,archiveStatus,archiveList);$('cloudReviewPanel').append(stageArchive);
+ function clearStageArchive(message='尚未读取历史。'){
+   archiveStatus.textContent=message;archiveList.replaceChildren();
+ }
+ function renderStageArchive(h){
+   archiveStatus.textContent=!h.versions.length?'本人尚无已确认复核。':(h.history_complete?'已读取全部 '+h.versions.length+' 个版本。':'早期版本未归档或存在缺失；不使用当前数据回填。已读取 '+h.versions.length+' 个版本。');
+   archiveList.replaceChildren();
+   for(const v of [...h.versions].reverse()){
+     const li=document.createElement('li'),details=document.createElement('details'),summary=document.createElement('summary'),r=v.report;
+     summary.textContent='版本 '+v.revision+' · '+stageActions[v.action]+' · '+v.reviewed_at.slice(0,10)+'（服务器日期）';
+     details.append(summary);
+     const note=t=>{const p=document.createElement('p');p.textContent=t;details.append(p)};
+     note('当时安排：'+stageModes[r.goal_mode]+' · 健康日 '+r.care_days+'/'+r.goal_target+' · 恢复 '+r.rest_days+' 日 · 特殊状态 '+r.special_days+' 日 · '+(v.awarded?'当时已获得阶段星徽':'当时尚未获得阶段星徽'));
+     for(const [k,[label,unit]] of Object.entries(stageMetrics)){
+       const m=r.metrics[k];note(label+'：'+(m.prior===null?'样本不足':m.prior.toFixed(2)+' → '+m.recent.toFixed(2)+' '+unit)+'（有效日 '+m.prior_n+'/'+m.recent_n+'）');
+     }
+     if(!r.joint)note('旧报告无同日联合观察，不用当前数据回填。');
+     else if(!r.joint.ready)note('当时联合样本不足，不评价减脂结果。');
+     else{
+       for(const [k,[label,unit]] of Object.entries(jointStageMetrics)){
+         const m=r.joint.metrics[k];note('当时联合观察 · '+label+' '+m.prior.toFixed(2)+' → '+m.recent.toFixed(2)+' '+unit);
+       }
+       if(r.joint.spread){
+         for(const k of ['fatMass','muscle']){
+           const v=r.joint.spread[k],range=b=>b.min.toFixed(2)+'–'+b.max.toFixed(2)+' kg';
+           note(jointStageMetrics[k][0]+'观察范围：'+range(v.prior)+' / '+range(v.recent));
+         }
+         const w=r.joint.water;note('同日水分：'+(w.prior===null?'样本不足':w.prior.toFixed(2)+'% → '+w.recent.toFixed(2)+'%')+'（有效日 '+w.prior_n+'/'+w.recent_n+'）');
+       }else note('旧报告无观察范围及同日水分覆盖。');
+     }
+     note('历史记录仅供复核，不是医学结论、比赛得分或新增奖励。');
+     li.append(details);archiveList.append(li);
+   }
+ }
+ archiveRead.onclick=async()=>{
+   const stage=$('cloudReviewStage').value;
+   if(gameBusy||!user||!member||!selectedCompletedStage(stage))return;
+   const owner=user.id,account=gameAccountVersion,readVersion=gameReadVersion;
+   const current=()=>account===gameAccountVersion&&user?.id===owner&&!!member&&readVersion===gameReadVersion;
+   setGameBusy(true);clearStageArchive('正在读取本人历史…');
+   try{
+     const {data,error}=await sb.rpc('cf_stage_review_history',{p_start:stage});
+     if(!current()||$('cloudReviewStage').value!==stage)return;
+     if(error)throw error;
+     if(!validStageHistory(data,stage))throw Error('unexpected stage history');
+     renderStageArchive(data);
+   }catch(error){
+     if(current()&&$('cloudReviewStage').value===stage)clearStageArchive(['PGRST202','42883'].includes(error?.code)?'云端历史服务尚未部署。':'历史暂不可用，请重新读取；不视为空历史。');
+   }finally{if(current())setGameBusy(false)}
+ };
  function selectedCompletedStage(stage){
    return !!gameSnapshot&&validStageGoal(gameSnapshot)&&!$('cloudReviewPanel').hidden&&Array.from($('cloudReviewStage').options).some(o=>o.value===stage)&&Date.parse(stage)<Date.parse(gameSnapshot.stage_goal.stage_start);
  }
@@ -302,7 +370,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
      if(current()&&$('cloudReviewStage').value===stage)clearStageReview(['PGRST202','42883'].includes(error?.code)?'云端复核服务尚未部署。':'阶段报告暂不可用，请重新读取。');
    }
  }
- $('cloudReviewStage').onchange=()=>clearStageReview('请读取所选阶段。');
+ $('cloudReviewStage').onchange=()=>{clearStageReview('请读取所选阶段。');clearStageArchive();};
  $('cloudReviewRead').onclick=async()=>{
    const stage=$('cloudReviewStage').value;
    if(gameBusy||!user||!member||!selectedCompletedStage(stage))return;
