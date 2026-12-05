@@ -37,6 +37,12 @@ export function createClient(){
    if(name==='cf_daily_recovery_status'&&window.cfMockRecoveryDelay)await new Promise(resolve=>{window.cfMockRecoveryRelease=resolve});
    return {data:result};
  }
+ if(name==='cf_current_stage_progress'){
+   if(!window.cfMockStageProgress||window.cfMockStageProgressUnavailable)return {error:{code:'PGRST202'}};
+   const data=structuredClone(window.cfMockStageProgress);
+   if(window.cfMockStageProgressDelay)await new Promise(resolve=>{window.cfMockStageProgressRelease=resolve});
+   return {data};
+ }
  if(name==='cf_competition_confirmation_coverage'){
    if(window.cfMockCoverageUnavailable||!window.cfMockCoverage)return {error:{code:'PGRST202'}};
    const data=structuredClone(window.cfMockCoverage);
@@ -1817,4 +1823,45 @@ test('cloud invalid legacy measurement explains optional correction and preserve
  await claim('measurement');await expect(status).toContainText('不重复发放资源');
  await expect(wallet).toHaveText('星星 2 · 零食 1 · 星徽 0');
  expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(local);
+});
+
+
+test('cloud current stage progress is private read-only and rejects mismatched goal or day',async({page})=>{
+ await mockSdk(page,true);
+ await page.addInitScript(()=>{
+   window.cfMockSnapshot={data:{schema_version:1,server_day:'2026-12-04',coins:3,food:1,care:{tokens:2},stage_goal:{stage_start:'2026-12-02',stage_end:'2026-12-15',version:1,mode:'observe',target:2},pets:[]}};
+   window.cfMockStageProgress={rule_version:1,server_day:'2026-12-04',stage:{stage_start:'2026-12-02',stage_end:'2026-12-15',elapsed_days:3,goal_mode:'observe',goal_target:2,goal_version:1,care_days:2,rest_days:1,met:true}};
+ });
+ await page.goto('/');await page.locator('[data-destination=garden]').click();
+ const read=page.locator('#cloudStageProgressRead'),status=page.locator('#cloudStageProgressStatus'),refresh=page.locator('#cloudPetRefresh');
+ await expect(read).toBeEnabled();await expect(status).toContainText('尚未读取');
+ expect(await page.evaluate(()=>window.cfMockRpcCalls)).toEqual(['cf_game_snapshot']);
+ const before=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await read.click();await expect(status).toContainText('健康日 2/2 · 恢复 1 日');
+ await expect(status).toContainText('可按需要休息');
+ await expect(page.locator('#cloudStageProgressPanel')).toContainText('不提前发星徽');
+ await page.evaluate(()=>{window.cfMockStageProgress.stage.rest_days=3});
+ await read.click();await expect(status).toContainText('不视为零进度');await expect(status).not.toContainText('健康日 2/2');
+ await page.evaluate(()=>{window.cfMockStageProgress.stage.rest_days=1;window.cfMockStageProgress.stage.goal_version=2});
+ await read.click();await expect(status).toContainText('安排已变化');
+ await page.evaluate(()=>{window.cfMockStageProgressUnavailable=true});
+ await read.click();await expect(status).toContainText('尚未部署');
+ await page.evaluate(()=>{window.cfMockStageProgressUnavailable=false;window.cfMockStageProgress.stage.goal_version=1;window.cfMockStageProgressDelay=true});
+ await read.click();await expect(status).toContainText('正在读取');await expect(refresh).toBeDisabled();await expect(read).toBeDisabled();
+ await expect(page.locator('#cloudStageForm button')).toBeDisabled();
+ await page.waitForFunction(()=>typeof window.cfMockStageProgressRelease==='function');
+ await page.evaluate(()=>{window.cfMockStageProgressDelay=false;window.cfMockStageProgressRelease()});
+ await expect(status).toContainText('健康日 2/2');await expect(refresh).toBeEnabled();
+ await page.evaluate(()=>{
+   const s=window.cfMockSnapshot.data;s.server_day='2026-12-16';s.stage_goal={stage_start:'2026-12-16',stage_end:'2026-12-29',version:0,mode:'observe',target:7};
+ });
+ await refresh.click();await expect(status).toContainText('尚未读取');
+ await read.click();await expect(status).toContainText('不视为零进度');
+ await page.evaluate(()=>{window.cfMockStageProgress={rule_version:1,server_day:'2026-12-16',stage:{stage_start:'2026-12-16',stage_end:'2026-12-29',elapsed_days:1,goal_mode:'observe',goal_target:7,goal_version:0,care_days:0,rest_days:0,met:false}}});
+ await read.click();await expect(status).toContainText('健康日 0/7 · 恢复 0 日');
+ await expect(page.locator('#cloudPetWallet')).toHaveText('星星 3 · 零食 1 · 星徽 2');
+ expect(await page.evaluate(()=>window.cfMockRpcCalls.every(x=>['cf_game_snapshot','cf_current_stage_progress'].includes(x)))).toBe(true);
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(before);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.screenshot({path:test.info().outputPath('cloud-current-stage-progress.png'),fullPage:true});
 });
