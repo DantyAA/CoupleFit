@@ -133,7 +133,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
      p.server_day+' · '+(p.recovery?'今日优先恢复，运动已暂停。':p.protected?'当前独立保护仍生效，运动已暂停。':'按个人安排，可自主选择恢复。')+' · 版本 '+p.revision);
    read.dataset.locked=String(!s);rest.dataset.locked=String(!ready||p.recovery);resume.dataset.locked=String(!ready||!p.recovery);
    for(const b of [read,rest,resume])b.disabled=gameBusy||b.dataset.locked==='true';
-   updateMovementProtection();
+   updateMovementProtection();renderCloudStageDraft();
  }
  async function readRecovery(s,current,prefix=''){
    recoveryStatus=null;renderRecoveryStatus(prefix||'正在核对本人云端恢复安排…');
@@ -181,7 +181,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
  const stageDayMs=86400000,stageAnchor=Date.parse('2026-12-02');
  function clearStageReview(message=''){
    stagePreview=null;$('cloudReviewForm').hidden=true;$('cloudReviewStatus').textContent=message;
-   $('cloudReviewMetrics').replaceChildren();$('cloudReviewAction').value='';
+   $('cloudReviewMetrics').replaceChildren();$('cloudReviewAction').value='';renderCloudStageDraft();
  }
  function renderStageReviewSelector(s){
    const select=$('cloudReviewStage');select.replaceChildren();clearStageReview();clearStageArchive();
@@ -252,6 +252,40 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
      return m.prior_n>=3&&m.recent_n>=3?[m.prior,m.recent,m.delta].every(Number.isFinite):[m.prior,m.recent,m.delta].every(v=>v===null);
    })&&validStageJoint(r);
  }
+ // Read-only, qualitative suggestion. Unknown current recovery never implies permission to intensify.
+ function cloudNextStagePlan(p,currentMode,recovery){
+   const r=p.report,j=r.joint,result=(mode,reason)=>({mode,reason});
+   if(currentMode==='recover'||recovery?.movement_blocked)return result('recover','当前安排或今日保护优先恢复，不要求运动或称重。');
+   if(p.action==='consult')return result('maintain','上次选择咨询专业人士，先维持合理安排，获得建议后再调整。');
+   if(p.action==='recover'||r.goal_mode==='recover')return result('recover','延续自主恢复方向，身体允许时再调整。');
+   if(!recovery)return result('maintain','今日恢复状态尚未核对；先维持合理安排，可自主休息，不提高减脂力度。');
+   if(r.special_days||j?.inconsistent)return result('maintain','阶段有特殊状态或读数质量问题，先维持合理安排，不要求补称。');
+   if(!r.trend_available||!j?.ready||!j.water||j.water.prior===null||j.water.recent===null)return result('maintain','同日联合体测或水分证据不足，不要求补称或加大减脂力度。');
+   if(j.metrics.muscle.delta<0)return result('maintain','骨骼肌读数下降，先复核营养、恢复与测量条件，不据此诊断肌肉流失。');
+   if(!r.met||p.action==='adjust')return result('maintain','选择可持续的习惯安排，可自主降低目标，不要求补打卡。');
+   if(currentMode==='maintain'||r.goal_mode==='maintain')return result('maintain','延续健康维持方向，不必为了成长而减重。');
+   return result('observe','可继续观察体脂趋势与肌肉读数，不能确认减脂成功或提高运动强度。');
+ }
+ function currentCloudStageDraft(){
+   const s=gameSnapshot,p=stagePreview,stage=$('cloudReviewStage').value;
+   if(!s||!user||!member||!validStageGoal(s)||!selectedCompletedStage(stage)||
+      Date.parse(s.stage_goal.stage_start)-Date.parse(stage)!==14*stageDayMs||
+      !validStagePreview(p,stage))return null;
+   const recovery=validRecoveryStatus(recoveryStatus,s.server_day)?recoveryStatus:null;
+   return cloudNextStagePlan(p,s.stage_goal.mode,recovery);
+ }
+ function renderCloudStageDraft(){
+   const panel=$('cloudStageDraftPanel'),apply=$('cloudStageDraftApply'),draft=currentCloudStageDraft();
+   panel.hidden=!draft;
+   $('cloudStageDraftText').textContent=draft?stageModes[draft.mode]+'。'+draft.reason:'';
+   apply.dataset.locked=String(!draft);apply.disabled=gameBusy||!draft;
+ }
+ $('cloudStageDraftApply').onclick=()=>{
+   if(gameBusy)return;
+   const draft=currentCloudStageDraft();if(!draft)return;
+   $('cloudStageMode').value=draft.mode;
+   $('cloudPetActionStatus').textContent='已填入云端安排方向草稿，健康日目标不变；需本人主动保存，不增加资源。';
+ };
  function renderStagePreview(p){
    stagePreview=p;const r=p.report;
    $('cloudReviewStatus').textContent='有效健康日 '+r.care_days+' / '+r.goal_target+' 天 · 恢复 '+r.rest_days+' 天 · 特殊状态 '+r.special_days+' 天 · '+(p.revision?'上次决定：'+stageActions[p.action]:'尚未确认')+' · '+(p.awarded?'已获得阶段星徽':'尚未获得阶段星徽')+'。'+(!Object.hasOwn(r,'joint')?'联合样本质量未知，不作减脂结果判定。':r.trend_available?'可观察多日趋势，不等同实际减脂或医学结论。':'趋势不足、数据不一致或有特殊状态，不作减脂结果判定。');
@@ -285,7 +319,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
      }else appendNote('联合样本不足，暂不评价；无需额外称重。');
      appendNote('联合观察仅用于复核体测质量，不决定比赛、奖金或宠物奖励。');
    }
-   $('cloudReviewAction').value='';$('cloudReviewForm').hidden=false;
+   $('cloudReviewAction').value='';$('cloudReviewForm').hidden=false;renderCloudStageDraft();
  }
 
  // Archive reads are explicit and independent of the current recomputed report.

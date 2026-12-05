@@ -2114,3 +2114,34 @@ test('next stage direction draft is conservative, personal and never auto saves 
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  await page.screenshot({path:test.info().outputPath('stage-next-plan-draft.png'),fullPage:true});
 });
+
+
+test('cloud next stage draft uses only recent validated own report and never saves or grants rewards',async({page})=>{
+ await mockSdk(page,true);
+ await page.addInitScript(()=>{
+   window.cfMockSnapshot={data:{schema_version:1,server_day:'2026-12-30',coins:3,food:1,care:{tokens:2},stage_goal:{stage_start:'2026-12-30',stage_end:'2027-01-12',version:1,mode:'observe',target:7},pets:[]}};
+   const m=(prior,recent)=>({prior,recent,delta:recent-prior}),metric=(prior,recent)=>({...m(prior,recent),prior_n:3,recent_n:3}),range=(a,b,c,d,overlap)=>({prior:{min:a,max:b},recent:{min:c,max:d},overlap});
+   window.cfMockReview={revision:1,action:'continue',awarded:true,report:{rule_version:1,stage_start:'2026-12-16',stage_end:'2026-12-29',goal_mode:'observe',goal_version:1,goal_target:7,care_days:7,rest_days:2,special_days:0,met:true,trend_available:true,metrics:{weight:metric(160,158),fat:metric(25,24),muscle:metric(32,32),water:metric(51,50),sleep:metric(7,7)},joint:{rule_version:1,prior_n:3,recent_n:3,inconsistent:0,ready:true,metrics:{weight:m(160,158),fat:m(25,24),muscle:m(32,32),fatMass:m(20,18.96)},spread:{fatMass:range(19,21,18,20,true),muscle:range(31,33,31,33,true)},water:{prior_n:3,recent_n:3,prior:51,recent:50}}}};
+   window.cfMockRecovery={server_day:'2026-12-30',revision:0,recovery:false,protected:false};
+ });
+ await page.goto('/');await page.locator('[data-destination=garden]').click();
+ const panel=page.locator('#cloudStageDraftPanel'),draft=page.locator('#cloudStageDraftText'),apply=page.locator('#cloudStageDraftApply'),stage=page.locator('#cloudReviewStage'),read=page.locator('#cloudReviewRead'),mode=page.locator('#cloudStageMode'),target=page.locator('#cloudStageTarget');
+ await expect(read).toBeVisible();await expect(panel).toBeHidden();await expect(apply).toBeDisabled();
+ const local=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2')),before=await page.evaluate(()=>JSON.stringify(window.cfMockSnapshot));
+ await read.click();await expect(draft).toContainText('今日恢复状态尚未核对');await expect(apply).toBeEnabled();
+ await target.fill('5');await apply.click();await expect(mode).toHaveValue('maintain');await expect(target).toHaveValue('5');
+ await expect(page.locator('#cloudPetActionStatus')).toContainText('需本人主动保存');
+ await page.locator('#cloudRecoveryRead').click();await expect(draft).toContainText('可继续观察');await apply.click();await expect(mode).toHaveValue('observe');
+ await page.evaluate(()=>{window.cfMockRecovery.protected=true});await page.locator('#cloudRecoveryRead').click();
+ await expect(draft).toContainText('优先恢复');await apply.click();await expect(mode).toHaveValue('recover');
+ await page.screenshot({path:test.info().outputPath('cloud-next-stage-draft.png'),fullPage:true});
+ await stage.selectOption('2026-12-02');await expect(panel).toBeHidden();await expect(apply).toBeDisabled();
+ await stage.selectOption('2026-12-16');await expect(panel).toBeHidden();
+ await page.evaluate(()=>{window.cfMockReview.report.joint.metrics.muscle.delta=8});
+ await read.click();await expect(page.locator('#cloudReviewStatus')).toContainText('暂不可用');await expect(panel).toBeHidden();
+ expect(await page.evaluate(()=>JSON.stringify(window.cfMockSnapshot))).toBe(before);
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(local);
+ expect(await page.evaluate(()=>window.cfMockRpcCalls.every(n=>['cf_game_snapshot','cf_stage_review_preview','cf_daily_recovery_status'].includes(n)))).toBe(true);
+ await expect(page.locator('#cloudPetWallet')).toHaveText('星星 3 · 零食 1 · 星徽 2');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+});
