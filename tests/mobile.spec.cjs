@@ -1898,3 +1898,50 @@ test('descriptive composition ranges and matched water readings are observationa
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  await page.screenshot({path:test.info().outputPath('composition-spread-observation.png'),fullPage:true});
 });
+
+
+test('cloud composition ranges validate optional evidence without modifying rewards or records',async({page})=>{
+ await mockSdk(page,true);
+ await page.addInitScript(()=>{
+   window.cfMockSnapshot={data:{schema_version:1,server_day:'2026-12-16',coins:3,food:1,care:{tokens:0},stage_goal:{stage_start:'2026-12-16',stage_end:'2026-12-29',version:0,mode:'observe',target:7},pets:[]}};
+   const joint=(prior,recent)=>({prior,recent,delta:recent-prior});
+   const metric=(prior,recent)=>({prior_n:3,recent_n:3,...joint(prior,recent)});
+   const range=(a,b,c,d,overlap)=>({prior:{min:a,max:b},recent:{min:c,max:d},overlap});
+   window.cfMockReview={revision:0,action:null,awarded:false,report:{rule_version:1,stage_start:'2026-12-02',stage_end:'2026-12-15',goal_mode:'observe',goal_version:1,goal_target:7,care_days:1,rest_days:1,special_days:0,met:false,trend_available:true,metrics:{weight:metric(160,158),fat:metric(25,24),muscle:metric(32,31),water:metric(51,50),sleep:metric(7,7)},joint:{rule_version:1,prior_n:3,recent_n:3,inconsistent:0,ready:true,metrics:{weight:joint(160,158),fat:joint(25,24),muscle:joint(32,31),fatMass:joint(20,18.96)},spread:{fatMass:range(19,21,18,20,true),muscle:range(32,33,30,31,false)},water:{prior_n:3,recent_n:3,prior:51,recent:50}}}};
+   window.cfSpreadOriginal=JSON.stringify(window.cfMockReview);
+ });
+ await page.goto('/');await page.locator('[data-destination=garden]').click();
+ const form=page.locator('#cloudReviewForm'),status=page.locator('#cloudReviewStatus'),list=page.locator('#cloudReviewMetrics'),read=page.locator('#cloudReviewRead');
+ const localBefore=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await read.click();await expect(form).toBeVisible();
+ await expect(list).toContainText('估算脂肪量观察范围：前7天 19.00–21.00 kg / 后7天 18.00–20.00 kg');
+ await expect(list).toContainText('范围重叠，难以区分变化');
+ await expect(list).toContainText('范围未重叠，仍不能证明真实变化');
+ await expect(list).toContainText('51.00% → 50.00%');
+ await expect(list).toContainText('不要为缩小波动而限制饮水或补称');
+ await page.screenshot({path:test.info().outputPath('cloud-composition-spread.png'),fullPage:true});
+ for(const fault of ['overlap','median','bounds','count','null','partial','unready','numericString']){
+   await page.evaluate(fault=>{
+     window.cfMockReview=JSON.parse(window.cfSpreadOriginal);const r=window.cfMockReview.report,j=r.joint;
+     if(fault==='overlap')j.spread.fatMass.overlap=false;
+     if(fault==='median')j.spread.fatMass.prior.min=20.5;
+     if(fault==='bounds')j.spread.muscle.recent.min=0;
+     if(fault==='count')j.water.prior_n=4;
+     if(fault==='null')j.water.prior=null;
+     if(fault==='partial')delete j.spread;
+     if(fault==='unready'){j.prior_n=2;j.ready=false;j.metrics={};r.trend_available=false;}
+     if(fault==='numericString')j.spread.fatMass.prior.min='19';
+   },fault);
+   await read.click();await expect(form).toBeHidden();await expect(status).toContainText('暂不可用');await expect(list).toBeEmpty();
+ }
+ await page.evaluate(()=>{window.cfMockReview=JSON.parse(window.cfSpreadOriginal);window.cfMockReview.report.joint.water={prior_n:2,recent_n:3,prior:null,recent:null}});
+ await read.click();await expect(form).toBeVisible();
+ await expect(list).toContainText('同日水分：前7天 2 日 / 后7天 3 日 · 样本不足');
+ await page.evaluate(()=>{const j=window.cfMockReview.report.joint;delete j.spread;delete j.water});
+ await read.click();await expect(form).toBeVisible();
+ await expect(list).toContainText('旧版联合报告未提供观察范围及同日水分覆盖');
+ await expect(page.locator('#cloudPetWallet')).toHaveText('星星 3 · 零食 1 · 星徽 0');
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(localBefore);
+ expect(await page.evaluate(()=>window.cfMockRpcCalls)).toEqual(['cf_game_snapshot',...Array(11).fill('cf_stage_review_preview')]);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+});
