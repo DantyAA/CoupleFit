@@ -2284,3 +2284,32 @@ test('cloud stage habit evidence is bounded, historically preserved and read-onl
  expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(before);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
 });
+
+
+test('historical prize draft has exact band boundaries and never settles a competition',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-12-30T12:00:00Z'));
+ await page.goto('/');await page.locator('[data-tab=race]').click();
+ const result=await page.evaluate(()=>{
+   const points=[0,2,2.001,5,5.001,10,10.001,15,15.001,20,20.001,25,25.001,30,30.001,100];
+   return {small:points.map(x=>draftPrizeAmount(300,x)),large:points.map(x=>draftPrizeAmount(700,x)),
+      invalid:[-1,101,NaN,Infinity,null,'3',undefined].map(x=>draftPrizeAmount(300,x)),invalidBase:draftPrizeAmount(301,10)};
+ });
+ expect(result.small).toEqual([0,0,240,240,270,270,300,300,360,360,420,420,480,480,600,600]);
+ expect(result.large).toEqual([0,0,560,560,630,630,700,700,840,840,980,980,1120,1120,1400,1400]);
+ expect(result.invalid).toEqual(Array(7).fill(null));expect(result.invalidBase).toBeNull();
+ const before=await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()));
+ const draft=page.locator('#draftPrizeRules');
+ await draft.locator('summary').click();
+ await expect(draft).toContainText('尚待最终确认');
+ await expect(draft).toContainText('不能直接代入奖金表');
+ await expect(draft.locator('tbody tr')).toHaveCount(8);
+ await expect(draft.locator('tbody tr').last()).toContainText('¥1400');
+ await expect(draft).toContainText('目前不计算胜负、不付款、不改变宠物资源');
+ await expect(page.locator('[data-race-round="grand"]')).toContainText('尚未结算');
+ await page.screenshot({path:test.info().outputPath('historical-prize-draft.png'),fullPage:true});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ expect(await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()))).toBe(before);
+ await page.locator('#dailyJudgeDate').fill('2026-12-06');
+ await expect(draft).toHaveCount(1);
+ await expect(page.locator('[data-race-round="small-1"]')).toContainText('尚未结算');
+});
