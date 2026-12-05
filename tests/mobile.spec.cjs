@@ -115,6 +115,12 @@ export function createClient(){
  if(window.cfMockStageLost)return {error:{code:'network'}};
  return {data:{...g,user_id:user.id}};
 
+ }if(name==='cf_stage_review_history'){
+ const h=window.cfMockStageArchive?.[args.p_start];
+ if(!h||window.cfMockStageArchiveUnavailable)return {error:{code:'PGRST202'}};
+ const data=structuredClone(h);
+ if(window.cfMockStageArchiveDelay)await new Promise(resolve=>{window.cfMockStageArchiveRelease=resolve});
+ return {data};
  }if(name==='cf_stage_review_preview'){
  const p=window.cfMockReview;if(!p||p.report.stage_start!==args.p_start)return {error:{code:'22023'}};
  return {data:structuredClone(p)};
@@ -2024,5 +2030,56 @@ test('explicit stage review version history preserves legacy and avoids duplicat
  await page.locator('#who').selectOption('女方');await expect(history).toBeHidden();await expect(items).toHaveCount(0);
  await page.reload();await page.locator('[data-tab=check]').click();await page.locator('#who').selectOption('男方');
  await history.locator('summary').click();await expect(items).toHaveCount(3);expect(await read()).toEqual(changed);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+});
+
+
+test('cloud stage review archive is explicit, validates versions and never writes rewards',async({page})=>{
+ await mockSdk(page,true);
+ await page.addInitScript(()=>{
+   window.cfMockSnapshot={data:{schema_version:1,server_day:'2026-12-30',coins:3,food:1,care:{tokens:2},stage_goal:{stage_start:'2026-12-30',stage_end:'2027-01-12',version:0,mode:'observe',target:7},pets:[]}};
+   const metric=(prior,recent)=>({prior_n:3,recent_n:3,prior,recent,delta:recent-prior});
+   const stage='2026-12-02',report={rule_version:1,stage_start:stage,stage_end:'2026-12-15',goal_mode:'observe',goal_version:1,goal_target:7,care_days:1,rest_days:1,special_days:0,met:false,trend_available:false,metrics:{weight:metric(160,158),fat:metric(25,24),muscle:metric(32,31),water:metric(51,50),sleep:metric(7,7)}};
+   const h={stage_start:stage,latest_revision:3,earliest_revision:2,history_complete:false,versions:[{revision:2,action:'continue',awarded:false,reviewed_at:'2026-12-16T08:00:00+00:00',report},{revision:3,action:'recover',awarded:true,reviewed_at:'2026-12-17T08:00:00+00:00',report:{...report,metrics:{...report.metrics,fat:metric(25,23)}}}]};
+   window.cfMockStageArchive={[stage]:h,'2026-12-16':{stage_start:'2026-12-16',latest_revision:0,earliest_revision:null,history_complete:true,versions:[]}};
+   window.cfArchiveOriginal=JSON.stringify(h);
+ });
+ await page.goto('/');await page.locator('[data-destination=garden]').click();
+ const select=page.locator('#cloudReviewStage'),read=page.locator('#cloudStageArchiveRead'),status=page.locator('#cloudStageArchiveStatus'),list=page.locator('#cloudStageArchiveList'),refresh=page.locator('#cloudPetRefresh');
+ await expect(read).toBeVisible();await expect(status).toContainText('尚未读取');
+ expect(await page.evaluate(()=>window.cfMockRpcCalls)).toEqual(['cf_game_snapshot']);
+ const local=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await select.selectOption('2026-12-02');await read.click();
+ await expect(status).toContainText('早期版本未归档');await expect(list.locator('li')).toHaveCount(2);
+ await expect(list.locator('summary').first()).toContainText('版本 3');await list.locator('summary').first().click();
+ await expect(list.locator('li').first()).toContainText('25.00 → 23.00');await expect(list.locator('li').first()).toContainText('当时已获得阶段星徽');
+ await expect(list.locator('li').first()).toContainText('旧报告无同日联合观察');
+ await list.locator('summary').nth(1).click();await expect(list.locator('li').nth(1)).toContainText('25.00 → 24.00');
+ await page.screenshot({path:test.info().outputPath('cloud-stage-review-history.png'),fullPage:true});
+ for(const fault of ['stage','revision','complete','order','date','report','award']){
+   await page.evaluate(fault=>{
+     const h=JSON.parse(window.cfArchiveOriginal);window.cfMockStageArchive['2026-12-02']=h;
+     if(fault==='stage')h.stage_start='2026-12-16';
+     if(fault==='revision')h.latest_revision=4;
+     if(fault==='complete')h.history_complete=true;
+     if(fault==='order')h.versions.reverse();
+     if(fault==='date')h.versions[0].reviewed_at='invalid';
+     if(fault==='report')h.versions[0].report.metrics.fat.prior_n=8;
+     if(fault==='award'){h.versions[0].awarded=true;h.versions[1].awarded=false;}
+   },fault);
+   await read.click();await expect(status).toContainText('不视为空历史');await expect(list).toBeEmpty();
+ }
+ await page.evaluate(()=>{window.cfMockStageArchive['2026-12-02']=JSON.parse(window.cfArchiveOriginal);window.cfMockStageArchiveDelay=true});
+ await read.click();await expect(status).toContainText('正在读取');await expect(refresh).toBeDisabled();await expect(select).toBeDisabled();
+ await page.waitForFunction(()=>typeof window.cfMockStageArchiveRelease==='function');
+ await page.evaluate(()=>{window.cfMockStageArchiveDelay=false;window.cfMockStageArchiveRelease()});
+ await expect(status).toContainText('已读取 2 个版本');await expect(select).toBeEnabled();
+ await select.selectOption('2026-12-16');await expect(list).toBeEmpty();await expect(status).toContainText('尚未读取');
+ await read.click();await expect(status).toContainText('本人尚无已确认复核');
+ await page.evaluate(()=>{window.cfMockStageArchiveUnavailable=true});await read.click();await expect(status).toContainText('尚未部署');await expect(list).toBeEmpty();
+ await refresh.click();await expect(status).toContainText('尚未读取');await expect(list).toBeEmpty();
+ await expect(page.locator('#cloudPetWallet')).toHaveText('星星 3 · 零食 1 · 星徽 2');
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(local);
+ expect(await page.evaluate(()=>window.cfMockRpcCalls.every(x=>['cf_game_snapshot','cf_stage_review_history'].includes(x)))).toBe(true);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
 });
