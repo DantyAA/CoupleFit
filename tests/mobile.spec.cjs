@@ -2196,3 +2196,45 @@ test('shared stage evidence distinguishes personal direction and uncertain compo
  expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(before);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
 });
+
+
+test('stage habit evidence distinguishes categories, excludes invalid events and preserves review snapshots',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-12-16T12:00:00Z'));
+ await page.goto('/');await page.locator('[data-tab=check]').click();await page.locator('#who').selectOption('男方');
+ await page.evaluate(()=>{
+  const s=JSON.parse(localStorage.getItem('cf-love-pet-v2'))||pet;
+  s.habits={};s.claimed=[];s.stageGoals={};s.stageReviews={};s.stageReviewHistory={};
+  const add=(who,day,kind,claimed=true)=>{const e=healthHabitEvent(who,day,kind,day);s.habits[e.key]=e;if(claimed)s.claimed.push(e.key)};
+  add('男方','2026-12-02','meal');add('男方','2026-12-02','movement');add('男方','2026-12-03','rest');add('男方','2026-12-04','sleep');
+  add('男方','2026-12-05','meal',false);add('男方','2026-12-17','meal');add('男方','2026-12-16','rest');
+  add('女方','2026-12-03','meal');add('女方','2026-12-03','sleep');add('男方','2026-12-01','sleep');
+  s.habits.fake={who:'男方',day:'2026-12-05',kind:'rest',slot:'activity'};s.claimed.push('fake');
+  localStorage.setItem('cf-love-pet-v2',JSON.stringify(s));drawStage();
+ });
+ const current=page.locator('#stageHabitEvidenceCurrent'),completed=page.locator('#stageHabitEvidenceCompleted');
+ await expect(current).toContainText('已记录 1 日：均衡饮食 0 日 · 计划内活动 0 日 · 主动恢复 1 日');
+ await expect(completed).toContainText('已记录 3 日：均衡饮食 1 日 · 计划内活动 1 日 · 主动恢复 1 日 · 睡眠照护 1 日');
+ await expect(page.locator('#stageSummary')).toContainText('健康日 2/7');
+ const before=await page.evaluate(()=>JSON.parse(localStorage.getItem('cf-love-pet-v2')));
+ await page.locator('#saveStageReview').click();
+ const key='stage-review|男方|2026-12-02';
+ const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('cf-love-pet-v2')));
+ expect(saved.stageReviews[key].habitEvidence).toEqual({rule:1,recordedDays:3,mealDays:1,movementDays:1,restDays:1,sleepDays:1});
+ for(const field of ['coins','food','careTokens','claimed','ledger','owned'])expect(saved[field]).toEqual(before[field]);
+ await page.locator('#saveStageReview').click();
+ expect(await page.evaluate(key=>JSON.parse(localStorage.getItem('cf-love-pet-v2')).stageReviewHistory[key].length,key)).toBe(1);
+ await page.evaluate(()=>{
+  const s=JSON.parse(localStorage.getItem('cf-love-pet-v2')),e=healthHabitEvent('男方','2026-12-04','meal','2026-12-04');
+  s.habits[e.key]=e;s.claimed.push(e.key);localStorage.setItem('cf-love-pet-v2',JSON.stringify(s));drawStage();
+ });
+ await expect(completed).toContainText('均衡饮食 2 日');
+ await page.locator('#stageHistory summary').click();
+ await expect(page.locator('#stageHistoryList')).toContainText('均衡饮食 1 日');
+ await page.screenshot({path:test.info().outputPath('stage-habit-evidence.png'),fullPage:true});
+ await page.locator('#who').selectOption('女方');
+ await expect(completed).toContainText('已记录 1 日：均衡饮食 1 日 · 计划内活动 0 日 · 主动恢复 0 日 · 睡眠照护 1 日');
+ await expect(current).toContainText('已记录 0 日');
+ await page.locator('#who').selectOption('男方');
+ await expect(completed).toContainText('不要求补打卡');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+});
