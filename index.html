@@ -273,10 +273,15 @@ function healthHabitEvent(who,day,kind,today){
  const [slot,label,food]=definitions[kind];return {who,day,kind,slot,label,key:'habit|'+who+'|'+day+'|'+slot,coins:1,food,xp:2};
 }
 // A partially migrated snapshot must never earn a second credit for an existing slot.
-function habitSlotRecorded(snapshot,key){
+function creditKeyRecorded(snapshot,key){
  return (Array.isArray(snapshot.claimed)&&snapshot.claimed.includes(key))||
-  (!!snapshot.habits&&Object.hasOwn(snapshot.habits,key))||
   (Array.isArray(snapshot.ledger)&&snapshot.ledger.some(e=>e?.key===key));
+}
+function habitSlotRecorded(snapshot,key){
+ return creditKeyRecorded(snapshot,key)||(!!snapshot.habits&&Object.hasOwn(snapshot.habits,key));
+}
+function safeCreditAmounts(amounts){
+ return amounts.every(([n,delta])=>Number.isSafeInteger(n)&&n>=0&&Number.isSafeInteger(n+delta)&&n+delta>=0);
 }
 function applyHealthHabit(snapshot,event,today=petDay(),rows=[],formSpecial=false){
  if(!snapshot||!event||!validHealthDay(today,today)||!validHealthDay(event.day,today))return false;
@@ -292,7 +297,7 @@ function applyHealthHabit(snapshot,event,today=petDay(),rows=[],formSpecial=fals
  const planVersion=event.planVersion??(canonical.day===today?version:0);
  if(!Number.isSafeInteger(planVersion)||planVersion<0||(canonical.day===today&&planVersion!==version))return false;
  const amounts=[[snapshot.coins,canonical.coins],[snapshot.food,canonical.food],[p.xp,canonical.xp]];
- if(amounts.some(([n,delta])=>!Number.isSafeInteger(n)||n<0||!Number.isSafeInteger(n+delta)))return false;
+ if(!safeCreditAmounts(amounts))return false;
  snapshot.habits??={};
  snapshot.claimed.push(canonical.key);
  snapshot.habits[canonical.key]={who:canonical.who,day:canonical.day,kind:canonical.kind,slot:canonical.slot,planVersion};
@@ -325,14 +330,16 @@ function eligibleCareDays(snapshot,who,today){
 function claimCareMilestone(snapshot,who,today){
  const days=eligibleCareDays(snapshot,who,today),earned=Math.floor(days/7);
  if(!snapshot.owned?.[snapshot.active]||!Array.isArray(snapshot.claimed)||!Array.isArray(snapshot.ledger))return false;
- let count=0;
- for(let tier=1;tier<=earned;tier++){
+ const pending=Array.from({length:earned},(_,i)=>i+1).filter(tier=>!creditKeyRecorded(snapshot,'care-milestone|'+who+'|'+tier));
+ const tokens=snapshot.careTokens??0;
+ if(!pending.length||!safeCreditAmounts([[tokens,pending.length]]))return false;
+ for(const tier of pending){
   const key='care-milestone|'+who+'|'+tier;
-  if(snapshot.claimed.includes(key))continue;
-  snapshot.claimed.push(key);snapshot.careTokens=(snapshot.careTokens||0)+1;count++;
+  snapshot.claimed.push(key);
   snapshot.ledger.push({day:today,label:who+' · 健康习惯纪念 '+tier,coins:0,food:0,tokens:1,key,pet:snapshot.active});
  }
- return count>0;
+ snapshot.careTokens=tokens+pending.length;
+ return true;
 }
 function unlockCareKeepsake(snapshot,today){
  const p=snapshot.owned?.[snapshot.active];
@@ -439,7 +446,7 @@ function assessStage(snapshot,rows,who,periodStart,today){
  const {careDays,restDays,habitEvidence}=counts,goal=stageGoal(snapshot,who,period.start),claimed=new Set(snapshot.claimed||[]);
  const trend=assessHealthTrend(rows,who,period.end);
  const key='stage-review|'+who+'|'+period.start;
- return {period,goal,careDays,restDays,habitEvidence,trend,composition:stageCompositionEvidence(trend),key,met:careDays>=goal.target,issued:claimed.has(key),saved:snapshot.stageReviews?.[key]||null};
+ return {period,goal,careDays,restDays,habitEvidence,trend,composition:stageCompositionEvidence(trend),key,met:careDays>=goal.target,issued:creditKeyRecorded(snapshot,key),saved:snapshot.stageReviews?.[key]||null};
 }
 // Existing latest-only records become the first known version on an explicit save.
 // Do not infer missing historical values or mutate the stored old review.
@@ -456,6 +463,8 @@ function saveStageReview(snapshot,rows,who,periodStart,action,today){
  // A recovery day is a valid alternative. No direction or size of body change affects payout.
  const eligible=report.met||(action==='recover'&&report.restDays>0);
  const grant=eligible&&!report.issued;
+ const tokens=snapshot.careTokens??0;
+ if(grant&&!safeCreditAmounts([[tokens,1]]))return false;
  const review={action,day:today,goalMode:report.goal.mode,target:report.goal.target,careDays:report.careDays,restDays:report.restDays,habitEvidence:report.habitEvidence,trendAvailable:report.composition.status==='observe'||report.composition.status==='muscle-review',composition:report.composition,observations:stageObservedComposition(report.trend.paired)};
  if(!grant&&report.saved&&JSON.stringify(report.saved)===JSON.stringify(review))return false;
  const versions=stageReviewVersions(snapshot,report.key);
@@ -463,7 +472,7 @@ function saveStageReview(snapshot,rows,who,periodStart,action,today){
  snapshot.stageReviewHistory[report.key]=[...versions,review].map(v=>JSON.parse(JSON.stringify(v)));
  snapshot.stageReviews??={};snapshot.stageReviews[report.key]=review;
  if(grant){
-  snapshot.claimed.push(report.key);snapshot.careTokens=(snapshot.careTokens||0)+1;
+  snapshot.claimed.push(report.key);snapshot.careTokens=tokens+1;
   snapshot.ledger.push({day:today,label:who+' · 阶段健康复核 '+report.period.start,coins:0,food:0,tokens:1,key:report.key,pet:snapshot.active});
  }
  return true;
@@ -473,14 +482,23 @@ function measurementRewardEligible(row,today){
  // Reuse input-quality validation for first credit, not an outcome target.
  return validateMeasurementInput(row,today)===null;
 }
+// Fixed first credit, never based on the measured change.
+function applyMeasurementCredit(snapshot,row,today){
+ if(!snapshot||!validHealthDay(today,today)||!measurementRewardEligible(row,today))return false;
+ const p=snapshot.owned?.[snapshot.active],key=row.who+'|'+row.date;
+ if(!p||!Array.isArray(snapshot.claimed)||!Array.isArray(snapshot.ledger)||
+    creditKeyRecorded(snapshot,key)||!safeCreditAmounts([[snapshot.coins,1],[snapshot.food,1],[p.xp,5]]))return false;
+ snapshot.claimed.push(key);
+ snapshot.coins+=1;snapshot.food+=1;p.xp+=5;
+ snapshot.ledger.push({day:today,measurementDay:row.date,label:'健康记录 '+key,coins:1,food:1,key,pet:snapshot.active,xp:5});
+ return true;
+}
 function petReward(rows){
  let count=0;
+ if(!Array.isArray(rows))return;
  if(petCommit(()=>{
-  for(const r of rows){
-   if(!measurementRewardEligible(r,petDay()))continue;
-   const key=r.who+'|'+r.date;if(pet.claimed.includes(key))continue;
-   pet.claimed.push(key);ledger('健康记录 '+key,1,1,key);currentPet().xp+=5;count++;
-  }
+  const today=petDay();
+  for(const r of rows)if(applyMeasurementCredit(pet,r,today))count++;
   return count>0;
  })&&count)$('petMessage').textContent='健康记录奖励到账：零食 +'+count+'，星星 +'+count+'，经验 +'+(count*5);
 }
@@ -739,7 +757,7 @@ function drawHabits(){
  $('careMode').value=plan.mode;
  $('carePlanHint').textContent=careModes[plan.mode]+' · '+(plan.version?'版本 '+plan.version+' · '+plan.day:'默认安排')+(recovery?' · 当前安排或身体状态启用恢复保护，运动不作为要求。':' · 运动或恢复均可。');
  const days=eligibleCareDays(snapshot,who,day),earned=Math.floor(days/7);
- const issued=Array.from({length:earned},(_,i)=>'care-milestone|'+who+'|'+(i+1)).filter(k=>snapshot.claimed.includes(k)).length;
+ const issued=Array.from({length:earned},(_,i)=>'care-milestone|'+who+'|'+(i+1)).filter(k=>creditKeyRecorded(snapshot,k)).length;
  $('careMilestoneStatus').textContent='累计 '+days+' 个健康日 · 已领取 '+issued+' 枚 · 可领取 '+(earned-issued)+' 枚';
  $('claimCareMilestone').disabled=issued>=earned;
  drawStage();

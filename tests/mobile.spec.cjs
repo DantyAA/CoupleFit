@@ -2363,3 +2363,47 @@ test('local habit ledger rejects forged rewards and partial-history replay witho
  await page.screenshot({path:test.info().outputPath('habit-ledger-replay-protection.png'),fullPage:true});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
 });
+
+
+test('measurement and milestone credits reject legacy replay and unsafe balances',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-12-16T12:00:00Z'));
+ await page.goto('/');
+ const result=await page.evaluate(()=>{
+ const today='2026-12-16',who='男方',seed=JSON.parse(JSON.stringify(readLove('pet-v2',null)||pet));
+ const row={who,date:'2026-12-05',weight:'160',fat:'25',unwell:true};
+const key=who+'|'+row.date,rejected=[],clone=s=>JSON.parse(JSON.stringify(s));
+const reject=(change,r=row)=>{const s=clone(seed);change(s);const before=JSON.stringify(s);rejected.push(!applyMeasurementCredit(s,r,today)&&JSON.stringify(s)===before)};
+reject(s=>s.claimed.push(key));reject(s=>s.ledger.push({key}));
+reject(s=>{s.coins=Number.MAX_SAFE_INTEGER});reject(s=>{s.food=-1});reject(s=>{s.owned[s.active].xp=Number.MAX_SAFE_INTEGER});
+reject(s=>{s.coins='2'});reject(s=>{s.ledger=null});reject(s=>{}, {...row,date:'2026-12-17'});
+reject(s=>{}, {...row,fat:99});reject(s=>{}, {...row,who:'未知'});
+const s=clone(seed),first=applyMeasurementCredit(s,row,today),beforeReplay=JSON.stringify(s),replay=applyMeasurementCredit(s,{...row,weight:'150'},today),unchanged=JSON.stringify(s)===beforeReplay,other=applyMeasurementCredit(s,{...row,who:'女方'},today);
+const totals=[s.coins-seed.coins,s.food-seed.food,s.owned[s.active].xp-seed.owned[seed.active].xp];
+const stage=clone(seed);
+for(let i=2;i<=8;i++){const day='2026-12-0'+i;applyHealthHabit(stage,healthHabitEvent(who,day,'rest',day),today)}
+stage.ledger.push({key:'care-milestone|男方|1'});
+const beforeCare=JSON.stringify(stage),careBlocked=!claimCareMilestone(stage,who,today)&&beforeCare===JSON.stringify(stage);
+const stageKey='stage-review|男方|2026-12-02';stage.ledger.push({key:stageKey});
+const tokenBefore=stage.careTokens??0,rows=[],saved=saveStageReview(stage,rows,who,'2026-12-02','recover',today);
+const reviewBlocked=assessStage(stage,rows,who,'2026-12-02',today).issued&&(stage.careTokens??0)===tokenBefore&&!stage.claimed.includes(stageKey);
+const fresh=clone(stage);fresh.ledger=fresh.ledger.filter(e=>!['care-milestone|男方|1',stageKey].includes(e.key));fresh.careTokens=Number.MAX_SAFE_INTEGER;
+const beforeOverflow=JSON.stringify(fresh),overflowBlocked=!claimCareMilestone(fresh,who,today)&&!saveStageReview(fresh,rows,who,'2026-12-02','adjust',today)&&JSON.stringify(fresh)===beforeOverflow;
+fresh.careTokens=0;
+const care=claimCareMilestone(fresh,who,today),review=saveStageReview(fresh,rows,who,'2026-12-02','adjust',today);
+return {rejected,first,replay,unchanged,other,totals,careBlocked,saved,reviewBlocked,overflowBlocked,care,review,tokens:fresh.careTokens};
+ });
+ expect(result).toEqual({"rejected":[true,true,true,true,true,true,true,true,true,true],"first":true,"replay":false,"unchanged":true,"other":true,"totals":[2,2,10],"careBlocked":true,"saved":true,"reviewBlocked":true,"overflowBlocked":true,"care":true,"review":true,"tokens":2});
+ await page.evaluate(()=>{
+  const s=JSON.parse(JSON.stringify(readLove('pet-v2',null)||pet)),day=petDay();
+  s.ledger.push({day,label:'旧体测奖励',coins:1,food:1,key:'男方|'+day,pet:s.active});
+  localStorage.setItem('cf-love-pet-v2',JSON.stringify(s));
+ });
+ await page.reload();await page.locator('[data-tab=check]').click();await page.locator('#who').selectOption('男方');
+ const before=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await page.locator('#weight').fill('160');await page.locator('#form button').click();
+ await expect(page.locator('#status')).toHaveText('已保存');
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(before);
+ await page.locator('[data-tab=home]').click();await page.locator('[data-destination=garden]').click();
+ await page.screenshot({path:test.info().outputPath('measurement-milestone-ledger-guard.png'),fullPage:true});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+});
