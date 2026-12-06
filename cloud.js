@@ -248,7 +248,9 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
       !validCount(j.inconsistent)||j.prior_n+j.recent_n+j.inconsistent+r.special_days>14||
       typeof j.ready!=='boolean'||j.ready!==(j.prior_n>=3&&j.recent_n>=3)||
       !j.metrics||typeof j.metrics!=='object'||Array.isArray(j.metrics))return false;
-   if(!['weight','fat','muscle'].every(k=>j.prior_n<=r.metrics[k].prior_n&&j.recent_n<=r.metrics[k].recent_n))return false;
+   // Inconsistent joint dates also require all three valid marginal measurements.
+   if(!['weight','fat','muscle'].every(k=>j.prior_n<=r.metrics[k].prior_n&&j.recent_n<=r.metrics[k].recent_n&&
+      j.prior_n+j.recent_n+j.inconsistent<=r.metrics[k].prior_n+r.metrics[k].recent_n))return false;
    if(r.trend_available!==(j.ready&&j.inconsistent===0&&r.special_days===0))return false;
    if(!j.ready)return Object.keys(j.metrics).length===0&&!Object.hasOwn(j,'spread')&&!Object.hasOwn(j,'water');
    return validStageSpread(r)&&Object.keys(j.metrics).length===4&&Object.entries(jointStageMetrics).every(([k,[,,lo,hi]])=>{
@@ -269,13 +271,18 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
  }
  function validStagePreview(p,stage){
    const r=p?.report;
-   if(!r||r.rule_version!==1||r.stage_start!==stage||Date.parse(r.stage_end)-Date.parse(stage)!==13*stageDayMs||
+   if(!r||r.rule_version!==1||!validCompanionDay(stage)||r.stage_start!==stage||!validCompanionDay(r.stage_end)||Date.parse(r.stage_end)-Date.parse(stage)!==13*stageDayMs||
       !validCount(p.revision)||typeof p.awarded!=='boolean'||
       (p.revision===0?(p.action!==null||p.awarded):!Object.hasOwn(stageActions,p.action))||
       !Object.hasOwn(stageModes,r.goal_mode)||!validCount(r.goal_version)||!Number.isInteger(r.goal_target)||r.goal_target<1||r.goal_target>14||
       ![r.care_days,r.rest_days,r.special_days].every(n=>validCount(n)&&n<=14)||r.rest_days>r.care_days||
       typeof r.met!=='boolean'||r.met!==(r.care_days>=r.goal_target)||typeof r.trend_available!=='boolean')return false;
-   return Object.keys(stageMetrics).every(k=>validStageMetric(k,r.metrics?.[k]))&&validStageJoint(r)&&validCloudHabitEvidence(r,14);
+   const keys=Object.keys(stageMetrics);
+   if(!keys.every(k=>validStageMetric(k,r.metrics?.[k])))return false;
+   // Special days are excluded from all marginal counts. Different metrics can
+   // occur on different dates, but each disjoint week needs at least its maximum count.
+   const minimumOrdinary=Math.max(...keys.map(k=>r.metrics[k].prior_n))+Math.max(...keys.map(k=>r.metrics[k].recent_n));
+   return minimumOrdinary+r.special_days<=14&&validStageJoint(r)&&validCloudHabitEvidence(r,14);
  }
  // Read-only, qualitative suggestion. Unknown current recovery never implies permission to intensify.
  function cloudNextStagePlan(p,currentMode,recovery){

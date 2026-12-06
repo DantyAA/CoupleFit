@@ -2764,3 +2764,36 @@ test('cloud stage marginal evidence rejects invalid units and deltas before conf
  await expect(page.locator('#cloudPetWallet')).toHaveText('星星 3 · 零食 1 · 星徽 2');
  await page.screenshot({path:test.info().outputPath('cloud-stage-marginal-evidence.png'),fullPage:true});
 });
+
+
+test('cloud stage coverage rejects impossible distinct dates and joint inconsistency counts',async({page})=>{
+ await mockSdk(page,true);
+ await page.addInitScript(()=>{
+  window.cfMockSnapshot={data:{schema_version:1,server_day:'2026-12-16',coins:3,food:1,care:{tokens:2},stage_goal:{stage_start:'2026-12-16',stage_end:'2026-12-29',version:1,mode:'observe',target:7},pets:[]}};
+  const m=(prior,recent)=>({prior_n:4,recent_n:4,prior,recent,delta:recent-prior}),j=(prior,recent)=>({prior,recent,delta:recent-prior});
+  window.cfMockReview={revision:0,action:null,awarded:false,report:{rule_version:1,stage_start:'2026-12-02',stage_end:'2026-12-15',goal_mode:'observe',goal_version:1,goal_target:7,care_days:1,rest_days:1,special_days:1,met:false,trend_available:false,metrics:{weight:m(160,158),fat:m(25,24),muscle:m(32,31),water:m(51,50),sleep:m(7,7)},joint:{rule_version:1,prior_n:3,recent_n:4,inconsistent:1,ready:true,metrics:{weight:j(160,158),fat:j(25,24),muscle:j(32,31),fatMass:j(20,18.96)}}}};
+  window.cfCoverageOriginal=JSON.stringify(window.cfMockReview);
+ });
+ await page.goto('/');await page.locator('[data-destination=garden]').click();
+ const read=page.locator('#cloudReviewRead'),form=page.locator('#cloudReviewForm'),status=page.locator('#cloudReviewStatus');
+ const before=await page.evaluate(()=>({local:localStorage.getItem('cf-love-pet-v2'),cloud:JSON.stringify(window.cfMockSnapshot)}));
+ await read.click();await expect(form).toBeVisible();
+ for(const fault of ['crossWeek','jointCount','legacyCoverage','date']){
+  await page.evaluate(fault=>{
+   window.cfMockReview=JSON.parse(window.cfCoverageOriginal);const r=window.cfMockReview.report;
+   if(fault==='crossWeek'){r.metrics.weight.prior_n=7;r.metrics.sleep.recent_n=7}
+   if(fault==='jointCount')r.joint.inconsistent=2;
+   if(fault==='legacyCoverage'){delete r.joint;r.special_days=7}
+   if(fault==='date')r.stage_end='2026-12-15T00:00:00Z';
+  },fault);
+  await read.click();await expect(status).toContainText('阶段报告暂不可用');await expect(form).toBeHidden();
+  await expect(page.locator('#cloudReviewMetrics')).toBeEmpty();
+  await form.evaluate(e=>e.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));
+ }
+ await page.evaluate(()=>{window.cfMockReview=JSON.parse(window.cfCoverageOriginal);window.cfMockReview.report.special_days=6});
+ await read.click();await expect(form).toBeVisible();
+ await expect(status).toContainText('特殊状态 6 天');
+ expect(await page.evaluate(()=>window.cfMockRpcCalls.every(n=>['cf_game_snapshot','cf_stage_review_preview'].includes(n)))).toBe(true);
+ expect(await page.evaluate(()=>({local:localStorage.getItem('cf-love-pet-v2'),cloud:JSON.stringify(window.cfMockSnapshot)}))).toEqual(before);
+ await page.screenshot({path:test.info().outputPath('cloud-stage-coverage-boundary.png'),fullPage:true});
+});
