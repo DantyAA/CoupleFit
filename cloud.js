@@ -726,6 +726,17 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
      case 'wish_selection':return prefix+'免费星愿收藏 · '+gameNames[e.species]+' · 健康资格日 '+e.earned_day+' · 不消耗星徽';
    }
  }
+ // Summarize only previously validated server credits; never infer unrecorded behavior or spendable balance.
+ function resourceHistoryDaily(h){
+  const rows=Array.from({length:14},(_,i)=>({day:new Date(Date.parse(h.end_day)-i*86400000).toISOString().slice(0,10),slots:{},coins:0,food:0,xp:0}));
+  const byDay=new Map(rows.map(row=>[row.day,row]));
+  for(const c of h.credits){
+    const row=byDay.get(c.day);
+    row.slots[c.slot]=c.kind;
+    row.coins+=c.coins;row.food+=c.food;row.xp+=c.xp;
+  }
+  return rows;
+}
  function attachResourceHistory(snapshot){
    const make=(tag,id,label)=>{const e=document.createElement(tag);if(id)e.id=id;if(label)e.textContent=label;return e};
    const panel=make('section','cloudHistoryPanel'),form=make('form','cloudHistoryForm'),label=make('label','','查询截止日（服务端 UTC）'),end=make('input','cloudHistoryEnd'),read=make('button','cloudHistoryRead','读取14天资源流水'),status=make('p','cloudHistoryStatus'),content=make('div','cloudHistoryContent');
@@ -745,6 +756,20 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
        }
        content.append(list);
      };
+     const daily=make('details','cloudHistoryDaily'),summary=make('summary','','按日核对健康入账（14天）');
+     daily.append(summary,make('p','','仅反映此区间本人已入账流水；未见入账不代表未完成健康行为，不要求补记录。以下为收入合计，不是当前余额或健康评分。'));
+     const dailyList=make('ul','cloudHistoryDailyRows');
+     for(const row of resourceHistoryDaily(h)){
+       const li=make('li','',row.day+' · '+Object.keys(row.slots).length+'/4 类已入账');
+       li.dataset.day=row.day;
+       for(const [slot,label] of [['measurement','体测'],['meal','饮食'],['activity','活动 / 恢复'],['sleep','睡眠']]){
+         const line=make('div','',label+'：'+(row.slots[slot]?dailyKinds[row.slots[slot]]+' · 已入账':'未见入账'));
+         line.dataset.slot=slot;li.append(line);
+       }
+       li.append(make('div','','收入：+'+row.coins+' 星星 / +'+row.food+' 零食 / +'+row.xp+' XP'));
+       dailyList.append(li);
+     }
+     daily.append(dailyList);content.append(daily);
      section('健康入账','cloudHistoryCredits',h.credits,c=>c.day+' · '+dailyKinds[c.kind]+' · +'+c.coins+' 星星 / +'+c.food+' 零食 / '+c.xp+' XP · '+(c.species===null?'经验尚未分配':'经验归属：'+gameNames[c.species])+' · '+(c.stage_start===null?'未记录计划版本':'原始计划 '+c.stage_start+' · 版本 '+c.goal_version));
      section('道具消费','cloudHistorySpends',h.spends,p=>p.day+' · '+historyItems[p.item]+' · '+gameNames[p.species]+' · −'+p.coins+' 星星 / −'+p.food+' 零食 · 请求 '+p.request_id);
      if(h.schema_version===2){

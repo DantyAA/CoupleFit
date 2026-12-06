@@ -1198,6 +1198,53 @@ function appendManagement(panel,who,day,today){
  panel.append(form);
 }
 
+// Read-only reconciliation: historical reservations stay reserved even if evidence is incomplete.
+// Matching local bookkeeping is not proof of medical outcomes or actual behavior.
+function localHealthLedgerAudit(snapshot,who,day,today){
+ if(!snapshot||!['男方','女方'].includes(who)||!validHealthDay(today,today)||!validHealthDay(day,today))return null;
+ const keys=[['measurement','体测',who+'|'+day],...[
+  ['meal','均衡饮食'],['activity','活动或恢复'],['sleep','睡眠照护']
+ ].map(([slot,label])=>[slot,label,'habit|'+who+'|'+day+'|'+slot])];
+ const available=Array.isArray(snapshot.claimed)&&Array.isArray(snapshot.ledger)&&
+  (snapshot.habits==null||(typeof snapshot.habits==='object'&&!Array.isArray(snapshot.habits)));
+ return keys.map(([slot,label,key])=>{
+  const result=(state)=>({slot,label,state});
+  if(!available)return result('unavailable');
+  const claims=snapshot.claimed.filter(k=>k===key).length;
+  const entries=snapshot.ledger.filter(e=>e?.key===key);
+  const hasHabit=slot!=='measurement'&&Object.hasOwn(snapshot.habits||{},key);
+  if(!claims&&!entries.length&&!hasHabit)return result('absent');
+  if(claims>1||entries.length>1)return result('conflict');
+  const h=hasHabit?snapshot.habits[key]:null;
+  const e=slot==='measurement'?null:healthHabitEvent(who,day,h?.kind,day);
+  if(hasHabit&&(!e||e.key!==key||h.who!==who||h.day!==day||h.slot!==slot))return result('conflict');
+  const row=entries[0];
+  if(row){
+   // Earlier versions may lack explicit provenance; never synthesize it from current records.
+   const expected=slot==='measurement'?{coins:1,food:1,xp:5}:slot==='meal'?{coins:1,food:1,xp:2}:{coins:1,food:0,xp:2};
+   for(const [field,value] of Object.entries(expected))if(Object.hasOwn(row,field)&&row[field]!==value)return result('conflict');
+   if(Object.hasOwn(row,'day')&&(!validHealthDay(row.day,today)||(slot==='measurement'?row.day<day:row.day!==day)))return result('conflict');
+   if(slot==='measurement'&&Object.hasOwn(row,'measurementDay')&&row.measurementDay!==day)return result('conflict');
+   if(Object.hasOwn(row,'pet')&&(typeof row.pet!=='string'||!row.pet))return result('conflict');
+   if(e&&Object.hasOwn(row,'label')&&row.label!==e.label+' · '+who)return result('conflict');
+   if(slot==='measurement'&&Object.hasOwn(row,'label')&&row.label!=='健康记录 '+key)return result('conflict');
+   const fields=Object.keys(expected).every(k=>Object.hasOwn(row,k))&&Object.hasOwn(row,'day')&&Object.hasOwn(row,'pet')&&Object.hasOwn(row,'label');
+   if(claims===1&&fields&&(slot==='measurement'?row.measurementDay===day:hasHabit))return result('matched');
+  }
+  return result('reserved');
+ });
+}
+function appendLocalHealthLedgerAudit(panel,snapshot,who,day,today){
+ const details=document.createElement('details');details.dataset.localHealthAudit=who;
+ const add=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;details.append(el);return el};
+ add('summary','健康事件与资源流水核对（本机）');
+ const labels={matched:'结构化入账一致',reserved:'历史名额保留，证据待核对',conflict:'流水矛盾，待核对',absent:'暂无入账证据',unavailable:'账本不可核对'};
+ for(const item of localHealthLedgerAudit(snapshot,who,day,today)||[]){
+  const line=add('p',item.label+' · '+labels[item.state]);line.dataset.auditSlot=item.slot;line.dataset.auditState=item.state;
+ }
+ add('small','仅核对本人所选日期的本机记录、名额及资源流水。不代表医学达标或真实行为证明；不改变评分、奖励、已有余额或领取资格，不要求补打卡。未核对云端。');
+ panel.append(details);
+}
 function drawDailyCareEvidence(){
  const today=petDay(),date=$('dailyJudgeDate'),host=$('dailyJudgeReport');
  date.max=today;
@@ -1229,6 +1276,7 @@ function drawDailyCareEvidence(){
    const m=metrics[key];add('p',label+'：'+(m?.delta!=null?(m.delta>0?'+':'')+m.delta.toFixed(2)+' '+unit:'样本不足')+'（观察项，不计分）');
   }
   appendPairedComposition(details,p.trend);
+  appendLocalHealthLedgerAudit(panel,snapshot,who,day,today);
   appendManagement(panel,who,day,today);
   host.append(panel);
  }

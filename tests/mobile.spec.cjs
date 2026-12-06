@@ -1571,6 +1571,18 @@ test('cloud resource history is read-only, window-bound and rejects stale or mal
  await expect(page.locator('#cloudHistoryCredits')).toContainText('经验尚未分配');
  await expect(page.locator('#cloudHistorySpends')).toContainText('20000000-0000-4000-8000-000000000001');
  await expect(content).toContainText('2026-11-20 至 2026-12-03');
+ const daily=page.locator('#cloudHistoryDaily');
+ await daily.locator('summary').click();
+ await expect(daily.locator('#cloudHistoryDailyRows li')).toHaveCount(14);
+ const recent=daily.locator('[data-day="2026-12-03"]'),previous=daily.locator('[data-day="2026-12-02"]'),empty=daily.locator('[data-day="2026-11-20"]');
+ await expect(recent.locator('[data-slot=activity]')).toContainText('主动休息 / 恢复 · 已入账');
+ await expect(recent).toContainText('收入：+1 星星 / +0 零食 / +2 XP');
+ await expect(previous.locator('[data-slot=activity]')).toContainText('未见入账');
+ await expect(previous).toContainText('收入：+1 星星 / +1 零食 / +2 XP');
+ await expect(empty).toContainText('0/4 类已入账');
+ await expect(daily).toContainText('不代表未完成健康行为');
+ await daily.screenshot({path:test.info().outputPath('cloud-health-daily-ledger.png')});
+ await daily.locator('summary').click();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  await page.screenshot({path:test.info().outputPath('cloud-resource-history.png'),fullPage:true});
  // A malformed duplicate is not a zero balance or a valid empty ledger.
@@ -1615,6 +1627,10 @@ test('cloud collection history v2 shows original sources and fails closed withou
  await expect(rows).toContainText('阶段 2026-12-02');
  await expect(rows).toContainText('第 2 档');
  await expect(page.locator('#cloudHistoryLegacy')).toHaveCount(0);
+ await page.locator('#cloudHistoryDaily summary').click();
+ await expect(page.locator('#cloudHistoryDailyRows li')).toHaveCount(14);
+ await expect(page.locator('#cloudHistoryDailyRows [data-day="2026-12-28"]')).toContainText('收入：+0 星星 / +0 零食 / +0 XP');
+ await page.locator('#cloudHistoryDaily summary').click();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  await page.screenshot({path:test.info().outputPath('cloud-collection-history-v2.png'),fullPage:true});
  await page.evaluate(()=>{const h=window.cfMockHistoryV2['2026-12-28'];h.collection_events.push(h.collection_events[0]);});
@@ -3091,5 +3107,34 @@ test('weekly grocery batch selection is read-only and counts each saved day once
  await day.selectOption('tue');await panel.locator('#familyWeekRemove').click();await expect(tue).toBeDisabled();await expect(tue).not.toBeChecked();
  await expect(shopping.getByText('大米 560 克',{exact:true})).toBeVisible();
  await panel.screenshot({path:test.info().outputPath('family-week-grocery-batch.png')});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+});
+
+
+test('local health ledger audit separates matched, legacy and conflicting evidence without rewards',async({page})=>{
+ await page.goto('/');
+ const evidence=await page.evaluate(()=>{
+  const day='2026-12-02',today='2026-12-06',who='男方';
+  const key='habit|'+who+'|'+day+'|activity',meal='habit|'+who+'|'+day+'|meal',sleep='habit|'+who+'|'+day+'|sleep',measurement=who+'|'+day;
+  const event=healthHabitEvent(who,day,'rest',day);
+  const s={claimed:[key,meal,measurement],ledger:[{key,day,label:event.label+' · '+who,coins:1,food:0,xp:2,pet:'1f431'},{key:measurement,day:today,measurementDay:day,label:'健康记录 '+measurement,coins:1,food:1,xp:5,pet:'1f431'},{key:sleep,day,coins:9}],habits:{[key]:{who,day,kind:'rest',slot:'activity'}}};
+  const before=JSON.stringify(s),read=(p,w=who)=>localHealthLedgerAudit(p,w,day,today).map(x=>x.state);
+  const result={states:read(s),other:read(s,'女方'),duplicate:read({...s,claimed:[...s.claimed,key]}),wrongDate:read({...s,ledger:s.ledger.map(e=>e.key===measurement?{...e,measurementDay:today}:e)}),legacy:read({...s,ledger:s.ledger.map(e=>e.key===measurement?{key:measurement}:e)}),unknown:read({...s,ledger:null}),unchanged:before===JSON.stringify(s)};
+  return result;
+ });
+ expect(evidence).toEqual({states:['matched','reserved','matched','conflict'],other:['absent','absent','absent','absent'],duplicate:['matched','reserved','conflict','conflict'],wrongDate:['conflict','reserved','matched','conflict'],legacy:['reserved','reserved','matched','conflict'],unknown:['unavailable','unavailable','unavailable','unavailable'],unchanged:true});
+ await page.locator('[data-tab=check]').click();
+ await page.locator('#who').selectOption('男方');
+ await page.locator('[data-habit=rest]').click();
+ const before=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await page.locator('[data-tab=race]').click();
+ const audit=page.locator('[data-local-health-audit="男方"]');
+ await audit.locator('summary').click();
+ await expect(audit.locator('[data-audit-slot=activity]')).toHaveAttribute('data-audit-state','matched');
+ const other=page.locator('[data-local-health-audit="女方"]');
+ await other.locator('summary').click();
+ await expect(other.locator('[data-audit-slot=activity]')).toHaveAttribute('data-audit-state','absent');
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(before);
+ await audit.screenshot({path:test.info().outputPath('local-health-ledger-audit.png')});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
 });
