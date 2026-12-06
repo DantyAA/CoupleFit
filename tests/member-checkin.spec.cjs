@@ -24,7 +24,7 @@ export function createClient(){
    {select:()=>({order:async()=>({data:[]})})},
   storage:{from:()=>({upload:async()=>({}),createSignedUrl:async()=>({data:{signedUrl:'/assets/2d/avatar-male.webp'}})})},
   rpc:async(name,args)=>{
-   if(name==='cf_bind_daily_member'&&args.p_role===registered){member=registered;return {data:member}}
+   if(name==='cf_pair_member'&&args.p_code==='825193'){member=registered;return {data:member}}
    if(name==='cf_daily_task_read')return read();
    if(name==='cf_daily_task_save_v2'){
     tasks.weightPhotos=args.p_weight;progress[member]=args.p_weight.length?1:0;return read();
@@ -62,8 +62,9 @@ test('sign-in gates the app and registered partners share photo-only check-ins',
  await page.getByRole('button',{name:'验证邮箱',exact:true}).click();
  await expect(page.locator('#bindIdentity')).toHaveText('注册身份 · 女方');
  await expect(page.locator('#bindRole')).toBeHidden();
- await page.locator('#bindCode').fill('fictional-invite-code');
- await page.getByRole('button',{name:'确认身份'}).click();
+ await page.locator('#partnerEmail').fill('partner@example.test');
+ await page.locator('#bindCode').fill('825193');
+ await page.getByRole('button',{name:'提交或检查配对'}).click();
 
  await expect(page.getByRole('heading',{name:'双方记录'})).toBeVisible();
  const partner=page.locator('.pair-record').filter({hasText:'男方'});

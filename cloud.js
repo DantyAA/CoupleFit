@@ -1570,7 +1570,7 @@ async function loginState(){
   $('bindRoleField').hidden=selected;
   $('bindIdentity').hidden=!selected;
   $('bindIdentity').textContent=selected?'注册身份 · '+requested:'';
-  msg('请用专属邀请码确认成员身份。');return;
+  msg('和另一位成员输入同一个六位数字。');return;
  }
  $('who').value=member.role;$('who').disabled=true;
  $('mode').textContent='云端同步 · '+member.role;
@@ -1642,10 +1642,12 @@ $('bindForm').onsubmit=async event=>{
  const button=event.currentTarget.querySelector('button');
  button.disabled=true;
  try{
-  const {error}=await sb.rpc('cf_bind_daily_member',{p_role:$('bindRole').value,p_invite:$('bindCode').value.trim()});
+  const {data,error}=await sb.rpc('cf_pair_member',{p_code:$('bindCode').value.trim(),p_partner_email:$('partnerEmail').value.trim()});
   if(error)throw error;
+  if(data==='waiting'){msg('已提交，等对方输入同一数字后，再点检查配对。');return;}
+  if(data==='email'){msg('请核对对方的注册邮箱。');return;}
   $('bindCode').value='';await loginState();
- }catch{msg('无法绑定。请检查邮箱、身份和邀请码是否匹配。');}
+ }catch{msg('无法配对。请核对登录邮箱，或让对方先提交配对。');}
  finally{button.disabled=false;}
 };
 function clearAppSession(){
