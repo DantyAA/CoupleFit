@@ -1484,7 +1484,15 @@ function connectDailyTaskBackend(owner,account){
   return data;
  };
  publishDailyTaskBackend({
+  role:member.role,
   read:month=>rpc('cf_daily_task_read',{p_month:month+'-01'}),
+  records:month=>rpc('cf_daily_pair_records',{p_month:month+'-01'}),
+  async photo(path){
+   if(!active())throw Error('账号已变化');
+   const {data,error}=await sb.storage.from('cf-meal-photos').createSignedUrl(path,60);
+   if(error||!active()||!data?.signedUrl)throw error??Error('无法读取截图');
+   return data.signedUrl;
+  },
   async save(day,values,files){
    const meals=structuredClone(values.meals),weight=[...values.weightPhotos];
    for(const [kind,group] of Object.entries(files)){
@@ -1502,10 +1510,106 @@ function connectDailyTaskBackend(owner,account){
   },
  });
 }
-async function loginState(){publishDailyTaskBackend(null);allowLocalCheckin=false;recoveryOptIn=false;const account=++gameAccountVersion;++gameReadVersion;setGameBusy(false);member=null;user=null;cloudRows=[];window.cfSetCheckinProgress('pending');resetManagementAccount('正在检查云端账号…');$('cloudPetActionStatus').textContent='';clearGamePreview('正在检查云端账号…');const {data,error}=await sb.auth.getUser();if(account!==gameAccountVersion)return;user=data?.user;if(!user){allowLocalCheckin=!error;window.cfSetCheckinProgress(error?'unavailable':'local');member=null;$('authForm').hidden=false;$('logout').hidden=true;$('who').disabled=false;$('mode').textContent='本地试用模式';msg('请登录或注册两个独立账号');clearGamePreview('登录并绑定账号后可查看云端档案。');resetManagementAccount('登录后可读取本人评价。');return} $('authForm').hidden=true;$('logout').hidden=false;const r=await sb.from('cf_members').select('role').eq('user_id',user.id).maybeSingle();if(account!==gameAccountVersion)return;member=r.data;if(!member){window.cfSetCheckinProgress('unavailable');msg('账号已登录，等待管理员绑定比赛身份。');$('mode').textContent='尚未绑定，不可上传云端';clearGamePreview('账号尚未绑定，不能读取云端成长档案。');resetManagementAccount('账号尚未绑定，无法读取云端评价。');return} $('who').value=member.role;$('who').disabled=true;$('mode').textContent='云端同步 · '+member.role;msg('已登录：'+member.role);resetManagementAccount('请选择日期并读取本人云端评价。',true);connectDailyTaskBackend(user.id,account);await Promise.all([refresh(),refreshGamePreview()])}
-$('authForm').onsubmit=async e=>{e.preventDefault();const {error}=await sb.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error)msg(error.message);else{$('password').value='';await loginState()}};
-$('signup').onclick=async()=>{if(!$('authForm').reportValidity())return;const {error}=await sb.auth.signUp({email:$('email').value,password:$('password').value,options:{emailRedirectTo:location.origin+location.pathname}});$('password').value='';msg(error?error.message:'注册请求已提交，请检查邮箱并验证，再登录。')};
-$('logout').onclick=async()=>{publishDailyTaskBackend(null);allowLocalCheckin=false;recoveryOptIn=false;++gameAccountVersion;++gameReadVersion;member=null;user=null;cloudRows=[];window.cfSetCheckinProgress('pending');$('history').replaceChildren();resetManagementAccount('已退出云端评价。');setGameBusy(false);$('cloudPetActionStatus').textContent='';clearGamePreview('已退出云端档案预览。');await sb.auth.signOut();location.reload()};
+const access=$('health-content');
+const account=$('account');
+let signupMode=false;
+function showApp(unlocked){
+ access.dataset.access=unlocked?'granted':'locked';
+ account.classList.toggle('open',!unlocked);
+ $('accountToggle').setAttribute('aria-expanded',String(!unlocked));
+ $('authForm').hidden=Boolean(user);
+ $('bindForm').hidden=!user||unlocked;
+ $('logout').hidden=!user;
+}
+async function loginState(){
+ publishDailyTaskBackend(null);
+ allowLocalCheckin=false;recoveryOptIn=false;
+ const session=++gameAccountVersion;++gameReadVersion;setGameBusy(false);
+ member=null;user=null;cloudRows=[];showApp(false);
+ window.cfSetCheckinProgress('pending');resetManagementAccount('正在检查云端账号…');
+ $('cloudPetActionStatus').textContent='';clearGamePreview('正在检查云端账号…');
+ const {data,error}=await sb.auth.getUser();
+ if(session!==gameAccountVersion)return;
+ user=data?.user;
+ if(!user){
+  msg(error&&error.name!=='AuthSessionMissingError'?'暂时无法登录，请检查网络后重试。':'登录后查看双方打卡。');
+  return;
+ }
+ const linked=await sb.from('cf_members').select('role').eq('user_id',user.id).maybeSingle();
+ if(session!==gameAccountVersion)return;
+ member=linked.data;
+ if(linked.error){showApp(false);$('bindForm').hidden=true;msg('暂时无法读取成员身份，请重新登录。');return;}
+ if(!['男方','女方'].includes(member?.role)){
+  showApp(false);
+  const requested=user.user_metadata?.requested_role;
+  const selected=['男方','女方'].includes(requested);
+  $('bindRole').value=selected?requested:'';
+  $('bindRoleField').hidden=selected;
+  $('bindIdentity').hidden=!selected;
+  $('bindIdentity').textContent=selected?'注册身份 · '+requested:'';
+  msg('请用专属邀请码确认成员身份。');return;
+ }
+ $('who').value=member.role;$('who').disabled=true;
+ $('mode').textContent='云端同步 · '+member.role;
+ showApp(true);msg('已登录 · '+member.role);resetManagementAccount('请选择日期并读取本人评价。',true);
+ connectDailyTaskBackend(user.id,session);
+ await Promise.all([refresh(),refreshGamePreview()]);
+}
+$('authForm').onsubmit=async event=>{
+ event.preventDefault();
+ const button=$('authSubmit'),email=$('email').value,password=$('password').value;
+ button.disabled=true;msg(signupMode?'正在注册…':'正在登录…');
+ try{
+  if(signupMode){
+   const {data,error}=await sb.auth.signUp({email,password,options:{
+    emailRedirectTo:location.origin+location.pathname,data:{requested_role:$('signupRole').value},
+   }});
+   if(error)throw error;
+   $('password').value='';
+   if(data.session)await loginState();
+   else {setSignupMode(false);msg('请先验证邮箱，再登录并确认成员身份。');}
+  }else{
+   const {error}=await sb.auth.signInWithPassword({email,password});
+   if(error)throw error;
+   $('password').value='';await loginState();
+  }
+ }catch(error){msg(error.message||'暂时无法完成，请稍后重试。');}
+ finally{button.disabled=false;}
+};
+function setSignupMode(register){
+ signupMode=register;
+ $('signupRoleField').hidden=!register;
+ $('signupRole').required=register;
+ $('password').autocomplete=register?'new-password':'current-password';
+ $('signup').textContent=register?'返回登录':'注册账号';
+ $('authSubmit').textContent=register?'注册':'登录';
+}
+$('signup').onclick=()=>{setSignupMode(!signupMode);msg(signupMode?'选择成员身份并验证邮箱。':'登录后查看双方打卡。');};
+$('bindForm').onsubmit=async event=>{
+ event.preventDefault();
+ const button=event.currentTarget.querySelector('button');
+ button.disabled=true;
+ try{
+  const {error}=await sb.rpc('cf_bind_daily_member',{p_role:$('bindRole').value,p_invite:$('bindCode').value.trim()});
+  if(error)throw error;
+  $('bindCode').value='';await loginState();
+ }catch{msg('无法绑定。请检查邮箱、身份和邀请码是否匹配。');}
+ finally{button.disabled=false;}
+};
+function clearAppSession(){
+ publishDailyTaskBackend(null);allowLocalCheckin=false;recoveryOptIn=false;
+ ++gameAccountVersion;++gameReadVersion;member=null;user=null;cloudRows=[];showApp(false);
+ window.cfSetCheckinProgress('pending');$('history').replaceChildren();resetManagementAccount('已退出云端评价。');
+ setGameBusy(false);clearGamePreview('已退出云端档案预览。');
+ msg('登录后查看双方打卡。');
+}
+sb.auth.onAuthStateChange?.(event=>{
+ if(event==='SIGNED_OUT'&&user)clearAppSession();
+});
+$('logout').onclick=async()=>{
+ clearAppSession();
+ await sb.auth.signOut();location.reload();
+};
 let checkinReadVersion=0;
 async function refresh(){
  const owner=user?.id,role=member?.role,account=gameAccountVersion;

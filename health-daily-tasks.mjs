@@ -1,7 +1,7 @@
 export const REQUIRED_TASKS = Object.freeze({
   sleep: '睡眠',
   meals: '三餐照片',
-  weight: '体重截图',
+  weight: '体重与体脂截图',
 });
 export const MEMBERS = ['男方', '女方'];
 export const MEALS = Object.freeze({breakfast:'早餐',lunch:'午餐',dinner:'晚餐'});

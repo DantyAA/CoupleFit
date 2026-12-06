@@ -1,4 +1,4 @@
-body[data-screen=check] {
+body[data-screen] {
   --health-bg: #151223;
   --health-ink: #faf5ff;
   --health-muted: #c5bad9;
@@ -8,13 +8,13 @@ body[data-screen=check] {
   background: radial-gradient(ellipse at 70% 5%, #302449, transparent 55%), var(--health-bg);
 }
 
-body[data-screen=check] .app-mark { background: #392855; }
-body[data-screen=check] #accountToggle { color: #f3dbff; border-color: #64507e; }
-body[data-screen=check] #accountToggle:hover { background: #392e52; }
-body[data-screen=check] nav[aria-label="主导航"] { background: #1d172e; border-color: #4a3d63; }
-body[data-screen=check] nav button { color: #d5c7e5; }
-body[data-screen=check] nav button.active { background: #473367; color: #fff1ff; }
-body[data-screen=check] #account { color: #251833; }
+body[data-screen] .app-mark { background: #392855; }
+body[data-screen] .app-brand div span { color: #c5bad9; }
+body[data-screen] #accountToggle { color: #f3dbff; border-color: #64507e; }
+body[data-screen] #accountToggle:hover { background: #392e52; }
+body[data-screen] nav[aria-label="主导航"] { background: #1d172e; border-color: #4a3d63; }
+body[data-screen] nav button { color: #d5c7e5; }
+body[data-screen] nav button.active { background: #473367; color: #fff1ff; }
 body[data-screen=check] .body-measurement { color: #faf5ff; }
 body[data-screen=check] .body-measurement .checkin-overview,
 body[data-screen=check] .body-measurement .upload-zone { color: #231736; }
@@ -409,7 +409,7 @@ body[data-screen=check] #dailyTaskForm :is(input:not([type=file]), textarea, sel
   to { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--tilt)); }
 }
 @media (max-width: 899px) {
-  body[data-screen=check] nav[aria-label="主导航"] {
+  body[data-screen] nav[aria-label="主导航"] {
     bottom: max(9px, env(safe-area-inset-bottom));
     width: min(calc(100% - 24px), 730px);
     min-height: 58px;
@@ -419,7 +419,7 @@ body[data-screen=check] #dailyTaskForm :is(input:not([type=file]), textarea, sel
     border-radius: 20px;
     box-shadow: 0 10px 26px #09061583;
   }
-  body[data-screen=check] nav button { min-height: 48px; padding: 3px 5px; }
+  body[data-screen] nav button { min-height: 48px; padding: 3px 5px; }
 }
 @media (max-width: 640px) {
   main > section.health-check:not([hidden]) { margin-top: 13px; }
@@ -438,4 +438,118 @@ body[data-screen=check] #dailyTaskForm :is(input:not([type=file]), textarea, sel
   .health-check :is(.task-meal-heading button, #saveDailyTasks):active { transform: none; }
   .health-check .check-upload:hover::before, .health-check #saveDailyTasks:hover::before { transform: translateX(-100%); }
   [data-save-state=saving] .check-save-icon { transform: none; }
+}
+
+main[data-access=locked] > [data-page],
+main[data-access=locked] #accountToggle,
+body:has(main[data-access=locked]) nav[aria-label="主导航"] { display: none; }
+main[data-access=locked] > #account { display: block; }
+main:has([data-page]) { --check-ease: cubic-bezier(.23, 1, .32, 1); }
+main > #account:not([hidden]) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  max-width: 540px;
+  margin: 28px auto;
+  padding: clamp(22px, 4vw, 38px);
+  background: radial-gradient(ellipse at 90% 1%, #643477, transparent 64%), #29203e;
+  color: #fbf1ff;
+  border: 1px solid #8a6b9c;
+  border-radius: 25px;
+}
+.account-stage h1 { margin: 0; font-size: clamp(28px, 5vw, 43px); }
+.account-stage p { line-height: 1.55; color: #ead9fc; }
+.account-stage :is(input, select), .month-picker input {
+  background: #211830;
+  color: #fff3ff;
+  color-scheme: dark;
+  border: 1px solid #9b80ae;
+}
+.account-stage select { min-width: 155px; }
+.account-stage button, .record-images button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #a783bb;
+  background: #493563;
+  color: #fff3ff;
+}
+.account-stage #authSubmit, .account-stage #bindForm button { background: #eac7ff; color: #261735; }
+.account-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.account-stage #logout { margin-top: 8px; }
+body[data-screen] main > section:not(.health-home,.health-check,.account-stage):not([hidden]) {
+  color: #f9efff;
+  background: linear-gradient(155deg,#35264c,#21192f 65%);
+  border: 1px solid #554169;
+}
+body[data-screen] main > section:is(.assessment-page,.record-history):not([hidden]) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  animation: none;
+}
+.home-lead, .summary-stage { background: radial-gradient(ellipse at 90% 10%, #713382, transparent 58%), #2c214c; }
+.home-status { background: #24193482; }
+.health-more { border-color: #544363; }
+.health-more summary, .home-tools a { color: #e9d3fb; }
+.home-tools a:hover, .health-more summary:hover { color: white; }
+.summary-stage { min-height: 192px; grid-template-columns: minmax(0,1fr) auto; }
+.month-picker { min-width: 0; margin: 0; color: #f3dffc; font-size: 13px; }
+.month-picker input { margin-top: 5px; min-height: 44px; padding: 7px 10px; }
+.assessment-page .task-month { margin-top: 15px; padding: 0; background: transparent; border: 0; }
+#taskMonthStatus:empty, #pairRecordStatus:empty { display: none; }
+.assessment-page #taskMonthResults { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.task-month-member, .pair-record, .month-rule {
+  min-width: 0;
+  padding: 14px;
+  background: linear-gradient(145deg,#352747,#251d36);
+  border: 1px solid #635078;
+  border-radius: 16px;
+}
+.task-month-member h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 16px; color: #ffefff; }
+.task-month-member .month-total {
+  margin: 13px 0 2px;
+  color: #f6c9ff;
+  font-size: clamp(30px, 6vw, 54px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.task-month-member p, .task-month .month-rule p, .pair-record p { color: #ddccec; overflow-wrap: anywhere; }
+.task-month-member summary, .month-rule summary, .pair-record summary { cursor: pointer; min-height: 44px; align-content: center; }
+.task-month-member details { border-top: 1px solid #615076; }
+.month-rule { margin-top: 12px; }
+#pairRecordResults { display: grid; gap: 10px; margin-top: 15px; }
+.pair-record summary { display: flex; align-items: center; gap: 9px; color: #f8e7ff; }
+.pair-record summary time { margin-inline-start: auto; color: #ddc7f2; font-variant-numeric: tabular-nums; }
+.pair-record[open] summary, .month-rule[open] summary { color: #ffccf9; }
+.record-images { display: flex; flex-wrap: wrap; gap: 7px; }
+.record-images img { width: auto; height: auto; max-width: min(100%, 290px); margin: 0; }
+.pair-avatar {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  overflow: hidden;
+  vertical-align: middle;
+  width: var(--avatar-size,40px);
+  height: var(--avatar-size,40px);
+  border: 1px solid #e3b2fe;
+  border-radius: 50%;
+  background: radial-gradient(circle at 45% 24%, #eed0fa, #695087);
+}
+.pair-avatar img {
+  position: absolute;
+  top: -17%;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: none;
+  width: 210%;
+  height: auto;
+  margin: 0;
+}
+.health-member strong { display: flex; align-items: center; gap: 6px; }
+@media (max-width: 520px) {
+  .summary-stage { grid-template-columns: 1fr; min-height: 0; }
+  .summary-stage .month-picker { width: min(100%,165px); }
+  .assessment-page #taskMonthResults { gap: 6px; }
+  .task-month-member { padding: 10px; }
 }
