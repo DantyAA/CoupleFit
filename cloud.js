@@ -1516,14 +1516,25 @@ function connectDailyTaskBackend(owner,account){
 }
 const access=$('health-content');
 const account=$('account');
-let signupMode=false;
+let signupMode=false,pendingEmail='';
+const confirmationRedirect=()=>location.origin+location.pathname;
 function showApp(unlocked){
  access.dataset.access=unlocked?'granted':'locked';
  account.classList.toggle('open',!unlocked);
  $('accountToggle').setAttribute('aria-expanded',String(!unlocked));
- $('authForm').hidden=Boolean(user);
+ $('authForm').hidden=Boolean(user)||Boolean(pendingEmail);
+ $('verifyForm').hidden=Boolean(user)||!pendingEmail;
  $('bindForm').hidden=!user||unlocked;
  $('logout').hidden=!user;
+}
+function showEmailVerification(email,{sent=false}={}){
+ pendingEmail=email;
+ $('emailCode').value='';
+ $('verifyEmail').textContent=email;
+ $('authForm').hidden=true;
+ $('verifyForm').hidden=false;
+ msg(sent?'请查收验证邮件，填入验证码，或点邮件中的确认链接。':'这个邮箱还未验证。可用之前的邮件完成验证，也可以重发。');
+ $('emailCode').focus();
 }
 async function loginState(){
  publishDailyTaskBackend(null);
@@ -1566,14 +1577,15 @@ $('authForm').onsubmit=async event=>{
  try{
   if(signupMode){
    const {data,error}=await sb.auth.signUp({email,password,options:{
-    emailRedirectTo:location.origin+location.pathname,data:{requested_role:$('signupRole').value},
+    emailRedirectTo:confirmationRedirect(),data:{requested_role:$('signupRole').value},
    }});
    if(error)throw error;
    $('password').value='';
    if(data.session)await loginState();
-   else {setSignupMode(false);msg('请先验证邮箱，再登录并确认成员身份。');}
+   else showEmailVerification(email,{sent:true});
   }else{
    const {error}=await sb.auth.signInWithPassword({email,password});
+   if(error?.code==='email_not_confirmed'){showEmailVerification(email);return;}
    if(error)throw error;
    $('password').value='';await loginState();
   }
@@ -1589,6 +1601,34 @@ function setSignupMode(register){
  $('authSubmit').textContent=register?'注册':'登录';
 }
 $('signup').onclick=()=>{setSignupMode(!signupMode);msg(signupMode?'选择成员身份并验证邮箱。':'登录后查看双方打卡。');};
+$('verifyForm').onsubmit=async event=>{
+ event.preventDefault();
+ const email=pendingEmail,button=$('verifySubmit');
+ if(!email)return;
+ button.disabled=true;msg('正在验证…');
+ try{
+  const {error}=await sb.auth.verifyOtp({email,token:$('emailCode').value.trim(),type:'email'});
+  if(error)throw error;
+  pendingEmail='';$('emailCode').value='';setSignupMode(false);await loginState();
+ }catch(error){msg(error.code==='otp_expired'?'验证码已失效，请重发验证邮件。':'验证失败，请核对验证码后重试。');}
+ finally{button.disabled=false;}
+};
+$('resendCode').onclick=async()=>{
+ const email=pendingEmail,button=$('resendCode');
+ if(!email)return;
+ button.disabled=true;msg('正在请求验证邮件…');
+ try{
+  const {error}=await sb.auth.resend({type:'signup',email,options:{emailRedirectTo:confirmationRedirect()}});
+  if(error)throw error;
+  if(email===pendingEmail)msg('已请求发送验证邮件，请查看收件箱和垃圾邮件。');
+ }catch(error){
+  if(email===pendingEmail)msg(error.status===429?'发送过于频繁，请稍后再试。':'邮件发送失败，请检查邮箱后稍后重试。');
+ }finally{button.disabled=false;}
+};
+$('backToLogin').onclick=()=>{
+ pendingEmail='';$('emailCode').value='';$('password').value='';
+ setSignupMode(false);showApp(false);msg('邮箱验证后可直接登录。');$('password').focus();
+};
 $('bindForm').onsubmit=async event=>{
  event.preventDefault();
  const button=event.currentTarget.querySelector('button');
