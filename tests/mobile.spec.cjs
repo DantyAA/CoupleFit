@@ -2797,3 +2797,49 @@ test('cloud stage coverage rejects impossible distinct dates and joint inconsist
  expect(await page.evaluate(()=>({local:localStorage.getItem('cf-love-pet-v2'),cloud:JSON.stringify(window.cfMockSnapshot)}))).toEqual(before);
  await page.screenshot({path:test.info().outputPath('cloud-stage-coverage-boundary.png'),fullPage:true});
 });
+
+
+test('personal daily guidance follows individual recovery and distinguishes legacy reserved slots',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-12-06T12:00:00Z'));
+ await page.goto('/');await page.locator('[data-tab=check]').click();await page.locator('#who').selectOption('男方');
+ const guide=page.locator('#dailyPersonalGuide');
+ await expect(guide).toContainText('均衡习惯');
+ await expect(guide).toContainText('不跳餐或刻意少吃');
+ await expect(guide).toContainText('也可以休息');
+ const before=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ const checks=await page.evaluate(()=>{
+  const day=petDay(),who='男方',s=structuredClone(readLove('pet-v2',null)||pet),key='habit|'+who+'|'+day+'|meal';
+  const unchanged=JSON.stringify(s);const initial=personalDailyGuide(s,who,day,false);
+  const noWrite=unchanged===JSON.stringify(s);
+  s.ledger.push({key});const legacy=personalDailyGuide(s,who,day,false);
+  const other=personalDailyGuide(s,'女方',day,false);
+  saveCarePlan(s,who,'maintenance',day,day);
+  const maintain=personalDailyGuide(s,who,day,false);
+  saveStageGoal(s,who,'recover',7,day);
+  const recover=personalDailyGuide(s,who,day,false);
+  return {noWrite,initial:initial.items[0].state,legacy:legacy.items[0].state,other:other.items[0].state,maintain:maintain.mode,recover:recover.mode,unknown:personalDailyGuide(s,who,day,undefined).mode};
+ });
+ expect(checks).toEqual({noWrite:true,initial:'optional',legacy:'reserved',other:'optional',maintain:'健康维持',recover:'恢复优先',unknown:'恢复优先'});
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(before);
+ await page.locator('#dailySafetyRest').click();
+ await expect(guide).toContainText('恢复优先');await expect(guide).toContainText('不要求运动');
+ await expect(page.locator('[data-habit=movement]')).toBeDisabled();
+ await page.locator('[data-habit=rest]').click();
+ await expect(guide).toContainText('已记录恢复');await expect(page.locator('#habitSummary')).toContainText('1/3');
+ await page.locator('#who').selectOption('女方');
+ await expect(guide).toContainText('均衡习惯');await expect(page.locator('#habitSummary')).toContainText('0/3');
+ await page.locator('#who').selectOption('男方');
+ await page.evaluate(()=>{
+  const s=structuredClone(readLove('pet-v2',null)||pet);
+  s.ledger.push({key:'habit|男方|'+petDay()+'|meal'});
+  localStorage.setItem('cf-love-pet-v2',JSON.stringify(s));
+ });
+ await page.reload();await page.locator('[data-tab=check]').click();await page.locator('#who').selectOption('男方');
+ await expect(guide).toContainText('已有历史名额，待核对');
+ await expect(page.locator('#habitSummary')).toContainText('1 项历史名额待核对');
+ await expect(page.locator('[data-habit=meal]')).toBeDisabled();
+ const saved=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await page.evaluate(()=>drawHabits());expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(saved);
+ await page.screenshot({path:test.info().outputPath('personal-daily-guide.png'),fullPage:true});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+});
