@@ -2739,7 +2739,7 @@ test('cloud stage marginal evidence rejects invalid units and deltas before conf
  await page.goto('/');await page.locator('[data-destination=garden]').click();
  const read=page.locator('#cloudReviewRead'),form=page.locator('#cloudReviewForm'),status=page.locator('#cloudReviewStatus');
  const before=await page.evaluate(()=>({local:localStorage.getItem('cf-love-pet-v2'),cloud:JSON.stringify(window.cfMockSnapshot)}));
- await read.click();await expect(form).toBeVisible();await expect(page.locator('#cloudReviewMetrics')).toContainText('体脂率：-1 个百分点');
+ await read.click();await expect(form).toBeVisible();await expect(page.locator('#cloudReviewMetrics')).toContainText('体脂率：-1.0 个百分点');
  for(const fault of ['weight','fat','muscle','water','sleep','delta','type','coverage']){
   await page.evaluate(fault=>{
    window.cfMockReview=JSON.parse(window.cfMetricOriginal);
