@@ -1,4 +1,4 @@
-import {MEALS, REQUIRED_TASKS, evaluateDailyTasks, shanghaiClock, summarizeDailyMonth} from './health-daily-tasks.mjs';
+import {MEALS, MEMBERS, REQUIRED_TASKS, evaluateDailyTasks, shanghaiClock, summarizeDailyMonth} from './health-daily-tasks.mjs';
 
 const get=id=>document.getElementById(id);
 const checker=get('dailyTaskForm');
@@ -35,17 +35,51 @@ const labels={scheduled:'北京时间 23:00 自动测评',pending:'当天记录�
 let backend, current, editVersion=0, loadVersion=0, pending=false;
 const groups=Object.entries({...MEALS,weight:'体重截图'}).map(([key,label])=>{
   const item=document.createElement('div');item.className='task-photo-group';
-  item.innerHTML=`<label>${key==='weight'?label:label+'照片'}<input id="taskPhoto-${key}" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
+  item.innerHTML=`${key==='weight'?'':`<div class="task-meal-heading"><strong>${label}</strong><button type="button" aria-label="${label}没吃" aria-pressed="false">没吃</button></div>`}
+    <label>${key==='weight'?label:label+'照片'}<input id="taskPhoto-${key}" name="taskPhoto-${key}" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
     <p class="task-note" aria-live="polite"></p>${key==='weight'?'':`<label>${label}说明（选填）<textarea id="taskNotes-${key}" maxlength="400" rows="2"></textarea></label>`}`;
   get(key==='weight'?'dailyWeightField':'dailyMealFields').append(item);
-  const input=item.querySelector('input'),note=item.querySelector('p'),description=item.querySelector('textarea');
-  const group={key,label,input,note,description};
+  const input=item.querySelector('input'),note=item.querySelector('p'),description=item.querySelector('textarea'),skip=item.querySelector('button');
+  const group={key,label,input,note,description,skip};
   input.addEventListener('change',()=>paintPhotoCount(group));
+  skip?.addEventListener('click',()=>{
+    editVersion++;
+    skip.setAttribute('aria-pressed',String(!isSkipped(group)));
+    paintPhotoCount(group);
+  });
   return group;
 });
+function isSkipped({skip}){return skip?.getAttribute('aria-pressed')==='true';}
 function photosOf(tasks,key){return key==='weight'?tasks?.weightPhotos??[]:tasks?.meals?.[key]?.photos??[];}
-function paintPhotoCount({key,input,note}){
-  note.textContent=`已保存 ${photosOf(current?.tasks,key).length} 张`+(input.files.length?`，待保存 ${input.files.length} 张`:'');
+function paintPhotoCount(group){
+  const {key,input,note}=group, skipped=isSkipped(group);
+  input.closest('label').hidden=skipped;
+  input.disabled=skipped;
+  note.textContent=skipped?'已标记没吃，无需照片':
+    `已保存 ${photosOf(current?.tasks,key).length} 张`+(input.files.length?`，待保存 ${input.files.length} 张`:'');
+}
+
+const homeDate=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'long',day:'numeric',weekday:'long'});
+let homeProgressKey;
+function paintHome({day,preview,enabled,todayProgress,error}){
+  const date=get('healthToday');
+  if(date.dateTime!==day){
+    date.dateTime=day;
+    date.textContent=homeDate.format(new Date(day+'T00:00:00+08:00'));
+  }
+  const source=get('homeCheckinSource');
+  const label=error?'读取失败，请稍后重试':enabled===false?'打卡尚未开放':!todayProgress?'进度暂不可用':preview?'本机记录':'云端记录';
+  if(source.textContent!==label)source.textContent=label;
+  const progress=enabled===false?{}:todayProgress;
+  const counts=MEMBERS.map(member=>progress?.[member]);
+  const key=JSON.stringify(counts);
+  if(key===homeProgressKey)return;
+  homeProgressKey=key;
+  get('homeCheckinMembers').querySelectorAll('.health-member').forEach((item,index)=>{
+    const count=counts[index],total=item.querySelector('.member-total');
+    total.textContent=Number.isInteger(count)?`${count} / 3 项`:'—';
+    item.querySelectorAll('.member-meter i').forEach((segment,i)=>segment.toggleAttribute('data-filled',i<count));
+  });
 }
 
 function paintReport({day,summaries,review,preview}){
@@ -90,6 +124,7 @@ function paintForm(snapshot){
   get('taskPeriod').value=snapshot.member==='女方'?tasks.period??'':'';
   for(const group of groups){
     group.input.value='';
+    group.skip?.setAttribute('aria-pressed',String(tasks.meals?.[group.key]?.skipped===true));
     if(group.description)group.description.value=tasks.meals?.[group.key]?.notes??'';
     paintPhotoCount(group);
   }
@@ -102,13 +137,15 @@ async function readCurrent(){
   const rows=await readPreview();
   const today=rows.find(row=>row.member===owner.value&&row.day===clock.day);
   const tasks=today?evaluateDailyTasks(today.tasks).tasks:evaluateDailyTasks().tasks;
+  const todayProgress=Object.fromEntries(MEMBERS.map(member=>[member,
+    3-evaluateDailyTasks(rows.find(row=>row.member===member&&row.day===clock.day)?.tasks).missing.length]));
   const splitDay=rows.filter(row=>row.filesByKind).map(row=>row.day).sort()[0]??clock.day;
   const summaries=summarizeDailyMonth({month:selectedMonth,startDay:rows.map(row=>row.day).sort()[0],splitDay,clock,
     entries:(member,day)=>{
       const row=rows.find(entry=>entry.member===member&&entry.day===day);
       return row?{...row.tasks,photos:(row.legacyFiles??row.files??[]).map(file=>file.name)}:null;
     }});
-  return {...clock,member:owner.value,enabled:true,tasks,summaries,
+  return {...clock,member:owner.value,enabled:true,tasks,summaries,todayProgress,
     filesByKind:today?.filesByKind??{},legacyFiles:today?.legacyFiles??today?.files??[],preview:true};
 }
 async function refresh({form=true}={}){
@@ -116,11 +153,13 @@ async function refresh({form=true}={}){
   try{
     const snapshot=await readCurrent();
     if(version!==loadVersion)return;
+    paintHome(snapshot);
     paintReport(snapshot);
     if(form&&draft===editVersion){current=snapshot;paintForm(snapshot);}
     else if(snapshot.afterCutoff)get('taskFields').disabled=true;
   }catch{
     if(version===loadVersion){
+      paintHome({...shanghaiClock(),error:true});
       get('taskAutoState').textContent='暂时无法读取任务记录。';
       if(form){current=null;get('taskFields').disabled=true;get('taskFeedback').textContent='暂时无法读取今日任务。';}
     }
@@ -131,13 +170,13 @@ checker.addEventListener('submit',async event=>{
   event.preventDefault();
   if(!current||pending||shanghaiClock().afterCutoff||shanghaiClock().day!==current.day)return;
   const status=get('taskFeedback'), snapshot=current, host=backend, draft=editVersion;
-  const selected=Object.fromEntries(groups.map(({key,input})=>[key,Array.from(input.files)]));
+  const selected=Object.fromEntries(groups.map(group=>[group.key,isSkipped(group)?[]:Array.from(group.input.files)]));
   if(groups.some(({key})=>photosOf(snapshot.tasks,key).length+selected[key].length>3) ||
       Object.values(selected).flat().some(f=>!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>8388608)){
     status.textContent='每餐与体重截图各最多保存 3 张。请使用单张不超过 8 MB 的 JPG、PNG 或 WebP。';return;
   }
-  const meals=Object.fromEntries(groups.filter(group=>group.description).map(({key,description})=>[key,{
-    photos:photosOf(snapshot.tasks,key),notes:description.value,
+  const meals=Object.fromEntries(groups.filter(group=>group.description).map(group=>[group.key,{
+    photos:photosOf(snapshot.tasks,group.key),notes:group.description.value,skipped:isSkipped(group),
   }]));
   const values={sleep:get('taskSleep').value,meals,weightPhotos:photosOf(snapshot.tasks,'weight'),
     condition:snapshot.tasks.condition,activity:get('taskActivity').value,

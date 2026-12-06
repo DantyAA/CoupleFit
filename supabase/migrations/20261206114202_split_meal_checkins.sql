@@ -10,7 +10,8 @@ alter table public.cf_daily_tasks
 create function public.cf_missing_meals(p_entries jsonb) returns text[]
 language sql immutable set search_path='' as $$
  select array(select k from unnest(array['breakfast','lunch','dinner']) k
-   where coalesce(jsonb_array_length(p_entries->k->'photos'),0)=0)
+   where p_entries->k->'skipped' is distinct from 'true'::jsonb
+     and coalesce(jsonb_array_length(p_entries->k->'photos'),0)=0)
 $$;
 revoke all on function public.cf_missing_meals(jsonb) from public,anon,authenticated;
 
@@ -49,9 +50,10 @@ begin
     else
       item:=p_entries->meal;
       if jsonb_typeof(item) is distinct from 'object'
-        or (select array_agg(k order by k) from jsonb_object_keys(item) k) is distinct from array['notes','photos']
+        or (select array_agg(k order by k) from jsonb_object_keys(item-'skipped') k) is distinct from array['notes','photos']
         or jsonb_typeof(item->'photos') is distinct from 'array'
         or jsonb_typeof(item->'notes') is distinct from 'string'
+        or (item ? 'skipped' and jsonb_typeof(item->'skipped') is distinct from 'boolean')
         or length(item->>'notes')>400 then
         raise exception 'invalid meal record' using errcode='22023';
       end if;

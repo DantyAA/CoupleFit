@@ -242,10 +242,21 @@ test('daily photo and sleep tasks save independently and 23:00 counts every miss
  await page.locator('#taskSleep').fill('7.5');
  await page.locator('#taskNotes-breakfast').fill('燕麦');
  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=','base64');
- for(const key of ['breakfast','lunch','dinner'])
+ for(const key of ['breakfast','dinner'])
   await page.locator('#taskPhoto-'+key).setInputFiles({name:key+'.png',mimeType:'image/png',buffer:png});
+ const lunchSkip=page.getByRole('button',{name:'午餐没吃'});
+ await lunchSkip.click();
+ await expect(lunchSkip).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('#taskPhoto-lunch')).toBeHidden();
+ await lunchSkip.click();
+ await expect(page.locator('#taskPhoto-lunch')).toBeVisible();
+ await lunchSkip.click();
  await page.locator('#saveDailyTasks').click();
  await expect(page.locator('#taskProgress')).toContainText('2/3');
+ await page.locator('nav [data-tab=home]').click();
+ await expect(page.locator('#homeCheckinMembers li').filter({hasText:'男方'})).toContainText('2 / 3 项');
+ await page.getByRole('link',{name:'填写打卡'}).click();
+ await expect(lunchSkip).toHaveAttribute('aria-pressed','true');
  await selectRecordMember(page,'女方');
  await expect(page.locator('#taskProgress')).toContainText('0/3');
  await expect(page.locator('#cycleTask')).toBeVisible();
@@ -257,6 +268,8 @@ test('daily photo and sleep tasks save independently and 23:00 counts every miss
  await page.locator('nav [data-tab=race]').click();
  await expect(page.locator('#taskMonthResults').getByText('缺交 1 项 · ¥10')).toBeVisible();
  await expect(page.locator('#taskMonthResults').getByText('缺交 2 项 · ¥20')).toBeVisible();
+ await page.locator('#taskMonthResults article').filter({hasText:'女方'}).getByText('按日查看').click();
+ await expect(page.locator('#taskMonthResults').getByText('三餐照片（缺早餐、午餐、晚餐）',{exact:false})).toBeVisible();
  await page.locator('nav [data-tab=check]').click();
  await openBodyMeasurement(page);
  await expect(page.locator('#photos')).toBeVisible();
