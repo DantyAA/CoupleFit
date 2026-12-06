@@ -1610,7 +1610,30 @@ test('cloud resource history is read-only, window-bound and rejects stale or mal
  // A malformed duplicate is not a zero balance or a valid empty ledger.
  await page.evaluate(()=>{const h=window.cfMockHistory['2026-12-03'];h.credits.push(h.credits[0]);});
  await read.click();await expect(status).toContainText('读取失败');await expect(content).toBeEmpty();
- await page.evaluate(()=>{window.cfMockHistory['2026-12-03'].credits.pop();window.cfMockHistoryDelayed='2026-12-03';});
+ await page.evaluate(()=>{window.cfMockHistory['2026-12-03'].credits.pop();});
+ // Unique purchase rules are independent of the request UUID. Treats remain repeatable.
+ await page.evaluate(()=>{
+   const h=window.cfMockHistory['2026-12-03'];
+   const p=(n,item,day='2026-12-03',species='1f430')=>({day,species,item,coins:{scarf:3,trip:2,treat:0}[item],food:item==='treat'?1:0,request_id:'20000000-0000-4000-8000-'+String(n).padStart(12,'0')});
+   window.cfMockSpendOriginal=h.spends.slice();
+   h.spends=[p(2,'scarf'),p(3,'scarf','2026-12-02')];
+ });
+ await read.click();await expect(status).toContainText('读取失败');await expect(content).toBeEmpty();
+ await page.evaluate(()=>{
+   const h=window.cfMockHistory['2026-12-03'];
+   h.spends=h.spends.map(p=>({...p,item:'trip',coins:2,day:'2026-12-03'}));
+ });
+ await read.click();await expect(status).toContainText('读取失败');await expect(content).toBeEmpty();
+ await page.evaluate(()=>{
+   const h=window.cfMockHistory['2026-12-03'];
+   h.spends[1].day='2026-12-02';
+   h.spends.push({...h.spends[0],species:'1f431',request_id:'20000000-0000-4000-8000-000000000004'},...window.cfMockSpendOriginal,{...window.cfMockSpendOriginal[0],request_id:'20000000-0000-4000-8000-000000000005'});
+ });
+ await read.click();await expect(status).toContainText('已读取本人');
+ await expect(page.locator('#cloudHistorySpends li')).toHaveCount(5);
+ await page.locator('#cloudHistoryDaily summary').click();
+ await expect(page.locator('#cloudHistoryDailyRows [data-day="2026-12-03"] [data-detail=expense]')).toHaveText('道具支出：−4 星星 / −2 零食 · 4 笔');
+ await page.evaluate(()=>{window.cfMockHistory['2026-12-03'].spends=window.cfMockSpendOriginal;window.cfMockHistoryDelayed='2026-12-03';});
  await read.click();await expect.poll(()=>page.evaluate(()=>typeof window.cfMockHistoryRelease)).toBe('function');
  await end.fill('2026-11-19');await expect(content).toBeEmpty();
  await read.click();await expect(content).toContainText('2026-11-06 至 2026-11-19');
