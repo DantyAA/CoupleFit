@@ -182,6 +182,38 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .record-history #history > p { margin:0; padding:12px 0; border-bottom:1px solid var(--health-line); }
 .record-history #export { margin-top:16px; background:var(--health-accent); }
 .profile-summary .tile { background:#eef4f0; border-radius:12px; }
+.daily-task-top { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin-bottom:16px; }
+.daily-task-top label,.daily-task-top p { margin:0; }
+.daily-task-top select { margin-top:5px; min-width:100px; }
+.daily-task-top p { color:var(--health-muted); font-size:12px; }
+.daily-task-top strong { font-size:14px; }
+.daily-task-top a { color:var(--health-accent); font-size:13px; white-space:nowrap; font-weight:650; }
+@media (max-width:390px) { .daily-task-top { flex-wrap:wrap; } }
+#taskFields { border:0; padding:0; margin:0; min-width:0; }
+.daily-task-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.daily-task-card { background:#f6faf7; border:1px solid var(--health-line); border-radius:12px; padding:13px; }
+.daily-task-card h3 { margin:0 0 9px; font-size:15px; }
+.daily-task-card h3 small,.body-measurement small { color:var(--health-muted); font-size:11px; margin-left:5px; }
+.daily-task-card label { margin:0; font-size:13px; }
+.daily-task-card input,.daily-task-card select,.daily-task-card textarea { width:100%; margin-top:5px; }
+.daily-task-card textarea { display:block; padding:10px; border:1px solid var(--health-line); border-radius:9px; font:inherit; color:var(--health-ink); background:#fff; resize:vertical; }
+.task-meal,.task-movement { grid-column:1 / -1; }
+.daily-task-card .task-photo-upload { display:block; padding:10px; border:1px dashed #a4c3b3; border-radius:9px; }
+.daily-task-card .task-photo-upload input { min-height:0; padding:4px; border:0; }
+.task-note { margin:5px 0 10px; color:var(--health-muted); font-size:12px; }
+#saveDailyTasks { width:100%; min-height:48px; margin-top:12px; background:var(--health-accent); font-weight:700; }
+#taskFeedback:empty { display:none; }
+.body-measurement,.prior-habits,#legacyAssessment { margin-top:16px; }
+.body-measurement > summary,.prior-habits > summary,#legacyAssessment > summary { padding:12px 0; cursor:pointer; font-weight:650; color:var(--health-accent); }
+.body-measurement { border-top:1px solid var(--health-line); }
+#taskReview { background:#edf6f0; border:1px solid var(--health-line); border-radius:14px; padding:16px; }
+#taskReview time { font-size:12px; color:var(--health-muted); }
+#taskAutoState { margin-bottom:0; }
+.task-month { border:1px solid var(--health-line); box-shadow:none; }
+.task-month p,.task-month label { font-size:13px; color:var(--health-muted); }
+#taskMonthResults { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.task-month-member { padding:12px; border:1px solid var(--health-line); border-radius:10px; }
+.task-month-member h3 { margin:0; font-size:15px; }
 
 @media (min-width: 900px) {
   main { max-width:1240px; padding:0 32px 60px 222px; }
