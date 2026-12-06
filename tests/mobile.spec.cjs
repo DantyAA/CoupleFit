@@ -2896,3 +2896,38 @@ test('four-person household menu aggregates ingredients, persists choices withou
  await panel.locator('summary').first().click();await panel.screenshot({path:test.info().outputPath('four-person-menu.png')});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
 });
+
+
+test('optional weekly household template aggregates only saved days and preserves the daily menu',async({page})=>{
+ await page.goto('/');await page.locator('[data-tab=check]').click();
+ const panel=page.locator('#familyWeekPanel'),shopping=page.locator('#familyWeekShopping'),day=page.locator('#familyWeekDay');
+ const before=await page.evaluate(()=>({pet:localStorage.getItem('cf-love-pet-v2'),daily:localStorage.getItem('cf-family-meals-v1'),calls:window.cfMockRpcCalls||[]}));
+ await expect(panel).toBeVisible();await expect(panel.locator('#familyWeekTotal')).toContainText('0/7');
+ await expect(shopping.locator('li')).toHaveCount(0);await expect(panel.locator('#familyWeekLoad')).toBeDisabled();
+ await panel.locator('#familyWeekSave').click();await expect(shopping.getByText('大米 560 克',{exact:true})).toBeVisible();
+ await expect(panel.locator('#familyWeekTotal')).toContainText('1/7');
+ expect(await page.evaluate(()=>localStorage.getItem('cf-family-meals-v1'))).toBe(before.daily);
+ await page.locator('#familyMeal-lunch').selectOption('tofu');await page.locator('#familyMeal-dinner').selectOption('noodles');
+ await day.selectOption('tue');await panel.locator('#familyWeekSave').click();
+ await expect(panel.locator('#familyWeekTotal')).toContainText('2/7');
+ await expect(shopping.getByText('大米 880 克',{exact:true})).toBeVisible();
+ await expect(shopping.getByText('鸡蛋 16 个',{exact:true})).toBeVisible();
+ await expect(shopping.getByText('小白菜 1500 克',{exact:true})).toBeVisible();
+ const saved=await page.evaluate(()=>localStorage.getItem('cf-family-week-v1'));
+ await panel.locator('#familyWeekSave').click();expect(await page.evaluate(()=>localStorage.getItem('cf-family-week-v1'))).toBe(saved);
+ await day.selectOption('mon');await panel.locator('#familyWeekLoad').click();
+ await expect(page.locator('#familyMeal-dinner')).toHaveValue('fish');
+ expect(await page.evaluate(()=>localStorage.getItem('cf-family-week-v1'))).toBe(saved);
+ await page.reload();await page.locator('[data-tab=check]').click();
+ await expect(panel.locator('#familyWeekTotal')).toContainText('2/7');await day.selectOption('tue');
+ await panel.locator('#familyWeekRemove').click();await expect(panel.locator('#familyWeekTotal')).toContainText('1/7');
+ await expect(page.locator('#familyMeal-dinner')).toHaveValue('fish');
+ await expect(shopping.getByText('大米 560 克',{exact:true})).toBeVisible();
+ await page.evaluate(()=>localStorage.setItem('cf-family-week-v1',JSON.stringify({mon:{breakfast:'oats',lunch:'chicken',dinner:'fish'},tue:{breakfast:'bad',lunch:'tofu',dinner:'noodles'},other:{breakfast:'oats',lunch:'chicken',dinner:'fish'}})));
+ await page.reload();await page.locator('[data-tab=check]').click();await expect(panel.locator('#familyWeekTotal')).toContainText('1/7');
+ await expect(panel.locator('#familyWeekOverview')).toContainText('星期二：未安排');
+ await day.selectOption('tue');await expect(panel.locator('#familyWeekLoad')).toBeDisabled();
+ expect(await page.evaluate(()=>({pet:localStorage.getItem('cf-love-pet-v2'),calls:window.cfMockRpcCalls||[]}))).toEqual({pet:before.pet,calls:before.calls});
+ await panel.screenshot({path:test.info().outputPath('four-person-week-template.png')});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+});
