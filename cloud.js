@@ -1431,14 +1431,50 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
    }finally{if(current())setManagementBusy(false)}
  };
 
-async function loginState(){recoveryOptIn=false;const account=++gameAccountVersion;++gameReadVersion;setGameBusy(false);member=null;user=null;resetManagementAccount('正在检查云端账号…');$('cloudPetActionStatus').textContent='';clearGamePreview('正在检查云端账号…');const {data,error}=await sb.auth.getUser();if(account!==gameAccountVersion)return;user=data?.user;if(!user){member=null;$('authForm').hidden=false;$('logout').hidden=true;$('who').disabled=false;$('mode').textContent='本地试用模式';msg('请登录或注册两个独立账号');clearGamePreview('登录并绑定账号后可查看云端档案。');resetManagementAccount('登录后可读取本人评价。');return} $('authForm').hidden=true;$('logout').hidden=false;const r=await sb.from('cf_members').select('role').eq('user_id',user.id).maybeSingle();if(account!==gameAccountVersion)return;member=r.data;if(!member){msg('账号已登录，等待管理员绑定比赛身份。');$('mode').textContent='尚未绑定，不可上传云端';clearGamePreview('账号尚未绑定，不能读取云端成长档案。');resetManagementAccount('账号尚未绑定，无法读取云端评价。');return} $('who').value=member.role;$('who').disabled=true;$('mode').textContent='云端同步 · '+member.role;msg('已登录：'+member.role);resetManagementAccount('请选择日期并读取本人云端评价。',true);await Promise.all([refresh(),refreshGamePreview()])}
+let allowLocalCheckin=false;
+async function loginState(){allowLocalCheckin=false;recoveryOptIn=false;const account=++gameAccountVersion;++gameReadVersion;setGameBusy(false);member=null;user=null;cloudRows=[];window.cfSetCheckinProgress('pending');resetManagementAccount('正在检查云端账号…');$('cloudPetActionStatus').textContent='';clearGamePreview('正在检查云端账号…');const {data,error}=await sb.auth.getUser();if(account!==gameAccountVersion)return;user=data?.user;if(!user){allowLocalCheckin=!error;window.cfSetCheckinProgress(error?'unavailable':'local');member=null;$('authForm').hidden=false;$('logout').hidden=true;$('who').disabled=false;$('mode').textContent='本地试用模式';msg('请登录或注册两个独立账号');clearGamePreview('登录并绑定账号后可查看云端档案。');resetManagementAccount('登录后可读取本人评价。');return} $('authForm').hidden=true;$('logout').hidden=false;const r=await sb.from('cf_members').select('role').eq('user_id',user.id).maybeSingle();if(account!==gameAccountVersion)return;member=r.data;if(!member){window.cfSetCheckinProgress('unavailable');msg('账号已登录，等待管理员绑定比赛身份。');$('mode').textContent='尚未绑定，不可上传云端';clearGamePreview('账号尚未绑定，不能读取云端成长档案。');resetManagementAccount('账号尚未绑定，无法读取云端评价。');return} $('who').value=member.role;$('who').disabled=true;$('mode').textContent='云端同步 · '+member.role;msg('已登录：'+member.role);resetManagementAccount('请选择日期并读取本人云端评价。',true);await Promise.all([refresh(),refreshGamePreview()])}
 $('authForm').onsubmit=async e=>{e.preventDefault();const {error}=await sb.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error)msg(error.message);else{$('password').value='';await loginState()}};
 $('signup').onclick=async()=>{if(!$('authForm').reportValidity())return;const {error}=await sb.auth.signUp({email:$('email').value,password:$('password').value,options:{emailRedirectTo:location.origin+location.pathname}});$('password').value='';msg(error?error.message:'注册请求已提交，请检查邮箱并验证，再登录。')};
-$('logout').onclick=async()=>{recoveryOptIn=false;++gameAccountVersion;++gameReadVersion;member=null;user=null;resetManagementAccount('已退出云端评价。');setGameBusy(false);$('cloudPetActionStatus').textContent='';clearGamePreview('已退出云端档案预览。');await sb.auth.signOut();location.reload()};
-async function refresh(){const {data,error}=await sb.from('cf_records').select('*').order('day',{ascending:false});if(error){msg(error.message);return}cloudRows=data;const el=$('history');el.replaceChildren();for(const r of data){const p=document.createElement('p');p.textContent=r.day+' · '+(r.user_id===user.id?member.role:member.role==='男方'?'女方':'男方')+' · '+r.weight+'斤 · 体脂 '+(r.fat??'未填');el.append(p);for(const path of r.photos){const b=document.createElement('button');b.textContent='查看截图';b.onclick=async()=>{const {data,error}=await sb.storage.from('cf-images').download(path);if(error){alert(error.message);return}const img=document.createElement('img');img.src=URL.createObjectURL(data);img.onload=()=>URL.revokeObjectURL(img.src);b.replaceWith(img)};el.append(b)}}$('latest').textContent='云端打卡 '+data.length+' 条';if(window.cfSetTrend)window.cfSetTrend(data.map(r=>({who:r.user_id===user.id?member.role:member.role==='男方'?'女方':'男方',date:r.day,weight:r.weight,fat:r.fat,muscle:r.muscle,water:r.water,sleep:r.sleep,period:r.period,unwell:r.unwell})));}
+$('logout').onclick=async()=>{allowLocalCheckin=false;recoveryOptIn=false;++gameAccountVersion;++gameReadVersion;member=null;user=null;cloudRows=[];window.cfSetCheckinProgress('pending');$('history').replaceChildren();resetManagementAccount('已退出云端评价。');setGameBusy(false);$('cloudPetActionStatus').textContent='';clearGamePreview('已退出云端档案预览。');await sb.auth.signOut();location.reload()};
+let checkinReadVersion=0;
+async function refresh(){
+ const owner=user?.id,role=member?.role,account=gameAccountVersion;
+ if(!owner||!role)return;
+ const version=++checkinReadVersion;
+ const {data,error}=await sb.from('cf_records').select('*').order('day',{ascending:false});
+ if(account!==gameAccountVersion||version!==checkinReadVersion)return;
+ if(error||!Array.isArray(data)){window.cfSetCheckinProgress('cloud-error');msg(error?.message||'云端记录暂不可读取');return}
+ cloudRows=data;
+ const roleOf=r=>r.user_id===owner?role:role==='男方'?'女方':'男方';
+ const el=$('history');
+ el.replaceChildren();
+ for(const r of data){
+  const p=document.createElement('p');
+  p.textContent=r.day+' · '+roleOf(r)+' · '+r.weight+'斤 · 体脂 '+(r.fat??'未填');
+  el.append(p);
+  for(const path of r.photos){
+   const b=document.createElement('button');
+   b.textContent='查看截图';
+   b.onclick=async()=>{
+    const {data,error}=await sb.storage.from('cf-images').download(path);
+    if(account!==gameAccountVersion||!b.isConnected)return;
+    if(error){alert(error.message);return}
+    const img=document.createElement('img'),url=URL.createObjectURL(data);
+    img.src=url;img.onload=img.onerror=()=>URL.revokeObjectURL(url);b.replaceWith(img);
+   };
+   el.append(b);
+  }
+ }
+ const rows=data.map(r=>({who:roleOf(r),date:r.day,weight:r.weight,fat:r.fat,muscle:r.muscle,water:r.water,sleep:r.sleep,period:r.period,unwell:r.unwell}));
+ window.cfSetCheckinProgress('cloud',rows);
+ $('latest').textContent='云端打卡 '+data.length+' 条';
+ window.cfSetTrend?.(rows);
+}
+window.cfRefreshCheckin=refresh;
 
 $('form').addEventListener('submit',async e=>{
- if(!user)return;e.preventDefault();e.stopImmediatePropagation();
+ if(!user&&allowLocalCheckin)return;e.preventDefault();e.stopImmediatePropagation();
+ if(!user){$('status').textContent='账号状态尚未确认，请重试登录或刷新页面。';return}
  if(!member){$('status').textContent='请等待账号绑定';return}
  const button=$('form').querySelector('button');if(button.disabled)return;
  const owner=user.id,account=gameAccountVersion,day=$('date').value;

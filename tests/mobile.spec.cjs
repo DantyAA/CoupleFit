@@ -3,16 +3,16 @@ const {test,expect}=require('@playwright/test');
 // All local tests use an explicit signed-out SDK fixture; no real account or network calls.
 // The cloud preview test overrides this route with a synthetic authenticated member.
 const sdkUrl='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
-const sdkFixture=(signedIn=false)=>`
+const sdkFixture=(signedIn=false,{role='男方',sharedRecords=false}={})=>`
 export function createClient(){
- const user={id:'00000000-0000-4000-8000-000000000001'};
+ const user={id:'00000000-0000-4000-8000-00000000000${role==='男方'?1:2}'};
  window.cfMockRpcCalls=[];
  window.cfSdkFixtureLoaded=true;
  return {auth:{getUser:async()=>({data:{user:${signedIn?'user':'null'}}}),signOut:async()=>({error:null})},
- from(name){if(name==='cf_members')return {select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'男方'}})})})};
+ from(name){if(name==='cf_members')return {select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:${JSON.stringify(role)}}})})})};
  if(name==='cf_records')return {
-   select:()=>({order:async()=>({data:structuredClone(window.cfMockRecords||[]),error:null})}),
-   upsert:async row=>{(window.cfMockRecordWrites||=[]).push(structuredClone(row));window.cfMockRecords=[structuredClone(row),...(window.cfMockRecords||[]).filter(x=>x.user_id!==row.user_id||x.day!==row.day)];return {error:null}}
+   select:()=>({order:async()=>${sharedRecords?"(await fetch('/__cf_daily_records')).json()":"({data:structuredClone(window.cfMockRecords||[]),error:null})"}}),
+   upsert:async row=>{${sharedRecords?"return (await fetch('/__cf_daily_records',{method:'POST',body:JSON.stringify(row)})).json();":""}(window.cfMockRecordWrites||=[]).push(structuredClone(row));window.cfMockRecords=[structuredClone(row),...(window.cfMockRecords||[]).filter(x=>x.user_id!==row.user_id||x.day!==row.day)];return {error:null}}
  };
  throw Error('unexpected fixture table '+name)},
  storage:{from:()=>({
@@ -214,8 +214,8 @@ export function createClient(){
  };
 }
 `;
-async function mockSdk(page,signedIn=false){
- await page.route(sdkUrl,r=>r.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:sdkFixture(signedIn)}));
+async function mockSdk(page,signedIn=false,options){
+ await page.route(sdkUrl,r=>r.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:sdkFixture(signedIn,options)}));
 }
 test.beforeEach(async({page})=>{
  await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
@@ -228,6 +228,48 @@ test('signed-out SDK fixture loads even after reload without contacting a real a
  await page.reload();
  await expect.poll(()=>page.evaluate(()=>window.cfSdkFixtureLoaded===true)).toBe(true);
  await expect(page.locator('#mode')).toHaveText('本地试用模式');
+});
+
+test('two independent daily check-ins open each member assessment for the selected day',async({page,browser})=>{
+ const otherContext=await browser.newContext({serviceWorkers:'block',baseURL:test.info().project.use.baseURL,viewport:page.viewportSize()});
+ const other=await otherContext.newPage();
+ const records=new Map();
+ try{
+  for(const [index,tab] of [page,other].entries()){
+   const role=index?'女方':'男方',owner='00000000-0000-4000-8000-00000000000'+(index+1);
+   await tab.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+   await mockSdk(tab,true,{role,sharedRecords:true});
+   await tab.route('**/__cf_daily_records',async r=>{
+    if(r.request().method()==='GET')return r.fulfill({json:{data:[...records.values()] }});
+    const row=r.request().postDataJSON();
+    if(row.user_id!==owner)return r.fulfill({json:{error:{message:'Wrong account'}}});
+    records.set(owner+row.day,row);
+    await r.fulfill({json:{error:null}});
+   });
+   await tab.clock.setFixedTime(new Date('2026-12-06T12:00:00Z'));
+   await tab.goto('/');
+   await tab.locator('[data-tab=check]').click();
+   await expect(tab.locator('#who')).toBeDisabled();
+   await expect(tab.locator('#who')).toHaveValue(role);
+   await tab.locator('#date').fill('2026-12-05');
+   await tab.locator('#weight').fill(index?'120':'160');
+   await tab.locator('#form button').click();
+   await expect(tab.locator('#status')).toHaveText('云端保存成功');
+   await expect(tab.getByText(role+'：已打卡',{exact:false}).first()).toBeVisible();
+  }
+  expect(records.size).toBe(2);
+  await page.getByRole('button',{name:'刷新双方打卡'}).click();
+  for(const tab of [page,other]){
+   await expect(tab.getByText('云端体测 · 男方：已打卡 · 女方：已打卡')).toBeVisible();
+   await tab.getByRole('button',{name:'填写本人测评'}).click();
+   await expect(tab.locator('#cloudManagementDay')).toHaveValue('2026-12-05');
+   await expect(tab.locator('#cloudManagementForm')).toBeVisible();
+   for(const key of ['nutrition','activity','sleep','adaptation'])
+    await tab.locator('[data-cloud-management-field='+key+']').selectOption('met');
+   await tab.locator('#cloudManagementForm button[type=submit]').click();
+   await expect(tab.locator('#cloudManagementScore')).toContainText('100/100');
+  }
+ }finally{await otherContext.close()}
 });
 
 test('mobile navigation and multi-image local check-in',async({page})=>{

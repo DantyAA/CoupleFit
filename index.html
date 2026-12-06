@@ -30,7 +30,7 @@ $('form').onsubmit=async e=>{
  }catch(err){$('status').textContent='保存失败：'+(err?.name?err.name+' · ':'')+(err?.message||'请重试')}
  finally{button.disabled=false;$('photos').disabled=false}
 };
-function render(){window.dispatchEvent(new Event('cf-render'));records.sort((a,b)=>b.date.localeCompare(a.date));$('latest').textContent=['男方','女方'].map(w=>{const r=records.find(x=>x.who===w);return w+'：'+(r?r.weight+'斤':'尚未打卡')}).join(' · ');$('history').replaceChildren();records.forEach(r=>{const p=document.createElement('p');p.textContent=r.date+' '+r.who+' · '+r.weight+'斤 · 体脂 '+(r.fat||'未填')+'%'+(r.unwell?' · 待健康复核':'');$('history').append(p);(r.photos||[]).forEach(f=>{const img=document.createElement('img');img.src=URL.createObjectURL(imageBlob(f));img.onload=()=>URL.revokeObjectURL(img.src);$('history').append(img)})})}
+function render(){window.dispatchEvent(new Event('cf-render'));if(checkinSource!=='local')return;records.sort((a,b)=>b.date.localeCompare(a.date));$('latest').textContent=['男方','女方'].map(w=>{const r=records.find(x=>x.who===w);return w+'：'+(r?r.weight+'斤':'尚未打卡')}).join(' · ');$('history').replaceChildren();records.forEach(r=>{const p=document.createElement('p');p.textContent=r.date+' '+r.who+' · '+r.weight+'斤 · 体脂 '+(r.fat||'未填')+'%'+(r.unwell?' · 待健康复核':'');$('history').append(p);(r.photos||[]).forEach(f=>{const img=document.createElement('img');img.src=URL.createObjectURL(imageBlob(f));img.onload=()=>URL.revokeObjectURL(img.src);$('history').append(img)})})}
 const start=Date.UTC(2026,11,2);for(let i=0;i<4;i++){const p=document.createElement('p');const fmt=n=>new Date(start+n*86400000).toISOString().slice(0,10);p.textContent='第'+(i+1)+'轮 '+fmt(i*7)+' — '+fmt(i*7+6);$('schedule').append(p)}$('schedule').append('大赛：12月29日总评；5—9日生理期观察。');
 $('export').onclick=async()=>{const out=await Promise.all(records.map(async r=>({...r,photos:await Promise.all((r.photos||[]).map(f=>new Promise((ok,no)=>{const rd=new FileReader();rd.onload=()=>ok(rd.result);rd.onerror=no;rd.readAsDataURL(imageBlob(f))})))})));const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download='couplefit-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};let trendRows=[],metric='weight';
 // Reject coercible non-decimal values (e.g. OCR strings "0x20", booleans and arrays).
@@ -191,7 +191,7 @@ function renderTrendRows(rows){trendRows=rows;drawTrend();drawHealthReview()}
 window.cfSetTrend=renderTrendRows;
 document.querySelectorAll('[data-metric]').forEach(b=>b.onclick=()=>{metric=b.dataset.metric;document.querySelectorAll('[data-metric]').forEach(a=>a.setAttribute('aria-pressed',String(a===b)));drawTrend()});
 window.cfLocal={getRecords:()=>records,showTrend:()=>window.cfSetTrend(records)};
-window.addEventListener('cf-render',()=>window.cfLocal.showTrend());drawTrend();drawHealthReview();document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-page]').forEach(s=>s.hidden=s.dataset.page!==b.dataset.tab);document.querySelectorAll('[data-tab]').forEach(x=>{x.classList.toggle('active',x===b);if(x===b)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});window.scrollTo(0,0)});document.querySelector('[data-tab=home]').click();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+window.addEventListener('cf-render',()=>{if(checkinSource==='local')window.cfLocal.showTrend()});drawTrend();drawHealthReview();document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-page]').forEach(s=>s.hidden=s.dataset.page!==b.dataset.tab);document.querySelectorAll('[data-tab]').forEach(x=>{x.classList.toggle('active',x===b);if(x===b)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});window.scrollTo(0,0)});document.querySelector('[data-tab=home]').click();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 document.getElementById('accountToggle').onclick=()=>document.getElementById('account').classList.toggle('open');document.getElementById('quickCheck').onclick=()=>document.querySelector('[data-tab=check]').click();document.getElementById('quickRace').onclick=()=>document.querySelector('[data-tab=race]').click();const loveLines=['今天的你也值得被好好爱着。','比起数字，我更希望你每天都开心。','累了就休息，我们慢慢来。','今天也想和你一起吃饭、散步、看夕阳。','你不需要赢得比赛，才值得一个拥抱。','我们一起照顾自己，也一起照顾彼此。'];let noteIndex=new Date().getDate()%loveLines.length;const readLove=(k,d)=>{try{return JSON.parse(localStorage.getItem('cf-love-'+k))??d}catch{return d}};const writeLove=(k,v)=>{try{localStorage.setItem('cf-love-'+k,JSON.stringify(v))}catch{}};let hugs=readLove('hugs',0),wishes=readLove('wishes',[]);function showLove(){$('loveNote').textContent=loveLines[noteIndex];$('loveCount').textContent='已收集 '+hugs+' 个抱抱'}showLove();$('nextNote').onclick=()=>{noteIndex=(noteIndex+1)%loveLines.length;showLove()};$('hug').onclick=()=>{hugs++;writeLove('hugs',hugs);showLove();for(let i=0;i<7;i++){const s=document.createElement('span');s.className='spark';s.textContent='♥';s.style.color='#d66b94';s.style.setProperty('--dx',((i-3)*27)+'px');$('loveCard').append(s);setTimeout(()=>s.remove(),1000)}};const replies={开心:'把这份开心收藏起来，今天也值得庆祝。',平静:'平平淡淡也是很好的日子。',疲惫:'今天可以少做一点，休息也是照顾自己。',低落:'给自己一点时间，不需要勉强开心。'};function mood(v){document.querySelectorAll('[data-mood]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mood===v)));$('moodReply').textContent=replies[v]||'选一个最符合今天的心情。'}const moodKey='mood-'+$('date').value;mood(readLove(moodKey,''));document.querySelectorAll('[data-mood]').forEach(b=>b.onclick=()=>{writeLove(moodKey,b.dataset.mood);mood(b.dataset.mood)});function showWishes(){$('wishes').replaceChildren();wishes.forEach((w,i)=>{const row=document.createElement('div');row.className='wish-item';const c=document.createElement('input');c.type='checkbox';c.checked=w.done;c.setAttribute('aria-label','完成心愿');c.onchange=()=>{w.done=c.checked;writeLove('wishes',wishes);showWishes()};const s=document.createElement('span');s.textContent=w.text;if(w.done)s.style.textDecoration='line-through';const b=document.createElement('button');b.textContent='删除';b.onclick=()=>{wishes.splice(i,1);writeLove('wishes',wishes);showWishes()};row.append(c,s,b);$('wishes').append(row)})}showWishes();$('wishForm').onsubmit=e=>{e.preventDefault();const v=$('wishInput').value.trim();if(!v)return;wishes.push({text:v,done:false});writeLove('wishes',wishes);$('wishInput').value='';showWishes()};
 // One local snapshot for wallet, independent pets, unlocks and transaction history.
 // Legacy pet/zoo keys are read only during migration; health records are untouched.
@@ -1186,6 +1186,53 @@ function drawDailyCareEvidence(){
  }
  summary.textContent=reports.every(([,p])=>p.complete)?'双方习惯记录均完整；综合比赛胜负仍待健康趋势、个人目标及双方确认。':'综合胜负待评：未确认项目不计零分，不按已确认分数排胜负。';
 }
+const checkinProgress=document.createElement('p');
+checkinProgress.className='trend-meta';
+checkinProgress.setAttribute('role','status');
+const checkinAssessment=document.createElement('button');
+checkinAssessment.type='button';
+const checkinRefresh=document.createElement('button');
+checkinRefresh.type='button';
+checkinRefresh.textContent='刷新双方打卡';
+const checkinActions=document.createElement('div');
+checkinActions.className='quick';
+checkinActions.append(checkinAssessment,checkinRefresh);
+$('form').after(checkinActions);
+$('date').closest('label').after(checkinProgress);
+let checkinSource='local',checkinRows=null;
+function drawCheckinProgress(){
+ const day=$('date').value, today=measurementLocalDay();
+ const cloud=checkinSource!=='local';
+ const rows=cloud?checkinRows:db?records:null;
+ const label=cloud?'云端体测':'本机体测';
+ checkinProgress.textContent=rows===null?label+' · '+(['unavailable','cloud-error'].includes(checkinSource)?'暂不可读取':'等待读取'):
+  label+' · '+['男方','女方'].map(who=>who+'：'+(rows.some(r=>r.date===day&&r.who===who)?'已打卡':'暂无记录')).join(' · ');
+ checkinAssessment.textContent=cloud?'填写本人测评':'查看当日测评';
+ checkinAssessment.disabled=!validHealthDay(day,cloud?new Date().toISOString().slice(0,10):today)
+  ||day<'2026-12-02'||(cloud&&$('cloudManagementControls').hidden);
+ checkinRefresh.hidden=!cloud;
+ checkinRefresh.disabled=!['cloud','cloud-error'].includes(checkinSource);
+}
+window.cfSetCheckinProgress=(source,rows=null)=>{
+ const returningLocal=source==='local'&&checkinSource!=='local';
+ checkinSource=source;
+ checkinRows=rows;
+ if(returningLocal&&db)render();
+ else drawCheckinProgress();
+};
+checkinRefresh.onclick=()=>window.cfRefreshCheckin?.();
+checkinAssessment.onclick=()=>{
+ const cloud=checkinSource!=='local';
+ const date=$(cloud?'cloudManagementDay':'dailyJudgeDate');
+ document.querySelector('[data-tab=race]').click();
+ date.value=$('date').value;
+ date.dispatchEvent(new Event('change'));
+ if(cloud)$('cloudManagementRead').click();
+ date.focus();
+};
+window.addEventListener('cf-render',drawCheckinProgress);
+$('date').addEventListener('input',drawCheckinProgress);
+drawCheckinProgress();
 $('dailyJudgeDate').addEventListener('change',drawDailyCareEvidence);
 window.addEventListener('cf-render',drawDailyCareEvidence);
 window.addEventListener('focus',drawDailyCareEvidence);
