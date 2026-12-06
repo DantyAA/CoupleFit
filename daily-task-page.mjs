@@ -9,7 +9,7 @@ const month=get('taskMonth');
 const owner=get('who');
 const recordMonth=get('recordMonth');
 const historyPanel=get('pairRecordResults');
-let backend, current, celebrationTimer, editVersion=0, loadVersion=0, pending=false;
+let backend, current, celebrationTimer, editVersion=0, loadVersion=0, pending=false, accountVersion=0;
 const photoTypes=['image/jpeg','image/png','image/webp'];
 const groups=Object.entries({...MEALS,weight:'体重与体脂截图'}).map(([key,label])=>{
   const item=document.createElement('div');item.className='task-photo-group';
@@ -26,11 +26,9 @@ const groups=Object.entries({...MEALS,weight:'体重与体脂截图'}).map(([key
   get(key==='weight'?'dailyWeightField':'dailyMealFields').append(item);
   const input=item.querySelector('input'),note=item.querySelector('p'),description=item.querySelector('textarea'),skip=item.querySelector('button');
   const group={key,label,item,input,note,description,skip,thumbs:item.querySelector('.check-thumbs'),urls:[]};
-  input.addEventListener('change',()=>paintPhotoCount(group));
+  input.addEventListener('change',()=>{markDraft();paintPhotoCount(group);});
   skip?.addEventListener('click',()=>{
-    editVersion++;
-    checker.dataset.dirty='true';
-    clearSaveFeedback();
+    markDraft();
     skip.setAttribute('aria-pressed',String(!isSkipped(group)));
     paintPhotoCount(group);
   });
@@ -160,11 +158,15 @@ function clearSaveFeedback(){
   saveLabel.textContent='保存今日记录';
   get('taskFeedback').textContent='';
 }
-checker.addEventListener('input',()=>{editVersion++;checker.dataset.dirty='true';clearSaveFeedback();});
+function markDraft(){editVersion++;checker.dataset.dirty='true';clearSaveFeedback();}
+checker.addEventListener('input',markDraft);
+// Some native mobile controls report change without input. Both signals protect drafts.
+checker.addEventListener('change',markDraft);
 checker.addEventListener('submit',async event=>{
   event.preventDefault();
   if(!backend||!current||pending||shanghaiClock().afterCutoff||shanghaiClock().day!==current.day)return;
-  const status=get('taskFeedback'), snapshot=current, host=backend, draft=editVersion;
+  const status=get('taskFeedback'), snapshot=current, host=backend, draft=editVersion, account=accountVersion;
+  const active=()=>host===backend&&account===accountVersion&&snapshot.member===owner.value;
   const selected=Object.fromEntries(groups.map(group=>[group.key,isSkipped(group)?[]:Array.from(group.input.files)]));
   if(groups.some(({key})=>photosOf(snapshot.tasks,key).length+selected[key].length>3) ||
       Object.values(selected).flat().some(f=>!photoTypes.includes(f.type)||f.size>8388608)){
@@ -185,7 +187,7 @@ checker.addEventListener('submit',async event=>{
   status.textContent='';
   try{
     await host.save(snapshot.day,values,selected);
-    if(host===backend&&snapshot.member===owner.value){
+    if(active()){
       status.textContent='今日记录已保存。';
       checker.dataset.saveState='saved';
       if(!checker.closest('[hidden]')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
@@ -198,8 +200,10 @@ checker.addEventListener('submit',async event=>{
       if(!historyPanel.closest('[hidden]'))void refreshHistory();
     }
   }catch{
-    checker.dataset.saveState='error';
-    status.textContent='保存失败，请检查时间或网络后重试。';
+    if(active()){
+      checker.dataset.saveState='error';
+      status.textContent='保存失败，请检查时间或网络后重试。';
+    }
   }finally{
     pending=false;
     saveButton.disabled=false;
@@ -273,10 +277,25 @@ document.querySelector('nav [data-tab=race]').addEventListener('click',()=>void 
 document.querySelector('nav [data-tab=history]').addEventListener('click',()=>void refreshHistory());
 window.addEventListener('focus',()=>void refresh({form:false}));
 window.cfSetDailyTaskBackend=value=>{
-  backend=value;current=null;++loadVersion;++historyVersion;
+  if(value===backend)return;
+  backend=value;current=null;++loadVersion;++historyVersion;++accountVersion;++editVersion;
   get('taskFields').disabled=true;
-  historyPanel.replaceChildren();
-  get('taskMonthResults').replaceChildren();
+  // Never retain a previous account's private draft, selected files, or progress.
+  clearTimeout(celebrationTimer);sparks.removeAttribute('data-celebrate');
+  delete checker.dataset.dirty;
+  if(!pending)checker.removeAttribute('data-save-state');
+  get('taskFeedback').textContent='';
+  get('taskSleep').value='';get('taskActivity').value='';get('taskPeriod').value='';get('cycleTask').hidden=true;
+  for(const group of groups){
+    group.input.value='';group.skip?.setAttribute('aria-pressed','false');
+    if(group.description)group.description.value='';
+    paintPhotoCount(group);
+  }
+  get('taskProgress').textContent='进度暂不可用';get('taskScore').textContent='—';
+  get('taskScore').parentElement.querySelectorAll('i').forEach(segment=>segment.removeAttribute('data-filled'));
+  paintHome({...shanghaiClock(),todayProgress:null});
+  historyPanel.replaceChildren();get('pairRecordStatus').textContent='';
+  get('taskMonthResults').replaceChildren();get('taskMonthStatus').textContent='';
   const role=value?.role;
   get('memberIdentity').textContent=role??'';
   get('memberAvatar').replaceChildren(...(role?[memberAvatar(role)]:[]));
