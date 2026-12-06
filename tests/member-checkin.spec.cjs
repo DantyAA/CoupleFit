@@ -13,6 +13,11 @@ export function createClient(){
    getUser:async()=>({data:{user:account}}),
    signUp:async({options})=>{registered=options.data.requested_role;return {data:{session:null}}},
    signInWithPassword:async()=>{account={id:'fixture',user_metadata:{requested_role:registered}};return {}},
+   verifyOtp:async({token})=>{
+    if(token!=='123456')return {error:{code:'otp_expired'}};
+    account={id:'fixture',user_metadata:{requested_role:registered}};return {};
+   },
+   resend:async()=>({}),
    signOut:async()=>{account=null;member=null;return {}},
   },
   from:name=>name==='cf_members'?{select:()=>({eq:()=>({maybeSingle:async()=>({data:member?{role:member}:null})})})}:
@@ -47,9 +52,14 @@ test('sign-in gates the app and registered partners share photo-only check-ins',
  await page.locator('#password').fill('fixture-pass');
  await page.locator('#signupRole').selectOption('女方');
  await page.getByRole('button',{name:'注册',exact:true}).click();
- await expect(page.locator('#authStatus')).toContainText('验证邮箱');
- await page.locator('#password').fill('fixture-pass');
- await page.getByRole('button',{name:'登录',exact:true}).click();
+ await expect(page.locator('#verifyForm')).toBeVisible();
+ await page.getByRole('button',{name:'重发验证邮件'}).click();
+ await expect(page.locator('#authStatus')).toContainText('已请求发送验证邮件');
+ await page.locator('#emailCode').fill('111111');
+ await page.getByRole('button',{name:'验证邮箱',exact:true}).click();
+ await expect(page.locator('#authStatus')).toContainText('验证码已失效');
+ await page.locator('#emailCode').fill('123456');
+ await page.getByRole('button',{name:'验证邮箱',exact:true}).click();
  await expect(page.locator('#bindIdentity')).toHaveText('注册身份 · 女方');
  await expect(page.locator('#bindRole')).toBeHidden();
  await page.locator('#bindCode').fill('fictional-invite-code');
@@ -77,4 +87,15 @@ test('sign-in gates the app and registered partners share photo-only check-ins',
  await expect(page.getByRole('heading',{name:'月度回顾'})).toBeVisible();
  await expect(page.locator('#taskMonthResults article').filter({hasText:'男方'})).toContainText('¥10');
  await expect(page.getByText('自动测评',{exact:false})).toHaveCount(0);
+});
+
+test('manual update reloads the app without clearing local data',async({page})=>{
+ await page.route(sdk,r=>r.fulfill({contentType:'text/javascript',body:fixture}));
+ await page.goto('/#check');
+ await page.evaluate(()=>localStorage.setItem('update-test-record','keep'));
+ const reloaded=page.waitForURL(url=>url.searchParams.has('refresh'));
+ await page.getByRole('button',{name:'检查更新'}).click();
+ await reloaded;
+ expect(new URL(page.url()).hash).toBe('#check');
+ expect(await page.evaluate(()=>localStorage.getItem('update-test-record'))).toBe('keep');
 });

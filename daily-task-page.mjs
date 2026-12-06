@@ -29,6 +29,7 @@ const groups=Object.entries({...MEALS,weight:'体重与体脂截图'}).map(([key
   input.addEventListener('change',()=>paintPhotoCount(group));
   skip?.addEventListener('click',()=>{
     editVersion++;
+    checker.dataset.dirty='true';
     clearSaveFeedback();
     skip.setAttribute('aria-pressed',String(!isSkipped(group)));
     paintPhotoCount(group);
@@ -131,6 +132,7 @@ function paintForm(snapshot){
     paintPhotoCount(group);
   }
   get('taskFields').disabled=!enabled||afterCutoff;
+  delete checker.dataset.dirty;
 }
 
 async function refresh({form=true}={}){
@@ -158,7 +160,7 @@ function clearSaveFeedback(){
   saveLabel.textContent='保存今日记录';
   get('taskFeedback').textContent='';
 }
-checker.addEventListener('input',()=>{editVersion++;clearSaveFeedback();});
+checker.addEventListener('input',()=>{editVersion++;checker.dataset.dirty='true';clearSaveFeedback();});
 checker.addEventListener('submit',async event=>{
   event.preventDefault();
   if(!backend||!current||pending||shanghaiClock().afterCutoff||shanghaiClock().day!==current.day)return;

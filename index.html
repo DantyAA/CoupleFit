@@ -7,13 +7,20 @@
   <label id="signupRoleField" hidden>成员身份<select id="signupRole" name="signupRole"><option value="">请选择</option><option>男方</option><option>女方</option></select></label>
   <div class="account-actions"><button id="authSubmit" type="submit">登录</button><button type="button" id="signup">注册账号</button></div>
  </form>
+ <form id="verifyForm" hidden>
+  <p id="verifyEmail"></p>
+  <label>邮箱验证码<input id="emailCode" name="emailCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required></label>
+  <div class="account-actions"><button id="verifySubmit" type="submit">验证邮箱</button><button type="button" id="resendCode">重发验证邮件</button><button type="button" id="backToLogin">返回登录</button></div>
+ </form>
  <form id="bindForm" hidden>
   <p>使用发给这个邮箱的专属邀请码完成身份绑定。</p>
   <p id="bindIdentity" hidden></p><label id="bindRoleField">成员身份<select id="bindRole" name="bindRole" required><option value="">请选择</option><option>男方</option><option>女方</option></select></label>
   <label>邀请码<input id="bindCode" name="invite" type="password" autocomplete="off" required minlength="16" maxlength="128"></label>
   <button type="submit">确认身份</button>
  </form>
+ <button type="button" id="checkAppUpdate">检查更新</button>
  <button type="button" id="logout" hidden>退出登录</button>
+ <p id="appUpdateStatus" role="status" hidden></p>
  </section><section data-page="home" class="health-home">
  <div class="home-lead">
   <div class="home-lead-copy">
@@ -1537,4 +1544,4 @@ function familyMealPlan(raw,menus){
  draw();drawWeek();
 })();
 </script>
-<script type="module" src="daily-task-page.mjs"></script><script type="module" src="cloud.js"></script></html>
+<script type="module" src="app-update.mjs"></script><script type="module" src="daily-task-page.mjs"></script><script type="module" src="cloud.js"></script></html>
