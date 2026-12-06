@@ -752,7 +752,20 @@ function stageEvidenceAssessment({mode,met,quality,paired}={}){
  const finish=(state,detail)=>({state,text:goal+intent+' '+detail+' 仅为读数与自报习惯复核，不是医学安全认证、减脂达标、比赛分数或奖励条件。'});
  if(quality!==true)return finish('review','特殊状态、重复或不一致读数，或样本质量未确认；暂不判断身体成分结果，按需要恢复。');
  const j=paired,w=j?.water,s=j?.spread;
- if(!j?.ready||!s||!w||!['prior','recent'].every(k=>Number.isFinite(w[k])&&w[k]>=1&&w[k]<=100))return finish('insufficient','同日联合观察范围或水分覆盖不足，无需额外称重。');
+ // Both local camelCase and server snake_case reports must prove coverage.
+ // A median alone (including a cached legacy report) is not sample evidence.
+ const coverage=()=>{
+  if(j?.ready!==true||!s||!w)return false;
+  const localKeys=['priorN','recentN'],cloudKeys=['prior_n','recent_n'];
+  const has=(keys)=>keys.some(k=>Object.hasOwn(j,k)||Object.hasOwn(w,k));
+  const local=has(localKeys),cloud=has(cloudKeys);
+  if(local===cloud)return false;
+  const keys=local?localKeys:cloudKeys;
+  return keys.every((k,i)=>Number.isInteger(j[k])&&j[k]>=3&&j[k]<=7&&
+    Number.isInteger(w[k])&&w[k]>=3&&w[k]<=j[k]&&
+    Number.isFinite(w[i?'recent':'prior'])&&w[i?'recent':'prior']>=1&&w[i?'recent':'prior']<=100);
+ };
+ if(!coverage())return finish('insufficient','同日联合观察范围或水分覆盖不足，无需额外称重。');
  const range=k=>{
   const v=s[k],m=j.metrics?.[k];
   if(!v||!m||!['prior','recent'].every(side=>Number.isFinite(v[side]?.min)&&Number.isFinite(v[side]?.max)&&Number.isFinite(m[side])&&v[side].min<=m[side]&&m[side]<=v[side].max)||!Number.isFinite(m.delta)||Math.abs(m.delta-(m.recent-m.prior))>1e-8)return null;
