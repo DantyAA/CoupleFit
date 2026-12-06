@@ -2630,19 +2630,33 @@ test('cloud pet skills are explicit, versioned, independently unlocked and resou
 test('individual trend quality requires joint dates and hydration evidence without modifying health rewards',async({page})=>{
  await page.context().route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
  await page.clock.setFixedTime(new Date('2026-12-14T12:00:00Z'));
- await page.goto('/');await page.locator('[data-tab=trend]').click();
+ await page.goto('/');await expect(page.locator('#latest')).toContainText('尚未打卡');await page.locator('[data-tab=trend]').click();
  const result=await page.evaluate(()=>{
   const today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
   const end=Date.parse(today+'T00:00:00Z');
   const rows=Array.from({length:14},(_,i)=>({who:'男方',date:new Date(end-(13-i)*86400000).toISOString().slice(0,10),weight:160,fat:25,muscle:30,water:50}));
-  const before=localStorage.getItem('cf-love-pet-v2'),state=r=>trendReviewQuality(assessHealthTrend(r,'男方',today)).state;
+  const key='cf-love-pet-v2',before=localStorage.getItem(key),initial=JSON.parse(JSON.stringify(pet)),state=r=>trendReviewQuality(assessHealthTrend(r,'男方',today)).state;
   const split=rows.map((r,i)=>({...r,muscle:i%7<3?30:'',fat:i%7>=3?25:''}));
   const partial=assessHealthTrend(split,'男方',today);
   const states=[state(rows),state(split),state(rows.map(r=>({...r,water:''}))),state(rows.map((r,i)=>i===0?{...r,muscle:79}:r)),state([...rows,rows[0]]),state(rows.map((r,i)=>i===0?{...r,unwell:true}:r))];
-  window.cfSetTrend([...rows,...rows.map(r=>({...r,who:'女方',water:''}))]);
-  return {states,marginal:partial.review,paired:partial.paired.ready,unchanged:before===localStorage.getItem('cf-love-pet-v2')};
+  const all=[...rows,...rows.map(r=>({...r,who:'女方',water:''}))];
+  // Actual display/assessment must leave both durable and in-memory balances untouched.
+  renderTrendRows(all);drawHealthReview();drawTrend();
+  const unchanged=before===localStorage.getItem(key)&&JSON.stringify(initial)===JSON.stringify(pet);
+  // Saved-record ingestion is allowed exactly one fixed credit per member/date.
+  window.cfSetTrend(all);
+  const creditedRaw=localStorage.getItem(key),credited=JSON.parse(creditedRaw);
+  const newLedger=credited.ledger.slice(initial.ledger.length);
+  const exactCredit={coins:credited.coins-initial.coins,food:credited.food-initial.food,xp:credited.owned[credited.active].xp-initial.owned[initial.active].xp,claims:credited.claimed.length-initial.claimed.length,ledger:newLedger.length,unique:new Set(newLedger.map(e=>e.key)).size,fixed:newLedger.every(e=>e.coins===1&&e.food===1&&e.xp===5)};
+  // Reclassification, a different reading for the same dates, and a replay never award more.
+  renderTrendRows(all.map(r=>({...r,weight:159,unwell:true})));drawHealthReview();
+  const readOnlyAfterCredit=creditedRaw===localStorage.getItem(key)&&JSON.stringify(credited)===JSON.stringify(pet);
+  window.cfSetTrend(all.map(r=>({...r,weight:159,unwell:true})));
+  window.cfSetTrend(all);
+  const replayUnchanged=creditedRaw===localStorage.getItem(key)&&JSON.stringify(credited)===JSON.stringify(pet);
+  return {states,marginal:partial.review,paired:partial.paired.ready,unchanged,exactCredit,readOnlyAfterCredit,replayUnchanged};
  });
- expect(result).toEqual({states:['observe','insufficient','hydration','review','review','review'],marginal:true,paired:false,unchanged:true});
+ expect(result).toEqual({states:['observe','insufficient','hydration','review','review','review'],marginal:true,paired:false,unchanged:true,exactCredit:{coins:28,food:28,xp:140,claims:28,ledger:28,unique:28,fixed:true},readOnlyAfterCredit:true,replayUnchanged:true});
  await expect(page.locator('#healthReview [data-trend-quality=observe]')).toContainText('仍不能证明真实减脂或肌肉保护');
  await expect(page.locator('#healthReview [data-trend-quality=hydration]')).toContainText('正常饮水，无需补称');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();

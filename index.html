@@ -186,7 +186,9 @@ function drawHealthReview(){
   host.append(panel);
  }
 }
-window.cfSetTrend=rows=>{trendRows=rows;drawTrend();drawHealthReview()};
+// Rendering and observation are read-only; ingesting saved records is a separate path below.
+function renderTrendRows(rows){trendRows=rows;drawTrend();drawHealthReview()}
+window.cfSetTrend=renderTrendRows;
 document.querySelectorAll('[data-metric]').forEach(b=>b.onclick=()=>{metric=b.dataset.metric;document.querySelectorAll('[data-metric]').forEach(a=>a.setAttribute('aria-pressed',String(a===b)));drawTrend()});
 window.cfLocal={getRecords:()=>records,showTrend:()=>window.cfSetTrend(records)};
 window.addEventListener('cf-render',()=>window.cfLocal.showTrend());drawTrend();drawHealthReview();document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-page]').forEach(s=>s.hidden=s.dataset.page!==b.dataset.tab);document.querySelectorAll('[data-tab]').forEach(x=>{x.classList.toggle('active',x===b);if(x===b)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});window.scrollTo(0,0)});document.querySelector('[data-tab=home]').click();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
@@ -637,8 +639,10 @@ $('petWardrobe').onclick=()=>{
 };
 $('petKeepsake').onclick=()=>{const code=pet.active;if(!petCommit(()=>applyLocalPetSpend(pet,code,'keepsake',petDay()),'成长纪念挂饰已加入当前宠物收藏。'))$('petMessage').textContent='挂饰未扣款，请核对历史消费与星徽。';drawHabits()};
 let healthRewardRows=window.cfLocal.getRecords();
-const oldTrend=window.cfSetTrend;
-window.cfSetTrend=rows=>{oldTrend(rows);healthRewardRows=rows;petReward(rows);if(typeof drawCollection==='function'&&document.getElementById('gachaDraw'))window.dispatchEvent(new Event('cf-health-rows'))};
+// Legacy saved-record ingestion entry point (local IndexedDB / cloud history).
+// Only this path reconciles fixed measurement credits; rendering a trend never does.
+function ingestHealthRows(rows){renderTrendRows(rows);healthRewardRows=rows;petReward(rows);if(typeof drawCollection==='function'&&document.getElementById('gachaDraw'))window.dispatchEvent(new Event('cf-health-rows'))}
+window.cfSetTrend=ingestHealthRows;
 zooDraw();petReward(healthRewardRows);
 const rareCodes=['1f98a','1f43c','1f9a6'];
 const localDay=petDay;
