@@ -670,7 +670,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
       !Array.isArray(h.credits)||h.credits.length>56||!Array.isArray(h.spends))return false;
    const within=d=>validCompanionDay(d)&&d>=h.start_day&&d<=end;
    const species=v=>typeof v==='string'&&Object.hasOwn(gameNames,v);
-   const creditKeys=new Set(),requests=new Set();
+   const creditKeys=new Set(),requests=new Set(),uniqueSpends=new Set();
    for(const c of h.credits){
      if(!c||!within(c.day)||typeof c.kind!=='string'||!Object.hasOwn(dailyKinds,c.kind)||
         c.slot!==(['movement','rest'].includes(c.kind)?'activity':c.kind)||
@@ -685,6 +685,10 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
         typeof p.request_id!=='string'||!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(p.request_id)||
         p.coins!==({scarf:3,trip:2,treat:0}[p.item])||p.food!==(p.item==='treat'?1:0))return false;
      const key=p.request_id.toLowerCase();if(requests.has(key))return false;requests.add(key);
+     // Match the database's permanent scarf and per-pet daily travel uniqueness.
+     // Distinct request UUIDs must not conceal an impossible duplicate purchase.
+     const businessKey=p.item==='scarf'?'scarf|'+p.species:p.item==='trip'?'trip|'+p.species+'|'+p.day:null;
+     if(businessKey!==null){if(uniqueSpends.has(businessKey))return false;uniqueSpends.add(businessKey);}
    }
    return true;
  }
