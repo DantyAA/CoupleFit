@@ -2072,7 +2072,7 @@ test('cloud stage review archive is explicit, validates versions and never write
  await expect(list.locator('li').first()).toContainText('旧报告无同日联合观察');
  await list.locator('summary').nth(1).click();await expect(list.locator('li').nth(1)).toContainText('25.00 → 24.00');
  await page.screenshot({path:test.info().outputPath('cloud-stage-review-history.png'),fullPage:true});
- for(const fault of ['stage','revision','complete','order','date','report','award']){
+ for(const fault of ['stage','revision','complete','order','date','report','metricRange','metricDelta','award']){
    await page.evaluate(fault=>{
      const h=JSON.parse(window.cfArchiveOriginal);window.cfMockStageArchive['2026-12-02']=h;
      if(fault==='stage')h.stage_start='2026-12-16';
@@ -2081,6 +2081,8 @@ test('cloud stage review archive is explicit, validates versions and never write
      if(fault==='order')h.versions.reverse();
      if(fault==='date')h.versions[0].reviewed_at='invalid';
      if(fault==='report')h.versions[0].report.metrics.fat.prior_n=8;
+     if(fault==='metricRange')Object.assign(h.versions[0].report.metrics.water,{prior:0,recent:50,delta:50});
+     if(fault==='metricDelta')h.versions[0].report.metrics.fat.delta=1;
      if(fault==='award'){h.versions[0].awarded=true;h.versions[1].awarded=false;}
    },fault);
    await read.click();await expect(status).toContainText('不视为空历史');await expect(list).toBeEmpty();
@@ -2723,4 +2725,42 @@ test('stage evidence and draft require bounded same-day sample counts in both re
  expect(cases.map(x=>x.state)).toEqual(['direction','direction',...Array(9).fill('insufficient'),'review']);
  expect(cases.map(x=>x.guarded)).toEqual([false,false,...Array(10).fill(true)]);
  expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(before);
+});
+
+
+test('cloud stage marginal evidence rejects invalid units and deltas before confirmation',async({page})=>{
+ await mockSdk(page,true);
+ await page.addInitScript(()=>{
+  window.cfMockSnapshot={data:{schema_version:1,server_day:'2026-12-16',coins:3,food:1,care:{tokens:2},stage_goal:{stage_start:'2026-12-16',stage_end:'2026-12-29',version:1,mode:'observe',target:7},pets:[]}};
+  const m=(prior,recent)=>({prior_n:3,recent_n:3,prior,recent,delta:recent-prior});
+  window.cfMockReview={revision:0,action:null,awarded:false,report:{rule_version:1,stage_start:'2026-12-02',stage_end:'2026-12-15',goal_mode:'observe',goal_version:1,goal_target:7,care_days:1,rest_days:1,special_days:0,met:false,trend_available:false,metrics:{weight:m(160,158),fat:m(25,24),muscle:m(32,31),water:m(51,50),sleep:m(0,7)}}};
+  window.cfMetricOriginal=JSON.stringify(window.cfMockReview);
+ });
+ await page.goto('/');await page.locator('[data-destination=garden]').click();
+ const read=page.locator('#cloudReviewRead'),form=page.locator('#cloudReviewForm'),status=page.locator('#cloudReviewStatus');
+ const before=await page.evaluate(()=>({local:localStorage.getItem('cf-love-pet-v2'),cloud:JSON.stringify(window.cfMockSnapshot)}));
+ await read.click();await expect(form).toBeVisible();await expect(page.locator('#cloudReviewMetrics')).toContainText('体脂率：-1 个百分点');
+ for(const fault of ['weight','fat','muscle','water','sleep','delta','type','coverage']){
+  await page.evaluate(fault=>{
+   window.cfMockReview=JSON.parse(window.cfMetricOriginal);
+   const m=window.cfMockReview.report.metrics;
+   if(fault==='weight')Object.assign(m.weight,{prior:601,delta:158-601});
+   if(fault==='fat')Object.assign(m.fat,{recent:76,delta:51});
+   if(fault==='muscle')Object.assign(m.muscle,{recent:0,delta:-32});
+   if(fault==='water')Object.assign(m.water,{prior:0,delta:50});
+   if(fault==='sleep')Object.assign(m.sleep,{recent:25,delta:25});
+   if(fault==='delta')m.fat.delta=1;
+   if(fault==='type')m.fat.prior='25';
+   if(fault==='coverage')m.fat.prior_n=2;
+  },fault);
+  await read.click();await expect(status).toContainText('阶段报告暂不可用');await expect(form).toBeHidden();
+  await expect(page.locator('#cloudReviewMetrics')).toBeEmpty();
+  await form.evaluate(e=>e.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));
+ }
+ await page.evaluate(()=>{window.cfMockReview=JSON.parse(window.cfMetricOriginal);window.cfMockReview.report.metrics.sleep={prior_n:2,recent_n:3,prior:null,recent:null,delta:null}});
+ await read.click();await expect(form).toBeVisible();await expect(page.locator('#cloudReviewMetrics')).toContainText('睡眠：样本不足');
+ expect(await page.evaluate(()=>window.cfMockRpcCalls.every(n=>['cf_game_snapshot','cf_stage_review_preview'].includes(n)))).toBe(true);
+ expect(await page.evaluate(()=>({local:localStorage.getItem('cf-love-pet-v2'),cloud:JSON.stringify(window.cfMockSnapshot)}))).toEqual(before);
+ await expect(page.locator('#cloudPetWallet')).toHaveText('星星 3 · 零食 1 · 星徽 2');
+ await page.screenshot({path:test.info().outputPath('cloud-stage-marginal-evidence.png'),fullPage:true});
 });
