@@ -1,0 +1,80 @@
+const {test,expect}=require('@playwright/test');
+
+const sdk='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
+const fixture=`
+export function createClient(){
+ let account,member,registered,progress={'男方':0,'女方':0};
+ const day='2026-12-06';
+ const tasks={sleep:null,meals:{},weightPhotos:[],activity:'',period:null};
+ const summaries=[{member:'男方',amount:10,missingCount:1,days:[{day:'2026-12-05',missing:['weight'],amount:10}]},{member:'女方',amount:0,missingCount:0,days:[]}];
+ const read=()=>({data:{enabled:true,day,member,tasks,afterCutoff:false,todayProgress:progress,summaries}});
+ return {
+  auth:{
+   getUser:async()=>({data:{user:account}}),
+   signUp:async({options})=>{registered=options.data.requested_role;return {data:{session:null}}},
+   signInWithPassword:async()=>{account={id:'fixture',user_metadata:{requested_role:registered}};return {}},
+   signOut:async()=>{account=null;member=null;return {}},
+  },
+  from:name=>name==='cf_members'?{select:()=>({eq:()=>({maybeSingle:async()=>({data:member?{role:member}:null})})})}:
+   {select:()=>({order:async()=>({data:[]})})},
+  storage:{from:()=>({upload:async()=>({}),createSignedUrl:async()=>({data:{signedUrl:'/assets/2d/avatar-male.webp'}})})},
+  rpc:async(name,args)=>{
+   if(name==='cf_bind_daily_member'&&args.p_role===registered){member=registered;return {data:member}}
+   if(name==='cf_daily_task_read')return read();
+   if(name==='cf_daily_task_save_v2'){
+    tasks.weightPhotos=args.p_weight;progress[member]=args.p_weight.length?1:0;return read();
+   }
+   if(name==='cf_daily_pair_records')return {data:[
+    {day,member:'男方',sleep:7,meals:{lunch:{skipped:true,photos:[],notes:''}},weightPhotos:['left/day/weight/fixture.png']},
+    {day,member:'女方',sleep:8,meals:{},weightPhotos:tasks.weightPhotos,period:'off'},
+   ]};
+   return {error:{code:'PGRST202'}};
+  },
+ };
+}
+`;
+
+test('sign-in gates the app and registered partners share photo-only check-ins',async({page})=>{
+ await page.route(sdk,r=>r.fulfill({contentType:'text/javascript',body:fixture}));
+ await page.clock.setFixedTime(new Date('2026-12-06T12:00:00Z'));
+ await page.goto('/#history');
+ await expect(page.getByRole('heading',{name:'登录 CoupleFit'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'双方记录'})).toBeHidden();
+ await expect(page.locator('nav')).toBeHidden();
+
+ await page.getByRole('button',{name:'注册账号'}).click();
+ await page.locator('#email').fill('member@example.test');
+ await page.locator('#password').fill('fixture-pass');
+ await page.locator('#signupRole').selectOption('女方');
+ await page.getByRole('button',{name:'注册',exact:true}).click();
+ await expect(page.locator('#authStatus')).toContainText('验证邮箱');
+ await page.locator('#password').fill('fixture-pass');
+ await page.getByRole('button',{name:'登录',exact:true}).click();
+ await expect(page.locator('#bindIdentity')).toHaveText('注册身份 · 女方');
+ await expect(page.locator('#bindRole')).toBeHidden();
+ await page.locator('#bindCode').fill('fictional-invite-code');
+ await page.getByRole('button',{name:'确认身份'}).click();
+
+ await expect(page.getByRole('heading',{name:'双方记录'})).toBeVisible();
+ const partner=page.locator('.pair-record').filter({hasText:'男方'});
+ await partner.locator('summary').click();
+ await expect(partner.getByText('睡眠 · 7 小时')).toBeVisible();
+ await expect(partner.getByText('午餐 · 没吃')).toBeVisible();
+ await partner.getByRole('button',{name:'查看照片'}).click();
+ await expect(partner.getByAltText('男方体重与体脂照片')).toBeVisible();
+
+ await page.locator('nav [data-tab=check]').click();
+ await expect(page.locator('#memberIdentity')).toHaveText('女方');
+ await expect(page.locator('#memberAvatar img')).toHaveAttribute('src',/avatar-female\.webp$/);
+ await expect(page.locator('#who')).toBeHidden();
+ await expect(page.locator('#weight, #fat, #bodyMeasurement')).toHaveCount(3);
+ await expect(page.locator('#bodyMeasurement')).toBeHidden();
+ await page.locator('#taskPhoto-weight').setInputFiles({name:'scale.png',mimeType:'image/png',buffer:Buffer.from([1,2,3])});
+ await page.locator('#saveDailyTasks').click();
+ await expect(page.locator('#taskProgress')).toHaveText('已保存 1/3 项必交');
+
+ await page.locator('nav [data-tab=race]').click();
+ await expect(page.getByRole('heading',{name:'月度回顾'})).toBeVisible();
+ await expect(page.locator('#taskMonthResults article').filter({hasText:'男方'})).toContainText('¥10');
+ await expect(page.getByText('自动测评',{exact:false})).toHaveCount(0);
+});
