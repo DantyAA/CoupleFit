@@ -2843,3 +2843,38 @@ test('personal daily guidance follows individual recovery and distinguishes lega
  await page.screenshot({path:test.info().outputPath('personal-daily-guide.png'),fullPage:true});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
 });
+
+test('cloud daily guidance is recovery-first and read-only with unknown credit evidence',async({page})=>{
+ await mockSdk(page,true);
+ await page.addInitScript(()=>{
+   window.cfMockSnapshot={data:{schema_version:1,server_day:'2026-12-04',coins:3,food:1,care:{tokens:0},daily_credits:[{slot:'meal',kind:'meal',species:null},{slot:'activity',kind:'rest',species:'1f430'}],stage_goal:{stage_start:'2026-12-02',stage_end:'2026-12-15',mode:'maintain',target:7,version:1},pets:[{species:'1f430',display_name:'合成兔',profile_revision:0,xp:2,level:1,life_stage:'young',scarf:false,keepsake:false}]}};
+   window.cfMockRecovery={server_day:'2026-12-04',revision:0,recovery:false,protected:false};
+ });
+ await page.goto('/');await page.locator('[data-destination=garden]').click();
+ const panel=page.locator('#cloudDailyGuidance'),mode=page.locator('#cloudDailyGuidanceMode');
+ await expect(panel).toBeVisible();await expect(mode).toContainText('待核对');
+ await expect(panel).toContainText('服务端已记录：均衡饮食');
+ await expect(panel).toContainText('服务端已记录：主动休息 / 恢复');
+ await expect(panel).toContainText('尚无服务端记录');
+ const local=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ const snapshot=await page.evaluate(()=>JSON.stringify(window.cfMockSnapshot));
+ expect(await page.evaluate(()=>window.cfMockRpcCalls)).toEqual(['cf_game_snapshot']);
+ await page.locator('#cloudRecoveryRead').click();await expect(mode).toContainText('维持与稳定');
+ await expect(panel).toContainText('两者奖励等额');
+ await page.evaluate(()=>{window.cfMockRecovery.protected=true;});
+ await page.locator('#cloudRecoveryRead').click();await expect(mode).toContainText('主动恢复');
+ await expect(panel).toContainText('暂停运动建议');
+ await page.evaluate(()=>{window.cfMockRecoveryBad=true;});
+ await page.locator('#cloudRecoveryRead').click();await expect(mode).toContainText('待核对');
+ expect(await page.evaluate(()=>JSON.stringify(window.cfMockSnapshot))).toBe(snapshot);
+ await page.evaluate(()=>{window.cfMockSnapshot.data.stage_goal.mode='recover';window.cfMockSnapshot.data.daily_credits.push({slot:'meal',kind:'meal',species:null});});
+ await page.locator('#cloudPetRefresh').click();await expect(mode).toContainText('主动恢复');
+ await expect(panel.getByText('今日记录待核对（不代表未完成）',{exact:true})).toHaveCount(3);
+ await expect(panel).not.toContainText('尚无服务端记录');
+ await expect(page.locator('#cloudPetWallet')).toHaveText('星星 3 · 零食 1 · 星徽 0');
+ expect(await page.evaluate(()=>window.cfMockRpcCalls.every(n=>['cf_game_snapshot','cf_daily_recovery_status'].includes(n)))).toBe(true);
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(local);
+ await page.screenshot({path:test.info().outputPath('cloud-daily-guidance.png'),fullPage:true});
+ await page.evaluate(()=>{window.cfMockSnapshot={error:{code:'PGRST202'}};});
+ await page.locator('#cloudPetRefresh').click();await expect(panel).toHaveCount(0);
+});

@@ -52,6 +52,46 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
    $('cloudStageMode').value=g.mode;$('cloudStageTarget').value=g.target;
    attachCurrentStageProgress(s);
  }
+
+ // Daily guidance is read-only and uses only the authenticated server snapshot.
+ function cloudDailyGuidance(s,recovery){
+   if(!s||!validCompanionDay(s.server_day))return null;
+   const goal=validStageGoal(s)?s.stage_goal:null;
+   const state=validRecoveryStatus(recovery,s.server_day)?recovery:null;
+   const mode=goal?.mode==='recover'||state?.movement_blocked?'recover':
+     !state||!goal?'unknown':goal.mode;
+   const credits=validDailyCredits(s)?s.daily_credits:null;
+   const rows=Object.entries(dailySlots).filter(([slot])=>slot!=='measurement').map(([slot,label])=>{
+     const event=credits?.find(r=>r.slot===slot);
+     const advice=slot==='meal'?'规律进餐，搭配主食、蛋白质食物和蔬果，不跳餐或刻意少吃。':
+       slot==='sleep'?'预留充足休息时间，不为打卡中断睡眠。':
+       mode==='recover'?'优先主动休息，暂停运动建议，不要求补偿消耗。':
+       mode==='unknown'?'个人安排或恢复状态待核对，可自主休息，不提高活动强度。':
+       '按身体状态选择舒适活动或主动休息，两者奖励等额。';
+     return {label,advice,status:credits===null?'今日记录待核对（不代表未完成）':
+       event?'服务端已记录：'+dailyKinds[event.kind]:'尚无服务端记录，可自主安排，无需补做'};
+   });
+   return {mode,rows};
+ }
+ function renderCloudDailyGuidance(){
+   $('cloudDailyGuidance')?.remove();
+   const s=gameSnapshot;
+   if(!user||!member)return;
+   const guidance=cloudDailyGuidance(s,recoveryStatus);
+   if(!guidance)return;
+   const panel=document.createElement('section');panel.id='cloudDailyGuidance';
+   const heading=document.createElement('h3');heading.textContent='本人今日云端行动建议';
+   const status=document.createElement('p');status.id='cloudDailyGuidanceMode';
+   status.textContent=s.server_day+' UTC · '+(guidance.mode==='unknown'?'个人安排或恢复状态待核对':stageModes[guidance.mode]);
+   const list=document.createElement('ul');
+   for(const r of guidance.rows){
+     const li=document.createElement('li'),label=document.createElement('strong'),advice=document.createElement('p'),record=document.createElement('small');
+     label.textContent=r.label;advice.textContent=r.advice;record.textContent=r.status;li.append(label,advice,record);list.append(li);
+   }
+   const note=document.createElement('small');note.textContent='只读建议，不自动打卡、发奖或同步本机安排；不以体重变化决定今日任务。';
+   panel.append(heading,status,list,note);$('cloudDailyCredits').after(panel);
+ }
+
  // Additive server evidence. Old reports remain readable; present but invalid fields fail closed.
  function validCloudHabitEvidence(report,days){
    if(!Object.hasOwn(report,'habit_evidence'))return true;
@@ -151,7 +191,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
      p.server_day+' · '+(p.recovery?'今日优先恢复，运动已暂停。':p.protected?'当前独立保护仍生效，运动已暂停。':'按个人安排，可自主选择恢复。')+' · 版本 '+p.revision);
    read.dataset.locked=String(!s);rest.dataset.locked=String(!ready||p.recovery);resume.dataset.locked=String(!ready||!p.recovery);
    for(const b of [read,rest,resume])b.disabled=gameBusy||b.dataset.locked==='true';
-   updateMovementProtection();renderCloudStageDraft();
+   updateMovementProtection();renderCloudStageDraft();renderCloudDailyGuidance();
  }
  async function readRecovery(s,current,prefix=''){
    recoveryStatus=null;renderRecoveryStatus(prefix||'正在核对本人云端恢复安排…');
