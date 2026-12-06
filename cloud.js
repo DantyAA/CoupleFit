@@ -257,6 +257,16 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
        [m.prior,m.recent].every(n=>n>=lo-1e-9&&n<=hi+1e-9)&&Math.abs(m.delta-(m.recent-m.prior))<1e-8;
    });
  }
+ // Match the accepted observation units/ranges; these are entry-quality limits, not clinical thresholds.
+ function validStageMetric(key,m){
+   const bounds={weight:[1,600],fat:[1,75],muscle:[1,300],water:[1,100],sleep:[0,24]};
+   if(!Object.hasOwn(bounds,key)||!m||![m.prior_n,m.recent_n].every(n=>validCount(n)&&n<=7))return false;
+   if(m.prior_n<3||m.recent_n<3)return [m.prior,m.recent,m.delta].every(v=>v===null);
+   const [lo,hi]=bounds[key],eps=1e-8;
+   return [m.prior,m.recent,m.delta].every(Number.isFinite)&&
+     [m.prior,m.recent].every(n=>n>=lo-eps&&n<=hi+eps)&&
+     Math.abs(m.delta-(m.recent-m.prior))<eps;
+ }
  function validStagePreview(p,stage){
    const r=p?.report;
    if(!r||r.rule_version!==1||r.stage_start!==stage||Date.parse(r.stage_end)-Date.parse(stage)!==13*stageDayMs||
@@ -265,10 +275,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
       !Object.hasOwn(stageModes,r.goal_mode)||!validCount(r.goal_version)||!Number.isInteger(r.goal_target)||r.goal_target<1||r.goal_target>14||
       ![r.care_days,r.rest_days,r.special_days].every(n=>validCount(n)&&n<=14)||r.rest_days>r.care_days||
       typeof r.met!=='boolean'||r.met!==(r.care_days>=r.goal_target)||typeof r.trend_available!=='boolean')return false;
-   return Object.keys(stageMetrics).every(k=>{
-     const m=r.metrics?.[k];if(!m||![m.prior_n,m.recent_n].every(n=>validCount(n)&&n<=7))return false;
-     return m.prior_n>=3&&m.recent_n>=3?[m.prior,m.recent,m.delta].every(Number.isFinite):[m.prior,m.recent,m.delta].every(v=>v===null);
-   })&&validStageJoint(r)&&validCloudHabitEvidence(r,14);
+   return Object.keys(stageMetrics).every(k=>validStageMetric(k,r.metrics?.[k]))&&validStageJoint(r)&&validCloudHabitEvidence(r,14);
  }
  // Read-only, qualitative suggestion. Unknown current recovery never implies permission to intensify.
  function cloudNextStagePlan(p,currentMode,recovery){
