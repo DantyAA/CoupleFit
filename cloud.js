@@ -1471,17 +1471,20 @@ function connectDailyTaskBackend(owner,account){
  };
  publishDailyTaskBackend({
   read:month=>rpc('cf_daily_task_read',{p_month:month+'-01'}),
-  async save(day,values,savedPhotos,files){
-   const photos=[...savedPhotos];
-   for(const file of files){
-    if(!active())throw Error('账号已变化');
-    const path=owner+'/'+day+'/'+crypto.randomUUID();
-    const {error}=await sb.storage.from('cf-meal-photos').upload(path,file,{contentType:file.type});
-    if(error)throw error;
-    photos.push(path);
+  async save(day,values,files){
+   const meals=structuredClone(values.meals),weight=[...values.weightPhotos];
+   for(const [kind,group] of Object.entries(files)){
+    const photos=kind==='weight'?weight:meals[kind].photos;
+    for(const file of group){
+     if(!active())throw Error('账号已变化');
+     const path=owner+'/'+day+'/'+kind+'/'+crypto.randomUUID();
+     const {error}=await sb.storage.from('cf-meal-photos').upload(path,file,{contentType:file.type});
+     if(error)throw error;
+     photos.push(path);
+    }
    }
-   return rpc('cf_daily_task_save',{p_day:day,p_sleep:values.sleep===''?null:Number(values.sleep),
-    p_photos:photos,p_meal_notes:values.mealNotes,p_condition:values.condition||null,p_activity:values.activity});
+   return rpc('cf_daily_task_save_v2',{p_day:day,p_sleep:values.sleep===''?null:Number(values.sleep),
+    p_entries:meals,p_weight:weight,p_activity:values.activity,p_period:values.period||null});
   },
  });
 }

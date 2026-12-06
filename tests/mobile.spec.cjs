@@ -240,14 +240,17 @@ test('daily photo and sleep tasks save independently and 23:00 counts every miss
  await expect(page.locator('#photos')).toBeHidden();
  await expect(page.locator('#habitCard')).toBeHidden();
  await page.locator('#taskSleep').fill('7.5');
- await page.locator('#taskMealNotes').fill('早餐：燕麦，午餐：米饭');
+ await page.locator('#taskNotes-breakfast').fill('燕麦');
  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=','base64');
- await page.locator('#taskPhotos').setInputFiles({name:'meal.png',mimeType:'image/png',buffer:png});
+ for(const key of ['breakfast','lunch','dinner'])
+  await page.locator('#taskPhoto-'+key).setInputFiles({name:key+'.png',mimeType:'image/png',buffer:png});
  await page.locator('#saveDailyTasks').click();
  await expect(page.locator('#taskProgress')).toContainText('2/3');
  await selectRecordMember(page,'女方');
  await expect(page.locator('#taskProgress')).toContainText('0/3');
- await page.locator('#taskCondition').selectOption('normal');
+ await expect(page.locator('#cycleTask')).toBeVisible();
+ await page.locator('#taskPeriod').selectOption('on');
+ await page.locator('#taskPhoto-weight').setInputFiles({name:'scale.png',mimeType:'image/png',buffer:png});
  await page.locator('#saveDailyTasks').click();
  await expect(page.locator('#taskProgress')).toContainText('1/3');
  await page.clock.setFixedTime(new Date('2026-12-06T15:00:00Z'));

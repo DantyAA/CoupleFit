@@ -214,6 +214,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 #taskMonthResults { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
 .task-month-member { padding:12px; border:1px solid var(--health-line); border-radius:10px; }
 .task-month-member h3 { margin:0; font-size:15px; }
+#dailyMealFields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.task-photo-group { min-width:0; }
+@media (max-width:640px) {
+  #dailyMealFields { grid-template-columns:1fr; gap:14px; }
+  #dailyMealFields .task-photo-group + .task-photo-group { border-top:1px solid var(--health-line); padding-top:10px; }
+}
 
 @media (min-width: 900px) {
   main { max-width:1240px; padding:0 32px 60px 222px; }

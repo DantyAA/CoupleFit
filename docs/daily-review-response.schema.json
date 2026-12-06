@@ -30,6 +30,6 @@
     }
   },
   "$defs": {
-    "field":{"enum":["sleep","meals","activity","condition"]}
+    "field":{"enum":["sleep","meals","activity","weight"]}
   }
 }
