@@ -470,6 +470,24 @@ function stageCompositionEvidence(trend){
  const status=!p.ready?'insufficient':trend.excluded||trend.duplicates||p.inconsistent?'excluded':p.metrics.muscle.delta<0?'muscle-review':'observe';
  return {rule:2,status,priorN:p.priorN,recentN:p.recentN,excluded:trend.excluded,duplicates:trend.duplicates,inconsistent:p.inconsistent};
 }
+// Freeze the same quality classification used on the trend page, separately from
+// the older paired-composition status (which describes available readings).
+function stageQualitySnapshot(trend){
+ const q=trendReviewQuality(trend),p=trend?.paired;
+ const count=side=>{
+  const n=p?.water?.[side+'N'],total=p?.[side+'N'];
+  return Number.isInteger(n)&&Number.isInteger(total)&&n>=0&&n<=total&&total<=7?n:null;
+ };
+ return {rule:1,state:q.state,priorWaterN:count('prior'),recentWaterN:count('recent')};
+}
+function stageQualityHistoryText(q){
+ if(q==null)return '旧复核未保存联合质量分级，不用当前数据回填。';
+ const labels={insufficient:'联合样本不足',hydration:'同日水分覆盖不足',review:'读数需要复核',observe:'满足观察条件（不代表真实减脂或肌肉保护）'};
+ if(q.rule!==1||!Object.hasOwn(labels,q.state)||!['priorWaterN','recentWaterN'].every(k=>q[k]===null||(Number.isInteger(q[k])&&q[k]>=0&&q[k]<=7))||
+    (q.state==='observe'&&(!Number.isInteger(q.priorWaterN)||!Number.isInteger(q.recentWaterN)||q.priorWaterN<3||q.recentWaterN<3)))return '已保存联合质量分级暂不可读，原记录保留。';
+ const water=q.priorWaterN===null||q.recentWaterN===null?'':'；当时同日水分样本：前7天 '+q.priorWaterN+' 日 / 后7天 '+q.recentWaterN+' 日';
+ return '当时联合质量：'+labels[q.state]+water+'。';
+}
 // A saved review captures the numbers actually observed, not just sample counts.
 // Copy known numeric fields only; older reviews without a snapshot remain readable.
 function stageObservedComposition(p){
@@ -556,7 +574,7 @@ function saveStageReview(snapshot,rows,who,periodStart,action,today){
  const grant=eligible&&!report.issued;
  const tokens=snapshot.careTokens??0;
  if(grant&&!safeCreditAmounts([[tokens,1]]))return false;
- const review={action,day:today,goalMode:report.goal.mode,target:report.goal.target,careDays:report.careDays,restDays:report.restDays,habitEvidence:report.habitEvidence,trendAvailable:report.composition.status==='observe'||report.composition.status==='muscle-review',composition:report.composition,observations:stageObservedComposition(report.trend.paired)};
+ const review={action,day:today,goalMode:report.goal.mode,target:report.goal.target,careDays:report.careDays,restDays:report.restDays,habitEvidence:report.habitEvidence,trendAvailable:stageQualitySnapshot(report.trend).state==='observe',composition:report.composition,compositionQuality:stageQualitySnapshot(report.trend),observations:stageObservedComposition(report.trend.paired)};
  if(!grant&&report.saved&&JSON.stringify(report.saved)===JSON.stringify(review))return false;
  const versions=stageReviewVersions(snapshot,report.key);
  snapshot.stageReviewHistory??={};
@@ -720,7 +738,7 @@ function drawStageHistory(snapshot,report){
   const action=Object.hasOwn(stageActions,v.action)?stageActions[v.action]:'复核安排未知';
   const counts=Number.isInteger(v.careDays)&&v.careDays>=0&&v.careDays<=14&&Number.isInteger(v.target)&&v.target>=1&&v.target<=14&&Number.isInteger(v.restDays)&&v.restDays>=0&&v.restDays<=v.careDays?' · 健康日 '+v.careDays+'/'+v.target+' · 恢复 '+v.restDays+'日':' · 当时习惯计数不可用';
   const observation=stageObservedComposition(v.observations);
-  item.textContent='版本 '+(i+1)+' · '+day+' · '+action+counts+'。 '+(stageHabitEvidenceText(v.habitEvidence)||'旧复核或异常记录未提供可用的当时习惯分类，不用当前记录回填。')+savedStageObservationText(v,observation);
+  item.textContent='版本 '+(i+1)+' · '+day+' · '+action+counts+'。 '+(stageHabitEvidenceText(v.habitEvidence)||'旧复核或异常记录未提供可用的当时习惯分类，不用当前记录回填。')+ ' '+stageQualityHistoryText(v.compositionQuality)+savedStageObservationText(v,observation);
   // Historical entry text describes its own snapshot only, never current health data.
   list.append(item);
  }
@@ -812,7 +830,7 @@ function drawStageReport(){
  const savedEvidence=report.saved?.composition;
  const savedCounts=savedEvidence&&['priorN','recentN','excluded','duplicates'].every(k=>Number.isInteger(savedEvidence[k])&&savedEvidence[k]>=0&&savedEvidence[k]<=14);
  const saved=report.saved?(savedEvidence?' 已保存复核的证据状态：'+(status[savedEvidence.status]||'未知')+(savedCounts?' 当时联合样本：前7天 '+savedEvidence.priorN+' 日 / 后7天 '+savedEvidence.recentN+' 日 · 特殊状态 '+savedEvidence.excluded+' 日 · 重复 '+savedEvidence.duplicates+' 日'+(savedEvidence.rule===2&&Number.isInteger(savedEvidence.inconsistent)&&savedEvidence.inconsistent>=0&&savedEvidence.inconsistent<=14?' · 联合读数不一致 '+savedEvidence.inconsistent+' 日':'')+'。':' 当时样本计数不可用。')+' 当前观察与已保存证据独立；仅主动保存复核才会更新。':' 旧复核记录未包含联合样本证据，原记录保留。'):'';
- $('stageTrend').textContent=coverage+status[c.status]+paired+' '+pairedSpreadSummary(t.paired)+' 体测变化不影响星徽；可选择恢复、调整或咨询。'+saved+savedStageObservationText(report.saved,stageObservedComposition(t.paired));
+ $('stageTrend').textContent=coverage+status[c.status]+paired+' '+pairedSpreadSummary(t.paired)+' 当前联合质量：'+trendReviewQuality(t).text+' 体测变化不影响星徽；可选择恢复、调整或咨询。'+saved+(report.saved?' '+stageQualityHistoryText(report.saved.compositionQuality):'')+savedStageObservationText(report.saved,stageObservedComposition(t.paired));
  $('stageAction').value=report.saved?.action||'continue';
 }
 $('stagePeriod').onchange=()=>{$('stageFeedback').textContent='';drawStageReport()};

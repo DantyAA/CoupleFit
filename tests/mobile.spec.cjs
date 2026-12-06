@@ -2662,3 +2662,49 @@ test('individual trend quality requires joint dates and hydration evidence witho
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  await page.screenshot({path:test.info().outputPath('joint-trend-quality.png'),fullPage:true});
 });
+
+
+test('stage reviews freeze joint quality and hydration evidence without changing health rewards',async({page})=>{
+ await page.context().route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.clock.setFixedTime(new Date('2026-12-16T12:00:00Z'));
+ await page.goto('/');await page.locator('[data-tab=check]').click();await page.locator('#who').selectOption('男方');
+ const result=await page.evaluate(()=>{
+  const who='男方',start='2026-12-02',today='2026-12-16',key='stage-review|'+who+'|'+start;
+  const rows=['02','03','04','09','10','11'].map(d=>({who,date:'2026-12-'+d,weight:160,fat:25,muscle:32,water:''}));
+  const covered=rows.map(r=>({...r,water:55}));
+  const clone=x=>JSON.parse(JSON.stringify(x));
+  const initial=clone(readLove('pet-v2',null)||pet),raw=localStorage.getItem('cf-love-pet-v2'),state=clone(initial);
+  applyHealthHabit(state,healthHabitEvent(who,start,'rest',start));
+  const before=state.careTokens||0;
+  saveStageReview(state,rows,who,start,'recover',today);
+  const first=clone(state.stageReviews[key]),afterFirst=state.careTokens;
+  const current=assessStage(state,covered,who,start,today);
+  const unchanged=JSON.stringify(current.saved)===JSON.stringify(first);
+  saveStageReview(state,covered,who,start,'recover',today);
+  const second=clone(state.stageReviews[key]),versions=stageReviewVersions(state,key);
+  const repeat=saveStageReview(state,covered,who,start,'recover',today);
+  const bad=stageQualityHistoryText({rule:1,state:'observe',priorWaterN:2,recentWaterN:3});
+  const legacy=stageQualityHistoryText(undefined);
+  healthRewardRows=rows;drawStage();
+  return {first:first.compositionQuality,firstAvailable:first.trendAvailable,second:second.compositionQuality,secondAvailable:second.trendAvailable,unchanged,versions:versions.map(v=>v.compositionQuality.state),grant:afterFirst-before,secondGrant:state.careTokens-afterFirst,repeat,bad,legacy,readOnly:raw===localStorage.getItem('cf-love-pet-v2')&&JSON.stringify(initial)===JSON.stringify(readLove('pet-v2',null)||pet)};
+ });
+ expect(result.first).toEqual({rule:1,state:'hydration',priorWaterN:0,recentWaterN:0});
+ expect(result.second).toEqual({rule:1,state:'observe',priorWaterN:3,recentWaterN:3});
+ expect(result.firstAvailable).toBe(false);expect(result.secondAvailable).toBe(true);
+ expect(result.unchanged).toBe(true);expect(result.versions).toEqual(['hydration','observe']);
+ expect(result.grant).toBe(1);expect(result.secondGrant).toBe(0);expect(result.repeat).toBe(false);
+ expect(result.bad).toContain('暂不可读');expect(result.legacy).toContain('不用当前数据回填');expect(result.readOnly).toBe(true);
+ await expect(page.locator('#stageTrend')).toContainText('当前联合质量：同日水分观察不足');
+ await page.locator('#stageAction').selectOption('continue');await page.locator('#saveStageReview').click();
+ await expect(page.locator('#stageTrend')).toContainText('当时联合质量：同日水分覆盖不足');
+ await expect(page.locator('#stageTrend')).toContainText('当时同日水分样本：前7天 0 日 / 后7天 0 日');
+ await page.evaluate(()=>{healthRewardRows=healthRewardRows.map(r=>({...r,water:55}));drawStage();});
+ await expect(page.locator('#stageTrend')).toContainText('当前联合质量：同日联合样本及水分覆盖满足观察条件');
+ await expect(page.locator('#stageTrend')).toContainText('当时联合质量：同日水分覆盖不足');
+ await page.locator('#saveStageReview').click();
+ await page.locator('#stageHistory summary').click();
+ await expect(page.locator('#stageHistoryList')).toContainText('当时联合质量：同日水分覆盖不足');
+ await expect(page.locator('#stageHistoryList')).toContainText('当时联合质量：满足观察条件');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.screenshot({path:test.info().outputPath('stage-quality-history.png'),fullPage:true});
+});
