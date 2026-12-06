@@ -1492,6 +1492,18 @@ test('cloud resource history is read-only, window-bound and rejects stale or mal
  await expect(page.locator('#cloudHistoryCredits')).toContainText('经验尚未分配');
  await expect(page.locator('#cloudHistorySpends')).toContainText('20000000-0000-4000-8000-000000000001');
  await expect(content).toContainText('2026-11-20 至 2026-12-03');
+ const daily=page.locator('#cloudHistoryDaily');
+ await daily.locator('summary').click();
+ await expect(daily.locator('#cloudHistoryDailyRows li')).toHaveCount(14);
+ const recent=daily.locator('[data-day="2026-12-03"]'),previous=daily.locator('[data-day="2026-12-02"]'),empty=daily.locator('[data-day="2026-11-20"]');
+ await expect(recent.locator('[data-slot=activity]')).toContainText('主动休息 / 恢复 · 已入账');
+ await expect(recent).toContainText('收入：+1 星星 / +0 零食 / +2 XP');
+ await expect(previous.locator('[data-slot=activity]')).toContainText('未见入账');
+ await expect(previous).toContainText('收入：+1 星星 / +1 零食 / +2 XP');
+ await expect(empty).toContainText('0/4 类已入账');
+ await expect(daily).toContainText('不代表未完成健康行为');
+ await daily.screenshot({path:test.info().outputPath('cloud-health-daily-ledger.png')});
+ await daily.locator('summary').click();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  await page.screenshot({path:test.info().outputPath('cloud-resource-history.png'),fullPage:true});
  // A malformed duplicate is not a zero balance or a valid empty ledger.
@@ -1536,6 +1548,10 @@ test('cloud collection history v2 shows original sources and fails closed withou
  await expect(rows).toContainText('阶段 2026-12-02');
  await expect(rows).toContainText('第 2 档');
  await expect(page.locator('#cloudHistoryLegacy')).toHaveCount(0);
+ await page.locator('#cloudHistoryDaily summary').click();
+ await expect(page.locator('#cloudHistoryDailyRows li')).toHaveCount(14);
+ await expect(page.locator('#cloudHistoryDailyRows [data-day="2026-12-28"]')).toContainText('收入：+0 星星 / +0 零食 / +0 XP');
+ await page.locator('#cloudHistoryDaily summary').click();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  await page.screenshot({path:test.info().outputPath('cloud-collection-history-v2.png'),fullPage:true});
  await page.evaluate(()=>{const h=window.cfMockHistoryV2['2026-12-28'];h.collection_events.push(h.collection_events[0]);});
