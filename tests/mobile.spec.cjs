@@ -1595,6 +1595,12 @@ test('cloud resource history is read-only, window-bound and rejects stale or mal
  await expect(recent).toContainText('收入：+1 星星 / +0 零食 / +2 XP');
  await expect(previous.locator('[data-slot=activity]')).toContainText('未见入账');
  await expect(previous).toContainText('收入：+1 星星 / +1 零食 / +2 XP');
+ await expect(previous.locator('[data-detail=xp]')).toHaveText('经验归属：已分配 0 XP / 未分配 2 XP');
+ await expect(previous.locator('[data-species]')).toHaveCount(0);
+ await expect(recent.locator('[data-detail=xp]')).toHaveText('经验归属：已分配 2 XP / 未分配 0 XP');
+ await expect(recent.locator('[data-species="1f430"]')).toHaveText('兔兔：+2 XP');
+ await expect(recent.locator('[data-detail=expense]')).toHaveText('道具支出：−0 星星 / −1 零食 · 1 笔');
+ await expect(empty.locator('[data-detail=expense]')).toHaveText('道具支出：−0 星星 / −0 零食 · 0 笔');
  await expect(empty).toContainText('0/4 类已入账');
  await expect(daily).toContainText('不代表未完成健康行为');
  await daily.screenshot({path:test.info().outputPath('cloud-health-daily-ledger.png')});
@@ -3153,4 +3159,35 @@ test('local health ledger audit separates matched, legacy and conflicting eviden
  expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(before);
  await audit.screenshot({path:test.info().outputPath('local-health-ledger-audit.png')});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+});
+
+test('daily cloud ledger separates multiple pet XP allocations, unallocated credits and spending',async({page})=>{
+ await mockSdk(page,true);
+ await page.addInitScript(()=>{
+   const day='2026-12-06';
+   window.cfMockSnapshot={data:{schema_version:1,server_day:day,coins:4,food:1,care:{tokens:2},pets:[]}};
+   const credit=(slot,kind,xp,food,species)=>({day,slot,kind,xp,food,species,coins:1,stage_start:null,goal_version:null});
+   const spend=(item,coins,food,n)=>({day,species:'1f430',item,coins,food,request_id:'20000000-0000-4000-8000-00000000000'+n});
+   window.cfMockHistoryV2={[day]:{schema_version:2,server_day:day,start_day:'2026-11-23',end_day:day,
+    credits:[credit('measurement','measurement',5,1,'1f430'),credit('meal','meal',2,1,'1f431'),credit('activity','rest',2,0,null),credit('sleep','sleep',2,0,'1f430')],
+    spends:[spend('scarf',3,0,1),spend('trip',2,0,2),spend('treat',0,1,3)],collection_events:[]}};
+ });
+ await page.goto('/');await page.locator('[data-destination=garden]').click();
+ const read=page.locator('#cloudHistoryRead'),status=page.locator('#cloudHistoryStatus'),daily=page.locator('#cloudHistoryDaily');
+ await expect(read).toBeEnabled();
+ const before=await page.evaluate(()=>({local:localStorage.getItem('cf-love-pet-v2'),wallet:JSON.stringify(window.cfMockSnapshot),history:JSON.stringify(window.cfMockHistoryV2)}));
+ await read.click();await expect(status).toContainText('已读取本人云端');
+ await daily.locator('summary').click();
+ const row=daily.locator('[data-day="2026-12-06"]');
+ await expect(row).toContainText('收入：+4 星星 / +2 零食 / +11 XP');
+ await expect(row.locator('[data-detail=xp]')).toHaveText('经验归属：已分配 9 XP / 未分配 2 XP');
+ await expect(row.locator('[data-species="1f430"]')).toHaveText('兔兔：+7 XP');
+ await expect(row.locator('[data-species="1f431"]')).toContainText('+2 XP');
+ await expect(row.locator('[data-species]')).toHaveCount(2);
+ await expect(row.locator('[data-detail=expense]')).toHaveText('道具支出：−5 星星 / −1 零食 · 3 笔');
+ await expect(page.locator('#cloudPetWallet')).toHaveText('星星 4 · 零食 1 · 星徽 2');
+ expect(await page.evaluate(()=>({local:localStorage.getItem('cf-love-pet-v2'),wallet:JSON.stringify(window.cfMockSnapshot),history:JSON.stringify(window.cfMockHistoryV2)}))).toEqual(before);
+ expect(await page.evaluate(()=>window.cfMockRpcCalls)).toEqual(['cf_game_snapshot','cf_resource_history_v2']);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await row.screenshot({path:test.info().outputPath('cloud-ledger-pet-allocation.png')});
 });

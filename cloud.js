@@ -728,12 +728,18 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
  }
  // Summarize only previously validated server credits; never infer unrecorded behavior or spendable balance.
  function resourceHistoryDaily(h){
-  const rows=Array.from({length:14},(_,i)=>({day:new Date(Date.parse(h.end_day)-i*86400000).toISOString().slice(0,10),slots:{},coins:0,food:0,xp:0}));
+  const rows=Array.from({length:14},(_,i)=>({day:new Date(Date.parse(h.end_day)-i*86400000).toISOString().slice(0,10),slots:{},coins:0,food:0,xp:0,allocatedXp:0,unallocatedXp:0,petXp:{},spentCoins:0,spentFood:0,spendCount:0}));
   const byDay=new Map(rows.map(row=>[row.day,row]));
   for(const c of h.credits){
     const row=byDay.get(c.day);
     row.slots[c.slot]=c.kind;
     row.coins+=c.coins;row.food+=c.food;row.xp+=c.xp;
+    if(c.species===null){row.unallocatedXp+=c.xp;}
+    else{row.allocatedXp+=c.xp;row.petXp[c.species]=(row.petXp[c.species]||0)+c.xp;}
+  }
+  for(const p of h.spends){
+    const row=byDay.get(p.day);
+    row.spentCoins+=p.coins;row.spentFood+=p.food;row.spendCount++;
   }
   return rows;
 }
@@ -757,7 +763,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
        content.append(list);
      };
      const daily=make('details','cloudHistoryDaily'),summary=make('summary','','按日核对健康入账（14天）');
-     daily.append(summary,make('p','','仅反映此区间本人已入账流水；未见入账不代表未完成健康行为，不要求补记录。以下为收入合计，不是当前余额或健康评分。'));
+     daily.append(summary,make('p','','仅反映此区间本人已入账流水；未见入账不代表未完成健康行为，不要求补记录。以下为健康入账与道具支出，不是当前余额或健康评分。历史未分配经验不计为某只宠物成长；星徽与星愿另列。'));
      const dailyList=make('ul','cloudHistoryDailyRows');
      for(const row of resourceHistoryDaily(h)){
        const li=make('li','',row.day+' · '+Object.keys(row.slots).length+'/4 类已入账');
@@ -767,6 +773,14 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
          line.dataset.slot=slot;li.append(line);
        }
        li.append(make('div','','收入：+'+row.coins+' 星星 / +'+row.food+' 零食 / +'+row.xp+' XP'));
+       const xp=make('div','','经验归属：已分配 '+row.allocatedXp+' XP / 未分配 '+row.unallocatedXp+' XP');
+       xp.dataset.detail='xp';li.append(xp);
+       for(const [species,amount] of Object.entries(row.petXp).sort(([a],[b])=>a.localeCompare(b))){
+         const petLine=make('div','',gameNames[species]+'：+'+amount+' XP');
+         petLine.dataset.species=species;li.append(petLine);
+       }
+       const expense=make('div','','道具支出：−'+row.spentCoins+' 星星 / −'+row.spentFood+' 零食 · '+row.spendCount+' 笔');
+       expense.dataset.detail='expense';li.append(expense);
        dailyList.append(li);
      }
      daily.append(dailyList);content.append(daily);
