@@ -756,10 +756,12 @@ $('petWardrobe').onclick=()=>{
 };
 $('petKeepsake').onclick=()=>{const code=pet.active;if(!petCommit(()=>applyLocalPetSpend(pet,code,'keepsake',petDay()),'成长纪念挂饰已加入当前宠物收藏。'))$('petMessage').textContent='挂饰未扣款，请核对历史消费与星徽。';drawHabits()};
 let healthRewardRows=window.cfLocal.getRecords();
-// Legacy saved-record ingestion entry point (local IndexedDB / cloud history).
+// Legacy saved-record ingestion entry point for local IndexedDB only.
 // Only this path reconciles fixed measurement credits; rendering a trend never does.
 function ingestHealthRows(rows){renderTrendRows(rows);healthRewardRows=rows;petReward(rows);if(typeof drawCollection==='function'&&document.getElementById('gachaDraw'))window.dispatchEvent(new Event('cf-health-rows'))}
 window.cfSetTrend=ingestHealthRows;
+// Authenticated cloud reads must not enter the local reward ledger.
+window.cfRenderCloudTrend=renderTrendRows;
 zooDraw();petReward(healthRewardRows);
 const rareCodes=['1f98a','1f43c','1f9a6'];
 const localDay=petDay;
