@@ -99,3 +99,51 @@ test('manual update reloads the app without clearing local data',async({page})=>
  expect(new URL(page.url()).hash).toBe('#check');
  expect(await page.evaluate(()=>localStorage.getItem('update-test-record'))).toBe('keep');
 });
+
+
+test('account replacement clears private drafts and ignores late daily save failures',async({page})=>{
+ await page.route(sdk,r=>r.fulfill({contentType:'text/javascript',body:fixture}));
+ await page.clock.setFixedTime(new Date('2026-12-06T12:00:00Z'));
+ await page.goto('/#check');
+ await page.getByRole('button',{name:'注册账号'}).click();
+ await page.locator('#email').fill('member@example.test');
+ await page.locator('#password').fill('fixture-pass');
+ await page.locator('#signupRole').selectOption('女方');
+ await page.getByRole('button',{name:'注册',exact:true}).click();
+ await page.locator('#emailCode').fill('123456');
+ await page.getByRole('button',{name:'验证邮箱',exact:true}).click();
+ await page.locator('#bindCode').fill('fictional-invite-code');
+ await page.getByRole('button',{name:'确认身份'}).click();
+ await expect(page.locator('#taskFields')).toBeEnabled();
+ // Use the same production backend adapter seam with synthetic accounts only.
+ await page.evaluate(()=>{
+  const snapshot=member=>({day:'2026-12-06',member,enabled:true,afterCutoff:false,
+   tasks:{sleep:null,meals:{},weightPhotos:[],activity:'',period:null},
+   summaries:[],todayProgress:{'男方':0,'女方':0}});
+  window.cfTestDailyBackend=member=>({role:member,read:async()=>snapshot(member),
+   records:async()=>[],save:()=>new Promise((resolve,reject)=>{window.cfRejectOldDailySave=reject})});
+  window.cfSetDailyTaskBackend(window.cfTestDailyBackend('女方'));
+ });
+ await expect(page.locator('#taskFields')).toBeEnabled();
+ await page.locator('#taskNotes-breakfast').fill('合成私密草稿');
+ await page.locator('#taskSleep').fill('7');
+ await page.locator('#taskPhoto-weight').setInputFiles({name:'synthetic.png',mimeType:'image/png',buffer:Buffer.from([1,2,3])});
+ await expect(page.locator('#dailyTaskForm')).toHaveAttribute('data-dirty','true');
+ await page.locator('#saveDailyTasks').click();
+ await expect(page.locator('#dailyTaskForm')).toHaveAttribute('data-save-state','saving');
+ await page.evaluate(()=>window.cfSetDailyTaskBackend(null));
+ await expect(page.locator('#taskNotes-breakfast')).toHaveValue('');
+ await expect(page.locator('#taskSleep')).toHaveValue('');
+ expect(await page.locator('#taskPhoto-weight').evaluate(el=>el.files.length)).toBe(0);
+ await expect(page.locator('#dailyTaskForm')).not.toHaveAttribute('data-dirty','true');
+ await expect(page.locator('#taskFields')).toBeDisabled();
+ await expect(page.locator('#taskProgress')).toHaveText('进度暂不可用');
+ await page.evaluate(()=>window.cfSetDailyTaskBackend(window.cfTestDailyBackend('男方')));
+ await expect(page.locator('#taskFields')).toBeEnabled();
+ await expect(page.locator('#memberIdentity')).toHaveText('男方');
+ await page.evaluate(()=>window.cfRejectOldDailySave(new Error('synthetic late failure')));
+ await expect(page.locator('#saveDailyTasks')).toBeEnabled();
+ await expect(page.locator('#taskFeedback')).toHaveText('');
+ await expect(page.locator('#dailyTaskForm')).not.toHaveAttribute('data-save-state','error');
+ await expect(page.locator('#taskNotes-breakfast')).toHaveValue('');
+});
