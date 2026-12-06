@@ -280,6 +280,7 @@ test('mobile navigation and multi-image local check-in',async({page})=>{
  await expect(page.locator('#form')).toBeVisible();
  await page.locator('#weight').fill('160');
  await page.locator('#fat').fill('25');
+ await openMeasurementDetails(page);
  await page.locator('#photos').setInputFiles([{name:'test1.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=','base64')},{name:'test2.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=','base64')}]);
  await expect(page.locator('#preview img')).toHaveCount(2);
  await expect(page.locator('#photoCount')).toContainText('2 张截图');
@@ -352,6 +353,7 @@ test('independent pet experience, free care and auditable health-gated outfit',a
  const day=await page.locator('#date').inputValue();
  async function save(who,date,weight,unwell=false){
   await page.locator('[data-tab=check]').click();
+ await openMeasurementDetails(page);
   await page.locator('#who').selectOption(who);await page.locator('#date').fill(date);await page.locator('#weight').fill(weight);await page.locator('#unwell').setChecked(unwell);
   await page.locator('#form button').click();await expect(page.locator('#status')).toHaveText('已保存');
   await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('cf-love-pet-v2')).claimed.length)).toBeGreaterThan(0);
@@ -474,6 +476,7 @@ test('individual care arrangements and cumulative milestones unlock a permanent 
  await page.locator('#who').selectOption('女方');
  await expect(page.locator('#careMode')).toHaveValue('balance');
  await expect(page.locator('[data-habit=movement]')).toBeEnabled();
+ await openMeasurementDetails(page);
  await page.locator('#unwell').check();await expect(page.locator('[data-habit=movement]')).toBeDisabled();await expect(page.locator('[data-habit=rest]')).toBeEnabled();await page.locator('#unwell').uncheck();
  await page.evaluate(()=>{
   const today=petDay(), end=Date.parse(today+'T00:00:00Z');
@@ -975,6 +978,7 @@ test('voluntary daily recovery is independent, persists and never grants extra r
  await page.reload();await page.locator('[data-tab=check]').click();await page.locator('#who').selectOption('男方');
  await expect(page.locator('[data-habit=movement]')).toBeEnabled();
  await page.locator('#dailySafetyRest').click();
+ await openMeasurementDetails(page);
  await page.locator('#unwell').check();
  await page.locator('#dailySafetyResume').click();
  await expect(page.locator('[data-habit=movement]')).toBeDisabled();
@@ -1791,6 +1795,7 @@ test('local measurement writes reject invalid dates and units even if form const
  await page.locator('#date').fill('9999-12-31');await submit();
  await expect(page.locator('#status')).toContainText('不可保存未来日期');
  await page.locator('#date').fill(day);
+ await openMeasurementDetails(page);
  await page.locator('#muscle').fill('301');await submit();
  await expect(page.locator('#status')).toContainText('骨骼肌');
  expect(await page.evaluate(()=>window.cfLocal.getRecords())).toEqual([]);
@@ -1813,6 +1818,7 @@ test('cloud measurement validation precedes uploads and saves the confirmed inpu
  const day=await page.locator('#date').inputValue();
  const submit=()=>page.locator('#form').evaluate(form=>form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));
  await page.locator('#weight').fill('160');
+ await openMeasurementDetails(page);
  await page.locator('#photos').setInputFiles({name:'synthetic.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=','base64')});
  await page.locator('#date').fill('9999-12-31');await submit();
  await expect(page.locator('#status')).toContainText('不可保存未来日期');
@@ -2922,8 +2928,18 @@ test('cloud daily guidance is recovery-first and read-only with unknown credit e
 });
 
 
+async function openMeasurementDetails(page){
+ const selector=page.locator('.health-optional');
+ if(await selector.getAttribute('open')===null)await selector.locator('summary').click();
+}
+async function openMealTools(page){
+ await page.locator('[data-tab=home]').click();
+ const details=page.locator('.health-more details');
+ if(await details.getAttribute('open')===null)await details.locator('summary').click();
+ await page.locator('[data-destination=meals]').click();
+}
 test('four-person household menu aggregates ingredients, persists choices without health rewards',async({page})=>{
- await page.goto('/');await page.locator('[data-tab=check]').click();
+ await page.goto('/');await openMealTools(page);
  const panel=page.locator('#familyMealCard'),shopping=page.locator('#familyMealShopping');
  await expect(panel).toBeVisible();await expect(shopping.getByText('大米 560 克',{exact:true})).toBeVisible();await expect(shopping.getByText('鸡蛋 8 个',{exact:true})).toBeVisible();
  const before=await page.evaluate(()=>({pet:localStorage.getItem('cf-love-pet-v2'),calls:window.cfMockRpcCalls||[]}));
@@ -2931,9 +2947,9 @@ test('four-person household menu aggregates ingredients, persists choices withou
  await expect(shopping.getByText('小白菜 1100 克',{exact:true})).toBeVisible();await expect(shopping.getByText('鸡蛋 8 个',{exact:true})).toBeVisible();await expect(shopping.getByText(/去骨鱼肉/)).toHaveCount(0);
  await panel.locator('summary').last().click();await expect(panel).toContainText('鸡肉中心74°C');
  expect(await page.evaluate(()=>({pet:localStorage.getItem('cf-love-pet-v2'),calls:window.cfMockRpcCalls||[]}))).toEqual(before);
- await page.reload();await page.locator('[data-tab=check]').click();await expect(panel.locator('#familyMeal-lunch')).toHaveValue('tofu');await expect(panel.locator('#familyMeal-dinner')).toHaveValue('noodles');
+ await page.reload();await openMealTools(page);await expect(panel.locator('#familyMeal-lunch')).toHaveValue('tofu');await expect(panel.locator('#familyMeal-dinner')).toHaveValue('noodles');
  await panel.locator('#familyMealReset').click();await expect(shopping.getByText('大米 560 克',{exact:true})).toBeVisible();
- await page.evaluate(()=>localStorage.setItem('cf-family-meals-v1','{broken'));await page.reload();await page.locator('[data-tab=check]').click();await expect(panel.locator('#familyMeal-dinner')).toHaveValue('fish');
+ await page.evaluate(()=>localStorage.setItem('cf-family-meals-v1','{broken'));await page.reload();await openMealTools(page);await expect(panel.locator('#familyMeal-dinner')).toHaveValue('fish');
  expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(before.pet);
  await panel.locator('summary').first().click();await panel.screenshot({path:test.info().outputPath('four-person-menu.png')});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
@@ -2941,7 +2957,7 @@ test('four-person household menu aggregates ingredients, persists choices withou
 
 
 test('optional weekly household template aggregates only saved days and preserves the daily menu',async({page})=>{
- await page.goto('/');await page.locator('[data-tab=check]').click();
+ await page.goto('/');await openMealTools(page);
  const panel=page.locator('#familyWeekPanel'),shopping=page.locator('#familyWeekShopping'),day=page.locator('#familyWeekDay');
  const before=await page.evaluate(()=>({pet:localStorage.getItem('cf-love-pet-v2'),daily:localStorage.getItem('cf-family-meals-v1'),calls:window.cfMockRpcCalls||[]}));
  await expect(panel).toBeVisible();await expect(panel.locator('#familyWeekTotal')).toContainText('0/7');
@@ -2960,13 +2976,13 @@ test('optional weekly household template aggregates only saved days and preserve
  await day.selectOption('mon');await panel.locator('#familyWeekLoad').click();
  await expect(page.locator('#familyMeal-dinner')).toHaveValue('fish');
  expect(await page.evaluate(()=>localStorage.getItem('cf-family-week-v1'))).toBe(saved);
- await page.reload();await page.locator('[data-tab=check]').click();
+ await page.reload();await openMealTools(page);
  await expect(panel.locator('#familyWeekTotal')).toContainText('2/7');await day.selectOption('tue');
  await panel.locator('#familyWeekRemove').click();await expect(panel.locator('#familyWeekTotal')).toContainText('1/7');
  await expect(page.locator('#familyMeal-dinner')).toHaveValue('fish');
  await expect(shopping.getByText('大米 560 克',{exact:true})).toBeVisible();
  await page.evaluate(()=>localStorage.setItem('cf-family-week-v1',JSON.stringify({mon:{breakfast:'oats',lunch:'chicken',dinner:'fish'},tue:{breakfast:'bad',lunch:'tofu',dinner:'noodles'},other:{breakfast:'oats',lunch:'chicken',dinner:'fish'}})));
- await page.reload();await page.locator('[data-tab=check]').click();await expect(panel.locator('#familyWeekTotal')).toContainText('1/7');
+ await page.reload();await openMealTools(page);await expect(panel.locator('#familyWeekTotal')).toContainText('1/7');
  await expect(panel.locator('#familyWeekOverview')).toContainText('星期二：未安排');
  await day.selectOption('tue');await expect(panel.locator('#familyWeekLoad')).toBeDisabled();
  expect(await page.evaluate(()=>({pet:localStorage.getItem('cf-love-pet-v2'),calls:window.cfMockRpcCalls||[]}))).toEqual({pet:before.pet,calls:before.calls});
@@ -2976,7 +2992,7 @@ test('optional weekly household template aggregates only saved days and preserve
 
 
 test('weekly grocery batch selection is read-only and counts each saved day once',async({page})=>{
- await page.goto('/');await page.locator('[data-tab=check]').click();
+ await page.goto('/');await openMealTools(page);
  const panel=page.locator('#familyWeekPanel'),shopping=page.locator('#familyWeekShopping'),day=page.locator('#familyWeekDay');
  const mon=panel.locator('#familyWeekBatch-mon'),tue=panel.locator('#familyWeekBatch-tue'),wed=panel.locator('#familyWeekBatch-wed');
  await expect(mon).toBeDisabled();await expect(panel.locator('#familyWeekBatchAll')).toBeDisabled();
@@ -3003,7 +3019,7 @@ test('weekly grocery batch selection is read-only and counts each saved day once
  expect(checks).toEqual({days:['tue'],rice:320,invalid:0,unchanged:true});
  await tue.uncheck();await panel.locator('#familyWeekSave').click();await expect(tue).not.toBeChecked();
  expect(await snapshot()).toEqual(before);
- await page.reload();await page.locator('[data-tab=check]').click();await expect(mon).toBeChecked();await expect(tue).toBeChecked();
+ await page.reload();await openMealTools(page);await expect(mon).toBeChecked();await expect(tue).toBeChecked();
  await day.selectOption('tue');await panel.locator('#familyWeekRemove').click();await expect(tue).toBeDisabled();await expect(tue).not.toBeChecked();
  await expect(shopping.getByText('大米 560 克',{exact:true})).toBeVisible();
  await panel.screenshot({path:test.info().outputPath('family-week-grocery-batch.png')});

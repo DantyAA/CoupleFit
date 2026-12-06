@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CoupleFit daily review v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["summary", "observations", "next_step", "missing"],
+  "properties": {
+    "summary": {"type":"string","minLength":1,"maxLength":80},
+    "observations": {
+      "type":"array",
+      "maxItems":2,
+      "items":{
+        "type":"object",
+        "additionalProperties":false,
+        "required":["field","text"],
+        "properties":{
+          "field":{"$ref":"#/$defs/field"},
+          "text":{"type":"string","minLength":1,"maxLength":72}
+        }
+      }
+    },
+    "next_step": {
+      "anyOf":[{"type":"null"},{"type":"string","minLength":1,"maxLength":60}]
+    },
+    "missing": {
+      "type":"array",
+      "maxItems":4,
+      "uniqueItems":true,
+      "items":{"$ref":"#/$defs/field"}
+    }
+  },
+  "$defs": {
+    "field":{"enum":["sleep","meals","activity","condition"]}
+  }
+}
