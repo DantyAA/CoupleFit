@@ -147,3 +147,40 @@ test('account replacement clears private drafts and ignores late daily save fail
  await expect(page.locator('#dailyTaskForm')).not.toHaveAttribute('data-save-state','error');
  await expect(page.locator('#taskNotes-breakfast')).toHaveValue('');
 });
+
+test('cloud measurement refresh is read-only for local rewards and clears stale account evidence',async({page})=>{
+ const custom=fixture.replace("signInWithPassword:async()=>{account={id:'fixture',user_metadata:{requested_role:registered}};return {}}",
+ "signInWithPassword:async()=>{account={id:'fixture'};member='男方';return {}}")
+ .replace("signOut:async()=>{account=null;member=null;return {}},",
+ "signOut:async()=>{account=null;member=null;return {}}, onAuthStateChange:fn=>{window.cfFixtureSignOut=()=>{account=null;member=null;fn('SIGNED_OUT')};},")
+ .replace("{select:()=>({order:async()=>({data:[]})})}",
+ "{select:()=>({order:async()=>window.cfFixtureReadError?{error:{message:'fixture read failed'}}:{data:[{user_id:'fixture',day:'2026-12-06',weight:160,fat:25,muscle:30,water:55,sleep:7,photos:[]}]}})}");
+ expect(custom).not.toBe(fixture);
+ await page.route(sdk,r=>r.fulfill({contentType:'text/javascript',body:custom}));
+ await page.clock.setFixedTime(new Date('2026-12-06T12:00:00Z'));
+ await page.goto('/');
+ await expect(page.locator('#authStatus')).toHaveText('登录后查看双方打卡。');
+ const local=()=>page.evaluate(()=>({wallet:localStorage.getItem('cf-love-pet-v2'),rows:structuredClone(healthRewardRows),records:structuredClone(window.cfLocal.getRecords())}));
+ const before=await local();
+ await page.locator('#email').fill('synthetic@example.test');
+ await page.locator('#password').fill('fixture-pass');
+ await page.locator('#authSubmit').click();
+ await expect(page.locator('#latest')).toHaveText('云端打卡 1 条');
+ await expect(page.locator('#trend')).toContainText('160');
+ await expect(page.locator('#history')).toContainText('160斤');
+ expect(await local()).toEqual(before);
+ await page.evaluate(()=>window.cfRefreshCheckin());
+ expect(await local()).toEqual(before);
+ await page.evaluate(async()=>{window.cfFixtureReadError=true;await window.cfRefreshCheckin()});
+ await expect(page.locator('#authStatus')).toHaveText('fixture read failed');
+ await expect(page.locator('#history')).toBeEmpty();
+ await expect(page.locator('#trend')).not.toContainText('160');
+ expect(await local()).toEqual(before);
+ await page.evaluate(async()=>{window.cfFixtureReadError=false;await window.cfRefreshCheckin()});
+ await expect(page.locator('#trend')).toContainText('160');
+ await page.evaluate(()=>window.cfFixtureSignOut());
+ await expect(page.locator('#health-content')).toHaveAttribute('data-access','locked');
+ await expect(page.locator('#history')).toBeEmpty();
+ await expect(page.locator('#trend')).not.toContainText('160');
+ expect(await local()).toEqual(before);
+});
