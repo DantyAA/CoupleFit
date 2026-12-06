@@ -62,7 +62,6 @@ test('sign-in gates the app and registered partners share photo-only check-ins',
  await page.getByRole('button',{name:'验证邮箱',exact:true}).click();
  await expect(page.locator('#bindIdentity')).toHaveText('注册身份 · 女方');
  await expect(page.locator('#bindRole')).toBeHidden();
- await page.locator('#partnerEmail').fill('partner@example.test');
  await page.locator('#bindCode').fill('825193');
  await page.getByRole('button',{name:'提交或检查配对'}).click();
 

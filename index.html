@@ -13,9 +13,8 @@
   <div class="account-actions"><button id="verifySubmit" type="submit">验证邮箱</button><button type="button" id="resendCode">重发验证邮件</button><button type="button" id="backToLogin">返回登录</button></div>
  </form>
  <form id="bindForm" hidden>
-  <p>你们各自输入同一个六位数字，15 分钟内匹配即可配对。</p>
+  <p>你们各自输入同一个六位配对码。提交后会保留，等对方输入相同的数字即可配对。</p>
   <p id="bindIdentity" hidden></p><label id="bindRoleField">成员身份<select id="bindRole" name="bindRole" required><option value="">请选择</option><option>男方</option><option>女方</option></select></label>
-  <label>对方的注册邮箱<input id="partnerEmail" name="partnerEmail" type="email" autocomplete="off" required></label>
   <label>六位配对码<input id="bindCode" name="pairCode" type="text" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" required maxlength="6"></label>
   <button type="submit">提交或检查配对</button>
  </form>

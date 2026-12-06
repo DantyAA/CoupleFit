@@ -1634,7 +1634,7 @@ $('bindForm').onsubmit=async event=>{
  const button=event.currentTarget.querySelector('button');
  button.disabled=true;
  try{
-  const {data,error}=await sb.rpc('cf_pair_member',{p_code:$('bindCode').value.trim(),p_partner_email:$('partnerEmail').value.trim()});
+  const {data,error}=await sb.rpc('cf_pair_member',{p_code:$('bindCode').value.trim()});
   if(error)throw error;
   if(data==='waiting'){msg('已提交，等对方输入同一数字后，再点检查配对。');return;}
   if(data==='email'){msg('请核对对方的注册邮箱。');return;}
