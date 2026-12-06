@@ -1518,6 +1518,14 @@ const access=$('health-content');
 const account=$('account');
 let signupMode=false,pendingEmail='';
 const confirmationRedirect=()=>location.origin+location.pathname;
+// Cloud body measurements are display evidence only, never local pet credits.
+function clearCloudMeasurements(source='pending'){
+ cloudRows=[];
+ $('history').replaceChildren();
+ $('latest').textContent='云端体测暂未读取';
+ window.cfSetCheckinProgress(source);
+ window.cfRenderCloudTrend([]);
+}
 function showApp(unlocked){
  access.dataset.access=unlocked?'granted':'locked';
  account.classList.toggle('open',!unlocked);
@@ -1541,7 +1549,7 @@ async function loginState(){
  allowLocalCheckin=false;recoveryOptIn=false;
  const session=++gameAccountVersion;++gameReadVersion;setGameBusy(false);
  member=null;user=null;cloudRows=[];showApp(false);
- window.cfSetCheckinProgress('pending');resetManagementAccount('正在检查云端账号…');
+ clearCloudMeasurements();resetManagementAccount('正在检查云端账号…');
  $('cloudPetActionStatus').textContent='';clearGamePreview('正在检查云端账号…');
  const {data,error}=await sb.auth.getUser();
  if(session!==gameAccountVersion)return;
@@ -1643,7 +1651,7 @@ $('bindForm').onsubmit=async event=>{
 function clearAppSession(){
  publishDailyTaskBackend(null);allowLocalCheckin=false;recoveryOptIn=false;
  ++gameAccountVersion;++gameReadVersion;member=null;user=null;cloudRows=[];showApp(false);
- window.cfSetCheckinProgress('pending');$('history').replaceChildren();resetManagementAccount('已退出云端评价。');
+ clearCloudMeasurements();resetManagementAccount('已退出云端评价。');
  setGameBusy(false);clearGamePreview('已退出云端档案预览。');
  msg('登录后查看双方打卡。');
 }
@@ -1659,9 +1667,11 @@ async function refresh(){
  const owner=user?.id,role=member?.role,account=gameAccountVersion;
  if(!owner||!role)return;
  const version=++checkinReadVersion;
- const {data,error}=await sb.from('cf_records').select('*').order('day',{ascending:false});
+ let data,error;
+ try{({data,error}=await sb.from('cf_records').select('*').order('day',{ascending:false}));}
+ catch(err){error=err;}
  if(account!==gameAccountVersion||version!==checkinReadVersion)return;
- if(error||!Array.isArray(data)){window.cfSetCheckinProgress('cloud-error');msg(error?.message||'云端记录暂不可读取');return}
+ if(error||!Array.isArray(data)){clearCloudMeasurements('cloud-error');msg(error?.message||'云端记录暂不可读取');return}
  cloudRows=data;
  const roleOf=r=>r.user_id===owner?role:role==='男方'?'女方':'男方';
  const el=$('history');
@@ -1686,7 +1696,7 @@ async function refresh(){
  const rows=data.map(r=>({who:roleOf(r),date:r.day,weight:r.weight,fat:r.fat,muscle:r.muscle,water:r.water,sleep:r.sleep,period:r.period,unwell:r.unwell}));
  window.cfSetCheckinProgress('cloud',rows);
  $('latest').textContent='云端打卡 '+data.length+' 条';
- window.cfSetTrend?.(rows);
+ window.cfRenderCloudTrend(rows);
 }
 window.cfRefreshCheckin=refresh;
 
