@@ -2967,3 +2967,32 @@ test('weekly grocery batch selection is read-only and counts each saved day once
  await panel.screenshot({path:test.info().outputPath('family-week-grocery-batch.png')});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
 });
+
+
+test('local health ledger audit separates matched, legacy and conflicting evidence without rewards',async({page})=>{
+ await page.goto('/');
+ const evidence=await page.evaluate(()=>{
+  const day='2026-12-02',today='2026-12-06',who='男方';
+  const key='habit|'+who+'|'+day+'|activity',meal='habit|'+who+'|'+day+'|meal',sleep='habit|'+who+'|'+day+'|sleep',measurement=who+'|'+day;
+  const event=healthHabitEvent(who,day,'rest',day);
+  const s={claimed:[key,meal,measurement],ledger:[{key,day,label:event.label+' · '+who,coins:1,food:0,xp:2,pet:'1f431'},{key:measurement,day:today,measurementDay:day,label:'健康记录 '+measurement,coins:1,food:1,xp:5,pet:'1f431'},{key:sleep,day,coins:9}],habits:{[key]:{who,day,kind:'rest',slot:'activity'}}};
+  const before=JSON.stringify(s),read=(p,w=who)=>localHealthLedgerAudit(p,w,day,today).map(x=>x.state);
+  const result={states:read(s),other:read(s,'女方'),duplicate:read({...s,claimed:[...s.claimed,key]}),wrongDate:read({...s,ledger:s.ledger.map(e=>e.key===measurement?{...e,measurementDay:today}:e)}),legacy:read({...s,ledger:s.ledger.map(e=>e.key===measurement?{key:measurement}:e)}),unknown:read({...s,ledger:null}),unchanged:before===JSON.stringify(s)};
+  return result;
+ });
+ expect(evidence).toEqual({states:['matched','reserved','matched','conflict'],other:['absent','absent','absent','absent'],duplicate:['matched','reserved','conflict','conflict'],wrongDate:['conflict','reserved','matched','conflict'],legacy:['reserved','reserved','matched','conflict'],unknown:['unavailable','unavailable','unavailable','unavailable'],unchanged:true});
+ await page.locator('[data-tab=check]').click();
+ await page.locator('#who').selectOption('男方');
+ await page.locator('[data-habit=rest]').click();
+ const before=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ await page.locator('[data-tab=race]').click();
+ const audit=page.locator('[data-local-health-audit="男方"]');
+ await audit.locator('summary').click();
+ await expect(audit.locator('[data-audit-slot=activity]')).toHaveAttribute('data-audit-state','matched');
+ const other=page.locator('[data-local-health-audit="女方"]');
+ await other.locator('summary').click();
+ await expect(other.locator('[data-audit-slot=activity]')).toHaveAttribute('data-audit-state','absent');
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(before);
+ await audit.screenshot({path:test.info().outputPath('local-health-ledger-audit.png')});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+});
