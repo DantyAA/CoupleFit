@@ -1,1 +1,24 @@
-{"name":"CoupleFit 夫妻健康挑战","short_name":"CoupleFit","start_url":"./","display":"standalone","background_color":"#fff0ed","theme_color":"#fff0ed","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}
+{
+  "name": "CoupleFit 夫妻健康挑战",
+  "short_name": "CoupleFit",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#151223",
+  "theme_color": "#151223",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "id": "./",
+  "scope": "./"
+}
