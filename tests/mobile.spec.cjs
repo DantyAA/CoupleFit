@@ -2106,7 +2106,7 @@ test('next stage direction draft is conservative, personal and never auto saves 
  await page.goto('/');await page.locator('[data-tab=check]').click();await page.locator('#who').selectOption('男方');
  const result=await page.evaluate(()=>{
   const m=(prior,recent)=>({prior,recent,delta:recent-prior}),range=(a,b,c,d,overlap)=>({prior:{min:a,max:b},recent:{min:c,max:d},overlap});
-  const report={goal:{mode:'observe'},met:true,composition:{excluded:0,duplicates:0,inconsistent:0},trend:{paired:{ready:true,metrics:{muscle:m(32,32),fatMass:m(20,18)},spread:{muscle:range(31,33,31,33,true),fatMass:range(19,21,17,18.5,false)},water:{prior:51,recent:50}}}};
+  const report={goal:{mode:'observe'},met:true,composition:{excluded:0,duplicates:0,inconsistent:0},trend:{paired:{ready:true,priorN:3,recentN:3,metrics:{muscle:m(32,32),fatMass:m(20,18)},spread:{muscle:range(31,33,31,33,true),fatMass:range(19,21,17,18.5,false)},water:{priorN:3,recentN:3,prior:51,recent:50}}}};
   const decide=(fn,recovery=false)=>{const copy=JSON.parse(JSON.stringify(report));fn(copy);return stageNextPlan(copy,recovery).mode};
   return [decide(()=>{}),decide(r=>r.goal.mode='maintain'),decide(r=>r.goal.mode='recover'),decide(r=>r.saved={action:'consult'}),decide(r=>r.saved={action:'recover'}),decide(r=>r.composition.excluded=1),decide(r=>r.composition.duplicates=1),decide(r=>r.composition.inconsistent=1),decide(r=>r.trend.paired.ready=false),decide(r=>r.trend.paired.water.prior=null),decide(r=>r.trend.paired.metrics.muscle.delta=-0.1),decide(r=>r.met=false),decide(r=>r.saved={action:'adjust'}),decide(()=>{},true),stageNextPlan(null),decide(r=>delete r.trend.paired.spread),decide(r=>{r.trend.paired.metrics.fatMass=m(20,22);r.trend.paired.spread.fatMass=range(19,21,21.5,23,false)}),decide(r=>r.trend.paired.spread.fatMass.overlap=true),stageNextPlan(report,false,'recover').mode];
  });
@@ -2177,7 +2177,7 @@ test('shared stage evidence distinguishes personal direction and uncertain compo
  await page.goto('/');await page.locator('[data-tab=check]').click();await page.locator('#who').selectOption('男方');
  const outcomes=await page.evaluate(()=>{
   const m=(prior,recent)=>({prior,recent,delta:recent-prior}),r=(a,b,c,d,overlap)=>({prior:{min:a,max:b},recent:{min:c,max:d},overlap});
-  const input={mode:'observe',met:true,quality:true,paired:{ready:true,metrics:{fatMass:m(20,18),muscle:m(32,32)},spread:{fatMass:r(19.5,20.5,17.5,18.5,false),muscle:r(31,33,31,33,true)},water:{prior:51,recent:50}}};
+  const input={mode:'observe',met:true,quality:true,paired:{ready:true,priorN:3,recentN:3,metrics:{fatMass:m(20,18),muscle:m(32,32)},spread:{fatMass:r(19.5,20.5,17.5,18.5,false),muscle:r(31,33,31,33,true)},water:{priorN:3,recentN:3,prior:51,recent:50}}};
   const decide=f=>{const v=JSON.parse(JSON.stringify(input));f(v);const before=JSON.stringify(v),result=stageEvidenceAssessment(v);if(JSON.stringify(v)!==before)throw Error('mutated input');return result};
   return [
     decide(()=>{}),decide(v=>v.quality=false),decide(v=>v.paired.ready=false),decide(v=>delete v.paired.spread),decide(v=>v.paired.water.prior=null),
@@ -2190,7 +2190,7 @@ test('shared stage evidence distinguishes personal direction and uncertain compo
  expect(outcomes[0].text).toContain('仍不能证明真实减脂或肌肉保护');
  expect(outcomes[9].text).toContain('此方向不要求体重或体脂下降');
  expect(outcomes[10].text).toContain('不必补打卡');
- expect(await page.evaluate(()=>stageNextPlan({goal:{mode:'observe'},met:true,composition:{excluded:0,duplicates:0,inconsistent:0},trend:{paired:{ready:true,metrics:{muscle:{delta:0}},water:{prior:51,recent:50}}}},false,'maintain').mode)).toBe('maintain');
+ expect(await page.evaluate(()=>stageNextPlan({goal:{mode:'observe'},met:true,composition:{excluded:0,duplicates:0,inconsistent:0},trend:{paired:{ready:true,metrics:{muscle:{delta:0}},water:{priorN:3,recentN:3,prior:51,recent:50}}}},false,'maintain').mode)).toBe('maintain');
  await page.evaluate(()=>{
   const s=JSON.parse(localStorage.getItem('cf-love-pet-v2'))||pet;
   s.stageGoals={...s.stageGoals,'男方|2026-12-30':{mode:'maintain',target:5,version:1},'女方|2026-12-16':{mode:'recover',target:7,version:1}};
@@ -2707,4 +2707,20 @@ test('stage reviews freeze joint quality and hydration evidence without changing
  await expect(page.locator('#stageHistoryList')).toContainText('当时联合质量：满足观察条件');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  await page.screenshot({path:test.info().outputPath('stage-quality-history.png'),fullPage:true});
+});
+
+test('stage evidence and draft require bounded same-day sample counts in both report formats',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-12-30T12:00:00Z'));
+ await page.goto('/');await page.locator('[data-tab=check]').click();
+ const before=await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'));
+ const cases=await page.evaluate(()=>{
+  const m=(prior,recent)=>({prior,recent,delta:recent-prior}),range=(a,b,c,d,overlap)=>({prior:{min:a,max:b},recent:{min:c,max:d},overlap});
+  const base={mode:'observe',met:true,quality:true,paired:{ready:true,priorN:3,recentN:4,metrics:{fatMass:m(20,18),muscle:m(32,32)},spread:{fatMass:range(19,21,17,18.5,false),muscle:range(31,33,31,33,true)},water:{priorN:3,recentN:3,prior:51,recent:50}}};
+  const cloud=v=>{for(const obj of [v.paired,v.paired.water]){obj.prior_n=obj.priorN;obj.recent_n=obj.recentN;delete obj.priorN;delete obj.recentN}};
+  const mutations=[()=>{},cloud,v=>delete v.paired.priorN,v=>delete v.paired.water.recentN,v=>v.paired.water.priorN=2,v=>v.paired.water.recentN=5,v=>v.paired.recentN=8,v=>v.paired.water.priorN=3.5,v=>{cloud(v);v.paired.water.prior_n=2},v=>{cloud(v);v.paired.priorN=3},v=>v.paired.water.prior=0,v=>v.quality=false];
+  return mutations.map(fn=>{const v=JSON.parse(JSON.stringify(base));fn(v);const snapshot=JSON.stringify(v);const state=stageEvidenceAssessment(v).state,guard=stageDraftEvidenceGuard(v);if(snapshot!==JSON.stringify(v))throw Error('input mutated');return {state,guarded:!!guard}});
+ });
+ expect(cases.map(x=>x.state)).toEqual(['direction','direction',...Array(9).fill('insufficient'),'review']);
+ expect(cases.map(x=>x.guarded)).toEqual([false,false,...Array(10).fill(true)]);
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(before);
 });
