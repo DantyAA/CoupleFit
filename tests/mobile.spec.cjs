@@ -2931,3 +2931,39 @@ test('optional weekly household template aggregates only saved days and preserve
  await panel.screenshot({path:test.info().outputPath('four-person-week-template.png')});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
 });
+
+
+test('weekly grocery batch selection is read-only and counts each saved day once',async({page})=>{
+ await page.goto('/');await page.locator('[data-tab=check]').click();
+ const panel=page.locator('#familyWeekPanel'),shopping=page.locator('#familyWeekShopping'),day=page.locator('#familyWeekDay');
+ const mon=panel.locator('#familyWeekBatch-mon'),tue=panel.locator('#familyWeekBatch-tue'),wed=panel.locator('#familyWeekBatch-wed');
+ await expect(mon).toBeDisabled();await expect(panel.locator('#familyWeekBatchAll')).toBeDisabled();
+ await panel.locator('#familyWeekSave').click();await expect(mon).toBeChecked();
+ await page.locator('#familyMeal-lunch').selectOption('tofu');await page.locator('#familyMeal-dinner').selectOption('noodles');
+ await day.selectOption('tue');await panel.locator('#familyWeekSave').click();
+ await expect(tue).toBeChecked();await expect(wed).toBeDisabled();
+ await expect(shopping.getByText('大米 880 克',{exact:true})).toBeVisible();
+ const snapshot=()=>page.evaluate(()=>({week:localStorage.getItem('cf-family-week-v1'),daily:localStorage.getItem('cf-family-meals-v1'),pet:localStorage.getItem('cf-love-pet-v2'),calls:window.cfMockRpcCalls||[]}));
+ const before=await snapshot();
+ await mon.uncheck();await expect(shopping.getByText('大米 320 克',{exact:true})).toBeVisible();
+ await expect(shopping.getByText(/去骨鱼肉/)).toHaveCount(0);
+ await expect(panel.locator('#familyWeekTotal')).toContainText('2/7');
+ await expect(panel.locator('#familyWeekBatchSummary')).toContainText('本次采购 1 天');
+ await panel.locator('#familyWeekBatchNone').click();await expect(shopping.locator('li')).toHaveCount(0);
+ await expect(panel.locator('#familyWeekBatchSummary')).toContainText('未选择采购日期');
+ await panel.locator('#familyWeekBatchAll').click();await expect(shopping.getByText('鸡蛋 16 个',{exact:true})).toBeVisible();
+ expect(await snapshot()).toEqual(before);
+ const checks=await page.evaluate(()=>{
+  const raw=JSON.parse(localStorage.getItem('cf-family-week-v1')),original=JSON.stringify(raw);
+  const batch=familyWeekPlan(raw,familyMealCatalog,['tue','tue','wed','unknown']);
+  return {days:batch.days.map(x=>x.day),rice:batch.shopping.find(x=>x.name==='大米').amount,invalid:familyWeekPlan(raw,familyMealCatalog,'mon').days.length,unchanged:JSON.stringify(raw)===original};
+ });
+ expect(checks).toEqual({days:['tue'],rice:320,invalid:0,unchanged:true});
+ await tue.uncheck();await panel.locator('#familyWeekSave').click();await expect(tue).not.toBeChecked();
+ expect(await snapshot()).toEqual(before);
+ await page.reload();await page.locator('[data-tab=check]').click();await expect(mon).toBeChecked();await expect(tue).toBeChecked();
+ await day.selectOption('tue');await panel.locator('#familyWeekRemove').click();await expect(tue).toBeDisabled();await expect(tue).not.toBeChecked();
+ await expect(shopping.getByText('大米 560 克',{exact:true})).toBeVisible();
+ await panel.screenshot({path:test.info().outputPath('family-week-grocery-batch.png')});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+});
