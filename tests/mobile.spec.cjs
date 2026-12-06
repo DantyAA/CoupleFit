@@ -2878,3 +2878,21 @@ test('cloud daily guidance is recovery-first and read-only with unknown credit e
  await page.evaluate(()=>{window.cfMockSnapshot={error:{code:'PGRST202'}};});
  await page.locator('#cloudPetRefresh').click();await expect(panel).toHaveCount(0);
 });
+
+
+test('four-person household menu aggregates ingredients, persists choices without health rewards',async({page})=>{
+ await page.goto('/');await page.locator('[data-tab=check]').click();
+ const panel=page.locator('#familyMealCard'),shopping=page.locator('#familyMealShopping');
+ await expect(panel).toBeVisible();await expect(shopping.getByText('大米 560 克',{exact:true})).toBeVisible();await expect(shopping.getByText('鸡蛋 8 个',{exact:true})).toBeVisible();
+ const before=await page.evaluate(()=>({pet:localStorage.getItem('cf-love-pet-v2'),calls:window.cfMockRpcCalls||[]}));
+ await panel.locator('#familyMeal-lunch').selectOption('tofu');await panel.locator('#familyMeal-dinner').selectOption('noodles');
+ await expect(shopping.getByText('小白菜 1100 克',{exact:true})).toBeVisible();await expect(shopping.getByText('鸡蛋 8 个',{exact:true})).toBeVisible();await expect(shopping.getByText(/去骨鱼肉/)).toHaveCount(0);
+ await panel.locator('summary').last().click();await expect(panel).toContainText('鸡肉中心74°C');
+ expect(await page.evaluate(()=>({pet:localStorage.getItem('cf-love-pet-v2'),calls:window.cfMockRpcCalls||[]}))).toEqual(before);
+ await page.reload();await page.locator('[data-tab=check]').click();await expect(panel.locator('#familyMeal-lunch')).toHaveValue('tofu');await expect(panel.locator('#familyMeal-dinner')).toHaveValue('noodles');
+ await panel.locator('#familyMealReset').click();await expect(shopping.getByText('大米 560 克',{exact:true})).toBeVisible();
+ await page.evaluate(()=>localStorage.setItem('cf-family-meals-v1','{broken'));await page.reload();await page.locator('[data-tab=check]').click();await expect(panel.locator('#familyMeal-dinner')).toHaveValue('fish');
+ expect(await page.evaluate(()=>localStorage.getItem('cf-love-pet-v2'))).toBe(before.pet);
+ await panel.locator('summary').first().click();await panel.screenshot({path:test.info().outputPath('four-person-menu.png')});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+});
