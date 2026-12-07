@@ -24,7 +24,7 @@ function paint(){
  const ledger=$('dailyEnergyLedger');
  if(ledger){const e=energyBalance(energyMeals||snapshot?.tasks?.meals,energyFeedback||rows,snapshot?.member,dirty,energyState==='ready'?energy:null);
  $('mealEnergyTotal').textContent=e.count?energyRange(e.intake)+(e.complete?'':' · 未齐'):e.complete?'0 kcal（已记录未进食）':'待识别';
- for(const key of ['natural','exercise','total'])ledger.querySelector(`[data-energy=${key}]`).textContent=energyRange(e[key]);
+ for(const key of ['natural','exercise','total'])ledger.querySelector(`[data-energy=${key}]`).textContent=key==='exercise'&&e.noExercise?'0 kcal（无运动记录）':energyRange(e[key])+(key==='natural'&&e.fallback?' · 低活动估算':'');
  const balance=ledger.querySelector('[data-energy=balance]');
  balance.textContent=e.balance?e.balance[0]>=0?'按已记录内容，估算缺口 '+energyRange(e.balance):e.balance[1]<0?'按已记录内容，估算盈余 '+energyRange([-e.balance[1],-e.balance[0]]):'摄入与消耗区间重叠，暂不能确定缺口。':'信息未齐，暂不计算缺口；未识别项不按 0 计算。';
  ledger.querySelector('[data-energy=evidence]').textContent=energyState==='ready'?(energy?.evidence||'')+' · 这是全天估算，不是实时实测；缺口越大不代表越健康。':'';

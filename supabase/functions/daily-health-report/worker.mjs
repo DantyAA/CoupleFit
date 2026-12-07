@@ -137,7 +137,7 @@ function createReportHandler({ client, env, fetcher = fetch }) {
         const report = buildReport(job, analysis);
         report.mealEnergy=job.mealEnergy||[];
         report.model=reportModel;
-        if(job.energyEvidence)report.energyExpenditure=job.energyEvidence;
+        if(job.energyEvidence||report.measurement.weight!=null)report.energyExpenditure={...job.energyEvidence,weightKg:report.measurement.weight==null?job.energyEvidence?.weightKg:report.measurement.weight*(report.measurement.unit==='jin'?.5:1),activityRecorded:!!job.tasks?.activity?.trim()};
         stage = "save";
         await rpc("cf_daily_report_finish", { ...args, p_report: report, p_input: body.usage?.input_tokens || 0, p_output: body.usage?.output_tokens || 0, p_response: body.id });
         return json({ state: report.needsReview ? "needs_review" : "ready", removed: removed + await cleanup() });
