@@ -35,10 +35,12 @@ export function renderDailyReport(row){
  ]){const item=element('div');item.append(element('dt',label),element('dd',value),element('small',note));metrics.append(item);}root.append(metrics);
  const evidence=reportSection(root,'评分依据');
  table(evidence,'健康管理评分明细',['维度','权重','得分','证据状态','依据'],Object.entries(parts).map(([key,label])=>{const p=r.management?.parts?.[key];return [label,(p?.weight??{nutrition:30,activity:30,sleep:25,adaptation:15}[key])+'%',p?.points==null?'待评':num(p.points),stateLabels[p?.state]||'证据不足',r.analysis?.reasons?.[key]||'尚无可靠依据'];}));
- const m=r.measurement||{},weightKg=m.weight!=null&&['kg','jin'].includes(m.unit)?m.weight*(m.unit==='jin'?.5:1):null;
- const body=reportSection(root,'体测与趋势');
+ const m=r.measurement||{},originalWeight=m.weight!=null&&['kg','jin'].includes(m.unit)?m.weight*(m.unit==='jin'?.5:1):null;
+ const cachedWeight=r.energyExpenditure?.weightKg;
+ const weightKg=originalWeight??(Number.isFinite(cachedWeight)&&cachedWeight>0?cachedWeight:null);
+ const body=reportSection(root,'体测与趋势');body.open=weightKg!=null;
  table(body,'体测截图识别',['指标','识别结果','单位 / 说明'],[
-  ['体重',m.weight==null?'未识别':num(m.weight),m.unit==='jin'?'斤（原图单位）':m.unit==='kg'?'kg（原图单位）':'单位待核对'],
+  ['体重',m.weight==null?(weightKg==null?'未识别':num(weightKg)):num(m.weight),m.weight==null&&weightKg!=null?'kg（复用体测识别）':m.unit==='jin'?'斤（原图单位）':m.unit==='kg'?'kg（原图单位）':'单位待核对'],
   ['体重（统一单位）',num(weightKg),'kg · 1 斤 = 0.5 kg'],['体脂率',num(m.bodyFat),'%'],
   ['脂肪量（估算）',weightKg!=null&&m.bodyFat!=null?num(weightKg*m.bodyFat/100):'—','kg · 体重 × 体脂率，非独立测量'],
   ['骨骼肌量',num(m.skeletalMuscle),'kg · 只采用明确公斤读数'],['身体水分',num(m.water),'%'],
@@ -46,7 +48,9 @@ export function renderDailyReport(row){
   ...(row.member==='女方'?[['当前状态',r.period==='on'?'生理期中':'非生理期','未手动填写时按非生理期显示']]:[])
  ]);
  const meals=r.analysis?.meals||[],food=reportSection(root,'三餐观察');
- table(food,'三餐图像观察',['餐次','可辨识食物','识别置信度'],Object.entries(labels).map(([key,label])=>{const meal=meals.find(x=>x.meal===key);return [label,meal?.foods?.join('、')||'无可用识别结果',typeof meal?.confidence==='number'?num(meal.confidence*100,0)+'%':'—'];}));
+ const mealFoods=key=>r.mealEnergy?.find(x=>x.kind===key)?.result?.foods||[];
+ food.open=Object.keys(labels).some(key=>mealFoods(key).length||meals.some(x=>x.meal===key&&x.foods?.length));
+ table(food,'三餐图像观察',['餐次','可辨识食物','识别来源 / 置信度'],Object.entries(labels).map(([key,label])=>{const meal=meals.find(x=>x.meal===key);return [label,meal?.foods?.join('、')||mealFoods(key).join('、')||(r.mealRecordStatus?.[key]?.skipped?'已记录未吃':'无可用识别结果'),meal?.foods?.length?(typeof meal.confidence==='number'?num(meal.confidence*100,0)+'%':'—'):mealFoods(key).length?'复用逐餐识别':'—'];}));
  food.append(element('p','餐图不能可靠证明份量或热量，未提供的数据不补写。','report-note'));
  const f=r.fatReferee||{},coverage=f.coverage||{};
  table(body,'前后 7 日趋势对照',['指标','前 7 日窗口','近 7 日窗口','变化'],[
@@ -54,7 +58,8 @@ export function renderDailyReport(row){
   ...[['体重中位数（kg）',f.prior?.weight,f.recent?.weight],['估算脂肪量中位数（kg）',f.prior?.fatMass,f.recent?.fatMass],['骨骼肌中位数（kg）',f.muscle?.prior,f.muscle?.recent],['水分中位数（%）',f.water?.prior,f.water?.recent]].map(([name,prior,recent])=>[name,num(prior),num(recent),prior!=null&&recent!=null?num(recent-prior):'证据不足'])
  ]);
  body.append(element('p',f.reason||'暂缺可靠趋势证据，不判胜负。','report-note'));
- if(r.analysis?.uncertainties?.length){const block=element('section',null,'report-review');block.append(element('h3','数据说明'));const list=element('ul');for(const reason of r.analysis.uncertainties)list.append(element('li',reason));block.append(list);root.append(block);}
+ const uncertainties=(r.analysis?.uncertainties||[]).filter(reason=>!Object.keys(labels).some(key=>mealFoods(key).length&&reason===key+'餐图尚未得到完整识别，请保留原图复核。'));
+ if(uncertainties.length){const block=element('section',null,'report-review');block.append(element('h3','数据说明'));const list=element('ul');for(const reason of uncertainties)list.append(element('li',reason));block.append(list);root.append(block);}
  const plan=reportSection(root,'明日安排与买菜清单');
  const shopping=new Map();
  for(const meal of r.nextDay?.meals||[]){

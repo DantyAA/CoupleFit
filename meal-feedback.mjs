@@ -1,6 +1,6 @@
 import {energyBalance,energyRange} from './energy-balance.mjs';
 import {FOOD_ENTRIES} from './health-daily-tasks.mjs';
-let backend,snapshot,version=0,readVersion=0,rows=[],budget,busy=new Set(),dirty=new Set(),queued=new Set(),notice='',energyMeals=null,energy=null,energyState='missing',energyBusy=false,energyTimer,batch=false;
+let backend,snapshot,version=0,readVersion=0,rows=[],budget,busy=new Set(),dirty=new Set(),queued=new Set(),notice='',energyMeals=null,energyFeedback=null,energy=null,energyState='missing',energyBusy=false,energyTimer,batch=false;
 const $=id=>document.getElementById(id),node=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n;};
 const range=r=>r?.minKcal!=null&&r?.maxKcal!=null?`${r.minKcal}–${r.maxKcal} kcal`:null;
 function breakdown(panel,result){
@@ -20,7 +20,7 @@ function paint(){
 
  }
  const ledger=$('dailyEnergyLedger');
- if(ledger){const e=energyBalance(energyMeals||snapshot?.tasks?.meals,rows,snapshot?.member,dirty,energyState==='ready'?energy:null);
+ if(ledger){const e=energyBalance(energyMeals||snapshot?.tasks?.meals,energyFeedback||rows,snapshot?.member,dirty,energyState==='ready'?energy:null);
  $('mealEnergyTotal').textContent=e.count?energyRange(e.intake)+(e.complete?'':' · 未齐'):e.complete?'0 kcal（已记录未进食）':'待识别';
  for(const key of ['natural','exercise','total'])ledger.querySelector(`[data-energy=${key}]`).textContent=energyRange(e[key]);
  const balance=ledger.querySelector('[data-energy=balance]');
@@ -38,11 +38,11 @@ export function markMealFeedbackDirty(kind){dirty.add(kind);paint();}
 async function load(){const host=backend,v=version,read=++readVersion;if(!host?.feedback||!snapshot)return;try{const data=await host.feedback(snapshot.day);if(host!==backend||v!==version||read!==readVersion)return;rows=data.rows||[];budget=data.budget;paint();return true;}catch{if(host===backend&&$('mealAiStatus'))$('mealAiStatus').textContent='热量分析状态读取失败，普通保存不受影响。';}}
 async function analyze(kind){const host=backend,day=snapshot?.day,v=version;if(!host?.analyzeMeal||!day)return;if(busy.has(kind)){queued.add(kind);return;}busy.add(kind);notice='';paint();try{const result=await host.analyzeMeal(day,kind);if(v!==version||host!==backend)return;if(result?.state==='budget')notice='AI 分析已暂停，可在设置查看服务状态。记录仍可保存。';else if(result?.state==='provider_unavailable')notice='AI 服务暂不可用，记录已保存。';await load();if(result?.state==='budget')notice='AI 分析已暂停，可在设置查看服务状态。记录仍可保存。';}catch{if(host===backend)notice='本次识别未成功，已保存内容不受影响，可稍后重试。';}finally{if(v===version){busy.delete(kind);paint();if(queued.delete(kind))void analyze(kind);}}}
 async function refreshEnergy(analyze=false){const host=backend,day=snapshot?.day,v=version;if(!host?.energy||!day)return;
- try{const data=await host.energy(day);if(host!==backend||v!==version||day!==snapshot?.day)return;energyMeals=data?.archivedMeals||null;energy=data?.result||null;energyState=data?.status||'missing';paint();
+ try{const data=await host.energy(day);if(host!==backend||v!==version||day!==snapshot?.day)return;energyMeals=data?.meals||null;energyFeedback=data?.feedback||null;energy=data?.result||null;energyState=data?.status||'missing';paint();
  if(energyState==='processing'){clearTimeout(energyTimer);energyTimer=setTimeout(()=>{if(host===backend&&v===version&&day===snapshot?.day)void refreshEnergy(false);},2500);}
  if(analyze&&!energyBusy&&data?.hasSource&&!['ready','processing'].includes(energyState)){energyBusy=true;paint();try{const r=await host.analyzeEnergy(day);if(host!==backend||v!==version)return;if(r?.state==='budget')energyState='budget';else if(!['ready','cached'].includes(r?.state))energyState='failed';else await refreshEnergy(false);}finally{if(host===backend&&v===version){energyBusy=false;paint();}}}
  }catch{if(host===backend&&v===version){energyState='failed';paint();}}
 }
 export async function analyzeSavedMeals(){const v=version;batch=true;clearTimeout(energyTimer);try{if(!await load())return;for(const kind of Object.keys(FOOD_ENTRIES)){if(v!==version)return;const source=snapshot?.tasks?.meals?.[kind],row=rows.find(r=>r.member===snapshot?.member&&r.kind===kind);if(!['ready','processing'].includes(row?.status)&&source&&!source.skipped&&(source.photos?.length||source.notes))await analyze(kind);}}finally{if(v===version){batch=false;void refreshEnergy(true);}}}
-export function setMealFeedbackSnapshot(value){snapshot=value;energyMeals=null;rows=[];dirty.clear();energy=null;energyState='missing';paint();void load();clearTimeout(energyTimer);energyTimer=setTimeout(()=>{if(!batch)void analyzeSavedMeals();},800);}
-export function setMealFeedbackBackend(value){clearTimeout(energyTimer);energyMeals=null;energy=null;energyState='missing';energyBusy=false;batch=false;backend=value;snapshot=null;++version;rows=[];budget=null;busy=new Set();dirty=new Set();queued=new Set();notice='';paint();}
+export function setMealFeedbackSnapshot(value){snapshot=value;energyMeals=null;energyFeedback=null;rows=[];dirty.clear();energy=null;energyState='missing';paint();void load();clearTimeout(energyTimer);energyTimer=setTimeout(()=>{if(!batch)void analyzeSavedMeals();},800);}
+export function setMealFeedbackBackend(value){clearTimeout(energyTimer);energyMeals=null;energyFeedback=null;energy=null;energyState='missing';energyBusy=false;batch=false;backend=value;snapshot=null;++version;rows=[];budget=null;busy=new Set();dirty=new Set();queued=new Set();notice='';paint();}
