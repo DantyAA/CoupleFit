@@ -1,0 +1,75 @@
+export const RUBRIC=Object.freeze({nutrition:30,activity:30,sleep:25,adaptation:15});
+const states={met:1,partial:.5,notMet:0,review:null};
+const finite=(n,min,max)=>typeof n==='number'&&Number.isFinite(n)&&n>=min&&n<=max;
+const text=(s,max=2000)=>typeof s==='string'&&s.length<=max;
+const keys=(o,names)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===names.length&&names.every(k=>Object.hasOwn(o,k));
+export function managementScore(answers){
+ let coverage=0,score=0;const parts={};
+ for(const [key,weight] of Object.entries(RUBRIC)){
+  const state=answers[key],value=states[state];if(!Object.hasOwn(states,state))throw Error('invalid_rubric');
+  const points=value===null?null:weight*value;parts[key]={weight,state,points};if(points!==null){coverage+=weight;score+=points;}
+ }
+ return {rule:1,coverage,score:coverage===100?score:null,needs_review:coverage<100,parts};
+}
+export function validateAnalysis(a){
+ if(!keys(a,['summary','meals','measurement','answers','reasons','uncertainties','nextDay']))return false;
+ if(!text(a.summary)||!Array.isArray(a.meals)||a.meals.length>3||new Set(a.meals.map(m=>m?.meal)).size!==a.meals.length)return false;
+ if(!a.meals.every(m=>keys(m,['meal','foods','confidence'])&&['breakfast','lunch','dinner'].includes(m.meal)&&Array.isArray(m.foods)&&m.foods.length<=20&&m.foods.every(f=>text(f,100))&&finite(m.confidence,0,1)))return false;
+ const m=a.measurement;
+ if(!keys(m,['weight','unit','bodyFat','skeletalMuscle','water','confidence']))return false;
+ if(!(m.weight===null||finite(m.weight,20,500))||!['kg','jin',null].includes(m.unit)||(m.weight===null)!==(m.unit===null)||!finite(m.confidence,0,1))return false;
+ if(![m.bodyFat,m.water].every(n=>n===null||finite(n,.1,90))||!(m.skeletalMuscle===null||finite(m.skeletalMuscle,1,150)))return false;
+ if(!keys(a.answers,Object.keys(RUBRIC))||!keys(a.reasons,Object.keys(RUBRIC)))return false;
+ if(!Object.keys(RUBRIC).every(k=>Object.hasOwn(states,a.answers[k])&&text(a.reasons[k],500)))return false;
+ if(!Array.isArray(a.uncertainties)||a.uncertainties.length>20||!a.uncertainties.every(s=>text(s,300)))return false;
+ const p=a.nextDay;if(!keys(p,['meals','activity','sleep','adaptation'])||!['activity','sleep','adaptation'].every(k=>text(p[k],1000))||!Array.isArray(p.meals)||p.meals.length!==3)return false;
+ return new Set(p.meals.map(m=>m.meal)).size===3&&p.meals.every(m=>keys(m,['meal','name','ingredients','steps'])&&['breakfast','lunch','dinner'].includes(m.meal)&&text(m.name,100)&&text(m.steps,1000)&&Array.isArray(m.ingredients)&&m.ingredients.length>0&&m.ingredients.length<=20&&m.ingredients.every(i=>keys(i,['name','gramsForFour'])&&text(i.name,100)&&finite(i.gramsForFour,1,5000)));
+}
+function median(values){const a=[...values].sort((a,b)=>a-b);return a.length%2?a[(a.length-1)/2]:(a[a.length/2-1]+a[a.length/2])/2;}
+function kg(m){return m.weight*(m.unit==='jin'?.5:1);}
+export function fatReferee(day,current,history,period){
+ const result=(state,reason,extra={})=>({state,reason,...extra});
+ if(period==='on')return result('review','生理期读数只供观察，不用于判断减脂胜负。');
+ const cutoff=Date.parse(day+'T00:00:00Z'),rows=[...(history??[]),{day,measurement:current,period}];
+ const valid=rows.filter(r=>r.period!=='on'&&r.measurement?.confidence>=.85&&r.measurement.weight!==null&&r.measurement.bodyFat!==null&&['kg','jin'].includes(r.measurement.unit));
+ const prior=valid.filter(r=>{const d=(cutoff-Date.parse(r.day+'T00:00:00Z'))/86400000;return d>=7&&d<14});
+ const recent=valid.filter(r=>{const d=(cutoff-Date.parse(r.day+'T00:00:00Z'))/86400000;return d>=0&&d<7});
+ if(new Set(prior.map(r=>r.day)).size<3||new Set(recent.map(r=>r.day)).size<3)return result('insufficient','前后两个7日窗口各需至少3个可信同日体重/体脂样本；不需要为比赛额外称重。');
+ const stats=group=>({weight:median(group.map(r=>kg(r.measurement))),fatMass:median(group.map(r=>kg(r.measurement)*r.measurement.bodyFat/100))});
+ const muscle=group=>group.map(r=>r.measurement.skeletalMuscle).filter(n=>finite(n,1,150));
+ const water=group=>group.map(r=>r.measurement.water).filter(n=>finite(n,.1,90));
+ const pm=muscle(prior),rm=muscle(recent),pw=water(prior),rw=water(recent);
+ const evidence={prior:stats(prior),recent:stats(recent),coverage:{prior:prior.length,recent:recent.length,muscle:[pm.length,rm.length],water:[pw.length,rw.length]}};
+ if(pm.length<3||rm.length<3||pw.length<3||rw.length<3)return result('insufficient','体重/体脂可观察，但同日骨骼肌或水分样本不足，不评价减脂质量或判胜。',evidence);
+ evidence.muscle={prior:median(pm),recent:median(rm)};evidence.water={prior:median(pw),recent:median(rw)};
+ if(evidence.muscle.recent<evidence.muscle.prior)return result('review','骨骼肌读数下降需核对，不诊断肌肉流失，不据此判胜。',evidence);
+ return result('observe','仅展示个人趋势；水分、生理期及肌肉变化需要复核，不按单日减重判胜或自动结算奖金。',evidence);
+}
+export function buildReport(job,a){
+ if(!validateAnalysis(a))throw Error('invalid_analysis');
+ const t=job.tasks,measurement=a.measurement;
+ // Missing or ambiguous evidence never becomes a failing zero or an automatic winner.
+ const answers={...a.answers};
+ if(t?.sleep==null)answers.sleep='review';
+ if(!t?.activity?.trim())answers.activity='review';
+ if(['breakfast','lunch','dinner'].some(key=>!t?.meal_entries?.[key]?.skipped&&!t?.meal_entries?.[key]?.photos?.length)&&!t?.meal_photos?.length)answers.nutrition='review';
+ for(const meal of a.meals)if(meal.confidence<.85)answers.nutrition='review';
+ const uncertainties=[...a.uncertainties];
+ if(t?.weight_photos?.length&&(measurement.confidence<.85||measurement.weight===null||measurement.bodyFat===null))uncertainties.push('体脂截图辨识置信度不足，请核对原图。');
+ const score=managementScore(answers);
+ const needsReview=uncertainties.length>0||a.meals.some(m=>m.confidence<.85);
+ const planText=JSON.stringify(a.nextDay);
+ if(/(?:每天|每日).{0,8}(?:500|600|700|800)\s*(?:千卡|大卡)|(?:建议|需要|应该|请).{0,8}(?:断食|脱水|催吐|泻药|带病运动)/.test(planText))throw Error('invalid_analysis');
+ return {rule:1,needsReview,analysis:{summary:a.summary,meals:a.meals,reasons:a.reasons,uncertainties},
+  measurement,period:t?.period??null,sleep:t?.sleep??null,management:score,
+  confirmedManagement:job.management??null,fatReferee:fatReferee(job.day,measurement,job.history,t?.period),
+  nextDay:a.nextDay,disclaimer:'AI 辅助识别与生活安排建议，可能出错，不是医疗诊断。图片不足不臆测热量、份量或健康结论；不自动发放奖金。'};
+}
+export function retryable(status){return status===429||status>=500&&status<=599;}
+
+export function providerFailure(status,body){
+ const known=['insufficient_quota','credit_balance_exhausted','organization_spend_limit_exceeded','project_spend_limit_exceeded','api_key_spend_limit_exceeded','organization_usage_limit_exceeded','rate_limit_exceeded','slow_down','invalid_api_key','model_not_found','unsupported_country_region_territory'];
+ const raw=[body?.error?.code,body?.error?.type].find(value=>known.includes(value)),code=raw??'provider_error';
+ const quota=['insufficient_quota','credit_balance_exhausted','organization_spend_limit_exceeded','project_spend_limit_exceeded','api_key_spend_limit_exceeded','organization_usage_limit_exceeded'].includes(code);
+ return {code,retry:!quota&&retryable(status),jobCode:quota?'provider_quota':'provider_'+status};
+}

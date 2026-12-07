@@ -28,6 +28,8 @@ jobs:
       - name: Install both pinned Playwright browsers
         timeout-minutes: 10
         run: npx playwright install chromium webkit
+      - name: Run daily report rules
+        run: node --test tests/daily-report-rules.test.cjs tests/connection-recovery.test.cjs tests/daily-report-worker.test.cjs
       - name: Run all mobile browser tests
         timeout-minutes: 12
         run: npx playwright test

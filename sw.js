@@ -1,7 +1,7 @@
-const cacheName = 'couplefit-v9';
+const cacheName = 'couplefit-v10';
 const shell = new Set([
   './', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png',
-  './health-workspace.css', './daily-checkin.css', './app-update.mjs', './cloud.js', './daily-task-page.mjs', './health-daily-tasks.mjs',
+  './health-workspace.css', './daily-checkin.css', './app-update.mjs', './cloud.js', './daily-task-page.mjs', './health-daily-tasks.mjs', './photo-upload.mjs', './connection-recovery.mjs',
   './assets/2d/avatar-male.webp', './assets/2d/avatar-female.webp',
 ].map(path => new URL(path, self.registration.scope).href));
 

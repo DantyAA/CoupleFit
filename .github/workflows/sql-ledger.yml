@@ -204,3 +204,14 @@ jobs:
           fi
           grep -q 'recovery revision changed' /tmp/recovery-stale.log
           test "$(psql -X -At -c 'select count(*) from public.cf_daily_recovery where recovery and revision=1')" = 1
+
+      - name: Isolated daily report and photo cleanup contracts
+        run: |
+          createdb couplefit_daily_test
+          export PGDATABASE=couplefit_daily_test
+          psql -X -v ON_ERROR_STOP=1 -f tests/sql/daily_pipeline_fixture.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261206111955_daily_task_checkins.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261206114202_split_meal_checkins.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261206124221_retire_daily_review.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261207014652_daily_photo_report_pipeline.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/sql/daily_photo_report_pipeline.sql
