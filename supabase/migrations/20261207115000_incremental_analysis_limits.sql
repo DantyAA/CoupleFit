@@ -58,12 +58,12 @@ begin
  insert into public.cf_meal_feedback(user_id,day,kind,source_hash,status,result,confirmed,lease,lease_until) values(p_user,p_day,p_kind,h,'processing',null,false,token,stamp+interval '2 minutes') on conflict(user_id,day,kind) do update set source_hash=h,status='processing',result=null,confirmed=false,lease=token,lease_until=excluded.lease_until;
  return jsonb_build_object('state','claimed','lease',token,'source',delta,'sourceSnapshot',source,'hash',h,'photoHash',md5((source->'photos')::text),'previous',prior-'sourceSnapshot'-'photoHash');
 end $$;
-create or replace function public.cf_meal_feedback_finish(p_user uuid,p_day date,p_kind text,p_lease uuid,p_result jsonb) returns void language plpgsql security definer set search_path='' as $
+create or replace function public.cf_meal_feedback_finish(p_user uuid,p_day date,p_kind text,p_lease uuid,p_result jsonb) returns void language plpgsql security definer set search_path='' as $$
 begin
  update public.cf_meal_feedback set result=p_result-'sourceSnapshot',
   last_ready=coalesce(p_result-'sourceSnapshot',last_ready),
   source_snapshot=coalesce(p_result->'sourceSnapshot',source_snapshot),
   status=case when p_result is null then 'failed' else 'ready' end
  where user_id=p_user and day=p_day and kind=p_kind and lease=p_lease;
-end $;
+end $$;
 commit;
