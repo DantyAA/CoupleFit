@@ -16,7 +16,7 @@ export function createClient(){
 async function open(page,source=fixture){await page.route(sdk,r=>r.fulfill({contentType:'text/javascript',body:source}));await page.clock.setFixedTime(new Date('2026-12-07T02:00:00Z'));await page.goto('/');await expect(page.locator('#taskFields')).toBeEnabled();}
 test('saved check-in photos open full size, can be removed, and filled arcs remain round',async({page},info)=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await open(page);
- await expect(page.locator('.member-meter i[data-filled]')).toHaveCount(4);
+ await expect(page.locator('.member-meter i[data-filled]')).toHaveCount(4);await expect(page.locator('#homeCheckinMembers .pair-avatar img')).toHaveCount(2);for(const avatar of await page.locator('#homeCheckinMembers .pair-avatar').all()){await expect(avatar).toBeVisible();expect((await avatar.boundingBox()).width).toBeGreaterThanOrEqual(44);}
  expect(await page.locator('.member-meter i').first().evaluate(el=>getComputedStyle(el,'::after').borderTopLeftRadius)).toBe('50%');
  await page.screenshot({path:info.outputPath('round-completion-arcs.png')});
  await page.locator('nav [data-tab=check]').click();
@@ -74,4 +74,12 @@ test('date-bound notes support replies, safe text, idempotent retry and own with
  await sheet.getByRole('button',{name:'关闭',exact:true}).click();await page.getByRole('button',{name:'2026-12-06 的悄悄话'}).click();await expect(sheet.getByText('这句话已撤回',{exact:true})).toBeVisible();
  await sheet.getByRole('textbox').fill('合成未提交文字');await sheet.locator('li').first().evaluate(n=>window.noteBubble=n);await sheet.getByRole('button',{name:'刷新留言'}).click();await expect(sheet.getByRole('status')).toContainText('只对双方可见');await expect(sheet.getByRole('textbox')).toHaveValue('合成未提交文字');expect(await sheet.locator('li').first().evaluate(n=>window.noteBubble===n)).toBe(true);
  await page.evaluate(()=>window.cfSetDailyTaskBackend(null));await expect(sheet).not.toBeVisible();await expect(sheet.locator('li')).toHaveCount(0);
+});
+
+test('home portraits render while check-in module is unavailable',async({page})=>{
+ await page.route(sdk,r=>r.fulfill({contentType:'text/javascript',body:fixture}));await page.route('**/daily-task-page.mjs',r=>r.abort());await page.goto('/');await expect(page.locator('#authStatus')).toContainText('已连接');
+ const avatars=page.locator('#homeCheckinMembers .pair-avatar');await expect(avatars).toHaveCount(2);
+ for(const image of await avatars.locator('img').all()){await expect(image).toBeVisible();await expect.poll(()=>image.evaluate(n=>n.complete&&n.naturalWidth>0)).toBe(true);}
+ for(const avatar of await avatars.all()){const box=await avatar.boundingBox();expect(box.width).toBeGreaterThanOrEqual(44);expect(box.height).toBeGreaterThanOrEqual(44);}
+ await page.screenshot({path:test.info().outputPath('home-static-portraits.png')});
 });

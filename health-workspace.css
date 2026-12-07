@@ -943,9 +943,6 @@ main[data-access=locked] > #account {
   .member-ring {
     width: 66px;
   }
-  .health-member .pair-avatar {
-    --avatar-size:30px;
-  }
   .member-total {
     font-size: 11px;
   }
@@ -1110,3 +1107,6 @@ main[data-access=locked] > #account {
 .motion-scene.home-whisper::after {
   display: none;
 }
+
+/* Home portraits remain independent from progress rendering and readable on phones. */
+.health-member .pair-avatar { --avatar-size:44px; }
