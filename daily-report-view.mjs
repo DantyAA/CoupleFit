@@ -34,8 +34,8 @@ export function renderDailyReport(row){
  const brief=firstPoint.length>86?firstPoint.slice(0,85)+'…':firstPoint;
  root.append(element('p',keyFindings.slice(0,2).join(' · ')||brief||'暂无分析结论','report-brief'));
  const details=element('details',null,'report-overview');
- const toggle=element('summary','？','assessment-help');toggle.setAttribute('aria-label','完整健康分析');toggle.title='完整健康分析';
- details.append(toggle);root.append(details);
+ const toggle=element('summary','查看完整分析');
+ details.append(toggle);
  const remaining=!keyFindings.length&&fullSummary.startsWith(brief)?fullSummary.slice(brief.length).trim():fullSummary;
 
  if(r.sleepSessions?.length){const section=reportSection(details,'睡眠时间与小睡');table(section,'实际记录的睡眠时间',['类型','入睡','起床'],r.sleepSessions.map(s=>[s.kind==='night'?'主要睡眠':'小睡',s.start.replace('T',' '),s.end.replace('T',' ')]));}
@@ -49,7 +49,7 @@ export function renderDailyReport(row){
   ['评分证据覆盖',r.management?.coverage==null?'—':num(r.management.coverage)+'%','营养 / 活动 / 睡眠 / 调整'],
   ['本人确认评分',r.confirmedManagement?.score==null?'未确认':num(r.confirmedManagement.score)+'/100','独立保留本人确认结果'],
   ['睡眠记录',r.sleep==null?'未记录':num(r.sleep)+' 小时','记录时长不等于睡眠质量']
- ]){const item=element('div');item.append(element('dt',label),element('dd',value),element('small',note));metrics.append(item);}details.append(metrics);
+ ]){const item=element('div');item.append(element('dt',label),element('dd',value),element('small',note));metrics.append(item);}root.append(metrics,details);
  const evidence=reportSection(details,'评分依据');
  table(evidence,'健康管理评分明细',['维度','权重','得分','证据状态','依据'],Object.entries(parts).map(([key,label])=>{const p=r.management?.parts?.[key];return [label,(p?.weight??{nutrition:30,activity:30,sleep:25,adaptation:15}[key])+'%',p?.points==null?'待评':num(p.points),stateLabels[p?.state]||'证据不足',r.analysis?.reasons?.[key]||'尚无可靠依据'];}));
  const m=r.measurement||{},originalWeight=m.weight!=null&&['kg','jin'].includes(m.unit)?m.weight*(m.unit==='jin'?.5:1):null;
