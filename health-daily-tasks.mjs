@@ -15,7 +15,10 @@ const formatter = new Intl.DateTimeFormat('en-CA', {
 
 export function shanghaiClock(now = new Date()) {
   const {year,month,day,hour,minute} = Object.fromEntries(formatter.formatToParts(now).map(p=>[p.type,p.value]));
-  return {day: `${year}-${month}-${day}`, afterCutoff:Number(hour)>=23, time:`${hour}:${minute}`};
+  const localDay = [year,month,day].join('-');
+  const early = Number(hour)<5;
+  const checkinDay = early ? new Date(Date.parse(localDay+'T00:00:00Z')-86400000).toISOString().slice(0,10) : localDay;
+  return {day:checkinDay,afterCutoff:early||Number(hour)>=23,time:hour+':'+minute};
 }
 
 export function normalizeDailyTasks(values) {

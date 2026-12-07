@@ -242,7 +242,9 @@ async function refresh({form=true}={}){
   const host=backend,version=++loadVersion,draft=editVersion;
   if(!host)return;
   try{
-    const snapshot=await host.read(month.value||shanghaiClock().day.slice(0,7));
+    const currentMonth=shanghaiClock().day.slice(0,7);
+    for(const picker of [month,recordMonth]){if(picker.max!==currentMonth){const followsToday=!picker.value||picker.value===picker.max;picker.max=currentMonth;if(followsToday)picker.value=currentMonth;}}
+    const snapshot=await host.read(month.value||currentMonth);
     if(version!==loadVersion)return;
     paintHome(snapshot);
     paintSummary(snapshot);
@@ -458,4 +460,4 @@ window.cfSetDailyTaskBackend=value=>{
   if(document.body.dataset.screen==='history')void refreshHistory();
 };
 if(window.cfDailyTaskBackend)window.cfSetDailyTaskBackend(window.cfDailyTaskBackend);
-setInterval(()=>{if(!document.hidden)void refresh({form:!current&&!checker.dataset.dirty&&!pending});},60000);
+setInterval(()=>{if(!document.hidden)void refresh({form:current?.day!==shanghaiClock().day&&!checker.dataset.dirty&&!pending});},60000);
