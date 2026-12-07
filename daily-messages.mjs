@@ -1,4 +1,7 @@
 import {displayName} from './pair-profiles.mjs';
+import {shanghaiClock} from './health-daily-tasks.mjs';
+let welcomeBubble, welcomeTimer;
+const shownOnLogin=new Set();
 let backend, dialog, list, status, input, send, replyLabel, replyCancel, currentDay, replyTo = null, nonce = null, pending = false, version = 0, opener, timer, readVersion = 0, lastMessages = "";
 const node = (tag, text, className) => {
   const n = document.createElement(tag);
@@ -9,6 +12,9 @@ const node = (tag, text, className) => {
 function setDailyMessageBackend(value) {
   version++;
   backend = value;
+  clearTimeout(welcomeTimer);
+  welcomeBubble?.remove();
+  if(value?.messages)void showWelcomeMessage(value,version);
   clearInterval(timer);
   if (dialog?.open) dialog.close();
   list?.replaceChildren();
@@ -17,6 +23,34 @@ function setDailyMessageBackend(value) {
   replyTo = null;
   nonce = null;
   pending = false;
+}
+async function showWelcomeMessage(host, accountVersion) {
+  const today=shanghaiClock().day;
+  try {
+    {
+      const day=today;
+      const messages=await host.messages(day);
+      if(backend!==host||version!==accountVersion||dialog?.open)return;
+      const message=[...messages].reverse().find(row=>!row.mine&&!row.deleted&&row.body);
+      if(!message)return;
+      const key="cf-welcome-message:"+host.role+":"+message.id;
+      if(shownOnLogin.has(key))return;
+      try { if(localStorage.getItem(key))return;localStorage.setItem(key,"1"); } catch {}
+      shownOnLogin.add(key);
+      const bubble=node("div",null,"login-message-bubble");
+      const button=node("button");
+      button.type="button";
+      button.append(node("strong",displayName(message.member)+" 的留言"),node("span",message.body));
+      bubble.setAttribute("aria-live","polite");
+      bubble.append(button);
+      button.onclick=()=>{clearTimeout(welcomeTimer);bubble.remove();void open(day,document.querySelector(".day-message-entry"));};
+      welcomeBubble=bubble;
+      document.body.append(bubble);
+      const dismiss=()=>{ if(bubble.matches(":focus-within,:hover")){welcomeTimer=setTimeout(dismiss,1500);return;}bubble.classList.add("fading");welcomeTimer=setTimeout(()=>bubble.remove(),420); };
+      welcomeTimer=setTimeout(dismiss,6500);
+      return;
+    }
+  }catch{}
 }
 function dayMessageButton(day) {
   const b = node("button", "这一天的悄悄话", "day-message-entry");

@@ -31,7 +31,7 @@ function paint(){
  const service=$('mealAiStatus');if(service)service.textContent=notice||'保存饮食后自动识别，分析失败也不会丢失记录。';
  const setting=$('aiBudgetStatus'),meter=$('aiBudgetMeter'),used=Number(budget?.reservedAndUsed),limit=Number(budget?.limit);
  const available=!!budget&&Number.isFinite(used)&&used>=0&&Number.isFinite(limit)&&limit>0;
- if(setting)setting.textContent=available?`本月预算 ¥${limit.toFixed(0)} · 估算用量与预留 ¥${used.toFixed(2)}`:backend?'本月 AI 用量暂未返回，可稍后刷新。':'登录后查看本月预算与用量。';
+ if(setting)setting.textContent=available?`本月预算 ¥${limit.toFixed(0)} · 估算金额（含预留，实际扣费以 API 服务商账单为准） ¥${used.toFixed(2)}`:backend?'本月 AI 用量暂未返回，可稍后刷新。':'登录后查看本月预算与用量。';
  if(meter){meter.hidden=!available;if(available){meter.max=limit;meter.value=Math.min(used,limit);}}
 }
 export function markMealFeedbackDirty(kind){dirty.add(kind);paint();}
@@ -40,7 +40,7 @@ async function analyze(kind){const host=backend,day=snapshot?.day,v=version;if(!
 async function refreshEnergy(analyze=false){const host=backend,day=snapshot?.day,v=version;if(!host?.energy||!day)return;
  try{const data=await host.energy(day);if(host!==backend||v!==version||day!==snapshot?.day)return;energyMeals=data?.archivedMeals||null;energy=data?.result||null;energyState=data?.status||'missing';paint();
  if(energyState==='processing'){clearTimeout(energyTimer);energyTimer=setTimeout(()=>{if(host===backend&&v===version&&day===snapshot?.day)void refreshEnergy(false);},2500);}
- if(analyze&&!energyBusy&&data?.hasSource&&!['ready','processing'].includes(energyState)&&!snapshot.afterCutoff){energyBusy=true;paint();try{const r=await host.analyzeEnergy(day);if(host!==backend||v!==version)return;if(r?.state==='budget')energyState='budget';else if(!['ready','cached'].includes(r?.state))energyState='failed';else await refreshEnergy(false);}finally{if(host===backend&&v===version){energyBusy=false;paint();}}}
+ if(analyze&&!energyBusy&&data?.hasSource&&!['ready','processing'].includes(energyState)){energyBusy=true;paint();try{const r=await host.analyzeEnergy(day);if(host!==backend||v!==version)return;if(r?.state==='budget')energyState='budget';else if(!['ready','cached'].includes(r?.state))energyState='failed';else await refreshEnergy(false);}finally{if(host===backend&&v===version){energyBusy=false;paint();}}}
  }catch{if(host===backend&&v===version){energyState='failed';paint();}}
 }
 export async function analyzeSavedMeals(){const v=version;batch=true;clearTimeout(energyTimer);try{if(!await load())return;for(const kind of Object.keys(FOOD_ENTRIES)){if(v!==version)return;const source=snapshot?.tasks?.meals?.[kind],row=rows.find(r=>r.member===snapshot?.member&&r.kind===kind);if(!['ready','processing'].includes(row?.status)&&source&&!source.skipped&&(source.photos?.length||source.notes))await analyze(kind);}}finally{if(v===version){batch=false;void refreshEnergy(true);}}}

@@ -1,7 +1,7 @@
 import {createBoundedFetch,installForegroundRecovery} from './connection-recovery.mjs';
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
 const boundedFetch=createBoundedFetch();
-const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable_Uwj6ZDUgUtkJ9w-UCinUCQ_wAglezjG',{global:{fetch:boundedFetch},auth:{lockAcquireTimeout:10000}});const $=id=>document.getElementById(id);let member=null,user=null,cloudRows=[];const msg=s=>$('authStatus').textContent=s;
+const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable_Uwj6ZDUgUtkJ9w-UCinUCQ_wAglezjG',{global:{fetch:boundedFetch},auth:{persistSession:true,autoRefreshToken:true,lockAcquireTimeout:10000}});const $=id=>document.getElementById(id);let member=null,user=null,cloudRows=[];const msg=s=>$('authStatus').textContent=s;
 
  // Independent cloud pet adoption, profile editing and deterministic keepsake redemption. No localStorage writes or automatic rewards.
  // A successful health login does not imply the game migrations are deployed.
@@ -1571,7 +1571,8 @@ async function loginState(){
  member=null;user=null;cloudRows=[];showApp(false);
  clearCloudMeasurements();resetManagementAccount('正在检查云端账号…');
  $('cloudPetActionStatus').textContent='';clearGamePreview('正在检查云端账号…');
- const {data,error}=await sb.auth.getUser();
+ const saved=await sb.auth.getSession?.();
+ const {data,error}=saved?.data?.session?.user?{data:{user:saved.data.session.user}}:await sb.auth.getUser();
  if(session!==gameAccountVersion)return;
  user=data?.user;
  if(!user){
