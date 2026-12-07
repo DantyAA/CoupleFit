@@ -20,8 +20,8 @@ test('saved check-in photos open full size, can be removed, and filled arcs rema
  expect(await page.locator('.member-meter i').first().evaluate(el=>getComputedStyle(el,'::after').borderTopLeftRadius)).toBe('50%');
  await page.screenshot({path:info.outputPath('round-completion-arcs.png')});
  await page.locator('nav [data-tab=check]').click();
- await page.locator('[data-kind=weight]').getByRole('button',{name:'查看已保存照片'}).click();await expect(page.getByRole('dialog').getByRole('img')).toBeVisible();await page.getByRole('button',{name:'关闭照片'}).click();
- page.once('dialog',d=>d.accept());await page.locator('[data-kind=weight]').getByRole('button',{name:'删除照片'}).click();await expect(page.locator('#photo-count-weight')).toHaveText('已保存 0 张');await expect(page.locator('#taskProgress')).toHaveText('已保存 2/3 项必交');
+ await page.locator('[data-kind=weight]').getByRole('button',{name:'查看已保存照片'}).click();await expect(page.getByRole('dialog').getByRole('img')).toBeVisible();await expect(page.locator('[data-kind=weight] .saved-photo-preview img')).toBeVisible();
+ page.once('dialog',d=>d.accept());await page.getByRole('dialog').getByRole('button',{name:'删除这张照片'}).click();await expect(page.locator('#photo-count-weight')).toHaveText('已保存 0 张');await expect(page.locator('#taskProgress')).toHaveText('已保存 2/3 项必交');
  await page.screenshot({path:info.outputPath('saved-photo-controls.png')});expect(errors).toEqual([]);
 });
 test('resume refreshes an expired session, recovers a transient failure and preserves an edited draft',async({page})=>{
@@ -37,7 +37,7 @@ test('HEIC still frame conversion is uploaded as JPEG and archived AI report rem
  // uses the vendored decoder; WebKit may use native HEIC decoding.
  await page.locator('#taskPhoto-breakfast').setInputFiles(require('node:path').join(__dirname,'fixtures/synthetic-scale.heic'));await page.locator('[data-kind=breakfast] button[aria-pressed]').click();
  await page.locator('#saveDailyTasks').click();await expect(page.locator('#taskFeedback')).toContainText('已保存');expect(await page.evaluate(()=>window.healthFixture.uploads[0]?.type)).toBe('image/jpeg');
- await page.locator('nav [data-tab=history]').click();await page.locator('.daily-report > summary').click();await page.locator('.report-overview summary').click();await expect(page.getByText('AI 日报 · 合成 AI 日报',{exact:true})).toBeVisible();const shopping=page.getByRole('table',{name:'四人份买菜清单',exact:true});await expect(shopping.getByRole('row').filter({hasText:'胡萝卜'})).toContainText('400');await expect(page.getByRole('table',{name:'健康管理评分明细',exact:true})).toBeVisible();const measurements=page.getByRole('table',{name:'体测截图识别',exact:true});await expect(measurements).toBeVisible();await expect(measurements.getByRole('row').filter({hasText:'脂肪量（估算）'})).toContainText('17.5');await expect(measurements.getByRole('row').filter({hasText:'体重（统一单位）'})).toContainText('70');await expect(page.getByRole('table',{name:'前后 7 日趋势对照',exact:true})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:test.info().outputPath('daily-report-tables.png'),fullPage:true});
+ await page.locator('nav [data-tab=history]').click();await page.locator('.daily-report > summary').click();await page.locator('.report-overview summary').click();await expect(page.getByText('AI 日报 · 合成 AI 日报',{exact:true})).toBeVisible();await page.getByText('明日安排与买菜清单',{exact:true}).click();await page.getByText('评分依据',{exact:true}).click();await page.getByText('体测与趋势',{exact:true}).click();const shopping=page.getByRole('table',{name:'四人份买菜清单',exact:true});await expect(shopping.getByRole('row').filter({hasText:'胡萝卜'})).toContainText('400');await expect(page.getByRole('table',{name:'健康管理评分明细',exact:true})).toBeVisible();const measurements=page.getByRole('table',{name:'体测截图识别',exact:true});await expect(measurements).toBeVisible();await expect(measurements.getByRole('row').filter({hasText:'脂肪量（估算）'})).toContainText('17.5');await expect(measurements.getByRole('row').filter({hasText:'体重（统一单位）'})).toContainText('70');await expect(page.getByRole('table',{name:'前后 7 日趋势对照',exact:true})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:test.info().outputPath('daily-report-tables.png'),fullPage:true});
 });
 test('motion is live across primary pages and respects reduced motion',async({page},info)=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await open(page);
@@ -104,4 +104,45 @@ test('history distinguishes partial network failures from empty data and offers 
  await expect(page.locator('#pairRecordResults')).not.toHaveAttribute('aria-busy');
  await page.evaluate(()=>window.cfSetDailyTaskBackend(null));
  await expect(retry).toBeHidden();await expect(page.locator('.daily-report')).toHaveCount(0);
+});
+
+
+test('journal flow groups a date and routes home, review and settings without duplicate conversation entries',async({page},info)=>{
+ await open(page);await expect(page.locator('#homeActionLabel')).toHaveText('查看已保存记录');
+ await expect(page.locator('#homeNextStep')).toContainText('三项必交已保存');
+ await page.locator('[data-task-kind=sleep]').click();await expect(page.locator('#taskSleep')).toBeFocused();
+ await page.locator('nav [data-tab=home]').click();
+ await expect(page.locator('[data-page=home] .health-more')).toHaveCount(0);
+ await page.locator('#quickJournal').click();await expect(page.locator('.journal-day')).toHaveCount(1);
+ const day=page.locator('.journal-day');await expect(day.getByRole('button',{name:'2026-12-06 的悄悄话'})).toHaveCount(1);
+ await day.locator('.daily-report>summary').click();await page.screenshot({path:info.outputPath('date-journal.png'),fullPage:true});
+ await page.locator('nav [data-tab=race]').click();await page.getByRole('link',{name:'每日健康报告与留言'}).click();await expect(day).toBeVisible();
+ await page.locator('nav [data-tab=settings]').click();await page.getByRole('button',{name:'管理账号',exact:true}).click();await expect(page.locator('#account')).toBeVisible();
+ await page.locator('#accountToggle').click();await expect(page.locator('#account')).toBeHidden();
+ await page.locator('[data-page=settings] .health-more>summary').click();await expect(page.getByRole('link',{name:'备餐工具',exact:true})).toBeVisible();
+ await page.getByRole('link',{name:'备餐工具',exact:true}).click();await expect(page.locator('#familyMealCard')).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
+
+test('a shared date contains both partners, original evidence and one conversation',async({page})=>{
+ await open(page);
+ await page.evaluate(async()=>{
+  const host=window.cfDailyTaskBackend, reports=await host.reports('2026-12');
+  window.cfSetDailyTaskBackend({...host,
+   reports:async()=>[reports[0],{...reports[0],member:'女方'}],
+   records:async()=>[{day:'2026-12-06',member:'男方',sleep:7,meals:{}},{day:'2026-12-07',member:'女方',sleep:8,meals:{}}]
+  });
+ });
+ await page.locator('nav [data-tab=history]').click();
+ await expect(page.locator('.journal-day')).toHaveCount(2);
+ await expect(page.locator('.journal-day').first()).toHaveAttribute('data-day','2026-12-07');
+ const shared=page.locator('.journal-day[data-day="2026-12-06"]');
+ await expect(shared.locator('.pair-record')).toHaveCount(3);
+ await expect(shared.getByRole('button',{name:'2026-12-06 的悄悄话'})).toHaveCount(1);
+ await expect(shared.locator('.journal-day-meta')).toContainText('男方 · 女方 / 2 份日报 · 1 份原始记录');
+ await shared.getByRole('button',{name:'2026-12-06 的悄悄话'}).click();
+ await expect(page.getByRole('dialog',{name:'2026-12-06 · 悄悄话'})).toBeVisible();
+ await page.getByRole('button',{name:'关闭',exact:true}).click();
+ await page.evaluate(()=>window.cfSetDailyTaskBackend(null));await expect(page.locator('.journal-day')).toHaveCount(0);
 });

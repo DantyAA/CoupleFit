@@ -286,7 +286,7 @@ section[inert] {
   max-width: 350px;
 }
 .home-lead-copy::before {
-  content: "\4e24\4e2a\4eba\7684\5c0f\5c0f\5065\5eb7\624b\5e10";
+  content: "两个人的小小健康手帐";
   display: block;
   font-size: 12px;
   letter-spacing: .1em;
@@ -565,7 +565,7 @@ section[inert] {
   font-size: 13px;
   text-decoration: none;
 }
-nav[aria-label=\4e3b\5bfc\822a] {
+nav[aria-label=主导航] {
   position: fixed;
   z-index: 50;
   bottom: max(12px, env(safe-area-inset-bottom));
@@ -582,7 +582,7 @@ nav[aria-label=\4e3b\5bfc\822a] {
   box-shadow: 0 6px 0 #e7d6c277, 0 12px 35px #99644023;
   isolation: isolate;
 }
-nav[aria-label=\4e3b\5bfc\822a] button {
+nav[aria-label=主导航] button {
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -605,11 +605,11 @@ nav button svg {
   height: 22px;
   stroke-width: 1.8;
 }
-nav[aria-label=\4e3b\5bfc\822a] button.active {
+nav[aria-label=主导航] button.active {
   background: #fbe3d5;
   color: #8a422e;
 }
-nav[aria-label=\4e3b\5bfc\822a] button:hover {
+nav[aria-label=主导航] button:hover {
   background: #fff0e1;
 }
 .account-stage {
@@ -853,7 +853,7 @@ nav[aria-label=\4e3b\5bfc\822a] button:hover {
 }
 main[data-access=locked] > [data-page],
 main[data-access=locked] #accountToggle,
-body:has(main[data-access=locked]) nav[aria-label=\4e3b\5bfc\822a] {
+body:has(main[data-access=locked]) nav[aria-label=主导航] {
   display: none;
 }
 main[data-access=locked] > #account {
@@ -1107,6 +1107,215 @@ main[data-access=locked] > #account {
 .motion-scene.home-whisper::after {
   display: none;
 }
+.health-member .pair-avatar {
+  --avatar-size:44px;
+}
+.home-next-step {
+  max-width: 32ch;
+  margin: 18px 0 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--health-muted);
+}
+.review-path {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 24px 0 30px;
+}
+.review-path a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--health-line);
+  border-radius: 22px;
+  background: var(--paper);
+  color: var(--health-ink);
+  font-weight: 700;
+  text-decoration: none;
+  min-height: 64px;
+}
+.review-path a:nth-child(2) {
+  background: var(--mint);
+}
+.review-path a span {
+  color: var(--health-accent);
+}
+.section-title {
+  font-size: 19px;
+  margin-top: 24px;
+}
+.journal-day {
+  border: 1px solid var(--health-line);
+  border-radius: 28px;
+  background: var(--paper);
+  padding: 24px;
+  margin: 24px 0;
+  min-width: 0;
+  box-shadow: 0 5px 0 #ecd9c52b;
+}
+.journal-day > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 18px;
+  border-bottom: 1px dashed var(--health-line);
+  padding-bottom: 16px;
+}
+.journal-day > header h2 {
+  font-size: 21px;
+  margin: 0;
+  letter-spacing: .02em;
+  font-variant-numeric: tabular-nums;
+}
+.journal-day-meta {
+  font-size: 12px;
+  color: var(--health-muted);
+  margin: 0;
+}
+.journal-day-content {
+  min-width: 0;
+}
+.journal-day .pair-record {
+  padding: 16px 0;
+  border: 0;
+  border-bottom: 1px solid var(--health-line);
+  border-radius: 0;
+  margin: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.journal-day .pair-record > summary {
+  padding: 8px 0;
+  min-height: 52px;
+  flex-wrap: wrap;
+  cursor: pointer;
+}
+.journal-day .pair-record[open] > summary {
+  margin-bottom: 12px;
+}
+.journal-conversation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+  padding: 16px;
+  border-radius: 19px;
+  background: var(--peach-soft);
+}
+.journal-conversation p {
+  font-size: 13px;
+  max-width: 32ch;
+  margin: 0;
+  color: var(--health-muted);
+}
+.journal-conversation .day-message-entry {
+  margin: 0;
+  min-height: 44px;
+  background: var(--paper);
+  font-weight: 700;
+}
+.settings-account {
+  background: var(--mint);
+}
+@media (max-width: 600px) {
+  .home-next-step {
+    font-size: 12px;
+    max-width: 30ch;
+    text-wrap: pretty;
+  }
+  .review-path {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin: 20px 0;
+  }
+  .review-path a {
+    padding: 16px 18px;
+    font-size: 14px;
+  }
+  .journal-day {
+    padding: 18px;
+    margin: 18px 0;
+    border-radius: 23px;
+  }
+  .journal-day > header h2 {
+    font-size: 20px;
+  }
+  .journal-conversation {
+    padding: 14px;
+    gap: 10px;
+  }
+  .journal-day .pair-record > summary time {
+    margin-left: 0;
+  }
+}
+.report-section {
+  border: 1px solid var(--health-line);
+  border-radius: 18px;
+  margin: 12px 0;
+  background: var(--paper);
+  overflow: hidden;
+}
+.report-section > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 58px;
+  padding: 14px 16px;
+  list-style: none;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.report-section > summary::after {
+  content: "+";
+  font-size: 23px;
+  color: var(--health-accent);
+  font-weight: 400;
+}
+.report-section[open] > summary::after {
+  content: "−";
+}
+.report-section > summary::-webkit-details-marker {
+  display: none;
+}
+.report-section > :not(summary) {
+  margin-left: 12px;
+  margin-right: 12px;
+}
+.report-section .report-table-wrap {
+  margin-top: 8px;
+  margin-bottom: 14px;
+}
+.report-section .report-recipe h3 {
+  font-size: 15px;
+}
+.home-required a {
+  color: inherit;
+  text-decoration: none;
+  outline: none;
+}
+.home-required a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.home-required li:focus-within {
+  outline: 3px solid var(--health-focus);
+  outline-offset: 3px;
+}
+.home-required li[data-state=saved] small {
+  color: #476c44;
+  font-weight: 600;
+}
+.home-required li[data-state=saved] {
+  border-color: #cbdcc3;
+}
 
-/* Home portraits remain independent from progress rendering and readable on phones. */
-.health-member .pair-avatar { --avatar-size:44px; }
+.record-kind {margin-left:auto;color:var(--health-muted);font-size:12px;}
