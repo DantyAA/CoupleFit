@@ -1,17 +1,26 @@
+import {energyBalance,energyRange} from './energy-balance.mjs';
 import {FOOD_ENTRIES} from './health-daily-tasks.mjs';
-let backend,snapshot,version=0,readVersion=0,rows=[],budget,busy=new Set(),dirty=new Set(),queued=new Set(),notice='';
+let backend,snapshot,version=0,readVersion=0,rows=[],budget,busy=new Set(),dirty=new Set(),queued=new Set(),notice='',energy=null,energyState='missing',energyBusy=false,energyTimer,batch=false;
 const $=id=>document.getElementById(id),node=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n;};
 const range=r=>r?.minKcal!=null&&r?.maxKcal!=null?`${r.minKcal}–${r.maxKcal} kcal`:null;
-function paint(){let min=0,max=0,count=0;
+function paint(){
  for(const [kind,label]of Object.entries(FOOD_ENTRIES)){const item=document.querySelector(`.task-photo-group[data-kind="${kind}"]`);if(!item)continue;let badge=item.querySelector('.meal-energy');if(!badge){badge=node('span');badge.className='meal-energy';item.querySelector('summary').insertBefore(badge,item.querySelector('.meal-chevron'));}let panel=item.querySelector('.meal-feedback');if(!panel){panel=node('div');panel.className='meal-feedback';item.querySelector('.meal-content').append(panel);}panel.replaceChildren();const source=snapshot?.tasks?.meals?.[kind],row=rows.find(r=>r.member===snapshot?.member&&r.kind===kind),stale=dirty.has(kind);const estimate=range(row?.result);
- badge.textContent=stale?'保存后更新热量':busy.has(kind)||row?.status==='processing'?'正在分析…':source?.skipped?'未进食':row?.status==='ready'?(estimate?estimate+' · AI估算':'图片待补充'):source?.photos?.length||source?.notes?'尚未分析':'';
+ badge.textContent=!stale&&row?.status==='ready'&&estimate?estimate:kind==='snack'?'':'待记录';
  if(!backend||!snapshot){panel.hidden=true;continue;}panel.hidden=false;
  if(stale){panel.append(node('p','本餐已修改。保存后重新分析，旧估算不计入当前合计。'));continue;}
- if(row?.status==='ready'){panel.append(node('strong',estimate?'整餐估算 '+estimate:'暂不能可靠估算热量'),node('p',(row.result.foods||[]).join('、')),node('p',row.result.advice));if(estimate){min+=row.result.minKcal;max+=row.result.maxKcal;count++;}}
+ if(row?.status==='ready'){panel.append(node('strong',estimate?'整餐估算 '+estimate:'暂不能可靠估算热量'),node('p',(row.result.foods||[]).join('、')),node('p',row.result.advice));}
  else panel.append(node('p',source?.skipped?'如实记录即可，无需识别。':row?.status==='failed'?'识别未成功，记录和图片仍已保存。':'保存本餐后分析食物与热量，识别只提供估算。'));
- if(!source?.skipped&&(source?.photos?.length||source?.notes)){const b=node('button',busy.has(kind)?'正在分析…':row?.status==='ready'?'刷新本餐分析':'分析已保存的本餐');b.type='button';b.disabled=busy.has(kind);b.onclick=()=>void analyze(kind);panel.append(b);}
+
  }
- const total=$('mealEnergyTotal');total.className='energy-summary';total.textContent=count?`已识别 ${count} 项饮食合计 ${min}–${max} kcal。LLM 返回的热量估算，仅含已记录内容。`:'今日热量：保存饮食后自动估算；未识别项不按 0 计算。';
+ const ledger=$('dailyEnergyLedger');
+ if(ledger){const e=energyBalance(snapshot?.tasks?.meals,rows,snapshot?.member,dirty,energyState==='ready'?energy:null);
+ $('mealEnergyTotal').textContent=e.count?energyRange(e.intake)+(e.complete?'':' · 未齐'):e.complete?'0 kcal（已记录未进食）':'待识别';
+ for(const key of ['natural','exercise','total'])ledger.querySelector(`[data-energy=${key}]`).textContent=energyRange(e[key]);
+ const balance=ledger.querySelector('[data-energy=balance]');
+ balance.textContent=e.balance?e.balance[0]>=0?'按已记录内容，估算缺口 '+energyRange(e.balance):e.balance[1]<0?'按已记录内容，估算盈余 '+energyRange([-e.balance[1],-e.balance[0]]):'摄入与消耗区间重叠，暂不能确定缺口。':'信息未齐，暂不计算缺口；未识别项不按 0 计算。';
+ ledger.querySelector('[data-energy=evidence]').textContent=energyState==='ready'?(energy?.evidence||'')+' · 这是全天估算，不是实时实测；缺口越大不代表越健康。':'';
+ $('energyStatus').textContent=energyBusy?'正在自动分析体测、日常消耗和运动…':dirty.size?'饮食有未保存修改，保存后自动更新综合计算。':energyState==='ready'?'已根据已保存记录自动更新 · 单位 kcal':energyState==='budget'?'本月分析额度暂不可用，记录仍可保存。':energyState==='failed'?'自动分析未完成，资料已保存；下次提交或重新进入时自动重试。':'保存饮食、运动或体测后自动计算；代谢信息不足时显示待补充。';
+ }
  const service=$('mealAiStatus');if(service)service.textContent=notice||'保存饮食后自动识别，分析失败也不会丢失记录。';
  const setting=$('aiBudgetStatus'),meter=$('aiBudgetMeter'),used=Number(budget?.reservedAndUsed),limit=Number(budget?.limit);
  const available=!!budget&&Number.isFinite(used)&&used>=0&&Number.isFinite(limit)&&limit>0;
@@ -21,6 +30,12 @@ function paint(){let min=0,max=0,count=0;
 export function markMealFeedbackDirty(kind){dirty.add(kind);paint();}
 async function load(){const host=backend,v=version,read=++readVersion;if(!host?.feedback||!snapshot)return;try{const data=await host.feedback(snapshot.day);if(host!==backend||v!==version||read!==readVersion)return;rows=data.rows||[];budget=data.budget;paint();}catch{if(host===backend&&$('mealAiStatus'))$('mealAiStatus').textContent='热量分析状态读取失败，普通保存不受影响。';}}
 async function analyze(kind){const host=backend,day=snapshot?.day,v=version;if(!host?.analyzeMeal||!day)return;if(busy.has(kind)){queued.add(kind);return;}busy.add(kind);notice='';paint();try{const result=await host.analyzeMeal(day,kind);if(v!==version||host!==backend)return;if(result?.state==='budget')notice='AI 分析已暂停，可在设置查看服务状态。记录仍可保存。';else if(result?.state==='provider_unavailable')notice='AI 服务暂不可用，记录已保存。';await load();if(result?.state==='budget')notice='AI 分析已暂停，可在设置查看服务状态。记录仍可保存。';}catch{if(host===backend)notice='本次识别未成功，已保存内容不受影响，可稍后重试。';}finally{if(v===version){busy.delete(kind);paint();if(queued.delete(kind))void analyze(kind);}}}
-export async function analyzeSavedMeals(){const v=version;for(const kind of Object.keys(FOOD_ENTRIES)){if(v!==version)return;const source=snapshot?.tasks?.meals?.[kind];if(source&&!source.skipped&&(source.photos?.length||source.notes))await analyze(kind);}}
-export function setMealFeedbackSnapshot(value){snapshot=value;dirty.clear();paint();void load();}
-export function setMealFeedbackBackend(value){backend=value;snapshot=null;++version;rows=[];budget=null;busy=new Set();dirty=new Set();queued=new Set();notice='';paint();}
+async function refreshEnergy(analyze=false){const host=backend,day=snapshot?.day,v=version;if(!host?.energy||!day)return;
+ try{const data=await host.energy(day);if(host!==backend||v!==version||day!==snapshot?.day)return;energy=data?.result||null;energyState=data?.status||'missing';paint();
+ if(energyState==='processing'){clearTimeout(energyTimer);energyTimer=setTimeout(()=>{if(host===backend&&v===version&&day===snapshot?.day)void refreshEnergy(false);},2500);}
+ if(analyze&&!energyBusy&&data?.hasSource&&!['ready','processing'].includes(energyState)&&!snapshot.afterCutoff){energyBusy=true;paint();try{const r=await host.analyzeEnergy(day);if(host!==backend||v!==version)return;if(r?.state==='budget')energyState='budget';else if(!['ready','cached'].includes(r?.state))energyState='failed';else await refreshEnergy(false);}finally{if(host===backend&&v===version){energyBusy=false;paint();}}}
+ }catch{if(host===backend&&v===version){energyState='failed';paint();}}
+}
+export async function analyzeSavedMeals(){const v=version;batch=true;clearTimeout(energyTimer);try{for(const kind of Object.keys(FOOD_ENTRIES)){if(v!==version)return;const source=snapshot?.tasks?.meals?.[kind];if(source&&!source.skipped&&(source.photos?.length||source.notes))await analyze(kind);}}finally{if(v===version){batch=false;void refreshEnergy(true);}}}
+export function setMealFeedbackSnapshot(value){snapshot=value;dirty.clear();energy=null;energyState='missing';paint();void load();clearTimeout(energyTimer);energyTimer=setTimeout(()=>{if(!batch)void refreshEnergy(true);},800);}
+export function setMealFeedbackBackend(value){clearTimeout(energyTimer);energy=null;energyState='missing';energyBusy=false;batch=false;backend=value;snapshot=null;++version;rows=[];budget=null;busy=new Set();dirty=new Set();queued=new Set();notice='';paint();}

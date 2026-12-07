@@ -1492,6 +1492,8 @@ function connectDailyTaskBackend(owner,account){
  publishDailyTaskBackend({
   role:member.role,
   feedback:day=>rpc('cf_meal_feedback_read',{p_day:day}),
+  energy:day=>rpc('cf_energy_read',{p_day:day}),
+  async analyzeEnergy(day){if(!active())throw Error('账号已变化');const {data,error}=await sb.functions.invoke('daily-energy',{body:{day}});if(error||!active())throw error??Error('账号已变化');return data;},
   confirmMeal:(day,kind,hash)=>rpc('cf_meal_feedback_confirm',{p_day:day,p_kind:kind,p_hash:hash}),
   async analyzeMeal(day,kind){if(!active())throw Error('账号已变化');const {data,error}=await sb.functions.invoke('meal-feedback',{body:{day,kind}});if(error||!active())throw error??Error('账号已变化');return data;},
   profiles:()=>rpc('cf_pair_profiles'),

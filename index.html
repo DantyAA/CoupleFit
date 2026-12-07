@@ -58,6 +58,7 @@
    <strong id="taskProgress" role="status">读取今日记录…</strong>
   </div>
  </header>
+ <div id="dailyEnergyLedger" class="energy-ledger" aria-label="综合热量账本"><h3>今日热量账本</h3><dl><div><dt>饮食摄入</dt><dd id="mealEnergyTotal">等待识别</dd></div><div><dt>日常消耗（含基础代谢）</dt><dd data-energy="natural">待分析</dd></div><div><dt>运动额外消耗</dt><dd data-energy="exercise">待分析</dd></div><div><dt>全天消耗预估</dt><dd data-energy="total">待分析</dd></div></dl><p data-energy="balance" role="status">信息不足，暂不计算热量缺口。</p><p id="energyStatus" role="status">保存后自动更新，无需点击计算。</p><p data-energy="evidence"></p></div>
  <div class="daily-task-top"><span id="memberAvatar"></span><strong id="memberIdentity"></strong><select id="who" aria-hidden="true" tabindex="-1" hidden><option>男方</option><option>女方</option></select></div>
 <form id="dailyTaskForm">
  <fieldset id="taskFields" disabled>
@@ -66,7 +67,7 @@
     <h2>挣扎过程 <small>选填</small></h2>
     <label>做了什么、做了多久<textarea id="taskActivity" name="activity" rows="2" maxlength="500" placeholder="例如快走 30 分钟。没有运动可留空"></textarea></label>
    </div>
-   <div class="daily-task-card task-meal"><h2 class="meal-section-heading"><span class="task-step" aria-hidden="true">01</span><span class="meal-title-progress"><span>作案现场</span><span id="mealCatProgress" aria-label="三餐保存进度"></span></span><small>必交</small></h2><p id="mealProgressText" role="status">云端已保存 0/3 餐</p><p id="mealEnergyTotal">每餐热量在分析完成后显示；尚未记录不按 0 计算。</p><p id="mealAiStatus" role="status">AI 分析不限制普通记录保存次数。</p><div id="dailyMealFields"></div><div id="dailySnackField"></div></div>
+   <div class="daily-task-card task-meal"><h2 class="meal-section-heading"><span class="task-step" aria-hidden="true">01</span><span class="meal-title-progress"><span>作案现场</span><span id="mealCatProgress" aria-label="三餐保存进度"></span></span><small>必交</small></h2><p id="mealProgressText" role="status">云端已保存 0/3 餐</p><p id="mealAiStatus" role="status">AI 分析不限制普通记录保存次数。</p><div id="dailyMealFields"></div><div id="dailySnackField"></div></div>
    <div class="daily-task-card task-sleep">
     <h2><span class="task-step" aria-hidden="true">02</span> 合法躺平 <small>必交</small></h2>
     <label>昨晚睡了多久（小时）<input id="taskSleep" name="sleep" type="number" inputmode="decimal" min="0" max="24" step="0.1" placeholder="例如 7.5"></label>

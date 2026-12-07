@@ -21,7 +21,7 @@ const groups=Object.entries({...FOOD_ENTRIES,weight:'面对现实 · 体重与�
   const item=document.createElement(key==='weight'?'div':'details');item.className='task-photo-group';
   item.dataset.kind=key;
   const weight=key==='weight',snack=key==='snack';
-  item.innerHTML=`${weight?'':`<summary><span>${label}</span><span class="meal-completion" role="status">待记录</span><span class="meal-chevron" aria-hidden="true">⌄</span></summary><div class="meal-content">`}<div class="task-meal-heading">${weight?`<h2><span class="task-step" aria-hidden="true">03</span> ${label} <small>必交</small></h2>`:
+  item.innerHTML=`${weight?'':`<summary><span>${label}${snack?'（选填）':''}</span><span class="meal-completion" role="status">待记录</span><span class="meal-chevron" aria-hidden="true">⌄</span></summary><div class="meal-content">`}<div class="task-meal-heading">${weight?`<h2><span class="task-step" aria-hidden="true">03</span> ${label} <small>必交</small></h2>`:
     `<span class="task-note">${snack?'咖啡、饮料、零食都记在这里；选填，不影响三餐必交。':'有照片就传照片，这餐没吃可如实标记。'}</span>${snack?'':`<button type="button" aria-label="${label}没吃" aria-pressed="false"><span aria-hidden="true"></span>没吃</button>`}`}</div>
     <label class="check-upload"><span class="check-upload-icon" aria-hidden="true">+</span>
      <span>上传${weight?label:label+'照片'}</span>
@@ -46,6 +46,7 @@ function photosOf(tasks,key){return key==='weight'?tasks?.weightPhotos??[]:tasks
 function paintPhotoCount(group){
   const {key,input,note,item,thumbs}=group, skipped=isSkipped(group);
   const paths=photosOf(current?.tasks,key),saved=paths.length;
+  if(group.skip){const hasPhotos=saved>0||input.files.length>0;group.skip.closest('.task-meal-heading').hidden=hasPhotos&&!skipped;}
   input.closest('label').hidden=skipped;
   input.disabled=skipped;
   item.dataset.state=skipped?'skipped':input.files.length?'selected':saved?'saved':'empty';
@@ -66,7 +67,7 @@ function paintPhotoCount(group){
   paintMealProgress();
 }
 
-const catHead='<span class="meal-cat-portrait"><img src="./assets/ui/meal-cat-head.webp" width="28" height="28" alt="" decoding="async"></span>';
+const catHead='<span class="meal-cat-portrait"><img src="./assets/ui/meal-cat-head.webp" width="18" height="18" alt="" decoding="async"></span>';
 get('mealCatProgress').innerHTML=Object.entries(MEALS).map(([key,label])=>`<span class="meal-cat" data-meal-cat="${key}" role="img" aria-label="${label}：待记录">${catHead}<b aria-hidden="true"></b></span>`).join('');
 function paintMealProgress(){
  let saved=0,drafts=0;
