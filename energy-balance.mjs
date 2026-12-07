@@ -2,7 +2,7 @@
 export function energyBalance(meals={},rows=[],member,dirty=new Set(),estimate=null){
  let min=0,max=0,count=0,complete=true;
  for(const kind of ['breakfast','lunch','dinner','snack']){
-  const source=meals[kind],present=source?.photos?.length||source?.notes;
+  const source=meals[kind],present=source?.photos?.length||source?.notes||source?.photoCount>0||source?.hasNotes;
   if(kind==='snack'&&!present&&!dirty.has(kind))continue;
   if(source?.skipped&&!dirty.has(kind))continue;
   const r=rows.find(x=>x.member===member&&x.kind===kind&&x.status==='ready')?.result;
