@@ -1,4 +1,4 @@
-let backend, dialog, list, status, input, send, replyLabel, replyCancel, currentDay, replyTo = null, nonce = null, pending = false, version = 0, opener, timer, readVersion = 0;
+let backend, dialog, list, status, input, send, replyLabel, replyCancel, currentDay, replyTo = null, nonce = null, pending = false, version = 0, opener, timer, readVersion = 0, lastMessages = "";
 const node = (tag, text, className) => {
   const n = document.createElement(tag);
   if (text != null) n.textContent = text;
@@ -11,6 +11,7 @@ function setDailyMessageBackend(value) {
   clearInterval(timer);
   if (dialog?.open) dialog.close();
   list?.replaceChildren();
+  lastMessages = "";
   if (input) input.value = "";
   replyTo = null;
   nonce = null;
@@ -102,6 +103,7 @@ function setup() {
     version++;
     clearInterval(timer);
     list.replaceChildren();
+    lastMessages = "";
     input.value = "";
     input.disabled = false;
     send.disabled = false;
@@ -129,12 +131,15 @@ async function open(day, button) {
   currentDay = day;
   opener = button;
   version++;
+  const openedVersion = version;
+  lastMessages = "";
   input.value = "";
   nonce = null;
   setReply(null);
   dialog.querySelector("h2").textContent = day + " · 悄悄话";
   dialog.showModal();
   await load(false);
+  if (!dialog.open || openedVersion !== version) return;
   clearInterval(timer);
   timer = setInterval(() => {
     if (dialog.open && !document.hidden && !pending) void load(true);
@@ -150,6 +155,13 @@ async function load(quiet) {
   try {
     const rows = await host.messages(currentDay);
     if (v !== version || host !== backend || !dialog.open || read !== readVersion) return;
+    const signature = JSON.stringify(rows);
+    if (signature === lastMessages) {
+      if (!quiet) status.textContent = "两个人的留言只对双方可见。";
+      return;
+    }
+    lastMessages = signature;
+    const oldTop = list.scrollTop, atBottom = list.scrollHeight - oldTop - list.clientHeight < 28;
     list.replaceChildren();
     if (!rows.length) list.append(node("li", "今天的第一句话，就从这里开始吧。", "message-empty"));
     for (const message of rows) {
@@ -193,6 +205,7 @@ async function load(quiet) {
       }
       list.append(item);
     }
+    list.scrollTop = atBottom ? list.scrollHeight : oldTop;
     if (!quiet) status.textContent = "两个人的留言只对双方可见。";
   } catch {
     if (v === version && !quiet) status.textContent = "暂时没能读取留言，请点刷新重试。";

@@ -46,10 +46,11 @@ test('motion is live across primary pages and respects reduced motion',async({pa
  const ambient=page.locator('.motion-atmosphere i').first();await expect(ambient).toBeAttached();
  // Wait for an observed frame change rather than assuming the CI compositor starts within 150 ms.
  const before=await ambient.evaluate(n=>getComputedStyle(n).transform);await expect.poll(()=>ambient.evaluate(n=>getComputedStyle(n).transform),{timeout:5000}).not.toBe(before);
+ await page.evaluate(()=>{window.motionParticleCount=0;new MutationObserver(rs=>{for(const r of rs)for(const n of r.addedNodes)if(n.classList?.contains('motion-spark'))window.motionParticleCount++;}).observe(document.querySelector('.motion-particles'),{childList:true});});
  for(const tab of ['check','race','history','settings','home']){
   await page.locator(`nav [data-tab=${tab}]`).click();await expect(page.locator(`[data-page=${tab}] .motion-scene`)).toBeVisible();
  }
- await expect(page.locator('.motion-spark').first()).toBeAttached();await expect(page.locator('.motion-spark')).toHaveCount(0,{timeout:3000});
+ expect(await page.evaluate(()=>window.motionParticleCount)).toBeGreaterThan(0);await expect(page.locator('.motion-spark')).toHaveCount(0,{timeout:3000});
  await page.screenshot({path:info.outputPath('animated-home.png')});
  await page.emulateMedia({reducedMotion:'reduce'});await expect(page.locator('body')).toHaveAttribute('data-motion','reduced');await expect(page.locator('.motion-atmosphere i')).toHaveCount(0);
  await page.locator('nav [data-tab=check]').click();await expect(page.locator('#taskActivity')).toBeVisible();await expect(page.locator('.motion-spark')).toHaveCount(0);expect(errors).toEqual([]);
@@ -71,5 +72,6 @@ test('date-bound notes support replies, safe text, idempotent retry and own with
  await sheet.getByRole('button',{name:'送出这句话'}).click();await expect(sheet.getByRole('status')).toContainText('已送达');expect(await page.evaluate(()=>window.healthFixture.messages.length)).toBe(2);await expect(sheet.locator('blockquote')).toContainText('女方');const sendBox=await sheet.getByRole('button',{name:'送出这句话'}).boundingBox();expect(sendBox.y+sendBox.height).toBeLessThanOrEqual(page.viewportSize().height);await sheet.screenshot({path:test.info().outputPath('daily-notes.png')});
  page.once('dialog',d=>d.accept());await sheet.getByRole('button',{name:'撤回',exact:true}).click();await expect(sheet.getByText('这句话已撤回',{exact:true})).toBeVisible();await expect(sheet.getByRole('button',{name:'撤回',exact:true})).toHaveCount(0);
  await sheet.getByRole('button',{name:'关闭',exact:true}).click();await page.getByRole('button',{name:'2026-12-06 的悄悄话'}).click();await expect(sheet.getByText('这句话已撤回',{exact:true})).toBeVisible();
+ await sheet.getByRole('textbox').fill('合成未提交文字');await sheet.locator('li').first().evaluate(n=>window.noteBubble=n);await sheet.getByRole('button',{name:'刷新留言'}).click();await expect(sheet.getByRole('status')).toContainText('只对双方可见');await expect(sheet.getByRole('textbox')).toHaveValue('合成未提交文字');expect(await sheet.locator('li').first().evaluate(n=>window.noteBubble===n)).toBe(true);
  await page.evaluate(()=>window.cfSetDailyTaskBackend(null));await expect(sheet).not.toBeVisible();await expect(sheet.locator('li')).toHaveCount(0);
 });
