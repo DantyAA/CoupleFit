@@ -101,3 +101,9 @@
 云端迁移已部署：20261207053854_daily_record_messages。SQL隔离CI通过（47757699497）；云端验证RLS=true、anon RPC=false、authenticated表直读/写=false、authenticated受控RPC=true，匿名调用实测拒绝。未向真实用户发送测试消息或读取私人留言。
 
 安全顾问的RLS无策略提示是表直访问默认拒绝设计；登录用户可调用SECURITY DEFINER的提示为有意开放的受控RPC，函数内核对auth.uid与已配对成员、作者归属、空search_path，拒绝匿名/非成员与伪造作者。规则及隔离测试已覆盖。相关检查说明：https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy 、 https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable 。既有Auth泄露密码保护未在本次修改：https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection 。
+
+## 首页头像独立显示修复
+
+用户报告首页男女头像再次缺失。排查发现首页HTML只有成员名字，头像依赖daily-task-page模块在绘制进度时插入；脚本加载中断时，已登录首页不再有头像。手机头像原尺寸30px也偏小。合成浏览器阻断该模块，修复前WebKit/Chromium均复现头像数量0。
+
+改为HTML固定渲染两张现有头像，头像44px，保留装饰性空alt和相邻成员标签；进度绘制在缓存短路之前检查头像是否缺失。更新缓存v15。阻断模块/正常模块两种路径共4项针对性移动浏览器检查通过，并实际查看iPhone截图。此机制解释可复现的缺失路径，不推断用户设备具体网络状态。

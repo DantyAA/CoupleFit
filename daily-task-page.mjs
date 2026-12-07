@@ -115,12 +115,15 @@ function paintHome({day,enabled,todayProgress,error}){
   if(source.textContent!==label)source.textContent=label;
   const progress=enabled===false?{}:todayProgress;
   const counts=MEMBERS.map(member=>progress?.[member]);
+  const members=get('homeCheckinMembers').querySelectorAll('.health-member');
+  members.forEach((item,index)=>{
+    if(!item.querySelector('.pair-avatar'))item.querySelector('strong').prepend(memberAvatar(MEMBERS[index],44));
+  });
   const key=JSON.stringify(counts);
   if(key===homeProgressKey)return;
   homeProgressKey=key;
-  get('homeCheckinMembers').querySelectorAll('.health-member').forEach((item,index)=>{
+  members.forEach((item,index)=>{
     const count=counts[index],total=item.querySelector('.member-total');
-    if(!item.querySelector('.pair-avatar'))item.querySelector('strong').prepend(memberAvatar(MEMBERS[index],30));
     total.textContent=Number.isInteger(count)?`${count} / 3 项`:'—';
     item.querySelectorAll('.member-meter i').forEach((segment,i)=>segment.toggleAttribute('data-filled',i<count));
   });
