@@ -1,5 +1,7 @@
+import {createBoundedFetch,installForegroundRecovery} from './connection-recovery.mjs';
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
-const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable_Uwj6ZDUgUtkJ9w-UCinUCQ_wAglezjG');const $=id=>document.getElementById(id);let member=null,user=null,cloudRows=[];const msg=s=>$('authStatus').textContent=s;
+const boundedFetch=createBoundedFetch();
+const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable_Uwj6ZDUgUtkJ9w-UCinUCQ_wAglezjG',{global:{fetch:boundedFetch},auth:{lockAcquireTimeout:10000}});const $=id=>document.getElementById(id);let member=null,user=null,cloudRows=[];const msg=s=>$('authStatus').textContent=s;
 
  // Independent cloud pet adoption, profile editing and deterministic keepsake redemption. No localStorage writes or automatic rewards.
  // A successful health login does not imply the game migrations are deployed.
@@ -1497,8 +1499,14 @@ function connectDailyTaskBackend(owner,account){
    if(error||!active()||!data?.signedUrl)throw error??Error('无法读取截图');
    return data.signedUrl;
   },
+  async removePhoto(day,kind,path,expected){
+   const result=await rpc('cf_daily_photo_remove',{p_day:day,p_kind:kind,p_path:path,p_expected:expected});
+   void cleanupPhotos();return result;
+  },
+  reports:month=>rpc('cf_daily_report_history',{p_month:month+'-01'}),
   async save(day,values,files){
-   const meals=structuredClone(values.meals),weight=[...values.weightPhotos];
+   const meals=structuredClone(values.meals),weight=[...values.weightPhotos],uploaded=[];
+   try{
    for(const [kind,group] of Object.entries(files)){
     const photos=kind==='weight'?weight:meals[kind].photos;
     for(const file of group){
@@ -1506,11 +1514,12 @@ function connectDailyTaskBackend(owner,account){
      const path=owner+'/'+day+'/'+kind+'/'+crypto.randomUUID();
      const {error}=await sb.storage.from('cf-meal-photos').upload(path,file,{contentType:file.type});
      if(error)throw error;
-     photos.push(path);
+     uploaded.push(path);photos.push(path);
     }
    }
-   return rpc('cf_daily_task_save_v2',{p_day:day,p_sleep:values.sleep===''?null:Number(values.sleep),
+   return await rpc('cf_daily_task_save_v2',{p_day:day,p_sleep:values.sleep===''?null:Number(values.sleep),
     p_entries:meals,p_weight:weight,p_activity:values.activity,p_period:values.period||null});
+   }catch(error){if(active()&&uploaded.length)await sb.storage.from('cf-meal-photos').remove(uploaded);throw error;}
   },
  });
 }
@@ -1738,4 +1747,26 @@ $('form').addEventListener('submit',async e=>{
  }finally{button.disabled=false;$('photos').disabled=false}
 },true);
 $('export').addEventListener('click',e=>{if(!user)return;e.stopImmediatePropagation();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(cloudRows)],{type:'application/json'}));a.download='couplefit-cloud-records.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)},true);
-await loginState();
+async function cleanupPhotos(){
+ const owner=user?.id,version=gameAccountVersion;if(!owner)return;
+ const {data,error}=await sb.rpc('cf_daily_photo_cleanup_list');if(error||!Array.isArray(data))return;
+ for(const path of data){
+  if(version!==gameAccountVersion||user?.id!==owner)return;
+  const {error:removeError}=await sb.storage.from('cf-meal-photos').remove([path]);
+  if(!removeError&&version===gameAccountVersion)await sb.rpc('cf_daily_photo_cleanup_done',{p_path:path});
+ }
+}
+function connectionDeadline(promise){return new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new DOMException('连接恢复超时','TimeoutError')),15000);promise.then(value=>{clearTimeout(timer);resolve(value)},error=>{clearTimeout(timer);reject(error)});});}
+installForegroundRecovery({recover:async()=>{
+ boundedFetch.abortOverdue();sb.auth.startAutoRefresh?.();
+ if(typeof sb.auth.getSession!=='function'){window.dispatchEvent(new Event('cf-cloud-resumed'));return;}
+ const {data,error}=await connectionDeadline(sb.auth.getSession());if(error)throw error;
+ let session=data?.session;
+ if(session&&session.expires_at*1000<Date.now()+90000){const refreshed=await connectionDeadline(sb.auth.refreshSession());if(refreshed.error)throw refreshed.error;session=refreshed.data?.session;}
+ const {data:verified,error:verifyError}=await connectionDeadline(sb.auth.getUser());
+ if(verifyError&&verifyError.name!=='AuthSessionMissingError')throw verifyError;
+ if(verified?.user?.id!==user?.id||(!member&&verified?.user)){await loginState();return;}
+ if(!verified?.user){if(user)clearAppSession();return;}
+ msg('已连接 · '+member.role);window.dispatchEvent(new Event('cf-cloud-resumed'));void cleanupPhotos();
+ },onError:()=>{msg('暂时连接失败，记录与草稿已保留；网络恢复或回到前台后将重连。');}});
+try{await loginState()}catch{msg('暂时连接失败，网络恢复后会自动重试。')}

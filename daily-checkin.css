@@ -104,6 +104,7 @@ main > section.health-check:not([hidden]) {
   inset: 5px;
   border-radius: 50%;
   background: conic-gradient(#f2d3ff69 0 105deg, transparent 105deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 8px), #000 calc(100% - 7px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 8px), #000 calc(100% - 7px));
   transform: rotate(8deg);
 }
@@ -553,3 +554,5 @@ body[data-screen] main > section:is(.assessment-page,.record-history):not([hidde
   .assessment-page #taskMonthResults { gap: 6px; }
   .task-month-member { padding: 10px; }
 }
+
+.saved-photo-card{display:grid;gap:6px;max-width:150px}.saved-photo-card button{font:inherit;font-size:13px;padding:9px;border:1px solid #9885bd;border-radius:12px;background:#392752;color:#fff}.task-photo-viewer{width:min(94vw,800px);max-height:92dvh;padding:16px;background:#211831;color:#fff;border:1px solid #a68abd;border-radius:20px}.task-photo-viewer::backdrop{background:#100b1ed9}.task-photo-viewer img{display:block;width:100%;height:auto;max-height:75dvh;object-fit:contain;margin:12px 0}.task-photo-viewer button{position:sticky;top:0}.check-thumbs{flex-wrap:wrap}
