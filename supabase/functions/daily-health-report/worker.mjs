@@ -63,6 +63,7 @@ function createReportHandler({ client, env, fetcher = fetch }) {
       const args = { p_user: job.user_id, p_day: job.day, p_lease: job.lease };
       let stage = "photos";
       try {
+        const textOnly = job.previousFailure === "provider_400";
         const content = [{ type: "input_text", text: JSON.stringify({ day: job.day, member: job.member, tasks: { sleep: job.tasks?.sleep,sleepSessions:job.tasks?.sleep_sessions, meals: Object.fromEntries(Object.entries(job.tasks?.meal_entries || {}).map(([k, v]) => [k, { notes: v.notes, skipped: v.skipped, photoCount: v.photos?.length || 0 }])), activity: job.tasks?.activity, period: job.tasks?.period, condition: job.tasks?.condition }, history: job.history }) }];
         const photos = [];
         for (const kind of ["breakfast", "lunch", "dinner", "snack"]) for (const path of job.tasks?.meal_entries?.[kind]?.photos || []) photos.push({ kind, path });
@@ -70,7 +71,8 @@ function createReportHandler({ client, env, fetcher = fetch }) {
         for (const path of job.tasks?.meal_photos || []) photos.push({ kind: "legacy-meal", path });
         if (photos.length > 21) throw Object.assign(Error("image_limit"), { retry: false });
         let imageBytes = 0;
-        for (const { kind, path } of photos) {
+        if (textOnly) content.push({type:"input_text",text:"本次图片未参与分析。仅依据已保存的文字记录生成待复核报告。体测数值全部留空，饮食仅参考已保存的逐餐分析：" + JSON.stringify(job.mealEnergy || [])});
+        for (const { kind, path } of textOnly ? [] : photos) {
           if (path.split("/")[0] !== job.user_id || path.split("/")[1] !== job.day) throw Object.assign(Error("invalid_photo_owner"), { retry: false });
           const { data, error } = await client.storage.from("cf-meal-photos").download(path);
           if (error) throw error;
@@ -96,6 +98,13 @@ function createReportHandler({ client, env, fetcher = fetch }) {
         stage = "analysis";
         let analysis;
         try { analysis = JSON.parse(output || "null"); } catch { throw Error("invalid_analysis"); }
+        if (textOnly && analysis && typeof analysis === "object") {
+          analysis.meals = [];
+          analysis.measurement = {weight:null,unit:null,bodyFat:null,skeletalMuscle:null,water:null,confidence:0};
+          if (analysis.answers) analysis.answers.nutrition = "review";
+          if (analysis.reasons) analysis.reasons.nutrition = "餐图尚待复核，已有逐餐分析单独展示。";
+          if (Array.isArray(analysis.uncertainties)) analysis.uncertainties = ["图片识别请求失败，日报根据文字记录生成，餐图和体脂截图仍待复核。", ...analysis.uncertainties.slice(0,19)];
+        }
         const report = buildReport(job, analysis);
         report.mealEnergy=job.mealEnergy||[];
         stage = "save";
