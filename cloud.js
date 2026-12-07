@@ -1492,6 +1492,8 @@ function connectDailyTaskBackend(owner,account){
  publishDailyTaskBackend({
   role:member.role,
   feedback:day=>rpc('cf_meal_feedback_read',{p_day:day}),
+  energy:day=>rpc('cf_energy_read',{p_day:day}),
+  async analyzeEnergy(day){if(!active())throw Error('账号已变化');const {data,error}=await sb.functions.invoke('daily-energy',{body:{day}});if(error||!active())throw error??Error('账号已变化');return data;},
   confirmMeal:(day,kind,hash)=>rpc('cf_meal_feedback_confirm',{p_day:day,p_kind:kind,p_hash:hash}),
   async analyzeMeal(day,kind){if(!active())throw Error('账号已变化');const {data,error}=await sb.functions.invoke('meal-feedback',{body:{day,kind}});if(error||!active())throw error??Error('账号已变化');return data;},
   profiles:()=>rpc('cf_pair_profiles'),
@@ -1526,7 +1528,7 @@ function connectDailyTaskBackend(owner,account){
      uploaded.push(path);photos.push(path);
     }
    }
-   return await rpc('cf_daily_task_save_v2',{p_day:day,p_sleep:values.sleep===''?null:Number(values.sleep),
+   return await rpc('cf_daily_task_save_v3',{p_day:day,p_sessions:values.sleepSessions,p_sleep:values.sleep===''?null:Number(values.sleep),
     p_entries:meals,p_weight:weight,p_activity:values.activity,p_period:values.period||null});
    }catch(error){if(active()&&uploaded.length)await sb.storage.from('cf-meal-photos').remove(uploaded);throw error;}
   },

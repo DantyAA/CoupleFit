@@ -5,3 +5,7 @@ project_id = "couplefit"
 # The public GET only reports configuration readiness and performs no AI call.
 verify_jwt = false
 entrypoint = "./functions/daily-health-report/index.ts"
+
+[functions.daily-energy]
+verify_jwt = false
+entrypoint = "./functions/daily-energy/index.ts"

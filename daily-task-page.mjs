@@ -1,3 +1,5 @@
+import {setHistoryEnergyBackend,refreshHistoryEnergy} from './daily-energy-history.mjs';
+import {createSleepEditor} from './sleep-sessions.mjs';
 import {setMealFeedbackBackend,setMealFeedbackSnapshot,markMealFeedbackDirty,analyzeSavedMeals} from './meal-feedback.mjs';
 import {setProfileBackend,displayName,displayAvatar,memberNameNode} from './pair-profiles.mjs';
 import {setPairAssessmentBackend} from './pair-assessment.mjs';
@@ -16,12 +18,13 @@ const owner=get('who');
 const recordMonth=get('recordMonth');
 const historyPanel=get('pairRecordResults');
 let backend, current, celebrationTimer, editVersion=0, loadVersion=0, pending=false, accountVersion=0;
+const sleepEditor=createSleepEditor({day:()=>current?.day||shanghaiClock().day,changed:markDraft});
 const photoTypes=['image/jpeg','image/png','image/webp'];
 const groups=Object.entries({...FOOD_ENTRIES,weight:'面对现实 · 体重与体脂截图'}).map(([key,label])=>{
   const item=document.createElement(key==='weight'?'div':'details');item.className='task-photo-group';
   item.dataset.kind=key;
   const weight=key==='weight',snack=key==='snack';
-  item.innerHTML=`${weight?'':`<summary><span>${label}</span><span class="meal-completion" role="status">待记录</span><span class="meal-chevron" aria-hidden="true">⌄</span></summary><div class="meal-content">`}<div class="task-meal-heading">${weight?`<h2><span class="task-step" aria-hidden="true">03</span> ${label} <small>必交</small></h2>`:
+  item.innerHTML=`${weight?'':`<summary><span>${label}${snack?'（选填）':''}</span><span class="meal-completion" role="status">待记录</span><span class="meal-chevron" aria-hidden="true">⌄</span></summary><div class="meal-content">`}<div class="task-meal-heading">${weight?`<h2><span class="task-step" aria-hidden="true">03</span> ${label} <small>必交</small></h2>`:
     `<span class="task-note">${snack?'咖啡、饮料、零食都记在这里；选填，不影响三餐必交。':'有照片就传照片，这餐没吃可如实标记。'}</span>${snack?'':`<button type="button" aria-label="${label}没吃" aria-pressed="false"><span aria-hidden="true"></span>没吃</button>`}`}</div>
     <label class="check-upload"><span class="check-upload-icon" aria-hidden="true">+</span>
      <span>上传${weight?label:label+'照片'}</span>
@@ -46,6 +49,7 @@ function photosOf(tasks,key){return key==='weight'?tasks?.weightPhotos??[]:tasks
 function paintPhotoCount(group){
   const {key,input,note,item,thumbs}=group, skipped=isSkipped(group);
   const paths=photosOf(current?.tasks,key),saved=paths.length;
+  if(group.skip){const hasPhotos=saved>0||input.files.length>0;group.skip.closest('.task-meal-heading').hidden=hasPhotos&&!skipped;}
   input.closest('label').hidden=skipped;
   input.disabled=skipped;
   item.dataset.state=skipped?'skipped':input.files.length?'selected':saved?'saved':'empty';
@@ -66,7 +70,7 @@ function paintPhotoCount(group){
   paintMealProgress();
 }
 
-const catHead='<span class="meal-cat-portrait"><img src="./assets/ui/meal-cat-head.webp" width="28" height="28" alt="" decoding="async"></span>';
+const catHead='<span class="meal-cat-portrait"><img src="./assets/ui/meal-cat-head.webp" width="18" height="18" alt="" decoding="async"></span>';
 get('mealCatProgress').innerHTML=Object.entries(MEALS).map(([key,label])=>`<span class="meal-cat" data-meal-cat="${key}" role="img" aria-label="${label}：待记录">${catHead}<b aria-hidden="true"></b></span>`).join('');
 function paintMealProgress(){
  let saved=0,drafts=0;
@@ -220,7 +224,7 @@ function paintForm(snapshot){
   get('taskProgress').textContent=`已保存 ${complete}/3 项必交`;
   get('taskScore').textContent=`${complete}/3`;
   get('taskScore').parentElement.querySelectorAll('i').forEach((segment,index)=>segment.toggleAttribute('data-filled',index<complete));
-  get('taskSleep').value=tasks.sleep??'';
+  sleepEditor.set(tasks);
   get('taskActivity').value=tasks.activity??'';
   get('cycleTask').hidden=snapshot.member!=='女方';
   get('taskPeriod').value=snapshot.member==='女方'?tasks.period??'off':'';
@@ -277,7 +281,8 @@ checker.addEventListener('submit',async event=>{
   const meals=Object.fromEntries(groups.filter(group=>group.description).map(group=>[group.key,{
     photos:photosOf(snapshot.tasks,group.key),notes:group.description.value,skipped:isSkipped(group),
   }]));
-  const values={sleep:get('taskSleep').value,meals,weightPhotos:photosOf(snapshot.tasks,'weight'),
+  let sleepSessions;try{sleepSessions=sleepEditor.value();}catch(error){get('taskFeedback').textContent=error.message;return;}
+  const values={sleepSessions,sleep:get('taskSleep').value,meals,weightPhotos:photosOf(snapshot.tasks,'weight'),
     condition:snapshot.tasks.condition,activity:get('taskActivity').value,
     period:snapshot.member==='女方'?get('taskPeriod').value:null};
   pending=true;
@@ -392,7 +397,7 @@ async function refreshHistory(){
       const kind=document.createElement('span');kind.className='record-kind';kind.textContent='原始记录';
       summary.append(memberAvatar(row.member),memberNameNode(row.member),kind);detail.append(summary);
       const add=(name,text)=>{const p=document.createElement('p');p.textContent=name+' · '+text;detail.append(p);};
-      if(row.sleep!=null)add('睡眠',row.sleep+' 小时');
+      if(row.sleep!=null)add('睡眠',row.sleep+' 小时');for(const session of row.sleepSessions||[])add(session.kind==='night'?'主要睡眠':'小睡',session.start.replace('T',' ')+' 至 '+session.end.replace('T',' '));
       for(const [key,name] of Object.entries(FOOD_ENTRIES)){
         const meal=row.meals?.[key];
         if(!meal?.skipped&&!meal?.notes&&!meal?.photos?.length)continue;
@@ -424,7 +429,7 @@ document.querySelector('nav [data-tab=history]').addEventListener('click',()=>vo
 window.addEventListener('cf-cloud-resumed',()=>{void refresh({form:!checker.dataset.dirty&&!pending});if(document.body.dataset.screen==='history')void refreshHistory();});
 window.cfSetDailyTaskBackend=value=>{
   if(value===backend)return;
-  setDailyMessageBackend(value);setPairAssessmentBackend(value);setProfileBackend(value);setMealFeedbackBackend(value);
+  setHistoryEnergyBackend(value);setDailyMessageBackend(value);setPairAssessmentBackend(value);setProfileBackend(value);setMealFeedbackBackend(value);
   photoDialog?.close();backend=value;current=null;++loadVersion;++historyVersion;++accountVersion;++editVersion;
   get('taskFields').disabled=true;
   // Never retain a previous account's private draft, selected files, or progress.
@@ -432,7 +437,7 @@ window.cfSetDailyTaskBackend=value=>{
   delete checker.dataset.dirty;
   if(!pending)checker.removeAttribute('data-save-state');
   get('taskFeedback').textContent='';
-  get('taskSleep').value='';get('taskActivity').value='';get('taskPeriod').value='';get('cycleTask').hidden=true;
+  sleepEditor.set();get('taskSleep').value='';get('taskActivity').value='';get('taskPeriod').value='';get('cycleTask').hidden=true;
   for(const group of groups){
     group.input.value='';group.skip?.setAttribute('aria-pressed','false');
     if(group.description)group.description.value='';

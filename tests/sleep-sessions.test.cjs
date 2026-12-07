@@ -1,0 +1,4 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const mod=import('../sleep-sessions.mjs');
+test('sleep across midnight and separate naps sum once',async()=>{const {summarizeSleep}=await mod;const r=summarizeSleep([{kind:'night',start:'2026-12-06T23:30',end:'2026-12-07T07:00'},{kind:'nap',start:'2026-12-07T09:00',end:'2026-12-07T09:20'}],'2026-12-07');assert.equal(r.hours,7.83);assert.equal(r.napMinutes,20);});
+test('overlaps, incomplete and reversed times are rejected; naps alone do not imply full main sleep',async()=>{const {summarizeSleep}=await mod;assert.throws(()=>summarizeSleep([{kind:'night',start:'2026-12-06T23:30',end:'2026-12-07T07:00'},{kind:'nap',start:'2026-12-07T06:50',end:'2026-12-07T07:20'}],'2026-12-07'));assert.throws(()=>summarizeSleep([{kind:'night',start:'2026-12-07T08:00',end:''}],'2026-12-07'));assert.equal(summarizeSleep([{kind:'nap',start:'2026-12-07T09:00',end:'2026-12-07T09:20'}],'2026-12-07').hours,null);});

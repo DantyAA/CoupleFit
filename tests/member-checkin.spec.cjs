@@ -26,7 +26,7 @@ export function createClient(){
   rpc:async(name,args)=>{
    if(name==='cf_pair_member'&&args.p_code==='825193'){member=registered;return {data:member}}
    if(name==='cf_daily_task_read')return read();
-   if(name==='cf_daily_task_save_v2'){
+   if((name==='cf_daily_task_save_v2'||name==='cf_daily_task_save_v3')){
     tasks.weightPhotos=args.p_weight;progress[member]=args.p_weight.length?1:0;return read();
    }
    if(name==='cf_daily_pair_records')return {data:[
@@ -129,7 +129,7 @@ test('account replacement clears private drafts and ignores late daily save fail
  });
  await expect(page.locator('#taskSleep')).toBeEnabled();
  await page.locator('[data-kind=breakfast]>summary').click();await page.locator('#taskNotes-breakfast').fill('合成私密草稿');
- await page.locator('#taskSleep').fill('7');
+ await page.locator('#sleepStart').fill('2026-12-05T23:00');await page.locator('#sleepEnd').fill('2026-12-06T06:00');
  await page.locator('#taskPhoto-weight').setInputFiles({name:'synthetic.png',mimeType:'image/png',buffer:Buffer.from([1,2,3])});
  await expect(page.locator('#dailyTaskForm')).toHaveAttribute('data-dirty','true');
  await page.locator('#saveDailyTasks').tap();
