@@ -9,11 +9,11 @@ export function createClient(){
  return {auth:{getUser:async()=>{if(window.healthFixture.failUser)return {error:{name:'TypeError'}};return {data:{user:{id}}}},getSession:async()=>({data:{session:{expires_at:0,user:{id}}}}),refreshSession:async()=>{window.healthFixture.refreshes++;return {data:{session:{expires_at:9999999999,user:{id}}}}},startAutoRefresh(){},onAuthStateChange(){},signOut:async()=>({})},
  from:name=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'男方'}})}),order:async()=>({data:[]})})}),
  storage:{from:()=>({createSignedUrl:async()=>({data:{signedUrl:'/assets/2d/avatar-male.webp'}}),upload:async(path,file)=>{window.healthFixture.uploads.push({path,type:file.type,size:file.size});return {}},remove:async paths=>{window.healthFixture.removed.push(...paths);return {}}})},
- rpc:async(name,args)=>{if(name==='cf_daily_task_read'){window.healthFixture.reads++;return {data:read()}}if(name==='cf_daily_pair_records')return {data:[]};if(name==='cf_daily_report_history')return {data:[{day:'2026-12-06',member:'男方',status:'ready',cleanupPending:false,report:{rule:1,analysis:{summary:'合成 AI 日报',meals:[],reasons:{},uncertainties:[]},management:{score:null},fatReferee:{state:'insufficient',reason:'证据不足，不判胜'},nextDay:{meals:[{meal:'lunch',name:'合成蔬菜饭',ingredients:[{name:'胡萝卜',gramsForFour:400}],steps:'洗净煮熟'}],activity:'按状态休息',sleep:'合理睡眠',adaptation:'核对过敏'},disclaimer:'合成测试'}}]};if(name==='cf_daily_photo_remove'){tasks.weightPhotos=tasks.weightPhotos.filter(p=>p!==args.p_path);return {data:read()}}if(name==='cf_daily_photo_cleanup_list')return {data:[]};if(name==='cf_daily_task_save_v2'){tasks.sleep=args.p_sleep;tasks.meals=args.p_entries;tasks.weightPhotos=args.p_weight;return {data:read()}}return {error:{code:'PGRST202'}};
+ rpc:async(name,args)=>{if(name==='cf_daily_task_read'){window.healthFixture.reads++;return {data:read()}}if(name==='cf_daily_pair_records')return {data:[]};if(name==='cf_daily_report_history')return {data:[{day:'2026-12-06',member:'男方',status:'ready',cleanupPending:false,report:{rule:1,analysis:{summary:'合成 AI 日报',meals:[],reasons:{},uncertainties:[]},sleep:7,period:'off',measurement:{weight:140,unit:'jin',bodyFat:25,skeletalMuscle:28,water:52,confidence:.95},management:{score:87.5,coverage:100,parts:{nutrition:{weight:30,points:30,state:'met'},activity:{weight:30,points:30,state:'met'},sleep:{weight:25,points:12.5,state:'partial'},adaptation:{weight:15,points:15,state:'met'}}},fatReferee:{state:'insufficient',reason:'证据不足，不判胜'},nextDay:{meals:[{meal:'lunch',name:'合成蔬菜饭',ingredients:[{name:'胡萝卜',gramsForFour:400}],steps:'洗净煮熟'}],activity:'按状态休息',sleep:'合理睡眠',adaptation:'核对过敏'},disclaimer:'合成测试'}}]};if(name==='cf_daily_photo_remove'){tasks.weightPhotos=tasks.weightPhotos.filter(p=>p!==args.p_path);return {data:read()}}if(name==='cf_daily_photo_cleanup_list')return {data:[]};if(name==='cf_daily_task_save_v2'){tasks.sleep=args.p_sleep;tasks.period=args.p_period;tasks.meals=args.p_entries;tasks.weightPhotos=args.p_weight;return {data:read()}}return {error:{code:'PGRST202'}};
  }};
 }
 `;
-async function open(page){await page.route(sdk,r=>r.fulfill({contentType:'text/javascript',body:fixture}));await page.clock.setFixedTime(new Date('2026-12-07T02:00:00Z'));await page.goto('/');await expect(page.locator('#taskFields')).toBeEnabled();}
+async function open(page,source=fixture){await page.route(sdk,r=>r.fulfill({contentType:'text/javascript',body:source}));await page.clock.setFixedTime(new Date('2026-12-07T02:00:00Z'));await page.goto('/');await expect(page.locator('#taskFields')).toBeEnabled();}
 test('saved check-in photos open full size, can be removed, and filled arcs remain round',async({page},info)=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await open(page);
  await expect(page.locator('.member-meter i[data-filled]')).toHaveCount(4);
@@ -37,5 +37,27 @@ test('HEIC still frame conversion is uploaded as JPEG and archived AI report rem
  // uses the vendored decoder; WebKit may use native HEIC decoding.
  await page.locator('#taskPhoto-breakfast').setInputFiles(require('node:path').join(__dirname,'fixtures/synthetic-scale.heic'));await page.locator('[data-kind=breakfast] button[aria-pressed]').click();
  await page.locator('#saveDailyTasks').click();await expect(page.locator('#taskFeedback')).toContainText('已保存');expect(await page.evaluate(()=>window.healthFixture.uploads[0]?.type)).toBe('image/jpeg');
- await page.locator('nav [data-tab=history]').click();await page.locator('.daily-report summary').click();await expect(page.getByText('AI 日报 · 合成 AI 日报',{exact:true})).toBeVisible();await expect(page.getByText('四人份买菜清单 · 胡萝卜 400g',{exact:true})).toBeVisible();
+ await page.locator('nav [data-tab=history]').click();await page.locator('.daily-report > summary').click();await page.locator('.report-overview summary').click();await expect(page.getByText('AI 日报 · 合成 AI 日报',{exact:true})).toBeVisible();const shopping=page.getByRole('table',{name:'四人份买菜清单',exact:true});await expect(shopping.getByRole('row').filter({hasText:'胡萝卜'})).toContainText('400');await expect(page.getByRole('table',{name:'健康管理评分明细',exact:true})).toBeVisible();const measurements=page.getByRole('table',{name:'体测截图识别',exact:true});await expect(measurements).toBeVisible();await expect(measurements.getByRole('row').filter({hasText:'脂肪量（估算）'})).toContainText('17.5');await expect(measurements.getByRole('row').filter({hasText:'体重（统一单位）'})).toContainText('70');await expect(page.getByRole('table',{name:'前后 7 日趋势对照',exact:true})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:test.info().outputPath('daily-report-tables.png'),fullPage:true});
+});
+test('motion is live across primary pages and respects reduced motion',async({page},info)=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await open(page);
+ await expect(page.locator('body')).toHaveAttribute('data-motion','full');
+ await expect(page.locator('.motion-scene')).toHaveCount(5);
+ const ambient=page.locator('.motion-atmosphere i').first();await expect(ambient).toBeAttached();
+ const before=await ambient.evaluate(n=>getComputedStyle(n).transform);await page.waitForTimeout(150);expect(await ambient.evaluate(n=>getComputedStyle(n).transform)).not.toBe(before);
+ for(const tab of ['check','race','history','settings','home']){
+  await page.locator(`nav [data-tab=${tab}]`).click();await expect(page.locator(`[data-page=${tab}] .motion-scene`)).toBeVisible();
+ }
+ await expect(page.locator('.motion-spark').first()).toBeAttached();await expect(page.locator('.motion-spark')).toHaveCount(0,{timeout:3000});
+ await page.screenshot({path:info.outputPath('animated-home.png')});
+ await page.emulateMedia({reducedMotion:'reduce'});await expect(page.locator('body')).toHaveAttribute('data-motion','reduced');await expect(page.locator('.motion-atmosphere i')).toHaveCount(0);
+ await page.locator('nav [data-tab=check]').click();await expect(page.locator('#taskActivity')).toBeVisible();await expect(page.locator('.motion-spark')).toHaveCount(0);expect(errors).toEqual([]);
+});
+
+test('female status defaults to off and manual selection is retained',async({page})=>{
+ await open(page,fixture.replaceAll('男方','女方'));await page.locator('nav [data-tab=check]').click();
+ await expect(page.locator('#taskPeriod')).toHaveValue('off');
+ await page.locator('#taskPeriod').selectOption('on');await page.locator('#saveDailyTasks').tap();await expect(page.locator('#taskFeedback')).toContainText('已保存');await expect(page.locator('#taskPeriod')).toHaveValue('on');
+ const states=await page.evaluate(async()=>{const {renderDailyReport}=await import('/daily-report-view.mjs');return [null,'off','on'].map(period=>{const node=renderDailyReport({member:'女方',status:'ready',report:{period}});return [...node.querySelectorAll('tr')].find(r=>r.textContent.startsWith('当前状态'))?.textContent;});});
+ expect(states[0]).toContain('非生理期');expect(states[1]).toContain('非生理期');expect(states[2]).toContain('生理期中');
 });

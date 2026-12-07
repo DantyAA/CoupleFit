@@ -1,3 +1,4 @@
+import {renderDailyReport} from './daily-report-view.mjs';
 import {PHOTO_ACCEPT,canPreparePhoto,preparePhoto} from './photo-upload.mjs';
 import {MEALS, MEMBERS, REQUIRED_TASKS, evaluateDailyTasks, shanghaiClock} from './health-daily-tasks.mjs';
 
@@ -165,7 +166,7 @@ function paintForm(snapshot){
   get('taskSleep').value=tasks.sleep??'';
   get('taskActivity').value=tasks.activity??'';
   get('cycleTask').hidden=snapshot.member!=='女方';
-  get('taskPeriod').value=snapshot.member==='女方'?tasks.period??'':'';
+  get('taskPeriod').value=snapshot.member==='女方'?tasks.period??'off':'';
   for(const group of groups){
     group.input.value='';
     group.skip?.setAttribute('aria-pressed',String(tasks.meals?.[group.key]?.skipped===true));
@@ -284,23 +285,7 @@ function appendDailyReports(reports,container){
  for(const row of reports){
   const detail=document.createElement('details');detail.className='pair-record daily-report';
   const summary=document.createElement('summary');summary.append(memberAvatar(row.member),`${row.member} · ${row.day} · ${states[row.status]||'状态待确认'}`);detail.append(summary);
-  const add=(title,value)=>{if(value===undefined||value===null)return;const p=document.createElement('p');p.textContent=title+' · '+value;detail.append(p);};
-  add('处理',row.status==='ready'?(row.cleanupPending?'日报已保存，原始图片正在清理':'日报已保存，原始打卡与图片已清理'):'未成功生成正式日报前，不删除原始资料。');
-  if(row.code==='provider_quota')add('API 状态','额度或使用上限需要核对，已停止自动重试。');
-  const r=row.report;if(!r){add('尝试次数',row.attempts??0);container.append(detail);continue;}
-  add('AI 日报',r.analysis?.summary);
-  for(const meal of r.analysis?.meals??[])add(MEALS[meal.meal]??'饮食',(meal.foods??[]).join('、')||'无法可靠辨识');
-  const m=r.measurement;if(m){add('体测识别',[m.weight==null?'体重待核对':m.weight+(m.unit==='jin'?'斤':'kg'),m.bodyFat==null?'体脂待核对':'体脂 '+m.bodyFat+'%'].join(' · '));}
-  add('AI 辅助健康管理评分',r.management?.score==null?'证据不足，待评':r.management.score+'/100');
-  add('独立人工确认评分',r.confirmedManagement?.score==null?'尚无本人已确认评分':r.confirmedManagement.score+'/100');
-  for(const [key,label] of Object.entries({nutrition:'均衡营养',activity:'活动与恢复',sleep:'睡眠照护',adaptation:'安全计划调整'}))add(label,r.analysis?.reasons?.[key]);
-  add('减脂趋势复核',r.fatReferee?.reason);
-  if(r.fatReferee?.state==='observe')add('窗口观察',`估算脂肪量 ${r.fatReferee.prior.fatMass.toFixed(1)} → ${r.fatReferee.recent.fatMass.toFixed(1)} kg；不自动决定奖金。`);
-  if(r.analysis?.uncertainties?.length)add('需核对',r.analysis.uncertainties.join('；'));
-  const shopping=new Map();
-  for(const meal of r.nextDay?.meals??[]){add('次日'+(MEALS[meal.meal]??'食谱')+'（四人份）',meal.name);add('食材',meal.ingredients?.map(i=>`${i.name} ${i.gramsForFour}g`).join('、'));add('做法',meal.steps);for(const i of meal.ingredients??[])shopping.set(i.name,(shopping.get(i.name)||0)+i.gramsForFour);}
-  if(shopping.size)add('四人份买菜清单',[...shopping].map(([name,grams])=>`${name} ${grams}g`).join('、'));
-  add('次日活动与恢复',r.nextDay?.activity);add('次日睡眠安排',r.nextDay?.sleep);add('个体适配',r.nextDay?.adaptation);add('说明',r.disclaimer);
+  detail.append(renderDailyReport(row));
   container.append(detail);
  }
 }
@@ -337,7 +322,7 @@ async function refreshHistory(){
         appendPhotoLinks(host,row.weightPhotos,row.member+'体重与体脂',detail);
       }
       if(row.activity)add('运动',row.activity);
-      if(row.period)add('生理期',row.period==='on'?'生理期中':'非生理期');
+      if(row.member==='女方'){const state=document.createElement('p');state.textContent=row.period==='on'?'生理期中':'非生理期';detail.append(state);}
       historyPanel.append(detail);
     }
   }catch{if(version===historyVersion&&host===backend)status.textContent='读取失败，请检查网络后重试。';}

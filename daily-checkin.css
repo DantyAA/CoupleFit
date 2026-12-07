@@ -558,3 +558,24 @@ body[data-screen] main > section:is(.assessment-page,.record-history):not([hidde
 .saved-photo-card{display:grid;gap:6px;max-width:150px}.saved-photo-card button{font:inherit;font-size:13px;padding:9px;border:1px solid #9885bd;border-radius:12px;background:#392752;color:#fff}.task-photo-viewer{width:min(94vw,800px);max-height:92dvh;padding:16px;background:#211831;color:#fff;border:1px solid #a68abd;border-radius:20px}.task-photo-viewer::backdrop{background:#100b1ed9}.task-photo-viewer img{display:block;width:100%;height:auto;max-height:75dvh;object-fit:contain;margin:12px 0}.task-photo-viewer button{position:sticky;top:0}.check-thumbs{flex-wrap:wrap}
 /* Keep nested label/icon hit targets on the submit button in mobile WebKit. */
 #saveDailyTasks > span { pointer-events: none; }
+/* Daily report: readable paper surface with semantic, scrollable data tables. */
+.report-body{margin-top:16px;padding:22px 18px;border:1px solid #e7ddef;border-radius:20px;background:#faf7ff;color:#30253f;line-height:1.65;overflow:hidden;font-size:14px}
+.report-body h2{font-size:26px;letter-spacing:-.04em;line-height:1.25;margin:6px 0 16px;color:#2f2141}
+.report-body h3{font-size:17px;line-height:1.45;color:#453255;margin:0 0 12px}.report-body p{color:inherit;font-size:14px;overflow-wrap:anywhere}
+.report-kicker{font-size:11px!important;letter-spacing:.1em;font-weight:700;color:#796786!important;margin:20px 0 0}
+.report-status{border-radius:9px;background:#eee6f7;padding:9px 12px;font-weight:650;font-size:12px!important;color:#5b4275!important}
+.report-overview{margin:0 0 20px;border-block:1px solid #e4dbea;padding:12px 0}.report-overview>summary{display:list-item;color:#635074;font-size:13px;cursor:pointer;font-weight:650}.report-overview p{margin:10px 0 0}
+.report-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:#e7dfee;border:1px solid #e7dfee;border-radius:12px;overflow:hidden;margin:18px 0 24px}
+.report-metrics>div{padding:14px 12px;background:#fffdfd}.report-metrics dt{font-size:12px;color:#786780}.report-metrics dd{margin:5px 0;font-size:23px;line-height:1.25;color:#593879;font-weight:750;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.report-metrics small{font-size:10px;line-height:1.5;color:#7f7488;display:block}
+.report-table-wrap{max-width:100%;overflow:auto;border:1px solid #e4dbea;border-radius:12px;margin:18px 0;overscroll-behavior-inline:contain;scrollbar-width:thin}
+.report-table-wrap:focus-visible{outline:2px solid #8564ad;outline-offset:3px}.report-body table{width:100%;border-collapse:separate;border-spacing:0;font-size:12px;line-height:1.65;background:#fffdfd;color:#3e3449}
+.report-body caption{text-align:left;background:#eee8f5;padding:12px 14px;font-size:14px;font-weight:750;color:#513769;caption-side:top}
+.report-body th,.report-body td{padding:11px 12px;text-align:left;vertical-align:top;border-bottom:1px solid #eee8f2;min-width:74px;max-width:300px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.report-body thead th{font-size:11px;white-space:nowrap;color:#7c6a89;background:#f7f3fb;font-weight:650}
+.report-body tbody th{font-weight:650;color:#51415f;min-width:92px}.report-body tbody tr:nth-child(even){background:#f8f5fc}.report-body tbody tr:last-child>*{border-bottom:0}
+.report-body td:last-child{min-width:120px}.report-body .report-note{font-size:12px;line-height:1.7;color:#7a6887;margin:8px 0 20px}
+.report-review{background:#fff3df;border:1px solid #ead7ac;border-radius:12px;padding:16px;margin:24px 0;color:#71542a}.report-review h3{color:#71542a}.report-review ul{padding-inline-start:20px;font-size:13px;margin-bottom:0}
+.report-recipe{border-top:1px solid #e4dbea;padding-top:22px;margin-top:24px}.report-recipe .report-table-wrap{margin:10px 0}.report-recipe-steps{font-size:13px!important;color:#6c5c78!important;white-space:pre-line}
+.report-body .report-disclaimer{font-size:11px;line-height:1.7;padding-top:16px;border-top:1px solid #e4dbea;color:#887a90}
+@media(min-width:700px){.report-body{padding:30px}.report-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}.report-body table{font-size:14px}.report-body th,.report-body td{padding:13px 16px}}
+@media(max-width:400px){.report-body{padding:16px 10px}.report-body th,.report-body td{padding:9px 8px}}
