@@ -5,6 +5,7 @@ export const REQUIRED_TASKS = Object.freeze({
 });
 export const MEMBERS = ['男方', '女方'];
 export const MEALS = Object.freeze({breakfast:'早餐',lunch:'午餐',dinner:'晚餐'});
+export const FOOD_ENTRIES=Object.freeze({...MEALS,snack:'加餐与饮品'});
 const PENALTY_YUAN = 10;
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 const formatter = new Intl.DateTimeFormat('en-CA', {
@@ -19,7 +20,7 @@ export function shanghaiClock(now = new Date()) {
 
 export function normalizeDailyTasks(values) {
   const sleep = values.sleep === '' || values.sleep == null ? null : Number(values.sleep);
-  const meals = Object.fromEntries(Object.keys(MEALS).map(key=>{
+  const meals = Object.fromEntries(Object.keys(FOOD_ENTRIES).map(key=>{
     const meal=values.meals?.[key];
     return [key,{
       photos:Array.isArray(meal?.photos)?meal.photos.filter(photo=>typeof photo==='string'&&photo).slice(0,3):[],

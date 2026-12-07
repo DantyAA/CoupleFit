@@ -128,7 +128,7 @@ test('account replacement clears private drafts and ignores late daily save fail
   window.cfSetDailyTaskBackend(window.cfTestDailyBackend('女方'));
  });
  await expect(page.locator('#taskSleep')).toBeEnabled();
- await page.locator('#taskNotes-breakfast').fill('合成私密草稿');
+ await page.locator('[data-kind=breakfast]>summary').click();await page.locator('#taskNotes-breakfast').fill('合成私密草稿');
  await page.locator('#taskSleep').fill('7');
  await page.locator('#taskPhoto-weight').setInputFiles({name:'synthetic.png',mimeType:'image/png',buffer:Buffer.from([1,2,3])});
  await expect(page.locator('#dailyTaskForm')).toHaveAttribute('data-dirty','true');

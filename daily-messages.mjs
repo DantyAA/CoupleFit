@@ -1,3 +1,4 @@
+import {displayName} from './pair-profiles.mjs';
 let backend, dialog, list, status, input, send, replyLabel, replyCancel, currentDay, replyTo = null, nonce = null, pending = false, version = 0, opener, timer, readVersion = 0, lastMessages = "";
 const node = (tag, text, className) => {
   const n = document.createElement(tag);
@@ -122,7 +123,7 @@ function setReply(message, force = false) {
   nonce = null;
   replyLabel.hidden = !message;
   replyCancel.hidden = !message;
-  replyLabel.textContent = message ? "正在回复 " + message.member + "：" + message.body.slice(0, 50) : "";
+  replyLabel.textContent = message ? "正在回复 " + displayName(message.member) + "：" + message.body.slice(0, 50) : "";
   if (message) input.focus();
 }
 async function open(day, button) {
@@ -167,11 +168,11 @@ async function load(quiet) {
     for (const message of rows) {
       const item = node("li", null, message.mine ? "message-bubble mine" : "message-bubble");
       const meta = node("div", null, "message-meta");
-      meta.append(node("strong", message.mine ? "我" : message.member), node("time", new Date(message.createdAt).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Shanghai" })));
+      meta.append(node("strong", message.mine ? "我" : displayName(message.member)), node("time", new Date(message.createdAt).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Shanghai" })));
       item.append(meta);
       if (message.replyTo) {
         const parent = rows.find((x) => x.id === message.replyTo);
-        item.append(node("blockquote", parent && !parent.deleted ? parent.member + "：" + parent.body.slice(0, 90) : "回复的留言已撤回"));
+        item.append(node("blockquote", parent && !parent.deleted ? displayName(parent.member) + "：" + parent.body.slice(0, 90) : "回复的留言已撤回"));
       }
       item.append(node("p", message.deleted ? "这句话已撤回" : message.body));
       if (!message.deleted) {

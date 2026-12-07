@@ -45,14 +45,17 @@ function createReportHandler({ client, env, fetcher = fetch }) {
       const input = await request.json().catch(() => ({}));
       if (input.mode === "diagnostic") {
         const lease = await rpc("cf_daily_report_diagnostic_claim");
-        if (!lease) return json({ state: "budget_or_disabled" }, 429);
+        if (!lease || provider!=="deepseek" || !await rpc("cf_ai_reserve",{p_lease:lease})) return json({ state: "budget_or_disabled" }, 429);
         const response = await fetcher(config.endpoint, { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, signal: AbortSignal.timeout(45e3), body: JSON.stringify({ model, store: false, max_output_tokens: 128, input: [{role:"user", content:[{type:"input_text", text:"Read the large number in this synthetic test card. Return it as number; if unreadable return -1. Do not guess."},{type:"input_image", image_url:diagnosticImage, detail:"high"}]}], text: { format: { type: "json_schema", name: "synthetic_check", strict: true, schema: { type: "object", properties: { number: { type: "integer" } }, required: ["number"], additionalProperties: false } } } }) });
         if (!response.ok) return json({ state: "provider_error", status: response.status, code: (await providerError(response)).code }, 502);
-        const value = await response.json(), text = value.output?.flatMap((i) => i.content || []).filter((p) => p.type === "output_text").map((p) => p.text).join("");
+        const value = await response.json();
+        await rpc("cf_ai_settle",{p_lease:lease,p_input:value.usage?.input_tokens??null,p_output:value.usage?.output_tokens??null});
+        const text = value.output?.flatMap((i) => i.content || []).filter((p) => p.type === "output_text").map((p) => p.text).join("");
         const ok = value.status === "completed" && JSON.parse(text || "null")?.number === 42;
         await client.from("cf_daily_ai_attempts").update({ input_tokens: value.usage?.input_tokens || 0, output_tokens: value.usage?.output_tokens || 0, response_id: value.id }).eq("lease", lease);
         return json({ state: ok ? "synthetic_vision_verified" : "invalid_response", provider, model }, ok ? 200 : 502);
       }
+      if(provider!=="deepseek")return json({state:"provider_requires_budget_review"},503);
       await rpc("cf_daily_report_enqueue");
       const removed = await cleanup();
       const job = await rpc("cf_daily_report_claim");
@@ -61,7 +64,7 @@ function createReportHandler({ client, env, fetcher = fetch }) {
       try {
         const content = [{ type: "input_text", text: JSON.stringify({ day: job.day, member: job.member, tasks: { sleep: job.tasks?.sleep, meals: Object.fromEntries(Object.entries(job.tasks?.meal_entries || {}).map(([k, v]) => [k, { notes: v.notes, skipped: v.skipped, photoCount: v.photos?.length || 0 }])), activity: job.tasks?.activity, period: job.tasks?.period, condition: job.tasks?.condition }, history: job.history }) }];
         const photos = [];
-        for (const kind of ["breakfast", "lunch", "dinner"]) for (const path of job.tasks?.meal_entries?.[kind]?.photos || []) photos.push({ kind, path });
+        for (const kind of ["breakfast", "lunch", "dinner", "snack"]) for (const path of job.tasks?.meal_entries?.[kind]?.photos || []) photos.push({ kind, path });
         for (const path of job.tasks?.weight_photos || []) photos.push({ kind: "weight", path });
         for (const path of job.tasks?.meal_photos || []) photos.push({ kind: "legacy-meal", path });
         if (photos.length > 21) throw Object.assign(Error("image_limit"), { retry: false });
@@ -77,9 +80,11 @@ function createReportHandler({ client, env, fetcher = fetch }) {
           throw Object.assign(Error(failure.jobCode), { retry: failure.retry });
         }
         const body = await response.json();
+        await rpc("cf_ai_settle",{p_lease:job.lease,p_input:body.usage?.input_tokens??null,p_output:body.usage?.output_tokens??null});
         if (body.status !== "completed") throw Object.assign(Error("incomplete_response"), { retry: false });
         const output = body.output?.flatMap((item) => item.content || []).filter((part) => part.type === "output_text").map((part) => part.text).join("");
         const analysis = JSON.parse(output || "null"), report = buildReport(job, analysis);
+        report.mealEnergy=job.mealEnergy||[];
         await rpc("cf_daily_report_finish", { ...args, p_report: report, p_input: body.usage?.input_tokens || 0, p_output: body.usage?.output_tokens || 0, p_response: body.id });
         return json({ state: report.needsReview ? "needs_review" : "ready", removed: removed + await cleanup() });
       } catch (error) {
