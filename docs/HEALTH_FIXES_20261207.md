@@ -54,3 +54,7 @@
 在 Supabase Edge Function Secrets 设置 `DEEPSEEK_API_KEY` 和 `DAILY_REPORT_PROVIDER=deepseek`。保留原 `OPENAI_API_KEY`。切回时只将 `DAILY_REPORT_PROVIDER` 改为 `openai`；缺少某服务密钥时停止，不自动向另一服务发送私人图片或产生另一服务费用。可选模型环境变量分别为 `DEEPSEEK_REPORT_MODEL` / `DAILY_REPORT_MODEL`，非已验证模型会拒绝调用。密钥必须留在服务端，不能发到聊天/前端/仓库。接口切换不会重置调用预算。
 
 配置完成后先用一次合成诊断验证；成功前AI预算保持关闭，不自动清理原始打卡。明天是否能领到 OpenAI 额度仍以实际账号页面及连通结果为准，不能先行假定成功并定时盲切。
+
+2026-12-07 配置联调发现服务商字段误填了凭据，readiness曾回显无效配置值。已立即部署白名单脱敏：provider仅返回openai/deepseek/unsupported，非白名单model不回显。已提醒撤销误填凭据并更换；不在文档或仓库保存实际值。自动AI开关仍为false。诊断改为独立生成的数字PNG卡，模型必须读对图中数字才能判图像通道验证成功；期望数字不提供在文字提示中，不读取任何用户照片、打卡或触发清理。尚待用户修正服务端配置后做实际联调。
+
+2026-12-07 DeepSeek Secrets修正后，线上readiness确认deepseek/deepseek-flash已配置。受保护的合成PNG诊断请求19返回HTTP200、synthetic_vision_verified，模型正确读出未在文本提示中提供的数字。没有读取用户打卡或私人照片。随后开启AI预算并恢复五分钟定时器，仍受每天6次/月100次/报告最多3次限制。此证据仅确认真实图片输入和结构输出通道，不代表真实饮食、体测与完整日报业务质量已验收。OpenAI仍需实际领取额度后验证再切回。

@@ -40,3 +40,25 @@ test('missing DeepSeek credentials never fall back to paid OpenAI calls',async()
  const {providerFailure}=await import('../supabase/functions/daily-health-report/report-rules.mjs');
  assert.equal(providerFailure(402,{}).retry,false);assert.equal(providerFailure(402,{}).jobCode,'provider_quota');
 });
+test('readiness never reflects accidentally pasted secret values or prototype names',async()=>{
+ const {createReportHandler}=await mod;
+ for(const settings of [{DAILY_REPORT_PROVIDER:'synthetic-secret-wrong-field'},{DAILY_REPORT_PROVIDER:'__proto__'},{DAILY_REPORT_PROVIDER:'openai',DAILY_REPORT_MODEL:'synthetic-secret-wrong-model'}]){
+  const f=setup(),handler=createReportHandler({client:f.client,env:n=>settings[n],fetcher:f.fetcher});
+  const text=await (await handler(new Request('https://synthetic.invalid'))).text();
+  assert.equal(text.includes('synthetic-secret'),false);assert.equal(text.includes('__proto__'),false);
+ }
+});
+test('vision diagnostic verifies the unseen card number without reading or cleaning user records',async()=>{
+ const {createReportHandler}=await mod;
+ for(const number of [42,17]){
+  const f=setup(),originalRpc=f.client.rpc,originalFrom=f.client.from;
+  f.client.rpc=async(name,args)=>name==='cf_daily_report_diagnostic_claim'?{data:'synthetic-diagnostic-lease'}:originalRpc(name,args);
+  f.client.from=name=>name==='cf_daily_ai_attempts'?{update:()=>({eq:async()=>({})})}:originalFrom(name);
+  let requestBody;
+  const fetcher=async(url,options)=>{requestBody=JSON.parse(options.body);return new Response(JSON.stringify({status:'completed',id:'synthetic-diagnostic',output:[{content:[{type:'output_text',text:JSON.stringify({number})}]}]}));};
+  const result=await createReportHandler({client:f.client,env:n=>({DAILY_REPORT_PROVIDER:'deepseek',DEEPSEEK_API_KEY:'synthetic-key'})[n],fetcher})(new Request('https://synthetic.invalid',{method:'POST',headers:{'x-report-worker-key':'synthetic-token'},body:'{"mode":"diagnostic"}'}));
+  assert.equal((await result.json()).state,number===42?'synthetic_vision_verified':'invalid_response');
+  assert.equal(requestBody.input[0].content[0].text.includes('42'),false);assert.ok(requestBody.input[0].content[1].image_url.startsWith('data:image/png;base64,'));
+  assert.equal(f.events.some(e=>['cf_daily_report_claim','cf_daily_report_finish','storage-remove'].includes(e.name)),false);
+ }
+});

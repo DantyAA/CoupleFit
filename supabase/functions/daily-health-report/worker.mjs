@@ -1,7 +1,9 @@
+import { diagnosticImage } from "./diagnostic-fixture.mjs";
 import { reportSchema, systemPrompt } from "./schema.mjs";
 import { buildReport, providerFailure } from "./report-rules.mjs";
 function createReportHandler({ client, env, fetcher = fetch }) {
-  const provider = env("DAILY_REPORT_PROVIDER") || "openai";
+  const selectedProvider = env("DAILY_REPORT_PROVIDER") || "openai";
+  const provider = ["openai", "deepseek"].includes(selectedProvider) ? selectedProvider : "unsupported";
   // Official compatible APIs only. Never reuse one provider's key at another host.
   const config = {
     openai: { key: "OPENAI_API_KEY", model: "gpt-4.1-mini", endpoint: "https://api.openai.com/v1/responses" },
@@ -31,7 +33,7 @@ function createReportHandler({ client, env, fetcher = fetch }) {
     return removed;
   }
   return async (request) => {
-    if (request.method === "GET") return json({ configured: Boolean(config && env(config.key)), provider, model, rule: 1 });
+    if (request.method === "GET") return json({ configured: Boolean(config && env(config.key)), provider, model: model === config?.model ? model : null, rule: 1 });
     if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
     try {
       const authorized = await rpc("cf_daily_worker_authorized", { p_token: request.headers.get("x-report-worker-key") || "" });
@@ -44,12 +46,12 @@ function createReportHandler({ client, env, fetcher = fetch }) {
       if (input.mode === "diagnostic") {
         const lease = await rpc("cf_daily_report_diagnostic_claim");
         if (!lease) return json({ state: "budget_or_disabled" }, 429);
-        const response = await fetcher(config.endpoint, { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, signal: AbortSignal.timeout(45e3), body: JSON.stringify({ model, store: false, max_output_tokens: 32, input: "Synthetic connectivity test. Return JSON with ok set to true.", text: { format: { type: "json_schema", name: "synthetic_check", strict: true, schema: { type: "object", properties: { ok: { type: "boolean" } }, required: ["ok"], additionalProperties: false } } } }) });
+        const response = await fetcher(config.endpoint, { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, signal: AbortSignal.timeout(45e3), body: JSON.stringify({ model, store: false, max_output_tokens: 128, input: [{role:"user", content:[{type:"input_text", text:"Read the large number in this synthetic test card. Return it as number; if unreadable return -1. Do not guess."},{type:"input_image", image_url:diagnosticImage, detail:"high"}]}], text: { format: { type: "json_schema", name: "synthetic_check", strict: true, schema: { type: "object", properties: { number: { type: "integer" } }, required: ["number"], additionalProperties: false } } } }) });
         if (!response.ok) return json({ state: "provider_error", status: response.status, code: (await providerError(response)).code }, 502);
         const value = await response.json(), text = value.output?.flatMap((i) => i.content || []).filter((p) => p.type === "output_text").map((p) => p.text).join("");
-        const ok = value.status === "completed" && JSON.parse(text || "null")?.ok === true;
+        const ok = value.status === "completed" && JSON.parse(text || "null")?.number === 42;
         await client.from("cf_daily_ai_attempts").update({ input_tokens: value.usage?.input_tokens || 0, output_tokens: value.usage?.output_tokens || 0, response_id: value.id }).eq("lease", lease);
-        return json({ state: ok ? "synthetic_verified" : "invalid_response", model }, ok ? 200 : 502);
+        return json({ state: ok ? "synthetic_vision_verified" : "invalid_response", provider, model }, ok ? 200 : 502);
       }
       await rpc("cf_daily_report_enqueue");
       const removed = await cleanup();
