@@ -129,3 +129,7 @@
 逐餐AI：保存后分析、内容散列复用、份量核对、编辑后旧估算退出合计。正式日报保留估算快照。两人共用¥30/月服务端原子预留；调用次数不是保存次数。实现及价格来源见 MEAL_FEEDBACK_AND_PAIR_PROFILES.md。
 
 本机验证：34项iPhone WebKit/Android Chromium浏览器检查，19项Node规则/处理器检查，以及隔离PostgreSQL事务/权限/费用约束。云端部署和CI结果在完成后补记；不使用真实健康数据进行联调。
+
+云端已部署：迁移20261207084828、20261207084834；daily-health-report v15、meal-feedback v2。新的用户接口在函数体内用auth.getUser校验JWT，未登录POST返回unauthorized；预算claim仅service_role可执行。审计新增RLS无策略提示对应关闭直接表权限的RPC私有表；受控security-definer调用为预期，绑定检查与匿名拒绝已验证。原有泄露密码保护未启用告警未改动，见 https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection 。
+
+用户追加：名称为「假装自律」，功能文案按提供图片统一。热量直接采用LLM返回的估算区间，取消份量假设展示和手动核对步骤。为此更新了餐食JSON schema及日报展示。现场发现视觉探针128输出token被默认思考耗尽，按官方参数设为非思考模式并用合成图片重验，不降低校验标准。

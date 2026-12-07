@@ -1,10 +1,10 @@
 {
-  "name": "CoupleFit 夫妻健康挑战",
-  "short_name": "CoupleFit",
+  "name": "假装自律",
+  "short_name": "假装自律",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#151223",
-  "theme_color": "#151223",
+  "background_color": "#fff9f0",
+  "theme_color": "#fff9f0",
   "icons": [
     {
       "src": "icon-192.png",
@@ -20,5 +20,6 @@
     }
   ],
   "id": "./",
-  "scope": "./"
+  "scope": "./",
+  "description": "夫妻科学减脂与电子宠物饲养协会。自律不一定是真的，想瘦绝对是真的。"
 }

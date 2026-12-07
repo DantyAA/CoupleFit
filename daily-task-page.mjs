@@ -17,7 +17,7 @@ const recordMonth=get('recordMonth');
 const historyPanel=get('pairRecordResults');
 let backend, current, celebrationTimer, editVersion=0, loadVersion=0, pending=false, accountVersion=0;
 const photoTypes=['image/jpeg','image/png','image/webp'];
-const groups=Object.entries({...FOOD_ENTRIES,weight:'体重与体脂截图'}).map(([key,label])=>{
+const groups=Object.entries({...FOOD_ENTRIES,weight:'面对现实 · 体重与体脂截图'}).map(([key,label])=>{
   const item=document.createElement(key==='weight'?'div':'details');item.className='task-photo-group';
   item.dataset.kind=key;
   const weight=key==='weight',snack=key==='snack';

@@ -19,7 +19,7 @@ export function renderDailyReport(row){
  root.append(element('p',row.status==='ready'?(row.cleanupPending?'正式日报已保存 · 原图清理中':'正式日报已保存 · 原始资料已清理'):(state[row.status]||'状态待确认')+' · 原始打卡和图片保留','report-status'));
  if(!r){table(root,'生成进度',['项目','当前状态'],[['尝试次数',row.attempts??0],['处理状态',row.code==='provider_quota'?'API 额度或使用上限需核对':'等待后台处理'],['原始资料','保留']]);return root;}
  root.append(element('p',(row.day||'')+' / '+(displayName(row.member)||''),'report-kicker'),element('h2','每日健康报告'));
- if(r.mealEnergy?.length){const food=reportSection(root,'逐餐热量估算与核对');table(food,'当天已识别饮食',['餐次','整餐估算 kcal','核对状态','份量假设'],r.mealEnergy.map(x=>[labels[x.kind]||x.kind,x.result?.minKcal==null?'无法可靠估算':x.result.minKcal+'–'+x.result.maxKcal,x.confirmed?'本人已核对':'尚未核对',x.result?.assumptions||'—']));}
+ if(r.mealEnergy?.length){const food=reportSection(root,'逐餐热量');table(food,'当天已识别饮食',['餐次','整餐估算 kcal','来源','识别食物'],r.mealEnergy.map(x=>[labels[x.kind]||x.kind,x.result?.minKcal==null?'无法可靠估算':x.result.minKcal+'–'+x.result.maxKcal,'LLM 识别估算',(x.result?.foods||[]).join('、')||'—']));}
  const overview=element('details',null,'report-overview');overview.append(element('summary','展开 AI 观察摘要'),element('p','AI 日报 · '+(r.analysis?.summary||'暂无摘要')));root.append(overview);
  const metrics=element('dl',null,'report-metrics');
  for(const [label,value,note] of [
