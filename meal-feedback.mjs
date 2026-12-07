@@ -37,5 +37,5 @@ async function refreshEnergy(analyze=false){const host=backend,day=snapshot?.day
  }catch{if(host===backend&&v===version){energyState='failed';paint();}}
 }
 export async function analyzeSavedMeals(){const v=version;batch=true;clearTimeout(energyTimer);try{for(const kind of Object.keys(FOOD_ENTRIES)){if(v!==version)return;const source=snapshot?.tasks?.meals?.[kind];if(source&&!source.skipped&&(source.photos?.length||source.notes))await analyze(kind);}}finally{if(v===version){batch=false;void refreshEnergy(true);}}}
-export function setMealFeedbackSnapshot(value){snapshot=value;dirty.clear();energy=null;energyState='missing';paint();void load();clearTimeout(energyTimer);energyTimer=setTimeout(()=>{if(!batch)void refreshEnergy(true);},800);}
+export function setMealFeedbackSnapshot(value){snapshot=value;rows=[];dirty.clear();energy=null;energyState='missing';paint();void load();clearTimeout(energyTimer);energyTimer=setTimeout(()=>{if(!batch)void analyzeSavedMeals();},800);}
 export function setMealFeedbackBackend(value){clearTimeout(energyTimer);energy=null;energyState='missing';energyBusy=false;batch=false;backend=value;snapshot=null;++version;rows=[];budget=null;busy=new Set();dirty=new Set();queued=new Set();notice='';paint();}
