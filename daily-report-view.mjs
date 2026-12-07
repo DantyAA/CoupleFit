@@ -12,7 +12,7 @@ function table(parent,title,columns,rows){
  const body=element('tbody');for(const row of rows){const tr=element('tr');row.forEach((value,index)=>{const cell=element(index===0?'th':'td',value??'—');if(index===0)cell.scope='row';tr.append(cell);});body.append(tr);}t.append(body);region.append(t);parent.append(region);return t;
 }
 function reportSection(root,title){
- const section=element('details',null,'report-section');section.append(element('summary',title));root.append(section);return section;
+ const section=element('details',null,'report-section');section.open=true;section.append(element('summary',title));root.append(section);return section;
 }
 export function renderDailyReport(row){
  const root=element('div',null,'report-body'),r=row.report;
@@ -20,10 +20,18 @@ export function renderDailyReport(row){
  root.append(element('p',row.status==='ready'?(row.cleanupPending?'正式日报已保存 · 原图清理中':'正式日报已保存 · 原始资料已清理'):(state[row.status]||'状态待确认')+' · 原始打卡和图片保留','report-status'));
  if(!r){table(root,'生成进度',['项目','当前状态'],[['尝试次数',row.attempts??0],['处理状态',row.code==='provider_quota'?'API 额度或使用上限需核对':row.status==='failed'?'本次处理已失败':state[row.status]||'等待后台处理'],['原始资料','保留']]);return root;}
  root.append(element('p',(row.day||'')+' / '+(displayName(row.member)||''),'report-kicker'),element('h2','每日健康报告'));
- if(r.sleepSessions?.length){const section=reportSection(root,'睡眠时间与小睡');table(section,'实际记录的睡眠时间',['类型','入睡','起床'],r.sleepSessions.map(s=>[s.kind==='night'?'主要睡眠':'小睡',s.start.replace('T',' '),s.end.replace('T',' ')]));}
- if(r.energyExpenditure){const section=reportSection(root,'综合消耗账本'),e=energyBalance({},[],row.member,new Set(),r.energyExpenditure);table(section,'全天消耗预估',['类别','估算 kcal'],[['日常消耗（含基础代谢）',energyRange(e.natural)],['运动额外消耗',energyRange(e.exercise)],['全天总消耗',energyRange(e.total)]]);section.append(element('p',r.energyExpenditure.evidence));}
- if(r.mealEnergy?.length){const food=reportSection(root,'逐餐热量');table(food,'当天已识别饮食',['餐次','整餐估算 kcal','来源','识别食物'],r.mealEnergy.map(x=>[labels[x.kind]||x.kind,x.result?.minKcal==null?'无法可靠估算':x.result.minKcal+'–'+x.result.maxKcal,'LLM 识别估算',(x.result?.foods||[]).join('、')||'—']));}
- const overview=element('details',null,'report-overview');overview.open=true;overview.append(element('summary','AI 观察摘要'),element('p','AI 日报 · '+(r.analysis?.summary||'暂无摘要')));root.append(overview);
+ const fullSummary=r.analysis?.summary?.trim()||'';
+ const firstPoint=fullSummary.match(/^[^。！？\n]+[。！？]?/)?.[0]||fullSummary;
+ const brief=firstPoint.length>86?firstPoint.slice(0,85)+'…':firstPoint;
+ root.append(element('p',brief||'暂无分析结论','report-brief'));
+ const details=element('details',null,'report-overview');
+ const toggle=element('summary','？','assessment-help');toggle.setAttribute('aria-label','完整健康分析');toggle.title='完整健康分析';
+ details.append(toggle);root.append(details);
+ const remaining=fullSummary.startsWith(brief)?fullSummary.slice(brief.length).trim():fullSummary;
+ if(remaining)details.append(element('p',remaining,'report-analysis-text'));
+ if(r.sleepSessions?.length){const section=reportSection(details,'睡眠时间与小睡');table(section,'实际记录的睡眠时间',['类型','入睡','起床'],r.sleepSessions.map(s=>[s.kind==='night'?'主要睡眠':'小睡',s.start.replace('T',' '),s.end.replace('T',' ')]));}
+ if(r.energyExpenditure){const section=reportSection(details,'综合消耗账本'),e=energyBalance({},[],row.member,new Set(),r.energyExpenditure);table(section,'全天消耗预估',['类别','估算 kcal'],[['日常消耗（含基础代谢）',energyRange(e.natural)],['运动额外消耗',energyRange(e.exercise)],['全天总消耗',energyRange(e.total)]]);section.append(element('p',r.energyExpenditure.evidence));}
+ if(r.mealEnergy?.length){const food=reportSection(details,'逐餐热量');table(food,'当天已识别饮食',['餐次','整餐估算 kcal','来源','识别食物'],r.mealEnergy.map(x=>[labels[x.kind]||x.kind,x.result?.minKcal==null?'无法可靠估算':x.result.minKcal+'–'+x.result.maxKcal,'LLM 识别估算',(x.result?.foods||[]).join('、')||'—']));}
  const scoredPoints=Object.values(r.management?.parts||{}).reduce((sum,part)=>sum+(part.points??0),0);
  const scoreText=r.management?.score!=null?num(r.management.score)+'/100':r.management?.coverage>0?num(scoredPoints)+'/'+num(r.management.coverage)+'（已评分项目）':'证据不足';
  const metrics=element('dl',null,'report-metrics');
@@ -32,22 +40,23 @@ export function renderDailyReport(row){
   ['评分证据覆盖',r.management?.coverage==null?'—':num(r.management.coverage)+'%','营养 / 活动 / 睡眠 / 调整'],
   ['本人确认评分',r.confirmedManagement?.score==null?'未确认':num(r.confirmedManagement.score)+'/100','独立保留本人确认结果'],
   ['睡眠记录',r.sleep==null?'未记录':num(r.sleep)+' 小时','记录时长不等于睡眠质量']
- ]){const item=element('div');item.append(element('dt',label),element('dd',value),element('small',note));metrics.append(item);}root.append(metrics);
- const evidence=reportSection(root,'评分依据');
+ ]){const item=element('div');item.append(element('dt',label),element('dd',value),element('small',note));metrics.append(item);}details.append(metrics);
+ const evidence=reportSection(details,'评分依据');
  table(evidence,'健康管理评分明细',['维度','权重','得分','证据状态','依据'],Object.entries(parts).map(([key,label])=>{const p=r.management?.parts?.[key];return [label,(p?.weight??{nutrition:30,activity:30,sleep:25,adaptation:15}[key])+'%',p?.points==null?'待评':num(p.points),stateLabels[p?.state]||'证据不足',r.analysis?.reasons?.[key]||'尚无可靠依据'];}));
  const m=r.measurement||{},originalWeight=m.weight!=null&&['kg','jin'].includes(m.unit)?m.weight*(m.unit==='jin'?.5:1):null;
- const cachedWeight=r.energyExpenditure?.weightKg;
+ const cachedWeight=r.energyExpenditure?.weightKg,cachedFat=r.energyExpenditure?.bodyFat;
+ const bodyFat=m.bodyFat??(Number.isFinite(cachedFat)&&cachedFat>=1&&cachedFat<=75?cachedFat:null);
  const weightKg=originalWeight??(Number.isFinite(cachedWeight)&&cachedWeight>0?cachedWeight:null);
- const body=reportSection(root,'体测与趋势');body.open=weightKg!=null;
+ const body=reportSection(details,'体测与趋势');body.open=weightKg!=null;
  table(body,'体测截图识别',['指标','识别结果','单位 / 说明'],[
   ['体重',m.weight==null?(weightKg==null?'未识别':num(weightKg)):num(m.weight),m.weight==null&&weightKg!=null?'kg（复用体测识别）':m.unit==='jin'?'斤（原图单位）':m.unit==='kg'?'kg（原图单位）':'单位待核对'],
-  ['体重（统一单位）',num(weightKg),'kg · 1 斤 = 0.5 kg'],['体脂率',num(m.bodyFat),'%'],
-  ['脂肪量（估算）',weightKg!=null&&m.bodyFat!=null?num(weightKg*m.bodyFat/100):'—','kg · 体重 × 体脂率，非独立测量'],
+  ['体重（统一单位）',num(weightKg),'kg · 1 斤 = 0.5 kg'],['体脂率',num(bodyFat),m.bodyFat==null&&bodyFat!=null?'%（复用体测识别）':'%'],
+  ['脂肪量（估算）',weightKg!=null&&bodyFat!=null?num(weightKg*bodyFat/100):'—','kg · 体重 × 体脂率，非独立测量'],
   ['骨骼肌量',num(m.skeletalMuscle),'kg · 只采用明确公斤读数'],['身体水分',num(m.water),'%'],
   ['识别置信度',typeof m.confidence==='number'?num(m.confidence*100,0)+'%':'—','模型自评，不能替代人工核对'],
   ...(row.member==='女方'?[['当前状态',r.period==='on'?'生理期中':'非生理期','未手动填写时按非生理期显示']]:[])
  ]);
- const meals=r.analysis?.meals||[],food=reportSection(root,'三餐观察');
+ const meals=r.analysis?.meals||[],food=reportSection(details,'三餐观察');
  const mealFoods=key=>r.mealEnergy?.find(x=>x.kind===key)?.result?.foods||[];
  food.open=Object.keys(labels).some(key=>mealFoods(key).length||meals.some(x=>x.meal===key&&x.foods?.length));
  table(food,'三餐图像观察',['餐次','可辨识食物','识别来源 / 置信度'],Object.entries(labels).map(([key,label])=>{const meal=meals.find(x=>x.meal===key);return [label,meal?.foods?.join('、')||mealFoods(key).join('、')||(r.mealRecordStatus?.[key]?.skipped?'已记录未吃':'无可用识别结果'),meal?.foods?.length?(typeof meal.confidence==='number'?num(meal.confidence*100,0)+'%':'—'):mealFoods(key).length?'复用逐餐识别':'—'];}));
@@ -59,8 +68,8 @@ export function renderDailyReport(row){
  ]);
  body.append(element('p',f.reason||'暂缺可靠趋势证据，不判胜负。','report-note'));
  const uncertainties=(r.analysis?.uncertainties||[]).filter(reason=>!Object.keys(labels).some(key=>mealFoods(key).length&&reason===key+'餐图尚未得到完整识别，请保留原图复核。'));
- if(uncertainties.length){const block=element('section',null,'report-review');block.append(element('h3','数据说明'));const list=element('ul');for(const reason of uncertainties)list.append(element('li',reason));block.append(list);root.append(block);}
- const plan=reportSection(root,'明日安排与买菜清单');
+ if(uncertainties.length){const block=element('section',null,'report-review');block.append(element('h3','数据说明'));const list=element('ul');for(const reason of uncertainties)list.append(element('li',reason));block.append(list);details.append(block);}
+ const plan=reportSection(details,'明日安排与买菜清单');
  const shopping=new Map();
  for(const meal of r.nextDay?.meals||[]){
   const section=element('section',null,'report-recipe');section.append(element('h3','次日'+(labels[meal.meal]||'餐食')+' · '+(meal.name||'待补充')));
@@ -70,6 +79,6 @@ export function renderDailyReport(row){
  if(shopping.size)table(plan,'四人份买菜清单',['食材','三餐合计用量','单位'],[...shopping].map(([name,grams])=>[name,num(grams,0),'g']));
  table(plan,'次日生活安排',['项目','建议'],[['活动与恢复',r.nextDay?.activity||'待补充'],['睡眠',r.nextDay?.sleep||'待补充'],['个体适配',r.nextDay?.adaptation||'待补充']]);
  plan.append(element('p','食材克数为四人合计建议量；按食欲、过敏和身体情况调整。','report-note'));
- root.append(element('p',r.disclaimer||'AI 辅助报告可能出错，不是医疗诊断。','report-disclaimer'));
+ details.append(element('p',r.disclaimer||'AI 辅助报告可能出错，不是医疗诊断。','report-disclaimer'));
  return root;
 }

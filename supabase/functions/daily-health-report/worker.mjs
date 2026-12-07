@@ -90,7 +90,7 @@ function createReportHandler({ client, env, fetcher = fetch }) {
           analysis.measurement = {weight:null,unit:null,bodyFat:null,skeletalMuscle:null,water:null,confidence:0};
           if (!job.mealEnergy?.length && analysis.answers) analysis.answers.nutrition = "review";
           if (!job.mealEnergy?.length && analysis.reasons) analysis.reasons.nutrition = "暂无可用的逐餐图像识别结果。";
-          if (Array.isArray(analysis.uncertainties)) analysis.uncertainties = ["日报综合了全天文字记录及已有逐餐分析，原图保留。", ...analysis.uncertainties.slice(0,19)];
+
         }
         const report = buildReport(job, analysis);
         report.mealEnergy=job.mealEnergy||[];
