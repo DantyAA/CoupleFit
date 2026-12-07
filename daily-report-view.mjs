@@ -18,7 +18,7 @@ export function renderDailyReport(row){
  const root=element('div',null,'report-body'),r=row.report;
  const state={queued:'等待生成',processing:'AI 分析中',retry:'等待重试',failed:'生成失败',needs_review:'待复核'};
  root.append(element('p',row.status==='ready'?(row.cleanupPending?'正式日报已保存 · 原图清理中':'正式日报已保存 · 原始资料已清理'):(state[row.status]||'状态待确认')+' · 原始打卡和图片保留','report-status'));
- if(!r){table(root,'生成进度',['项目','当前状态'],[['尝试次数',row.attempts??0],['处理状态',row.code==='provider_quota'?'API 额度或使用上限需核对':'等待后台处理'],['原始资料','保留']]);return root;}
+ if(!r){table(root,'生成进度',['项目','当前状态'],[['尝试次数',row.attempts??0],['处理状态',row.code==='provider_quota'?'API 额度或使用上限需核对':row.status==='failed'?'本次处理已失败':state[row.status]||'等待后台处理'],['原始资料','保留']]);return root;}
  root.append(element('p',(row.day||'')+' / '+(displayName(row.member)||''),'report-kicker'),element('h2','每日健康报告'));
  if(r.sleepSessions?.length){const section=reportSection(root,'睡眠时间与小睡');table(section,'实际记录的睡眠时间',['类型','入睡','起床'],r.sleepSessions.map(s=>[s.kind==='night'?'主要睡眠':'小睡',s.start.replace('T',' '),s.end.replace('T',' ')]));}
  if(r.energyExpenditure){const section=reportSection(root,'综合消耗账本'),e=energyBalance({},[],row.member,new Set(),r.energyExpenditure);table(section,'全天消耗预估',['类别','估算 kcal'],[['日常消耗（含基础代谢）',energyRange(e.natural)],['运动额外消耗',energyRange(e.exercise)],['全天总消耗',energyRange(e.total)]]);section.append(element('p',r.energyExpenditure.evidence));}
