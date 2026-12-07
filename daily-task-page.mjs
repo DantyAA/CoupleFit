@@ -66,8 +66,8 @@ function paintPhotoCount(group){
   paintMealProgress();
 }
 
-const catHead='<span class="meal-cat-portrait"><img src="./assets/ui/meal-cat-head.webp" width="72" height="72" alt="" decoding="async"></span>';
-get('mealCatProgress').innerHTML=Object.entries(MEALS).map(([key,label])=>`<span class="meal-cat" data-meal-cat="${key}" role="img" aria-label="${label}：待记录">${catHead}<span>${label}</span><b aria-hidden="true"></b></span>`).join('');
+const catHead='<span class="meal-cat-portrait"><img src="./assets/ui/meal-cat-head.webp" width="28" height="28" alt="" decoding="async"></span>';
+get('mealCatProgress').innerHTML=Object.entries(MEALS).map(([key,label])=>`<span class="meal-cat" data-meal-cat="${key}" role="img" aria-label="${label}：待记录">${catHead}<b aria-hidden="true"></b></span>`).join('');
 function paintMealProgress(){
  let saved=0,drafts=0;
  for(const group of groups){
