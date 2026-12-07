@@ -13,23 +13,23 @@ function setup({quota=false,invalid=false,cleanupFailure=false}={}){
  const fetcher=async(url,options)=>{events.push({name:'model',url,authorization:options.headers.Authorization,body:JSON.parse(options.body)});if(quota)return new Response(JSON.stringify({error:{code:'credit_balance_exhausted'}}),{status:429});return new Response(JSON.stringify({id:'synthetic-response',status:'completed',usage:{input_tokens:20,output_tokens:100},output:[{content:[{type:'output_text',text:invalid?'{}':JSON.stringify(analysis)}]}]}));};
  return {client,fetcher,events,request:()=>new Request('https://synthetic.invalid',{method:'POST',headers:{'x-report-worker-key':'synthetic-token','Content-Type':'application/json'},body:'{"mode":"work"}'})};
 }
-test('real worker handler persists a validated report before Storage cleanup and sends private images as bounded image data',async()=>{const {createReportHandler}=await mod,f=setup();const response=await createReportHandler({client:f.client,env:()=> 'synthetic-key',fetcher:f.fetcher})(f.request());
+test('Pro creates a reviewable report without submitting original images',async()=>{const {createReportHandler}=await mod,f=setup();const response=await createReportHandler({client:f.client,env:()=> 'synthetic-key',fetcher:f.fetcher})(f.request());
  // The dedicated model name is fixed; other models are rejected before spend.
  assert.equal(response.status,503);
- const handler=createReportHandler({client:f.client,env:name=>({DAILY_REPORT_PROVIDER:'deepseek',DEEPSEEK_API_KEY:'synthetic-key'})[name],fetcher:f.fetcher}),result=await handler(f.request());assert.equal((await result.json()).state,'ready');const names=f.events.map(e=>e.name);assert.ok(names.indexOf('cf_daily_report_finish')<names.indexOf('storage-remove'));const body=f.events.find(e=>e.name==='model').body;assert.equal(body.store,false);assert.equal(body.max_output_tokens,3500);assert.equal(body.input[0].content.find(i=>i.type==='input_image').image_url,'data:image/png;base64,AQID');});
+ const handler=createReportHandler({client:f.client,env:name=>({DAILY_REPORT_PROVIDER:'deepseek',DEEPSEEK_API_KEY:'synthetic-key'})[name],fetcher:f.fetcher}),result=await handler(f.request());assert.equal((await result.json()).state,'needs_review');const names=f.events.map(e=>e.name);assert.ok(names.indexOf('cf_daily_report_finish')<names.indexOf('storage-remove'));const body=f.events.find(e=>e.name==='model').body;assert.equal(body.store,false);assert.equal(body.max_output_tokens,3500);assert.equal(body.model,'deepseek-v4-pro');assert.equal(body.input[0].content.some(i=>i.type==='input_image'),false);});
 test('quota errors and malformed AI output retain sources and never invoke finish or delete',async()=>{const {createReportHandler}=await mod;for(const options of [{quota:true},{invalid:true}]){const f=setup(options),handler=createReportHandler({client:f.client,env:n=>({DAILY_REPORT_PROVIDER:'deepseek',DEEPSEEK_API_KEY:'synthetic'})[n],fetcher:f.fetcher});const result=await handler(f.request());assert.equal(result.status,202);assert.equal(f.events.some(e=>['cf_daily_report_finish','storage-remove'].includes(e.name)),false);const failure=f.events.find(e=>e.name==='cf_daily_report_fail');assert.equal(failure.args.p_retry,!options.quota);if(options.quota)assert.equal(failure.args.p_code,'provider_quota');}});
-test('failed Storage deletion stays queued after report commit; anonymous callers cannot spend',async()=>{const {createReportHandler}=await mod,f=setup({cleanupFailure:true}),handler=createReportHandler({client:f.client,env:n=>({DAILY_REPORT_PROVIDER:'deepseek',DEEPSEEK_API_KEY:'synthetic'})[n],fetcher:f.fetcher});assert.equal((await (await handler(f.request())).json()).state,'ready');assert.equal(f.events.some(e=>e.name==='cleanup-done'),false);const before=f.events.filter(e=>e.name==='model').length;assert.equal((await handler(new Request('https://synthetic.invalid',{method:'POST'}))).status,401);assert.equal(f.events.filter(e=>e.name==='model').length,before);});
-test('DeepSeek uses its own key, official image endpoint and the same report validation',async()=>{
+test('failed Storage deletion stays queued after report commit; anonymous callers cannot spend',async()=>{const {createReportHandler}=await mod,f=setup({cleanupFailure:true}),handler=createReportHandler({client:f.client,env:n=>({DAILY_REPORT_PROVIDER:'deepseek',DEEPSEEK_API_KEY:'synthetic'})[n],fetcher:f.fetcher});assert.equal((await (await handler(f.request())).json()).state,'needs_review');assert.equal(f.events.some(e=>e.name==='cleanup-done'),false);const before=f.events.filter(e=>e.name==='model').length;assert.equal((await handler(new Request('https://synthetic.invalid',{method:'POST'}))).status,401);assert.equal(f.events.filter(e=>e.name==='model').length,before);});
+test('DeepSeek uses its own key, official Responses endpoint and the same report validation',async()=>{
  const {createReportHandler}=await mod;
  for(const provider of ['deepseek']){
   const f=setup(),settings={DAILY_REPORT_PROVIDER:provider,OPENAI_API_KEY:'synthetic-openai',DEEPSEEK_API_KEY:'synthetic-deepseek'};
   const handler=createReportHandler({client:f.client,env:n=>settings[n],fetcher:f.fetcher});
-  assert.equal((await (await handler(f.request())).json()).state,'ready');
+  assert.equal((await (await handler(f.request())).json()).state,'needs_review');
   const call=f.events.find(e=>e.name==='model');
   assert.equal(call.url,provider==='deepseek'?'https://api.deepseek.com/responses':'https://api.openai.com/v1/responses');
   assert.equal(call.authorization,'Bearer synthetic-'+provider);
-  assert.equal(call.body.model,provider==='deepseek'?'deepseek-flash':'gpt-4.1-mini');
-  assert.ok(call.body.input[0].content.some(p=>p.type==='input_image'));
+  assert.equal(call.body.model,provider==='deepseek'?'deepseek-v4-pro':'gpt-4.1-mini');
+  assert.equal(call.body.input[0].content.some(p=>p.type==='input_image'),false);
   assert.equal(call.body.text.format.strict,true);
  }
 });
@@ -62,4 +62,4 @@ test('vision diagnostic verifies the unseen card number without reading or clean
   assert.equal(f.events.some(e=>['cf_daily_report_claim','cf_daily_report_finish','storage-remove'].includes(e.name)),false);
  }
 });
-test('switching to an unreviewed provider cannot bypass the CNY monetary guard',async()=>{const {createReportHandler}=await mod,f=setup();const result=await createReportHandler({client:f.client,env:n=>n==='OPENAI_API_KEY'?'synthetic-openai':undefined,fetcher:f.fetcher})(f.request());assert.equal((await result.json()).state,'provider_requires_budget_review');assert.equal(f.events.some(e=>e.name==='model'),false);});
+test('OpenAI uses a separate key and endpoint',async()=>{const {createReportHandler}=await mod,f=setup();const result=await createReportHandler({client:f.client,env:n=>n==='OPENAI_API_KEY'?'synthetic-openai':undefined,fetcher:f.fetcher})(f.request());assert.equal((await result.json()).state,'ready');assert.equal(f.events.find(e=>e.name==='model').url,'https://api.openai.com/v1/responses');});

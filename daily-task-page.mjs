@@ -348,9 +348,9 @@ function appendPhotoLinks(host,paths,entry,container){
 }
 function appendDailyReports(reports,container){
  if(!Array.isArray(reports))return;
- const states={queued:'等待生成',processing:'AI 分析中',retry:'等待重试',failed:'生成失败，原始资料保留',needs_review:'请复核，原始资料保留',ready:'正式日报'};
+ const states={queued:'等待生成',processing:'AI 分析中',retry:'等待重试',failed:'生成失败，原始资料保留',needs_review:'日报已生成',ready:'正式日报'};
  for(const row of reports){
-  const detail=document.createElement('details');detail.className='pair-record daily-report';
+  const detail=document.createElement('details');detail.className='pair-record daily-report';detail.open=Boolean(row.report)&&row.day===shanghaiClock().day;
   const summary=document.createElement('summary');summary.append(memberAvatar(row.member),`${displayName(row.member)} · ${states[row.status]||'状态待确认'}`);detail.append(summary);
   detail.append(renderDailyReport(row));
   container.append(detail);
