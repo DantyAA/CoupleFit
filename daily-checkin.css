@@ -218,7 +218,7 @@
   border-color: #afc49f;
 }
 .task-meal-heading button[aria-pressed=true]::before {
-  content: "\2713  ";
+  content: "✓ ";
   font-weight: 700;
 }
 .check-upload {
@@ -742,4 +742,201 @@
   .report-body td {
     padding: 9px 8px;
   }
+}
+.day-message-entry {
+  display: block;
+  margin-top: 18px;
+  background: #faecd9;
+  border: 1px dashed #d7b696;
+  border-radius: 17px;
+  font-size: 12px;
+  color: #805438;
+  min-height: 44px;
+  width: 100%;
+}
+.day-message-dialog {
+  width: min(calc(100% - 28px), 610px);
+  max-height: 88dvh;
+  border: 1px solid #dfc1a1;
+  border-radius: 29px;
+  background: #fffaf1;
+  color: #594137;
+  padding: 24px;
+  box-shadow: 0 20px 90px #69452833;
+  overscroll-behavior: contain;
+}
+.day-message-dialog::backdrop {
+  background: #523d307a;
+  backdrop-filter: blur(4px);
+}
+.day-message-dialog > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.day-message-dialog h2 {
+  font-size: 20px;
+  margin: 4px 0 0;
+}
+.day-message-dialog small {
+  font-size: 11px;
+}
+.day-message-dialog header button {
+  font-size: 12px;
+  flex: none;
+  background: #fff5e7;
+}
+.message-intro {
+  font-size: 12px;
+  color: #806750;
+  margin: 20px 0;
+}
+.day-message-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: 35dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.message-bubble {
+  max-width: 90%;
+  align-self: flex-start;
+  border: 1px solid #e5d7bd;
+  border-radius: 18px 18px 18px 4px;
+  background: #fffef8;
+  padding: 12px 15px;
+  min-width: 160px;
+}
+.message-bubble.mine {
+  align-self: flex-end;
+  border-color: #e9c8af;
+  background: #ffeadb;
+  border-radius: 18px 18px 4px 18px;
+}
+.message-meta {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #806750;
+}
+.message-bubble p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  margin: 9px 0;
+}
+.message-bubble blockquote {
+  font-size: 11px;
+  border-left: 2px solid #cca37d;
+  padding-left: 9px;
+  margin: 10px 0;
+  color: #806750;
+  overflow-wrap: anywhere;
+}
+.message-bubble-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.message-bubble-actions button {
+  padding: 4px 10px;
+  min-height: 44px;
+  font-size: 11px;
+  background: #fff8ed;
+  border-color: #e4ceb3;
+}
+.message-empty {
+  text-align: center;
+  border: 1px dashed #dcc5a5;
+  border-radius: 20px;
+  padding: 28px 16px;
+  font-size: 13px;
+  color: #806750;
+}
+.message-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.message-controls button {
+  font-size: 12px;
+  padding: 10px 13px;
+}
+.message-controls button[type=submit] {
+  margin-left: auto;
+  background: #a84332;
+  color: #fff9ef;
+  border-color: #a84332;
+}
+.day-message-dialog form {
+  border-top: 1px dashed #dcc4a2;
+  margin-top: 22px;
+  padding-top: 6px;
+}
+.day-message-dialog [role=status] {
+  font-size: 12px;
+  color: #806750;
+  margin: 14px 0 0;
+}
+.message-reply-target {
+  font-size: 12px;
+  background: #f9ecd9;
+  padding: 10px;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.day-message-dialog textarea {
+  font-size: 14px;
+  min-height: 85px;
+}
+@media (max-width: 600px) {
+  .day-message-dialog {
+    padding: 20px;
+    border-radius: 26px;
+  }
+  .day-message-dialog h2 {
+    font-size: 17px;
+  }
+  .day-message-dialog header button {
+    padding: 8px 12px;
+  }
+  .message-controls button {
+    font-size: 11px;
+    padding: 8px 10px;
+  }
+}
+.day-message-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  height: min(760px, 90dvh);
+  max-height: 90dvh;
+  overflow: hidden;
+}
+.day-message-dialog > header,
+.day-message-dialog > .message-intro,
+.day-message-dialog > form {
+  flex: none;
+}
+.day-message-list {
+  flex: 1;
+  min-height: 60px;
+  max-height: none;
+}
+.day-message-dialog form {
+  margin-top: 16px;
+}
+.day-message-dialog textarea {
+  min-height: 76px;
+  height: 76px;
+}
+.day-message-dialog .message-intro {
+  margin: 16px 0;
 }

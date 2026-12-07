@@ -1491,6 +1491,9 @@ function connectDailyTaskBackend(owner,account){
  };
  publishDailyTaskBackend({
   role:member.role,
+  messages:day=>rpc('cf_daily_messages_read',{p_day:day}),
+  sendMessage:(day,body,nonce,replyTo)=>rpc('cf_daily_message_send',{p_day:day,p_body:body,p_nonce:nonce,p_reply_to:replyTo}),
+  deleteMessage:id=>rpc('cf_daily_message_delete',{p_id:id}),
   read:month=>rpc('cf_daily_task_read',{p_month:month+'-01'}),
   records:month=>rpc('cf_daily_pair_records',{p_month:month+'-01'}),
   async photo(path){

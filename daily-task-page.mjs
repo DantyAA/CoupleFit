@@ -1,3 +1,4 @@
+import {setDailyMessageBackend,dayMessageButton} from './daily-messages.mjs';
 import {renderDailyReport} from './daily-report-view.mjs';
 import {PHOTO_ACCEPT,canPreparePhoto,preparePhoto} from './photo-upload.mjs';
 import {MEALS, MEMBERS, REQUIRED_TASKS, evaluateDailyTasks, shanghaiClock} from './health-daily-tasks.mjs';
@@ -285,7 +286,7 @@ function appendDailyReports(reports,container){
  for(const row of reports){
   const detail=document.createElement('details');detail.className='pair-record daily-report';
   const summary=document.createElement('summary');summary.append(memberAvatar(row.member),`${row.member} · ${row.day} · ${states[row.status]||'状态待确认'}`);detail.append(summary);
-  detail.append(renderDailyReport(row));
+  detail.append(renderDailyReport(row),dayMessageButton(row.day));
   container.append(detail);
  }
 }
@@ -323,6 +324,7 @@ async function refreshHistory(){
       }
       if(row.activity)add('运动',row.activity);
       if(row.member==='女方'){const state=document.createElement('p');state.textContent=row.period==='on'?'生理期中':'非生理期';detail.append(state);}
+      detail.append(dayMessageButton(row.day));
       historyPanel.append(detail);
     }
   }catch{if(version===historyVersion&&host===backend)status.textContent='读取失败，请检查网络后重试。';}
@@ -336,6 +338,7 @@ document.querySelector('nav [data-tab=history]').addEventListener('click',()=>vo
 window.addEventListener('cf-cloud-resumed',()=>{void refresh({form:!checker.dataset.dirty&&!pending});if(document.body.dataset.screen==='history')void refreshHistory();});
 window.cfSetDailyTaskBackend=value=>{
   if(value===backend)return;
+  setDailyMessageBackend(value);
   photoDialog?.close();backend=value;current=null;++loadVersion;++historyVersion;++accountVersion;++editVersion;
   get('taskFields').disabled=true;
   // Never retain a previous account's private draft, selected files, or progress.
