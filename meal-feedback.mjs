@@ -13,6 +13,7 @@ function paint(){
  for(const [kind,label]of Object.entries(FOOD_ENTRIES)){const item=document.querySelector(`.task-photo-group[data-kind="${kind}"]`);if(!item)continue;let badge=item.querySelector('.meal-energy');if(!badge){badge=node('span');badge.className='meal-energy';item.querySelector('summary').insertBefore(badge,item.querySelector('.meal-chevron'));}let panel=item.querySelector('.meal-feedback');if(!panel){panel=node('div');panel.className='meal-feedback';item.querySelector('.meal-content').append(panel);}panel.replaceChildren();const source=snapshot?.tasks?.meals?.[kind],row=rows.find(r=>r.member===snapshot?.member&&r.kind===kind),stale=dirty.has(kind);const estimate=range(row?.result);
  badge.textContent=!stale&&row?.status==='ready'&&estimate?estimate:kind==='snack'?'':'待记录';
  if(!backend||!snapshot){panel.hidden=true;continue;}panel.hidden=false;
+ if(!stale&&(busy.has(kind)||row?.status==='processing')){badge.textContent='AI 分析中';panel.append(node('p','AI 分析中'));continue;}
  if(stale){panel.append(node('p','本餐已修改。保存后重新分析，旧估算不计入当前合计。'));continue;}
  if(row?.status==='ready'){panel.append(node('strong',estimate?'整餐估算 '+estimate:'暂不能可靠估算热量'),node('p',(row.result.foods||[]).join('、')),node('p',row.result.advice));breakdown(panel,row.result);}
  else panel.append(node('p',source?.skipped?'如实记录即可，无需识别。':row?.status==='failed'?'识别未成功，记录和图片仍已保存。':'保存本餐后分析食物与热量，识别只提供估算。'));
@@ -25,7 +26,7 @@ function paint(){
  const balance=ledger.querySelector('[data-energy=balance]');
  balance.textContent=e.balance?e.balance[0]>=0?'按已记录内容，估算缺口 '+energyRange(e.balance):e.balance[1]<0?'按已记录内容，估算盈余 '+energyRange([-e.balance[1],-e.balance[0]]):'摄入与消耗区间重叠，暂不能确定缺口。':'信息未齐，暂不计算缺口；未识别项不按 0 计算。';
  ledger.querySelector('[data-energy=evidence]').textContent=energyState==='ready'?(energy?.evidence||'')+' · 这是全天估算，不是实时实测；缺口越大不代表越健康。':'';
- $('energyStatus').textContent=energyBusy?'正在自动分析体测、日常消耗和运动…':dirty.size?'饮食有未保存修改，保存后自动更新综合计算。':energyState==='ready'?'已根据已保存记录自动更新 · 单位 kcal':energyState==='budget'?'本月分析额度暂不可用，记录仍可保存。':energyState==='failed'?'自动分析未完成，资料已保存；下次提交或重新进入时自动重试。':'保存饮食、运动或体测后自动计算；代谢信息不足时显示待补充。';
+ $('energyStatus').textContent=(energyBusy||energyState==='processing')?'AI 分析中':dirty.size?'饮食有未保存修改，保存后自动更新综合计算。':energyState==='ready'?'已根据已保存记录自动更新 · 单位 kcal':energyState==='budget'?'本月分析额度暂不可用，记录仍可保存。':energyState==='failed'?'自动分析未完成，资料已保存；下次提交或重新进入时自动重试。':'保存饮食、运动或体测后自动计算；代谢信息不足时显示待补充。';
  }
  const service=$('mealAiStatus');if(service)service.textContent=notice||'保存饮食后自动识别，分析失败也不会丢失记录。';
  const setting=$('aiBudgetStatus'),meter=$('aiBudgetMeter'),used=Number(budget?.reservedAndUsed),limit=Number(budget?.limit);
@@ -34,7 +35,7 @@ function paint(){
  if(meter){meter.hidden=!available;if(available){meter.max=limit;meter.value=Math.min(used,limit);}}
 }
 export function markMealFeedbackDirty(kind){dirty.add(kind);paint();}
-async function load(){const host=backend,v=version,read=++readVersion;if(!host?.feedback||!snapshot)return;try{const data=await host.feedback(snapshot.day);if(host!==backend||v!==version||read!==readVersion)return;rows=data.rows||[];budget=data.budget;paint();}catch{if(host===backend&&$('mealAiStatus'))$('mealAiStatus').textContent='热量分析状态读取失败，普通保存不受影响。';}}
+async function load(){const host=backend,v=version,read=++readVersion;if(!host?.feedback||!snapshot)return;try{const data=await host.feedback(snapshot.day);if(host!==backend||v!==version||read!==readVersion)return;rows=data.rows||[];budget=data.budget;paint();return true;}catch{if(host===backend&&$('mealAiStatus'))$('mealAiStatus').textContent='热量分析状态读取失败，普通保存不受影响。';}}
 async function analyze(kind){const host=backend,day=snapshot?.day,v=version;if(!host?.analyzeMeal||!day)return;if(busy.has(kind)){queued.add(kind);return;}busy.add(kind);notice='';paint();try{const result=await host.analyzeMeal(day,kind);if(v!==version||host!==backend)return;if(result?.state==='budget')notice='AI 分析已暂停，可在设置查看服务状态。记录仍可保存。';else if(result?.state==='provider_unavailable')notice='AI 服务暂不可用，记录已保存。';await load();if(result?.state==='budget')notice='AI 分析已暂停，可在设置查看服务状态。记录仍可保存。';}catch{if(host===backend)notice='本次识别未成功，已保存内容不受影响，可稍后重试。';}finally{if(v===version){busy.delete(kind);paint();if(queued.delete(kind))void analyze(kind);}}}
 async function refreshEnergy(analyze=false){const host=backend,day=snapshot?.day,v=version;if(!host?.energy||!day)return;
  try{const data=await host.energy(day);if(host!==backend||v!==version||day!==snapshot?.day)return;energyMeals=data?.archivedMeals||null;energy=data?.result||null;energyState=data?.status||'missing';paint();
@@ -42,6 +43,6 @@ async function refreshEnergy(analyze=false){const host=backend,day=snapshot?.day
  if(analyze&&!energyBusy&&data?.hasSource&&!['ready','processing'].includes(energyState)&&!snapshot.afterCutoff){energyBusy=true;paint();try{const r=await host.analyzeEnergy(day);if(host!==backend||v!==version)return;if(r?.state==='budget')energyState='budget';else if(!['ready','cached'].includes(r?.state))energyState='failed';else await refreshEnergy(false);}finally{if(host===backend&&v===version){energyBusy=false;paint();}}}
  }catch{if(host===backend&&v===version){energyState='failed';paint();}}
 }
-export async function analyzeSavedMeals(){const v=version;batch=true;clearTimeout(energyTimer);try{for(const kind of Object.keys(FOOD_ENTRIES)){if(v!==version)return;const source=snapshot?.tasks?.meals?.[kind];if(source&&!source.skipped&&(source.photos?.length||source.notes))await analyze(kind);}}finally{if(v===version){batch=false;void refreshEnergy(true);}}}
+export async function analyzeSavedMeals(){const v=version;batch=true;clearTimeout(energyTimer);try{if(!await load())return;for(const kind of Object.keys(FOOD_ENTRIES)){if(v!==version)return;const source=snapshot?.tasks?.meals?.[kind],row=rows.find(r=>r.member===snapshot?.member&&r.kind===kind);if(!['ready','processing'].includes(row?.status)&&source&&!source.skipped&&(source.photos?.length||source.notes))await analyze(kind);}}finally{if(v===version){batch=false;void refreshEnergy(true);}}}
 export function setMealFeedbackSnapshot(value){snapshot=value;energyMeals=null;rows=[];dirty.clear();energy=null;energyState='missing';paint();void load();clearTimeout(energyTimer);energyTimer=setTimeout(()=>{if(!batch)void analyzeSavedMeals();},800);}
 export function setMealFeedbackBackend(value){clearTimeout(energyTimer);energyMeals=null;energy=null;energyState='missing';energyBusy=false;batch=false;backend=value;snapshot=null;++version;rows=[];budget=null;busy=new Set();dirty=new Set();queued=new Set();notice='';paint();}
