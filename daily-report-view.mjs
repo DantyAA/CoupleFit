@@ -1,5 +1,6 @@
+import {displayName} from './pair-profiles.mjs';
 // Native semantic tables: no extra grid library or client-side AI calls.
-const labels={breakfast:'早餐',lunch:'午餐',dinner:'晚餐'};
+const labels={breakfast:'早餐',lunch:'午餐',dinner:'晚餐',snack:'加餐与饮品'};
 const parts={nutrition:'均衡营养',activity:'活动与恢复',sleep:'睡眠照护',adaptation:'安全计划调整'};
 const stateLabels={met:'证据支持',partial:'部分满足',notMet:'未满足',review:'待核对'};
 const num=(v,d=1)=>typeof v==='number'&&Number.isFinite(v)?new Intl.NumberFormat('zh-CN',{maximumFractionDigits:d}).format(v):'—';
@@ -17,7 +18,8 @@ export function renderDailyReport(row){
  const state={queued:'等待生成',processing:'AI 分析中',retry:'等待重试',failed:'生成失败',needs_review:'待复核'};
  root.append(element('p',row.status==='ready'?(row.cleanupPending?'正式日报已保存 · 原图清理中':'正式日报已保存 · 原始资料已清理'):(state[row.status]||'状态待确认')+' · 原始打卡和图片保留','report-status'));
  if(!r){table(root,'生成进度',['项目','当前状态'],[['尝试次数',row.attempts??0],['处理状态',row.code==='provider_quota'?'API 额度或使用上限需核对':'等待后台处理'],['原始资料','保留']]);return root;}
- root.append(element('p',(row.day||'')+' / '+(row.member||''),'report-kicker'),element('h2','每日健康报告'));
+ root.append(element('p',(row.day||'')+' / '+(displayName(row.member)||''),'report-kicker'),element('h2','每日健康报告'));
+ if(r.mealEnergy?.length){const food=reportSection(root,'逐餐热量');table(food,'当天已识别饮食',['餐次','整餐估算 kcal','来源','识别食物'],r.mealEnergy.map(x=>[labels[x.kind]||x.kind,x.result?.minKcal==null?'无法可靠估算':x.result.minKcal+'–'+x.result.maxKcal,'LLM 识别估算',(x.result?.foods||[]).join('、')||'—']));}
  const overview=element('details',null,'report-overview');overview.append(element('summary','展开 AI 观察摘要'),element('p','AI 日报 · '+(r.analysis?.summary||'暂无摘要')));root.append(overview);
  const metrics=element('dl',null,'report-metrics');
  for(const [label,value,note] of [

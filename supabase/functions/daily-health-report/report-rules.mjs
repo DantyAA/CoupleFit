@@ -13,8 +13,8 @@ export function managementScore(answers){
 }
 export function validateAnalysis(a){
  if(!keys(a,['summary','meals','measurement','answers','reasons','uncertainties','nextDay']))return false;
- if(!text(a.summary)||!Array.isArray(a.meals)||a.meals.length>3||new Set(a.meals.map(m=>m?.meal)).size!==a.meals.length)return false;
- if(!a.meals.every(m=>keys(m,['meal','foods','confidence'])&&['breakfast','lunch','dinner'].includes(m.meal)&&Array.isArray(m.foods)&&m.foods.length<=20&&m.foods.every(f=>text(f,100))&&finite(m.confidence,0,1)))return false;
+ if(!text(a.summary)||!Array.isArray(a.meals)||a.meals.length>4||new Set(a.meals.map(m=>m?.meal)).size!==a.meals.length)return false;
+ if(!a.meals.every(m=>keys(m,['meal','foods','confidence'])&&['breakfast','lunch','dinner','snack'].includes(m.meal)&&Array.isArray(m.foods)&&m.foods.length<=20&&m.foods.every(f=>text(f,100))&&finite(m.confidence,0,1)))return false;
  const m=a.measurement;
  if(!keys(m,['weight','unit','bodyFat','skeletalMuscle','water','confidence']))return false;
  if(!(m.weight===null||finite(m.weight,20,500))||!['kg','jin',null].includes(m.unit)||(m.weight===null)!==(m.unit===null)||!finite(m.confidence,0,1))return false;
@@ -60,7 +60,7 @@ export function buildReport(job,a){
   if(!source?.photos?.length&&!t?.meal_photos?.length){uncertainties.push('缺少'+meal.meal+'餐图，模型返回的食物识别未采纳。');return false;}
   return true;
  });
- for(const key of ['breakfast','lunch','dinner'])if(t?.meal_entries?.[key]?.photos?.length&&!meals.some(meal=>meal.meal===key))uncertainties.push(key+'餐图尚未得到完整识别，请保留原图复核。');
+ for(const key of ['breakfast','lunch','dinner','snack'])if(t?.meal_entries?.[key]?.photos?.length&&!meals.some(meal=>meal.meal===key))uncertainties.push(key+'餐图尚未得到完整识别，请保留原图复核。');
  // Missing or ambiguous evidence never becomes a failing zero or an automatic winner.
  const answers={...a.answers};
  if(t?.sleep==null)answers.sleep='review';

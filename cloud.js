@@ -1157,7 +1157,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
  let managementRequest=0, managementPreview=null, managementBusy=false;
  const managementPanelControls=$('cloudManagementControls'), managementDay=$('cloudManagementDay'),
    managementForm=$('cloudManagementForm'), managementStatus=$('cloudManagementStatus');
- const managementUtcDay=()=>new Date().toISOString().slice(0,10);
+ const managementUtcDay=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  const validManagementDay=day=>typeof day==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(day)&&
    day>='2026-12-02'&&day<=managementUtcDay()&&Number.isFinite(Date.parse(day))&&new Date(day).toISOString().slice(0,10)===day;
  function validManagementPreview(p,day){
@@ -1439,7 +1439,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
      if(!current())return;
      if(error)throw error;
      if(!validManagementPreview(data,day))throw Error('unexpected management preview');
-     renderManagementPreview(data);
+     renderManagementPreview(data);window.dispatchEvent(new Event('cf-management-updated'));
      managementStatus.textContent=message||((data.revision?'已读取本人记录 · 版本 '+data.revision:'本人该日暂无云端评价')+(data.report.needs_review?' · 有待复核项目，暂不计算总分。':'。'));
    }catch(error){
      if(current())clearManagementPreview((message?message+' ':'')+(['PGRST202','42883'].includes(error?.code)?'云端评价服务尚未部署。':'云端评价暂不可用，未将错误当作零分；请重新读取。'));
@@ -1470,7 +1470,7 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
      if(!validManagementPreview(data,day)||data.revision<Math.max(1,p.revision)||
        Object.keys(data.answers).length!==Object.keys(answers).length||
        Object.entries(answers).some(([k,v])=>data.answers[k]!==v))throw Error('unexpected management save');
-     renderManagementPreview(data);managementStatus.textContent='本人云端评价已确认 · 版本 '+data.revision+'。未改变资源或比赛奖金。'+(data.report.needs_review?' 存在待复核项目。':'');
+     renderManagementPreview(data);window.dispatchEvent(new Event('cf-management-updated'));managementStatus.textContent='本人云端评价已确认 · 版本 '+data.revision+'。未改变资源或比赛奖金。'+(data.report.needs_review?' 存在待复核项目。':'');
    }catch(error){
      if(current())await readCloudManagement(day,current,error?.code==='40001'?'另一设备已更新；已请求读取当前记录，请核对后自行修改。':'未能确认保存结果；已请求读取当前记录，不会自动重试。');
    }finally{if(current())setManagementBusy(false)}
@@ -1491,6 +1491,12 @@ function connectDailyTaskBackend(owner,account){
  };
  publishDailyTaskBackend({
   role:member.role,
+  feedback:day=>rpc('cf_meal_feedback_read',{p_day:day}),
+  confirmMeal:(day,kind,hash)=>rpc('cf_meal_feedback_confirm',{p_day:day,p_kind:kind,p_hash:hash}),
+  async analyzeMeal(day,kind){if(!active())throw Error('账号已变化');const {data,error}=await sb.functions.invoke('meal-feedback',{body:{day,kind}});if(error||!active())throw error??Error('账号已变化');return data;},
+  profiles:()=>rpc('cf_pair_profiles'),
+  saveProfile:(role,revision,name,avatar)=>rpc('cf_pair_profile_save',{p_role:role,p_revision:revision,p_name:name,p_avatar:avatar}),
+  assessment:day=>rpc('cf_pair_management_day',{p_day:day}),
   messages:day=>rpc('cf_daily_messages_read',{p_day:day}),
   sendMessage:(day,body,nonce,replyTo)=>rpc('cf_daily_message_send',{p_day:day,p_body:body,p_nonce:nonce,p_reply_to:replyTo}),
   deleteMessage:id=>rpc('cf_daily_message_delete',{p_id:id}),

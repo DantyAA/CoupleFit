@@ -43,8 +43,8 @@ test('sign-in gates the app and registered partners share photo-only check-ins',
  await page.route(sdk,r=>r.fulfill({contentType:'text/javascript',body:fixture}));
  await page.clock.setFixedTime(new Date('2026-12-06T12:00:00Z'));
  await page.goto('/#history');
- await expect(page.getByRole('heading',{name:'登录 CoupleFit'})).toBeVisible();
- await expect(page.getByRole('heading',{name:'双方记录'})).toBeHidden();
+ await expect(page.getByRole('heading',{name:'登录 假装自律'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'装过的日子'})).toBeHidden();
  await expect(page.locator('nav')).toBeHidden();
 
  await page.getByRole('button',{name:'注册账号'}).click();
@@ -65,7 +65,7 @@ test('sign-in gates the app and registered partners share photo-only check-ins',
  await page.locator('#bindCode').fill('825193');
  await page.getByRole('button',{name:'提交或检查配对'}).click();
 
- await expect(page.getByRole('heading',{name:'双方记录'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'装过的日子'})).toBeVisible();
  const partner=page.locator('.pair-record').filter({hasText:'男方'});
  await partner.locator('summary').click();
  await expect(partner.getByText('睡眠 · 7 小时')).toBeVisible();
@@ -128,7 +128,7 @@ test('account replacement clears private drafts and ignores late daily save fail
   window.cfSetDailyTaskBackend(window.cfTestDailyBackend('女方'));
  });
  await expect(page.locator('#taskSleep')).toBeEnabled();
- await page.locator('#taskNotes-breakfast').fill('合成私密草稿');
+ await page.locator('[data-kind=breakfast]>summary').click();await page.locator('#taskNotes-breakfast').fill('合成私密草稿');
  await page.locator('#taskSleep').fill('7');
  await page.locator('#taskPhoto-weight').setInputFiles({name:'synthetic.png',mimeType:'image/png',buffer:Buffer.from([1,2,3])});
  await expect(page.locator('#dailyTaskForm')).toHaveAttribute('data-dirty','true');

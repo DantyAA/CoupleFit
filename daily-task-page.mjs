@@ -1,7 +1,10 @@
+import {setMealFeedbackBackend,setMealFeedbackSnapshot,markMealFeedbackDirty,analyzeSavedMeals} from './meal-feedback.mjs';
+import {setProfileBackend,displayName,displayAvatar,memberNameNode} from './pair-profiles.mjs';
+import {setPairAssessmentBackend} from './pair-assessment.mjs';
 import {setDailyMessageBackend,dayMessageButton} from './daily-messages.mjs';
 import {renderDailyReport} from './daily-report-view.mjs';
 import {PHOTO_ACCEPT,canPreparePhoto,preparePhoto} from './photo-upload.mjs';
-import {MEALS, MEMBERS, REQUIRED_TASKS, evaluateDailyTasks, shanghaiClock} from './health-daily-tasks.mjs';
+import {FOOD_ENTRIES, MEALS, MEMBERS, REQUIRED_TASKS, evaluateDailyTasks, shanghaiClock} from './health-daily-tasks.mjs';
 
 const get=id=>document.getElementById(id);
 const checker=get('dailyTaskForm');
@@ -14,26 +17,27 @@ const recordMonth=get('recordMonth');
 const historyPanel=get('pairRecordResults');
 let backend, current, celebrationTimer, editVersion=0, loadVersion=0, pending=false, accountVersion=0;
 const photoTypes=['image/jpeg','image/png','image/webp'];
-const groups=Object.entries({...MEALS,weight:'体重与体脂截图'}).map(([key,label])=>{
-  const item=document.createElement('div');item.className='task-photo-group';
+const groups=Object.entries({...FOOD_ENTRIES,weight:'面对现实 · 体重与体脂截图'}).map(([key,label])=>{
+  const item=document.createElement(key==='weight'?'div':'details');item.className='task-photo-group';
   item.dataset.kind=key;
-  const weight=key==='weight';
-  item.innerHTML=`<div class="task-meal-heading">${weight?`<h2><span class="task-step" aria-hidden="true">03</span> ${label} <small>必交</small></h2>`:
-    `<h3>${label}</h3><button type="button" aria-label="${label}没吃" aria-pressed="false"><span aria-hidden="true"></span>没吃</button>`}</div>
+  const weight=key==='weight',snack=key==='snack';
+  item.innerHTML=`${weight?'':`<summary><span>${label}</span><span class="meal-completion" role="status">待记录</span><span class="meal-chevron" aria-hidden="true">⌄</span></summary><div class="meal-content">`}<div class="task-meal-heading">${weight?`<h2><span class="task-step" aria-hidden="true">03</span> ${label} <small>必交</small></h2>`:
+    `<span class="task-note">${snack?'咖啡、饮料、零食都记在这里；选填，不影响三餐必交。':'有照片就传照片，这餐没吃可如实标记。'}</span>${snack?'':`<button type="button" aria-label="${label}没吃" aria-pressed="false"><span aria-hidden="true"></span>没吃</button>`}`}</div>
     <label class="check-upload"><span class="check-upload-icon" aria-hidden="true">+</span>
      <span>上传${weight?label:label+'照片'}</span>
      <input aria-describedby="photo-count-${key}" id="taskPhoto-${key}" name="taskPhoto-${key}" type="file" accept="${PHOTO_ACCEPT}" multiple>
     </label>
     <div class="check-thumbs" hidden></div><p class="task-note" id="photo-count-${key}" role="status"></p>
-    ${weight?'':`<label class="check-notes">${label}说明（选填）<textarea id="taskNotes-${key}" name="taskNotes-${key}" maxlength="400" rows="2" placeholder="例如鸡蛋和牛奶…"></textarea></label>`}`;
-  get(key==='weight'?'dailyWeightField':'dailyMealFields').append(item);
+    ${weight?'':`<label class="check-notes">${label}说明（选填）<textarea id="taskNotes-${key}" name="taskNotes-${key}" maxlength="400" rows="2" placeholder="例如食物、份量；加餐可记下午喝的咖啡…"></textarea></label>`}${weight?'':'</div>'}`;
+  get(key==='weight'?'dailyWeightField':snack?'dailySnackField':'dailyMealFields').append(item);
   const input=item.querySelector('input'),note=item.querySelector('p'),description=item.querySelector('textarea'),skip=item.querySelector('button');
   const group={key,label,item,input,note,description,skip,thumbs:item.querySelector('.check-thumbs'),urls:[]};
-  input.addEventListener('change',()=>{markDraft();paintPhotoCount(group);});
+  input.addEventListener('change',()=>{markDraft();paintPhotoCount(group);if(key!=='weight')markMealFeedbackDirty(key);});
+  description?.addEventListener('input',()=>{paintMealProgress();markMealFeedbackDirty(key);});
   skip?.addEventListener('click',()=>{
     markDraft();
     skip.setAttribute('aria-pressed',String(!isSkipped(group)));
-    paintPhotoCount(group);
+    paintPhotoCount(group);markMealFeedbackDirty(key);
   });
   return group;
 });
@@ -59,6 +63,23 @@ function paintPhotoCount(group){
     return img;
   }));
   for(const path of paths)thumbs.append(savedPhotoCard(group,path));
+  paintMealProgress();
+}
+
+const catHead='<svg viewBox="0 0 44 42" aria-hidden="true"><path d="M7 17 5 4 17 10Q22 8 27 10L39 4 37 18Q43 38 22 39 1 38 7 17Z"/><path d="M14 23h2m12 0h2M19 29q3 4 6 0"/></svg>';
+get('mealCatProgress').innerHTML=Object.entries(MEALS).map(([key,label])=>`<span class="meal-cat" data-meal-cat="${key}">${catHead}<span>${label}</span><b aria-hidden="true"></b></span>`).join('');
+function paintMealProgress(){
+ let saved=0;
+ for(const group of groups){
+  if(group.key==='weight')continue;
+  const value=current?.tasks?.meals?.[group.key],complete=group.key==='snack'?!!(value?.notes||value?.photos?.length):!!(value?.skipped||value?.photos?.length);
+  const dirty=group.input.files.length>0||isSkipped(group)!==!!value?.skipped||(group.description?.value||'')!==(value?.notes||'');
+  const text=dirty?'待保存':complete?'已保存 ✓':group.key==='snack'?'选填':'待记录';
+  const status=group.item.querySelector('.meal-completion');if(status)status.textContent=text;
+  const head=document.querySelector(`[data-meal-cat="${group.key}"]`);
+  if(head){head.dataset.state=dirty?'draft':complete?'saved':'empty';head.querySelector('b').textContent=!dirty&&complete?'✓':'';if(!dirty&&complete)saved++;}
+ }
+ get('mealProgressText').textContent=`云端已保存 ${saved}/3 餐`;
 }
 
 let photoDialog;
@@ -82,7 +103,7 @@ function savedPhotoCard(group,path){
   try{
    const result=await host.removePhoto(day,group.key,path,photosOf(current.tasks,group.key));
    if(host!==backend||account!==accountVersion)return;
-   current=result;paintHome(result);paintSummary(result);
+   current=result;paintHome(result);paintSummary(result);setMealFeedbackSnapshot(result);
    const complete=3-evaluateDailyTasks(result.tasks).missing.length;
    get('taskProgress').textContent=`已保存 ${complete}/3 项必交`;get('taskScore').textContent=`${complete}/3`;
    get('taskScore').parentElement.querySelectorAll('i').forEach((segment,index)=>segment.toggleAttribute('data-filled',index<complete));
@@ -165,7 +186,7 @@ function memberAvatar(member,size=40){
   const frame=document.createElement('span');
   const img=new Image(size,size);
   img.alt='';
-  img.src='./assets/2d/avatar-'+(member==='女方'?'female':'male')+'.webp';
+  img.src=displayAvatar(member);frame.dataset.memberAvatar=member;
   frame.className='pair-avatar';
   frame.style.setProperty('--avatar-size',size+'px');
   frame.append(img);
@@ -173,10 +194,10 @@ function memberAvatar(member,size=40){
 }
 function paintSummary({summaries,enabled,ai}){
   get('taskMonthStatus').textContent=!enabled?'两人完成身份绑定后开始统计。':ai?.enabled===false?'自动日报目前暂停，原始资料保留，可展开服务状态查看。':!summaries.length?'本月暂无可展示的汇总，已保存内容仍可在记录页查看。':'';
-  get('taskServiceStatus').textContent=ai?`北京时间 23:00 后按已保存打卡生成 AI 日报 · 今日调用 ${ai.dayCalls}/${ai.dailyLimit} · 本月 ${ai.monthCalls}/${ai.monthlyLimit}${ai.enabled?'':' · 自动分析暂停'}。失败或待复核时保留原始资料。`:'日报服务状态暂未返回，可在记录页查看每份报告的生成进度。';
+  get('taskServiceStatus').textContent=ai?`北京时间 23:00 后按已保存打卡生成 AI 日报 · 今日 AI 分析尝试 ${ai.dayCalls}/${ai.dailyLimit} · 本月 ${ai.monthCalls}/${ai.monthlyLimit}（不是保存次数，23:00 前可多次保存）${ai.enabled?'':' · 自动分析暂停'}。失败或待复核时保留原始资料。`:'日报服务状态暂未返回，可在记录页查看每份报告的生成进度。';
   get('taskMonthResults').replaceChildren(...summaries.map(({member,amount,missingCount,days})=>{
     const section=document.createElement('article');section.className='task-month-member';
-    const h=document.createElement('h2');h.append(memberAvatar(member),member);
+    const h=document.createElement('h2');h.append(memberAvatar(member),memberNameNode(member));
     const total=document.createElement('p');total.className='month-total';total.textContent=money.format(amount);
     const count=document.createElement('p');count.textContent=`缺交 ${missingCount} 项`;
     section.append(h,total,count);
@@ -210,7 +231,7 @@ function paintForm(snapshot){
     paintPhotoCount(group);
   }
   get('taskFields').disabled=!enabled||afterCutoff;
-  delete checker.dataset.dirty;
+  delete checker.dataset.dirty;paintMealProgress();
 }
 
 async function refresh({form=true}={}){
@@ -221,7 +242,7 @@ async function refresh({form=true}={}){
     if(version!==loadVersion)return;
     paintHome(snapshot);
     paintSummary(snapshot);
-    if(form&&draft===editVersion){current=snapshot;paintForm(snapshot);}
+    if(form&&draft===editVersion){current=snapshot;paintForm(snapshot);setMealFeedbackSnapshot(snapshot);}
     else if(snapshot.afterCutoff)get('taskFields').disabled=true;
   }catch{
     if(version===loadVersion){
@@ -279,6 +300,7 @@ checker.addEventListener('submit',async event=>{
       }
       saveLabel.textContent='保存今日记录';
       await refresh({form:draft===editVersion});
+      if(draft===editVersion)void analyzeSavedMeals();
       if(!historyPanel.closest('[hidden]'))void refreshHistory();
     }
   }catch(error){
@@ -324,7 +346,7 @@ function appendDailyReports(reports,container){
  const states={queued:'等待生成',processing:'AI 分析中',retry:'等待重试',failed:'生成失败，原始资料保留',needs_review:'请复核，原始资料保留',ready:'正式日报'};
  for(const row of reports){
   const detail=document.createElement('details');detail.className='pair-record daily-report';
-  const summary=document.createElement('summary');summary.append(memberAvatar(row.member),`${row.member} · ${states[row.status]||'状态待确认'}`);detail.append(summary);
+  const summary=document.createElement('summary');summary.append(memberAvatar(row.member),`${displayName(row.member)} · ${states[row.status]||'状态待确认'}`);detail.append(summary);
   detail.append(renderDailyReport(row));
   container.append(detail);
  }
@@ -360,7 +382,7 @@ async function refreshHistory(){
     const dates=[...new Set([...records,...(reports||[])].map(row=>row.day))].sort().reverse();
     for(const day of dates){const entry=dayContent(day);const dayReports=(reports||[]).filter(row=>row.day===day),dayRecords=records.filter(row=>row.day===day);
       const authors=MEMBERS.filter(member=>[...dayReports,...dayRecords].some(row=>row.member===member));
-      entry.participants.textContent=authors.join(' · ')+' / '+dayReports.length+' 份日报 · '+dayRecords.length+' 份原始记录';
+      entry.participants.textContent=authors.map(displayName).join(' · ')+' / '+dayReports.length+' 份日报 · '+dayRecords.length+' 份原始记录';
       appendDailyReports(dayReports,entry.body);content.append(entry.section);
     }
     status.textContent=failed.length?failed.join('、')+'暂时读取失败，已显示读取成功的内容。请重试。':records.length||reports?.length?'':'本月还没有已保存的打卡或日报。';
@@ -368,10 +390,10 @@ async function refreshHistory(){
       const detail=document.createElement('details'),summary=document.createElement('summary');
       detail.className='pair-record';
       const kind=document.createElement('span');kind.className='record-kind';kind.textContent='原始记录';
-      summary.append(memberAvatar(row.member),row.member,kind);detail.append(summary);
+      summary.append(memberAvatar(row.member),memberNameNode(row.member),kind);detail.append(summary);
       const add=(name,text)=>{const p=document.createElement('p');p.textContent=name+' · '+text;detail.append(p);};
       if(row.sleep!=null)add('睡眠',row.sleep+' 小时');
-      for(const [key,name] of Object.entries(MEALS)){
+      for(const [key,name] of Object.entries(FOOD_ENTRIES)){
         const meal=row.meals?.[key];
         if(!meal?.skipped&&!meal?.notes&&!meal?.photos?.length)continue;
         add(name,[meal.skipped?'没吃':'',meal.notes].filter(Boolean).join(' · ')||'已上传照片');
@@ -402,7 +424,7 @@ document.querySelector('nav [data-tab=history]').addEventListener('click',()=>vo
 window.addEventListener('cf-cloud-resumed',()=>{void refresh({form:!checker.dataset.dirty&&!pending});if(document.body.dataset.screen==='history')void refreshHistory();});
 window.cfSetDailyTaskBackend=value=>{
   if(value===backend)return;
-  setDailyMessageBackend(value);
+  setDailyMessageBackend(value);setPairAssessmentBackend(value);setProfileBackend(value);setMealFeedbackBackend(value);
   photoDialog?.close();backend=value;current=null;++loadVersion;++historyVersion;++accountVersion;++editVersion;
   get('taskFields').disabled=true;
   // Never retain a previous account's private draft, selected files, or progress.
@@ -422,7 +444,7 @@ window.cfSetDailyTaskBackend=value=>{
   historyPanel.replaceChildren();displayedHistoryMonth=null;historyRetry.hidden=true;historyPanel.removeAttribute('aria-busy');get('pairRecordStatus').textContent='';
   get('taskMonthResults').replaceChildren();get('taskMonthStatus').textContent='';get('taskServiceStatus').textContent='';
   const role=value?.role;
-  get('memberIdentity').textContent=role??'';
+  get('memberIdentity').textContent=role?displayName(role):'';get('memberIdentity').dataset.memberName=role||'';
   get('memberAvatar').replaceChildren(...(role?[memberAvatar(role)]:[]));
   if(role)owner.value=role;
   else clearSaveFeedback();
