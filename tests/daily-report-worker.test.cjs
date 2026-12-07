@@ -62,4 +62,4 @@ test('vision diagnostic verifies the unseen card number without reading or clean
   assert.equal(f.events.some(e=>['cf_daily_report_claim','cf_daily_report_finish','storage-remove'].includes(e.name)),false);
  }
 });
-test('OpenAI uses a separate key and endpoint',async()=>{const {createReportHandler}=await mod,f=setup();const result=await createReportHandler({client:f.client,env:n=>n==='OPENAI_API_KEY'?'synthetic-openai':undefined,fetcher:f.fetcher})(f.request());assert.equal((await result.json()).state,'ready');assert.equal(f.events.find(e=>e.name==='model').url,'https://api.openai.com/v1/responses');});
+test('OpenAI uses a separate key and endpoint',async()=>{const {createReportHandler}=await mod,f=setup();const result=await createReportHandler({client:f.client,env:n=>n==='OPENAI_API_KEY'?'synthetic-openai':undefined,fetcher:f.fetcher})(f.request());assert.equal((await result.json()).state,'needs_review');assert.equal(f.events.find(e=>e.name==='model').url,'https://api.openai.com/v1/responses');});

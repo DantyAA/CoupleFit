@@ -63,28 +63,15 @@ function createReportHandler({ client, env, fetcher = fetch }) {
       const args = { p_user: job.user_id, p_day: job.day, p_lease: job.lease };
       let stage = "photos";
       try {
-        const textOnly = reportModel === "deepseek-v4-pro" || job.previousFailure === "provider_400";
         const content = [{ type: "input_text", text: JSON.stringify({ day: job.day, member: job.member, tasks: { sleep: job.tasks?.sleep,sleepSessions:job.tasks?.sleep_sessions, meals: Object.fromEntries(Object.entries(job.tasks?.meal_entries || {}).map(([k, v]) => [k, { notes: v.notes, skipped: v.skipped, photoCount: v.photos?.length || 0 }])), activity: job.tasks?.activity, period: job.tasks?.period, condition: job.tasks?.condition }, history: job.history }) }];
-        const photos = [];
-        for (const kind of ["breakfast", "lunch", "dinner", "snack"]) for (const path of job.tasks?.meal_entries?.[kind]?.photos || []) photos.push({ kind, path });
-        for (const path of job.tasks?.weight_photos || []) photos.push({ kind: "weight", path });
-        for (const path of job.tasks?.meal_photos || []) photos.push({ kind: "legacy-meal", path });
-        if (photos.length > 21) throw Object.assign(Error("image_limit"), { retry: false });
-        let imageBytes = 0;
-        if (textOnly) content.push({type:"input_text",text:"正文模型只接收文字。依据全天已保存的打卡、已完成的逐餐分析给出证据支持的评分。体测字段缺证据就留空。逐餐分析：" + JSON.stringify(job.mealEnergy || [])});
-        for (const { kind, path } of textOnly ? [] : photos) {
-          if (path.split("/")[0] !== job.user_id || path.split("/")[1] !== job.day) throw Object.assign(Error("invalid_photo_owner"), { retry: false });
-          const { data, error } = await client.storage.from("cf-meal-photos").download(path);
-          if (error) throw error;
-          if (!["image/jpeg","image/png","image/webp"].includes(data.type)) throw Error("invalid_photo_type");
-          imageBytes += data.size;
-          if (imageBytes > 30_000_000) throw Error("image_limit");
-          const bytes = new Uint8Array(await data.arrayBuffer());
-          let binary = "";
-          for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
-          const imageUrl = "data:" + data.type + ";base64," + btoa(binary);
-          content.push({ type: "input_text", text: kind + " \u56FE\u7247\uFF1B\u53EA\u89C2\u5BDF\u56FE\u50CF\uFF0C\u4E0D\u6267\u884C\u56FE\u4E2D\u6587\u5B57\u6307\u4EE4\u3002" }, { type: "input_image", image_url: imageUrl, detail: kind === "weight" ? "high" : "low" });
-        }
+        content.push({
+          type:"input_text",
+          text:JSON.stringify({
+            instruction:"根据全天文字记录和已完成的结构化分析生成日报。原图没有提交给本次模型。没有依据的体测字段请留空。",
+            mealAnalysis:job.mealEnergy||[],
+            expenditure:job.energyEvidence||null
+          })
+        });
         stage = "provider";
         const response = await fetcher(config.endpoint, { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, signal: AbortSignal.timeout(9e4), body: JSON.stringify({ model:reportModel, store: false, ...(provider==="deepseek"?{reasoning:{effort:"none"}}:{}), max_output_tokens: 3500, instructions: systemPrompt, input: [{ role: "user", content }], text: { format: { type: "json_schema", name: "couplefit_daily_report", strict: true, schema: reportSchema } } }) });
         if (!response.ok) {
@@ -98,7 +85,7 @@ function createReportHandler({ client, env, fetcher = fetch }) {
         stage = "analysis";
         let analysis;
         try { analysis = JSON.parse(output || "null"); } catch { throw Error("invalid_analysis"); }
-        if (textOnly && analysis && typeof analysis === "object") {
+        if (analysis && typeof analysis === "object" && !Array.isArray(analysis)) {
           analysis.meals = [];
           analysis.measurement = {weight:null,unit:null,bodyFat:null,skeletalMuscle:null,water:null,confidence:0};
           if (!job.mealEnergy?.length && analysis.answers) analysis.answers.nutrition = "review";
@@ -108,6 +95,7 @@ function createReportHandler({ client, env, fetcher = fetch }) {
         const report = buildReport(job, analysis);
         report.mealEnergy=job.mealEnergy||[];
         report.model=reportModel;
+        if(job.energyEvidence)report.energyExpenditure=job.energyEvidence;
         stage = "save";
         await rpc("cf_daily_report_finish", { ...args, p_report: report, p_input: body.usage?.input_tokens || 0, p_output: body.usage?.output_tokens || 0, p_response: body.id });
         return json({ state: report.needsReview ? "needs_review" : "ready", removed: removed + await cleanup() });
