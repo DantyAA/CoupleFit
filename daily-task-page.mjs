@@ -18,7 +18,7 @@ const groups=Object.entries({...MEALS,weight:'体重与体脂截图'}).map(([key
   const item=document.createElement('div');item.className='task-photo-group';
   item.dataset.kind=key;
   const weight=key==='weight';
-  item.innerHTML=`<div class="task-meal-heading">${weight?`<h2>${label} <small>必交</small></h2>`:
+  item.innerHTML=`<div class="task-meal-heading">${weight?`<h2><span class="task-step" aria-hidden="true">03</span> ${label} <small>必交</small></h2>`:
     `<h3>${label}</h3><button type="button" aria-label="${label}没吃" aria-pressed="false"><span aria-hidden="true"></span>没吃</button>`}</div>
     <label class="check-upload"><span class="check-upload-icon" aria-hidden="true">+</span>
      <span>上传${weight?label:label+'照片'}</span>
@@ -63,48 +63,70 @@ function paintPhotoCount(group){
 
 let photoDialog;
 function savedPhotoCard(group,path){
+ const host=backend,account=accountVersion,day=current?.day;
  const card=document.createElement('div');card.className='saved-photo-card';
- const view=document.createElement('button');view.type='button';view.textContent='查看已保存照片';
- view.onclick=()=>void showPhoto(backend,path,group.label+'照片');card.append(view);
- if(backend?.removePhoto){
-  const remove=document.createElement('button');remove.type='button';remove.textContent='删除照片';
-  remove.onclick=async()=>{
-   const host=backend,day=current?.day,account=accountVersion;
-   if(pending||!day||!confirm('删除这张已保存照片？删除后该项打卡进度可能改变。'))return;
-   pending=true;remove.disabled=true;saveButton.disabled=true;
-   try{
-    const result=await host.removePhoto(day,group.key,path,photosOf(current.tasks,group.key));
-    if(host!==backend||account!==accountVersion)return;
-    current=result;paintHome(result);paintSummary(result);
-    const complete=3-evaluateDailyTasks(result.tasks).missing.length;
-    get('taskProgress').textContent=`已保存 ${complete}/3 项必交`;get('taskScore').textContent=`${complete}/3`;
-    get('taskScore').parentElement.querySelectorAll('i').forEach((segment,index)=>segment.toggleAttribute('data-filled',index<complete));
-    paintPhotoCount(group);get('taskFeedback').textContent='照片已从打卡移除，存储清理会自动重试。';
-   }catch(error){if(host===backend&&account===accountVersion)get('taskFeedback').textContent=error?.code==='40001'?'照片已被另一设备修改，请刷新后重试。':'未能删除照片，请稍后重试。';}
-   finally{pending=false;remove.disabled=false;saveButton.disabled=false;}
-  };card.append(remove);
- }
+ const view=document.createElement('button');view.type='button';view.className='saved-photo-preview';view.setAttribute('aria-label','查看已保存照片');
+ const hint=document.createElement('span');hint.textContent='读取缩略图…';view.append(hint);
+ const thumb=new Image(88,88);thumb.alt='';thumb.decoding='async';
+ const load=async()=>{
+  hint.textContent='读取缩略图…';
+  try{const url=await host.photo(path);if(host!==backend||account!==accountVersion||!view.isConnected)return;
+   thumb.onload=()=>{if(view.isConnected)hint.textContent='点击查看';};
+   thumb.onerror=()=>{thumb.remove();hint.textContent='缩略图未加载，点击查看';};
+   thumb.src=url;view.prepend(thumb);
+  }catch{if(view.isConnected)hint.textContent='缩略图未加载，点击查看';}
+ };
+ const remove=host?.removePhoto?async(dialog,message,button)=>{
+  if(pending||!day||host!==backend||account!==accountVersion||!confirm('删除这张已保存照片？删除后该项打卡进度可能改变。'))return;
+  pending=true;button.disabled=true;saveButton.disabled=true;message.textContent='正在删除…';
+  try{
+   const result=await host.removePhoto(day,group.key,path,photosOf(current.tasks,group.key));
+   if(host!==backend||account!==accountVersion)return;
+   current=result;paintHome(result);paintSummary(result);
+   const complete=3-evaluateDailyTasks(result.tasks).missing.length;
+   get('taskProgress').textContent=`已保存 ${complete}/3 项必交`;get('taskScore').textContent=`${complete}/3`;
+   get('taskScore').parentElement.querySelectorAll('i').forEach((segment,index)=>segment.toggleAttribute('data-filled',index<complete));
+   paintPhotoCount(group);get('taskFeedback').textContent='照片已从打卡移除，存储清理会自动重试。';dialog.close();
+  }catch(error){if(host===backend&&account===accountVersion)message.textContent=error?.code==='40001'?'照片已被另一设备修改，请关闭后刷新记录。':'未能删除照片，请重试。';}
+  finally{pending=false;button.disabled=false;saveButton.disabled=false;}
+ }:null;
+ view.onclick=()=>void showPhoto(host,path,group.label+'照片',remove);card.append(view);
+ // Run after this card is inserted; signed URLs remain memory-only and account-bound.
+ queueMicrotask(()=>{if(view.isConnected&&host?.photo)void load();});
  return card;
 }
-async function showPhoto(host,path,label){
+async function showPhoto(host,path,label,remove=null){
  if(!host)return;
  photoDialog?.close();photoDialog?.remove();
  const dialog=document.createElement('dialog');photoDialog=dialog;dialog.className='task-photo-viewer';
- const close=document.createElement('button');close.type='button';close.textContent='关闭照片';close.onclick=()=>dialog.close();
- const status=document.createElement('p');status.textContent='正在读取照片…';dialog.append(close,status);document.body.append(dialog);dialog.showModal();
+ const title=document.createElement('h2');title.id='taskPhotoTitle';title.textContent=label;dialog.setAttribute('aria-labelledby',title.id);
+ const header=document.createElement('header');const close=document.createElement('button');close.type='button';close.textContent='关闭照片';close.onclick=()=>dialog.close();header.append(title,close);
+ const status=document.createElement('p');status.setAttribute('role','status');status.textContent='正在读取照片…';dialog.append(header,status);document.body.append(dialog);dialog.showModal();
  dialog.addEventListener('close',()=>{dialog.remove();if(photoDialog===dialog)photoDialog=null;},{once:true});
- try{
-  const url=await host.photo(path);
-  if(host!==backend||!dialog.open)return;
-  const img=new Image();img.alt=label;img.src=url;
-  img.onload=()=>{if(dialog.open)status.remove();};
-  img.onerror=()=>{status.textContent='照片读取失败，请关闭后重新打开。';img.remove();};dialog.append(img);
- }catch{if(dialog.open)status.textContent='照片读取失败，请关闭后重新打开。';}
+ const area=document.createElement('div');dialog.append(area);
+ const controls=document.createElement('footer');dialog.append(controls);
+ const retry=document.createElement('button');retry.type='button';retry.textContent='重新加载照片';retry.hidden=true;controls.append(retry);
+ if(remove){const button=document.createElement('button');button.type='button';button.className='photo-delete';button.textContent='删除这张照片';button.onclick=()=>void remove(dialog,status,button);controls.append(button);}
+ const load=async()=>{
+  retry.hidden=true;status.textContent='正在读取照片…';area.replaceChildren();
+  try{
+   const url=await host.photo(path);if(host!==backend||!dialog.open)return;
+   const img=new Image();img.alt=label;img.src=url;
+   img.onload=()=>{if(dialog.open)status.textContent='';};
+   img.onerror=()=>{if(dialog.open){status.textContent='照片暂时读取失败，请重试。';retry.hidden=false;img.remove();}};area.append(img);
+  }catch{if(dialog.open){status.textContent='照片暂时读取失败，请重试。';retry.hidden=false;}}
+ };
+ retry.onclick=()=>void load();await load();
 }
 
+for(const link of document.querySelectorAll('[data-task-focus]'))link.addEventListener('click',event=>{
+ event.preventDefault();document.querySelector('nav [data-tab=check]').click();
+ const target=get(link.dataset.taskFocus);if(!target.matches('input'))target.tabIndex=-1;
+ target.scrollIntoView({block:'center'});target.focus({preventScroll:true});
+});
 const homeDate=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'long',day:'numeric',weekday:'long'});
 let homeProgressKey;
-function paintHome({day,enabled,todayProgress,error}){
+function paintHome({day,enabled,todayProgress,error,member,afterCutoff,tasks}){
   const date=get('healthToday');
   if(date.dateTime!==day){
     date.dateTime=day;
@@ -119,6 +141,15 @@ function paintHome({day,enabled,todayProgress,error}){
   members.forEach((item,index)=>{
     if(!item.querySelector('.pair-avatar'))item.querySelector('strong').prepend(memberAvatar(MEMBERS[index],44));
   });
+  const own=progress?.[member||backend?.role];
+  get('homeActionLabel').textContent=afterCutoff?'查看今日记录':Number.isInteger(own)&&own===3?'查看已保存记录':Number.isInteger(own)&&own>0?'继续记录今天':'填写今日记录';
+  get('homeNextStep').textContent=error?'进度暂时没读到，进入记录页可重新尝试。':enabled===false?'完成双方账号绑定后开始记录。':afterCutoff?'今天已截止，正式日报可在手帐里查看生成状态。':own===3?'三项必交已保存。23:00 前仍可补充，晚间生成日报。':Number.isInteger(own)?`今天已保存 ${own}/3 项，按自己的节奏继续。`:'保存今天的记录，晚间在手帐里相见。';
+  const missing=tasks?new Set(evaluateDailyTasks(tasks).missing):null;
+  for(const link of document.querySelectorAll('[data-task-kind]')){
+    const done=enabled!==false&&!error&&(own===3||(!afterCutoff&&missing&&!missing.has(link.dataset.taskKind)));
+    link.closest('li').dataset.state=done?'saved':'open';
+    const note=link.querySelector('small');note.textContent=done?'我的记录已保存':note.dataset.originalNote;
+  }
   const key=JSON.stringify(counts);
   if(key===homeProgressKey)return;
   homeProgressKey=key;
@@ -141,7 +172,8 @@ function memberAvatar(member,size=40){
   return frame;
 }
 function paintSummary({summaries,enabled,ai}){
-  get('taskMonthStatus').textContent=!enabled?'两人完成身份绑定后开始统计。':ai?`北京时间 23:00 后按已保存打卡生成 AI 日报 · 今日调用 ${ai.dayCalls}/${ai.dailyLimit} · 本月 ${ai.monthCalls}/${ai.monthlyLimit}${ai.enabled?'':' · 自动分析暂停'}。失败或待复核时保留原始资料。`:'';
+  get('taskMonthStatus').textContent=!enabled?'两人完成身份绑定后开始统计。':ai?.enabled===false?'自动日报目前暂停，原始资料保留，可展开服务状态查看。':!summaries.length?'本月暂无可展示的汇总，已保存内容仍可在记录页查看。':'';
+  get('taskServiceStatus').textContent=ai?`北京时间 23:00 后按已保存打卡生成 AI 日报 · 今日调用 ${ai.dayCalls}/${ai.dailyLimit} · 本月 ${ai.monthCalls}/${ai.monthlyLimit}${ai.enabled?'':' · 自动分析暂停'}。失败或待复核时保留原始资料。`:'日报服务状态暂未返回，可在记录页查看每份报告的生成进度。';
   get('taskMonthResults').replaceChildren(...summaries.map(({member,amount,missingCount,days})=>{
     const section=document.createElement('article');section.className='task-month-member';
     const h=document.createElement('h2');h.append(memberAvatar(member),member);
@@ -292,8 +324,8 @@ function appendDailyReports(reports,container){
  const states={queued:'等待生成',processing:'AI 分析中',retry:'等待重试',failed:'生成失败，原始资料保留',needs_review:'请复核，原始资料保留',ready:'正式日报'};
  for(const row of reports){
   const detail=document.createElement('details');detail.className='pair-record daily-report';
-  const summary=document.createElement('summary');summary.append(memberAvatar(row.member),`${row.member} · ${row.day} · ${states[row.status]||'状态待确认'}`);detail.append(summary);
-  detail.append(renderDailyReport(row),dayMessageButton(row.day));
+  const summary=document.createElement('summary');summary.append(memberAvatar(row.member),`${row.member} · ${states[row.status]||'状态待确认'}`);detail.append(summary);
+  detail.append(renderDailyReport(row));
   container.append(detail);
  }
 }
@@ -313,14 +345,30 @@ async function refreshHistory(){
     if(failed.length===2){status.textContent='记录和日报暂时读取失败，请重试。';return;}
     const records=results[0].status==='fulfilled'?results[0].value:[];
     const reports=results[1].status==='fulfilled'?results[1].value:[];
-    const content=document.createDocumentFragment();
-    appendDailyReports(reports,content);
+    const content=document.createDocumentFragment(),days=new Map();
+    const dayContent=day=>{
+      if(days.has(day))return days.get(day);
+      const section=document.createElement('section');section.className='journal-day';section.dataset.day=day;
+      const header=document.createElement('header'),title=document.createElement('h2'),time=document.createElement('time');
+      time.dateTime=day;time.textContent=day;title.append(time);header.append(title);
+      const participants=document.createElement('p');participants.className='journal-day-meta';header.append(participants);
+      const body=document.createElement('div');body.className='journal-day-content';
+      const footer=document.createElement('footer');footer.className='journal-conversation';
+      const invitation=document.createElement('p');invitation.textContent='今天的心情、小进步，都可以说给 TA 听。';footer.append(invitation,dayMessageButton(day));
+      section.append(header,body,footer);const entry={section,body,participants};days.set(day,entry);return entry;
+    };
+    const dates=[...new Set([...records,...(reports||[])].map(row=>row.day))].sort().reverse();
+    for(const day of dates){const entry=dayContent(day);const dayReports=(reports||[]).filter(row=>row.day===day),dayRecords=records.filter(row=>row.day===day);
+      const authors=MEMBERS.filter(member=>[...dayReports,...dayRecords].some(row=>row.member===member));
+      entry.participants.textContent=authors.join(' · ')+' / '+dayReports.length+' 份日报 · '+dayRecords.length+' 份原始记录';
+      appendDailyReports(dayReports,entry.body);content.append(entry.section);
+    }
     status.textContent=failed.length?failed.join('、')+'暂时读取失败，已显示读取成功的内容。请重试。':records.length||reports?.length?'':'本月还没有已保存的打卡或日报。';
     for(const row of records){
       const detail=document.createElement('details'),summary=document.createElement('summary');
       detail.className='pair-record';
-      const date=document.createElement('time');date.dateTime=row.day;date.textContent=row.day;
-      summary.append(memberAvatar(row.member),row.member,date);detail.append(summary);
+      const kind=document.createElement('span');kind.className='record-kind';kind.textContent='原始记录';
+      summary.append(memberAvatar(row.member),row.member,kind);detail.append(summary);
       const add=(name,text)=>{const p=document.createElement('p');p.textContent=name+' · '+text;detail.append(p);};
       if(row.sleep!=null)add('睡眠',row.sleep+' 小时');
       for(const [key,name] of Object.entries(MEALS)){
@@ -339,8 +387,7 @@ async function refreshHistory(){
       }
       if(row.activity)add('运动',row.activity);
       if(row.member==='女方'){const state=document.createElement('p');state.textContent=row.period==='on'?'生理期中':'非生理期';detail.append(state);}
-      detail.append(dayMessageButton(row.day));
-      content.append(detail);
+      dayContent(row.day).body.append(detail);
     }
     historyPanel.replaceChildren(content);displayedHistoryMonth=requestedMonth;
   }catch{if(version===historyVersion&&host===backend){status.textContent='读取失败，请检查网络后重试。';historyRetry.hidden=false;}}
@@ -373,7 +420,7 @@ window.cfSetDailyTaskBackend=value=>{
   get('taskScore').parentElement.querySelectorAll('i').forEach(segment=>segment.removeAttribute('data-filled'));
   paintHome({...shanghaiClock(),todayProgress:null});
   historyPanel.replaceChildren();displayedHistoryMonth=null;historyRetry.hidden=true;historyPanel.removeAttribute('aria-busy');get('pairRecordStatus').textContent='';
-  get('taskMonthResults').replaceChildren();get('taskMonthStatus').textContent='';
+  get('taskMonthResults').replaceChildren();get('taskMonthStatus').textContent='';get('taskServiceStatus').textContent='';
   const role=value?.role;
   get('memberIdentity').textContent=role??'';
   get('memberAvatar').replaceChildren(...(role?[memberAvatar(role)]:[]));

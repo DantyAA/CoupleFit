@@ -319,18 +319,46 @@
   box-shadow: 0 2px 6px #9a704b24;
 }
 .saved-photo-card {
-  display: grid;
+  width: 104px;
+  min-width: 0;
+}
+.saved-photo-card .saved-photo-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   gap: 6px;
-  max-width: 150px;
-}
-.saved-photo-card button {
+  width: 100%;
+  min-height: 116px;
+  padding: 6px;
+  border-radius: 18px;
+  background: var(--paper);
+  color: var(--health-muted);
+  border: 1px solid var(--health-line);
   font-size: 11px;
-  padding: 8px 10px;
-  border-radius: 13px;
+  line-height: 1.5;
 }
-.saved-photo-card button:last-child {
-  background: #fff7ee;
-  color: #9c4d35;
+.saved-photo-preview img {
+  width: 88px;
+  height: 88px;
+  object-fit: cover;
+  border-radius: 13px;
+  box-shadow: none;
+}
+.saved-photo-preview span {
+  padding: 2px 3px;
+}
+.task-step {
+  display: inline-grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  margin-right: 4px;
+  border-radius: 10px;
+  background: var(--peach-soft);
+  color: var(--health-accent);
+  font-size: 12px;
+  vertical-align: middle;
 }
 .check-actions {
   position: relative;
@@ -449,9 +477,35 @@
   margin-top: 16px;
   border-radius: 14px;
 }
-.task-photo-viewer button {
+.task-photo-viewer header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
   position: sticky;
   top: 0;
+  background: #fff9ef;
+  z-index: 1;
+  padding: 4px 0 12px;
+}
+.task-photo-viewer h2 {
+  font-size: 17px;
+  margin: 0;
+}
+.task-photo-viewer footer {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+.task-photo-viewer .photo-delete {
+  background: transparent;
+  color: var(--health-accent);
+  border: 1px solid var(--health-line);
+}
+.task-photo-viewer img {
+  max-height: 60dvh;
 }
 @keyframes check-saving {
   to {
@@ -940,5 +994,22 @@
 .day-message-dialog .message-intro {
   margin: 16px 0;
 }
-/* Landscape and keyboard-height viewports keep every control reachable. */
-@media(max-height:600px){.day-message-dialog[open]{display:block;height:auto;max-height:94dvh;overflow-y:auto}.day-message-list{max-height:36dvh;min-height:80px}.day-message-dialog .message-intro{margin:10px 0}.day-message-dialog textarea{min-height:64px;height:64px}}
+@media (max-height: 600px) {
+  .day-message-dialog[open] {
+    display: block;
+    height: auto;
+    max-height: 94dvh;
+    overflow-y: auto;
+  }
+  .day-message-list {
+    max-height: 36dvh;
+    min-height: 80px;
+  }
+  .day-message-dialog .message-intro {
+    margin: 10px 0;
+  }
+  .day-message-dialog textarea {
+    min-height: 64px;
+    height: 64px;
+  }
+}

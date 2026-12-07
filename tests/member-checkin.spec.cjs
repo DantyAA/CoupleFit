@@ -84,7 +84,7 @@ test('sign-in gates the app and registered partners share photo-only check-ins',
  await expect(page.locator('#taskProgress')).toHaveText('已保存 1/3 项必交');
 
  await page.locator('nav [data-tab=race]').click();
- await expect(page.getByRole('heading',{name:'月度回顾'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'一起回顾'})).toBeVisible();
  await expect(page.locator('#taskMonthResults article').filter({hasText:'男方'})).toContainText('¥10');
  await expect(page.getByText('自动测评',{exact:false})).toHaveCount(0);
 });
