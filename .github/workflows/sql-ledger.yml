@@ -220,4 +220,5 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/daily_messages.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261207084828_optional_snack_checkin.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261207084834_pair_profiles_realtime_feedback.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261207085545_avatar_jpeg_fallback.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/folded_meals_profiles_feedback.sql

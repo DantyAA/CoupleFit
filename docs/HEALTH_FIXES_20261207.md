@@ -133,3 +133,7 @@
 云端已部署：迁移20261207084828、20261207084834；daily-health-report v15、meal-feedback v2。新的用户接口在函数体内用auth.getUser校验JWT，未登录POST返回unauthorized；预算claim仅service_role可执行。审计新增RLS无策略提示对应关闭直接表权限的RPC私有表；受控security-definer调用为预期，绑定检查与匿名拒绝已验证。原有泄露密码保护未启用告警未改动，见 https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection 。
 
 用户追加：名称为「假装自律」，功能文案按提供图片统一。热量直接采用LLM返回的估算区间，取消份量假设展示和手动核对步骤。为此更新了餐食JSON schema及日报展示。现场发现视觉探针128输出token被默认思考耗尽，按官方参数设为非思考模式并用合成图片重验，不降低校验标准。
+
+真实模型合成视觉验证：服务端探针89返回HTTP200 synthetic_vision_verified，未读取私人照片、未生成或清理真实日报。验证只证明图像接口可用，不作为热量准确性证明。
+
+iOS头像编码回退：WebKit不支持canvas WebP编码时改用JPEG；服务端严格允许WebP/JPEG data URI，头像仍不公开。兼容迁移20261207085545已部署。
