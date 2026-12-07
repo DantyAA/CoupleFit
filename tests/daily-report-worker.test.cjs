@@ -63,3 +63,31 @@ test('vision diagnostic verifies the unseen card number without reading or clean
  }
 });
 test('OpenAI uses a separate key and endpoint',async()=>{const {createReportHandler}=await mod,f=setup();const result=await createReportHandler({client:f.client,env:n=>n==='OPENAI_API_KEY'?'synthetic-openai':undefined,fetcher:f.fetcher})(f.request());assert.equal((await result.json()).state,'needs_review');assert.equal(f.events.find(e=>e.name==='model').url,'https://api.openai.com/v1/responses');});
+
+test('Pro uses scale OCR to fill a missing body fat reading and reuses a complete cached measurement',async()=>{
+ const {createReportHandler}=await mod;
+ for(const cached of [false,true]){
+  const f=setup(),originalRpc=f.client.rpc;
+  f.client.rpc=async(name,args)=>{
+   const result=await originalRpc(name,args);
+   if(name==='cf_daily_report_claim')result.data.energyEvidence={weightKg:70,...(cached?{bodyFat:24}:{})};
+   return result;
+  };
+  let ocrCalls=0;
+  const fetcher=async(url,options)=>{
+   if(url.endsWith('/ocr')){
+    ocrCalls++;
+    assert.equal(options.body.get('purpose'),'text_recognition');
+    return Response.json({pages:[{text:'体脂率 25%'}]});
+   }
+   return f.fetcher(url,options);
+  };
+  const handler=createReportHandler({client:f.client,env:n=>({DAILY_REPORT_PROVIDER:'deepseek',DEEPSEEK_API_KEY:'synthetic'})[n],fetcher});
+  assert.equal((await (await handler(f.request())).json()).state,'needs_review');
+  assert.equal(ocrCalls,cached?0:1);
+  const report=f.events.find(e=>e.name==='cf_daily_report_finish').args.p_report;
+  assert.equal(report.measurement.weight,70);
+  assert.equal(report.measurement.bodyFat,cached?24:25);
+  assert.equal(f.events.find(e=>e.name==='model').body.input[0].content.some(part=>part.type==='input_image'),false);
+ }
+});

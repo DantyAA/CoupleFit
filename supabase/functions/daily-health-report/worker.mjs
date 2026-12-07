@@ -33,6 +33,39 @@ function createReportHandler({ client, env, fetcher = fetch }) {
     }
     return removed;
   }
+  async function scaleEvidence(job, key) {
+    const cached = job.energyEvidence;
+    if (Number.isFinite(cached?.weightKg) && Number.isFinite(cached?.bodyFat)) return [];
+    const evidence = [];
+    const prefix = job.user_id + '/' + job.day + '/weight/';
+    for (const path of (job.tasks?.weight_photos || []).slice(0, 4)) {
+      if (typeof path !== "string" || !path.startsWith(prefix)) continue;
+      try {
+        const { data: photo, error } = await client.storage.from("cf-meal-photos").download(path);
+        if (error || !photo || !["image/jpeg", "image/png", "image/webp"].includes(photo.type) || photo.size > 8388608) continue;
+        if (provider === "openai") {
+          const bytes = new Uint8Array(await photo.arrayBuffer());
+          let binary = "";
+          for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+          evidence.push({type:"input_image",image_url:"data:"+photo.type+";base64,"+btoa(binary),detail:"high"});
+          continue;
+        }
+        const form = new FormData();
+        form.set("purpose", "text_recognition");
+        form.set("file", photo, "scale." + {"image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[photo.type]);
+        const response = await fetcher("https://api.deepseek.com/v1/tools/ocr", {
+          method:"POST", headers:{Authorization:"Bearer "+key}, body:form, signal:AbortSignal.timeout(15000)
+        });
+        if (!response.ok) continue;
+        const data = await response.json();
+        const text = (data.pages || []).map(page => page.text || "").join("\n").trim().slice(0,8000);
+        if (text) evidence.push({ type:"input_text",text:JSON.stringify({scaleScreenshotOcr:text}) });
+      } catch {
+        // A single unreadable upload must not prevent the rest of the report.
+      }
+    }
+    return evidence;
+  }
   return async (request) => {
     if (request.method === "GET") return json({ configured: Boolean(config && env(config.key)), provider, model: model === config?.model ? reportModel : null, rule: 1 });
     if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
@@ -64,14 +97,16 @@ function createReportHandler({ client, env, fetcher = fetch }) {
       let stage = "photos";
       try {
         const content = [{ type: "input_text", text: JSON.stringify({ day: job.day, member: job.member, tasks: { sleep: job.tasks?.sleep,sleepSessions:job.tasks?.sleep_sessions, meals: Object.fromEntries(Object.entries(job.tasks?.meal_entries || {}).map(([k, v]) => [k, { notes: v.notes, skipped: v.skipped, photoCount: v.photos?.length || 0 }])), activity: job.tasks?.activity, period: job.tasks?.period, condition: job.tasks?.condition }, history: job.history }) }];
+        const scale = await scaleEvidence(job,key);
         content.push({
           type:"input_text",
           text:JSON.stringify({
-            instruction:"根据全天文字记录和已完成的结构化分析生成日报。原图没有提交给本次模型。没有依据的体测字段请留空。",
+            instruction:"根据全天文字记录、已有分析和可用体测截图证据生成日报。体测优先使用已明确的结构化数值，缺失项从本次截图证据读取。体脂率、体脂百分比、体脂肪率、Body Fat (%) 或位于百分比列的体脂肪都可作为体脂率标签，不能把脂肪量、BMI 或内脏脂肪等级当成体脂率。若 OCR 将标签与数值分行，核对同一行组及单位后提取。冲突或无法确认的字段留空。分析必须引用当天具体事实。睡眠有明确时段就分析时间及完整性，缺少睡眠质量不等于没有睡眠证据；仅在无法判断该项时用 review，并说明缺哪项事实。",
             mealAnalysis:job.mealEnergy||[],
             expenditure:job.energyEvidence||null
           })
         });
+        content.push(...scale);
         stage = "provider";
         const response = await fetcher(config.endpoint, { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, signal: AbortSignal.timeout(9e4), body: JSON.stringify({ model:reportModel, store: false, ...(provider==="deepseek"?{reasoning:{effort:"none"}}:{}), max_output_tokens: 3500, instructions: systemPrompt, input: [{ role: "user", content }], text: { format: { type: "json_schema", name: "couplefit_daily_report", strict: true, schema: reportSchema } } }) });
         if (!response.ok) {
@@ -87,7 +122,14 @@ function createReportHandler({ client, env, fetcher = fetch }) {
         try { analysis = JSON.parse(output || "null"); } catch { throw Error("invalid_analysis"); }
         if (analysis && typeof analysis === "object" && !Array.isArray(analysis)) {
           analysis.meals = [];
-          analysis.measurement = {weight:null,unit:null,bodyFat:null,skeletalMuscle:null,water:null,confidence:0};
+          const cached = job.energyEvidence;
+          const measured = scale.length && analysis.measurement ? analysis.measurement :
+            {weight:null,unit:null,bodyFat:null,skeletalMuscle:null,water:null,confidence:0};
+          analysis.measurement = {...measured,
+            ...(Number.isFinite(cached?.weightKg) ? {weight:cached.weightKg,unit:"kg"} : {}),
+            ...(Number.isFinite(cached?.bodyFat) ? {bodyFat:cached.bodyFat} : {}),
+            confidence: typeof measured.confidence==="number"?Math.min(measured.confidence,.84):0
+          };
           if (!job.mealEnergy?.length && analysis.answers) analysis.answers.nutrition = "review";
           if (!job.mealEnergy?.length && analysis.reasons) analysis.reasons.nutrition = "暂无可用的逐餐图像识别结果。";
 
