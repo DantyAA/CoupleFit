@@ -65,7 +65,12 @@ export function buildReport(job,a){
  // Missing or ambiguous evidence never becomes a failing zero or an automatic winner.
  const answers={...a.answers};
  if(t?.sleep==null)answers.sleep='review';
- if(!t?.activity?.trim())answers.activity='review';
+ const reasons={...a.reasons};
+ if(!t?.activity?.trim()){
+  const basal=job.energyEvidence?.basalKcal;
+  answers.activity=finite(basal,300,8000)?'partial':'review';
+  reasons.activity=answers.activity==='partial'?'未填运动。已识别基础代谢 '+basal+' kcal，按基础档计 15/30 分。':'未填运动，也没有可靠的基础代谢读数。';
+ }
  if(['breakfast','lunch','dinner'].some(key=>!t?.meal_entries?.[key]?.skipped&&!t?.meal_entries?.[key]?.photos?.length)&&!t?.meal_photos?.length)answers.nutrition='review';
  if(['breakfast','lunch','dinner'].every(key=>t?.meal_entries?.[key]?.skipped))answers.nutrition='review';
  for(const meal of a.meals)if(meal.confidence<.85)answers.nutrition='review';
@@ -78,7 +83,7 @@ export function buildReport(job,a){
  const needsReview=uncertainties.length>0||(hasWeight&&measurement.confidence<.85)||a.meals.some(m=>m.confidence<.85);
  const planText=JSON.stringify(a.nextDay);
  if(/(?:每天|每日).{0,8}(?:500|600|700|800)\s*(?:千卡|大卡)|(?:建议|需要|应该|请).{0,8}(?:断食|脱水|催吐|泻药|带病运动)/.test(planText))throw Error('invalid_analysis');
- return {rule:1,needsReview,analysis:{summary:a.summary,meals,reasons:a.reasons,uncertainties},
+ return {rule:1,needsReview,analysis:{summary:a.summary,meals,reasons,uncertainties},
   mealRecordStatus:Object.fromEntries(Object.entries(t?.meal_entries||{}).map(([key,value])=>[key,{skipped:!!value.skipped,photoCount:value.photos?.length||0,hasNotes:!!value.notes?.trim()}])),
   measurement,period:t?.period??null,sleep:t?.sleep??null,sleepSessions:t?.sleep_sessions??null,management:score,
   confirmedManagement:job.management??null,fatReferee:fatReferee(job.day,measurement,job.history,t?.period),
