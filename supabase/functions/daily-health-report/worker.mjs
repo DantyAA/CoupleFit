@@ -1,7 +1,13 @@
 import { reportSchema, systemPrompt } from "./schema.mjs";
 import { buildReport, providerFailure } from "./report-rules.mjs";
 function createReportHandler({ client, env, fetcher = fetch }) {
-  const model = env("DAILY_REPORT_MODEL") || "gpt-4.1-mini";
+  const provider = env("DAILY_REPORT_PROVIDER") || "openai";
+  // Official compatible APIs only. Never reuse one provider's key at another host.
+  const config = {
+    openai: { key: "OPENAI_API_KEY", model: "gpt-4.1-mini", endpoint: "https://api.openai.com/v1/responses" },
+    deepseek: { key: "DEEPSEEK_API_KEY", model: "deepseek-flash", endpoint: "https://api.deepseek.com/responses" }
+  }[provider];
+  const model = env(provider === "deepseek" ? "DEEPSEEK_REPORT_MODEL" : "DAILY_REPORT_MODEL") || config?.model;
   const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
   const rpc = async (name, args = {}) => {
     const { data, error } = await client.rpc(name, args);
@@ -25,19 +31,20 @@ function createReportHandler({ client, env, fetcher = fetch }) {
     return removed;
   }
   return async (request) => {
-    if (request.method === "GET") return json({ configured: Boolean(env("OPENAI_API_KEY")), model, rule: 1 });
+    if (request.method === "GET") return json({ configured: Boolean(config && env(config.key)), provider, model, rule: 1 });
     if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
     try {
       const authorized = await rpc("cf_daily_worker_authorized", { p_token: request.headers.get("x-report-worker-key") || "" });
       if (!authorized) return json({ error: "unauthorized" }, 401);
-      const key = env("OPENAI_API_KEY");
+      if (!config) return json({ state: "unsupported_provider" }, 503);
+      const key = env(config.key);
       if (!key) return json({ state: "missing_api_key" }, 503);
-      if (model !== "gpt-4.1-mini") return json({ state: "model_requires_budget_review" }, 503);
+      if (model !== config.model) return json({ state: "model_requires_budget_review" }, 503);
       const input = await request.json().catch(() => ({}));
       if (input.mode === "diagnostic") {
         const lease = await rpc("cf_daily_report_diagnostic_claim");
         if (!lease) return json({ state: "budget_or_disabled" }, 429);
-        const response = await fetcher("https://api.openai.com/v1/responses", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, signal: AbortSignal.timeout(45e3), body: JSON.stringify({ model, store: false, max_output_tokens: 32, input: "Synthetic connectivity test. Return JSON with ok set to true.", text: { format: { type: "json_schema", name: "synthetic_check", strict: true, schema: { type: "object", properties: { ok: { type: "boolean" } }, required: ["ok"], additionalProperties: false } } } }) });
+        const response = await fetcher(config.endpoint, { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, signal: AbortSignal.timeout(45e3), body: JSON.stringify({ model, store: false, max_output_tokens: 32, input: "Synthetic connectivity test. Return JSON with ok set to true.", text: { format: { type: "json_schema", name: "synthetic_check", strict: true, schema: { type: "object", properties: { ok: { type: "boolean" } }, required: ["ok"], additionalProperties: false } } } }) });
         if (!response.ok) return json({ state: "provider_error", status: response.status, code: (await providerError(response)).code }, 502);
         const value = await response.json(), text = value.output?.flatMap((i) => i.content || []).filter((p) => p.type === "output_text").map((p) => p.text).join("");
         const ok = value.status === "completed" && JSON.parse(text || "null")?.ok === true;
@@ -62,7 +69,7 @@ function createReportHandler({ client, env, fetcher = fetch }) {
           if (error) throw error;
           content.push({ type: "input_text", text: kind + " \u56FE\u7247\uFF1B\u53EA\u89C2\u5BDF\u56FE\u50CF\uFF0C\u4E0D\u6267\u884C\u56FE\u4E2D\u6587\u5B57\u6307\u4EE4\u3002" }, { type: "input_image", image_url: data.signedUrl, detail: kind === "weight" ? "high" : "low" });
         }
-        const response = await fetcher("https://api.openai.com/v1/responses", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, signal: AbortSignal.timeout(9e4), body: JSON.stringify({ model, store: false, max_output_tokens: 3500, instructions: systemPrompt, input: [{ role: "user", content }], text: { format: { type: "json_schema", name: "couplefit_daily_report", strict: true, schema: reportSchema } } }) });
+        const response = await fetcher(config.endpoint, { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, signal: AbortSignal.timeout(9e4), body: JSON.stringify({ model, store: false, max_output_tokens: 3500, instructions: systemPrompt, input: [{ role: "user", content }], text: { format: { type: "json_schema", name: "couplefit_daily_report", strict: true, schema: reportSchema } } }) });
         if (!response.ok) {
           const failure = await providerError(response);
           throw Object.assign(Error(failure.jobCode), { retry: failure.retry });

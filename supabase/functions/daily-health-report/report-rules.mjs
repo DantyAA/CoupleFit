@@ -70,6 +70,6 @@ export function retryable(status){return status===429||status>=500&&status<=599;
 export function providerFailure(status,body){
  const known=['insufficient_quota','credit_balance_exhausted','organization_spend_limit_exceeded','project_spend_limit_exceeded','api_key_spend_limit_exceeded','organization_usage_limit_exceeded','rate_limit_exceeded','slow_down','invalid_api_key','model_not_found','unsupported_country_region_territory'];
  const raw=[body?.error?.code,body?.error?.type].find(value=>known.includes(value)),code=raw??'provider_error';
- const quota=['insufficient_quota','credit_balance_exhausted','organization_spend_limit_exceeded','project_spend_limit_exceeded','api_key_spend_limit_exceeded','organization_usage_limit_exceeded'].includes(code);
+ const quota=status===402||['insufficient_quota','credit_balance_exhausted','organization_spend_limit_exceeded','project_spend_limit_exceeded','api_key_spend_limit_exceeded','organization_usage_limit_exceeded'].includes(code);
  return {code,retry:!quota&&retryable(status),jobCode:quota?'provider_quota':'provider_'+status};
 }
