@@ -37,7 +37,7 @@ export function renderDailyReport(row){
  const toggle=element('summary','？','assessment-help');toggle.setAttribute('aria-label','完整健康分析');toggle.title='完整健康分析';
  details.append(toggle);root.append(details);
  const remaining=!keyFindings.length&&fullSummary.startsWith(brief)?fullSummary.slice(brief.length).trim():fullSummary;
- if(remaining)details.append(element('p',remaining,'report-analysis-text'));
+
  if(r.sleepSessions?.length){const section=reportSection(details,'睡眠时间与小睡');table(section,'实际记录的睡眠时间',['类型','入睡','起床'],r.sleepSessions.map(s=>[s.kind==='night'?'主要睡眠':'小睡',s.start.replace('T',' '),s.end.replace('T',' ')]));}
  if(r.energyExpenditure){const section=reportSection(details,'综合消耗账本'),e=energyBalance({},[],row.member,new Set(),r.energyExpenditure);table(section,'全天消耗预估',['类别','估算 kcal'],[['日常消耗（含基础代谢）',energyRange(e.natural)],['运动额外消耗',energyRange(e.exercise)],['全天总消耗',energyRange(e.total)]]);section.append(element('p',r.energyExpenditure.evidence));}
  if(r.mealEnergy?.length){const food=reportSection(details,'逐餐热量');table(food,'当天已识别饮食',['餐次','整餐估算 kcal','来源','识别食物'],r.mealEnergy.map(x=>[labels[x.kind]||x.kind,x.result?.minKcal==null?'无法可靠估算':x.result.minKcal+'–'+x.result.maxKcal,'LLM 识别估算',(x.result?.foods||[]).join('、')||'—']));}
@@ -79,6 +79,18 @@ export function renderDailyReport(row){
  if(weightKg!=null&&bodyFat!=null)boilerplate.add('体脂截图辨识置信度不足，请核对原图。');
  const uncertainties=[...new Set(r.analysis?.uncertainties||[])].filter(reason=>!boilerplate.has(reason)&&!recognized.some(key=>reason===key+'餐图尚未得到完整识别，请保留原图复核。'));
  if(uncertainties.length){const block=element('section',null,'report-review');block.append(element('h3','数据说明'));const list=element('ul');for(const reason of uncertainties)list.append(element('li',reason));block.append(list);details.append(block);}
+ const synthesis=element('section',null,'report-review');
+ synthesis.append(element('h3','综合分析'));
+ const findings=[
+  ['饮食',mealFinding],
+  ['消耗',heat?.total?'全天消耗 '+energyRange(heat.total):heat?.natural?'日常消耗 '+energyRange(heat.natural)+'，全天总量暂缺':null],
+  ['睡眠',r.sleep!=null?num(r.sleep)+' 小时'+(r.sleepSessions?.length?'，已记录 '+r.sleepSessions.length+' 段睡眠':''):null],
+  ['体测',[weightKg!=null?num(weightKg)+' kg':null,bodyFat!=null?'体脂率 '+num(bodyFat)+'%':null].filter(Boolean).join(' · ')]
+ ].filter(([,value])=>value);
+ if(findings.length){const list=element('dl');for(const [label,value] of findings)list.append(element('dt',label),element('dd',value));synthesis.append(list);}
+ if(remaining)synthesis.append(element('p',remaining,'report-analysis-text'));
+ if(!findings.length&&!remaining)synthesis.append(element('p','当天暂无可用分析。'));
+ details.append(synthesis);
  const plan=reportSection(details,'明日安排与买菜清单');
  const shopping=new Map();
  for(const meal of r.nextDay?.meals||[]){
