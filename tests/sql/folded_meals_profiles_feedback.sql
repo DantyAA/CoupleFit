@@ -1,6 +1,7 @@
 -- Synthetic, transactional proof; never production health records.
 begin;
 insert into public.cf_members values('00000000-0000-4000-8000-000000000001','男方'),('00000000-0000-4000-8000-000000000002','女方');
+insert into public.cf_daily_task_settings(start_day,split_day) values((now() at time zone 'Asia/Shanghai')::date,(now() at time zone 'Asia/Shanghai')::date) on conflict(id) do update set start_day=excluded.start_day,split_day=excluded.split_day;
 update public.cf_daily_ai_budget set enabled=true;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
@@ -17,6 +18,10 @@ reset role;
 insert into public.cf_daily_tasks(user_id,day,meal_entries) values('00000000-0000-4000-8000-000000000001',(now() at time zone 'Asia/Shanghai')::date,'{"breakfast":{"photos":[],"notes":"一杯牛奶","skipped":false},"lunch":{"photos":[],"notes":"","skipped":true},"dinner":{"photos":[],"notes":"","skipped":true},"snack":{"photos":[],"notes":"下午咖啡","skipped":false}}');
 do $$declare j jsonb;r jsonb;t date:=(now() at time zone 'Asia/Shanghai')::date;u uuid:='00000000-0000-4000-8000-000000000001';n integer;
 begin
+ perform set_config('request.jwt.claim.sub',u::text,true);
+ if (clock_timestamp() at time zone 'Asia/Shanghai')::time<time '23:00' then
+ perform public.cf_daily_task_save_v2(t,7,'{"breakfast":{"photos":[],"notes":"一杯牛奶","skipped":false},"lunch":{"photos":[],"notes":"","skipped":true},"dinner":{"photos":[],"notes":"","skipped":true}}',array[]::text[],'合成散步',null);
+ if (select meal_entries->'snack'->>'notes' from public.cf_daily_tasks where user_id=u and day=t)<>'下午咖啡' then raise exception 'old client erased snack';end if;end if;
  j:=public.cf_meal_feedback_claim(u,t,'snack');if j->>'state'<>'claimed' then raise exception 'snack claim failed %',j;end if;
  select count(*) into n from public.cf_daily_ai_attempts;
  if public.cf_meal_feedback_claim(u,t,'snack')->>'state'<>'cached' then raise exception 'pending duplicate';end if;
