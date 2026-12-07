@@ -1,4 +1,4 @@
-const cacheName = 'couplefit-v15';
+const cacheName = 'couplefit-v16';
 const shell = new Set([
   './', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png',
   './assets/ui/peach-days-picnic.webp', './health-workspace.css', './daily-checkin.css', './app-update.mjs', './cloud.js', './daily-task-page.mjs', './daily-messages.mjs','./daily-report-view.mjs','./health-motion.css','./health-motion.mjs','./assets/third-party/motion/motion.mjs', './health-daily-tasks.mjs', './photo-upload.mjs', './connection-recovery.mjs',

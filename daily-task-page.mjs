@@ -261,7 +261,11 @@ checker.addEventListener('submit',async event=>{
     if(checker.dataset.saveState==='saving')checker.removeAttribute('data-save-state');
   }
 });
-let historyVersion=0;
+let historyVersion=0, displayedHistoryMonth;
+const historyRetry=document.createElement("button");
+historyRetry.type="button";historyRetry.textContent="重新读取记录与日报";historyRetry.hidden=true;
+historyRetry.onclick=()=>void refreshHistory();
+get("pairRecordStatus").after(historyRetry);
 function appendPhotoLinks(host,paths,entry,container){
   if(!paths.length)return;
   const images=document.createElement('div');
@@ -296,14 +300,22 @@ function appendDailyReports(reports,container){
 
 async function refreshHistory(){
   const host=backend,version=++historyVersion,status=get('pairRecordStatus');
-  historyPanel.replaceChildren();
-  if(!host)return;
-  status.textContent='读取双方记录…';
+  const requestedMonth=recordMonth.value;
+  if(displayedHistoryMonth!==requestedMonth)historyPanel.replaceChildren();
+  historyRetry.hidden=true;historyPanel.setAttribute('aria-busy','true');
+  if(!host){historyPanel.removeAttribute('aria-busy');return;}
+  status.textContent='读取双方记录与日报…';
   try{
-    const [records,reports]=await Promise.all([host.records(recordMonth.value),host.reports?host.reports(recordMonth.value).catch(()=>null):Promise.resolve(null)]);
+    const results=await Promise.allSettled([host.records(requestedMonth),host.reports?host.reports(requestedMonth):Promise.reject(new Error('reports unavailable'))]);
     if(version!==historyVersion||host!==backend)return;
-    appendDailyReports(reports,historyPanel);
-    status.textContent=records.length||reports?.length?'':'本月还没有已保存的打卡或日报。';
+    const failed=results.map((result,i)=>result.status==='rejected'?['打卡记录','AI 日报'][i]:null).filter(Boolean);
+    historyRetry.hidden=!failed.length;
+    if(failed.length===2){status.textContent='记录和日报暂时读取失败，请重试。';return;}
+    const records=results[0].status==='fulfilled'?results[0].value:[];
+    const reports=results[1].status==='fulfilled'?results[1].value:[];
+    const content=document.createDocumentFragment();
+    appendDailyReports(reports,content);
+    status.textContent=failed.length?failed.join('、')+'暂时读取失败，已显示读取成功的内容。请重试。':records.length||reports?.length?'':'本月还没有已保存的打卡或日报。';
     for(const row of records){
       const detail=document.createElement('details'),summary=document.createElement('summary');
       detail.className='pair-record';
@@ -328,9 +340,11 @@ async function refreshHistory(){
       if(row.activity)add('运动',row.activity);
       if(row.member==='女方'){const state=document.createElement('p');state.textContent=row.period==='on'?'生理期中':'非生理期';detail.append(state);}
       detail.append(dayMessageButton(row.day));
-      historyPanel.append(detail);
+      content.append(detail);
     }
-  }catch{if(version===historyVersion&&host===backend)status.textContent='读取失败，请检查网络后重试。';}
+    historyPanel.replaceChildren(content);displayedHistoryMonth=requestedMonth;
+  }catch{if(version===historyVersion&&host===backend){status.textContent='读取失败，请检查网络后重试。';historyRetry.hidden=false;}}
+  finally{if(version===historyVersion&&host===backend)historyPanel.removeAttribute('aria-busy');}
 }
 const firstMonth=shanghaiClock().day.slice(0,7);
 month.value=month.max=recordMonth.value=recordMonth.max=firstMonth;
@@ -358,7 +372,7 @@ window.cfSetDailyTaskBackend=value=>{
   get('taskProgress').textContent='进度暂不可用';get('taskScore').textContent='—';
   get('taskScore').parentElement.querySelectorAll('i').forEach(segment=>segment.removeAttribute('data-filled'));
   paintHome({...shanghaiClock(),todayProgress:null});
-  historyPanel.replaceChildren();get('pairRecordStatus').textContent='';
+  historyPanel.replaceChildren();displayedHistoryMonth=null;historyRetry.hidden=true;historyPanel.removeAttribute('aria-busy');get('pairRecordStatus').textContent='';
   get('taskMonthResults').replaceChildren();get('taskMonthStatus').textContent='';
   const role=value?.role;
   get('memberIdentity').textContent=role??'';
