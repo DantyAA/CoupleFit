@@ -1,7 +1,7 @@
-const cacheName = 'couplefit-v19';
+const cacheName = 'couplefit-v20';
 const shell = new Set([
   './', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png',
-  './assets/ui/peach-days-picnic.webp', './health-workspace.css', './daily-checkin.css', './app-update.mjs', './cloud.js', './daily-task-page.mjs', './pair-assessment.mjs','./pair-profiles.mjs','./meal-feedback.mjs','./daily-messages.mjs','./daily-report-view.mjs','./health-motion.css','./health-motion.mjs','./assets/third-party/motion/motion.mjs', './health-daily-tasks.mjs', './photo-upload.mjs', './connection-recovery.mjs',
+  './assets/ui/meal-cat-head.webp', './assets/ui/peach-days-picnic.webp', './health-workspace.css', './daily-checkin.css', './app-update.mjs', './cloud.js', './daily-task-page.mjs', './pair-assessment.mjs','./pair-profiles.mjs','./meal-feedback.mjs','./daily-messages.mjs','./daily-report-view.mjs','./health-motion.css','./health-motion.mjs','./assets/third-party/motion/motion.mjs', './health-daily-tasks.mjs', './photo-upload.mjs', './connection-recovery.mjs',
   './assets/2d/avatar-male.webp', './assets/2d/avatar-female.webp',
 ].map(path => new URL(path, self.registration.scope).href));
 

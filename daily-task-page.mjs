@@ -66,10 +66,10 @@ function paintPhotoCount(group){
   paintMealProgress();
 }
 
-const catHead='<svg viewBox="0 0 44 42" aria-hidden="true"><path d="M7 17 5 4 17 10Q22 8 27 10L39 4 37 18Q43 38 22 39 1 38 7 17Z"/><path d="M14 23h2m12 0h2M19 29q3 4 6 0"/></svg>';
-get('mealCatProgress').innerHTML=Object.entries(MEALS).map(([key,label])=>`<span class="meal-cat" data-meal-cat="${key}">${catHead}<span>${label}</span><b aria-hidden="true"></b></span>`).join('');
+const catHead='<span class="meal-cat-portrait"><img src="./assets/ui/meal-cat-head.webp" width="72" height="72" alt="" decoding="async"></span>';
+get('mealCatProgress').innerHTML=Object.entries(MEALS).map(([key,label])=>`<span class="meal-cat" data-meal-cat="${key}" role="img" aria-label="${label}：待记录">${catHead}<span>${label}</span><b aria-hidden="true"></b></span>`).join('');
 function paintMealProgress(){
- let saved=0;
+ let saved=0,drafts=0;
  for(const group of groups){
   if(group.key==='weight')continue;
   const value=current?.tasks?.meals?.[group.key],complete=group.key==='snack'?!!(value?.notes||value?.photos?.length):!!(value?.skipped||value?.photos?.length);
@@ -77,9 +77,9 @@ function paintMealProgress(){
   const text=dirty?'待保存':complete?'已保存 ✓':group.key==='snack'?'选填':'待记录';
   const status=group.item.querySelector('.meal-completion');if(status)status.textContent=text;
   const head=document.querySelector(`[data-meal-cat="${group.key}"]`);
-  if(head){head.dataset.state=dirty?'draft':complete?'saved':'empty';head.querySelector('b').textContent=!dirty&&complete?'✓':'';if(!dirty&&complete)saved++;}
+  if(head){head.setAttribute('aria-label',group.label+'：'+text);head.dataset.state=dirty?'draft':complete?'saved':'empty';head.querySelector('b').textContent=!dirty&&complete?'✓':'';if(complete)saved++;if(dirty)drafts++;}
  }
- get('mealProgressText').textContent=`云端已保存 ${saved}/3 餐`;
+ get('mealProgressText').textContent=`云端已保存 ${saved}/3 餐${drafts?` · ${drafts} 餐修改待保存`:``}`;
 }
 
 let photoDialog;
