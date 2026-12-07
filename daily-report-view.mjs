@@ -33,9 +33,7 @@ export function renderDailyReport(row){
  const firstPoint=fullSummary.match(/^[^。！？\n]+[。！？]?/)?.[0]||fullSummary;
  const brief=firstPoint.length>86?firstPoint.slice(0,85)+'…':firstPoint;
  root.append(element('p',keyFindings.slice(0,2).join(' · ')||brief||'暂无分析结论','report-brief'));
- const details=element('details',null,'report-overview');
- const toggle=element('summary','查看完整分析');
- details.append(toggle);
+ const details=element('div',null,'report-overview');
  const remaining=!keyFindings.length&&fullSummary.startsWith(brief)?fullSummary.slice(brief.length).trim():fullSummary;
 
  if(r.sleepSessions?.length){const section=reportSection(details,'睡眠时间与小睡');table(section,'实际记录的睡眠时间',['类型','入睡','起床'],r.sleepSessions.map(s=>[s.kind==='night'?'主要睡眠':'小睡',s.start.replace('T',' '),s.end.replace('T',' ')]));}
@@ -92,7 +90,19 @@ export function renderDailyReport(row){
   ['体测',[weightKg!=null?num(weightKg)+' kg':null,bodyFat!=null?'体脂率 '+num(bodyFat)+'%':null].filter(Boolean).join(' · ')]
  ].filter(([,value])=>value);
  if(findings.length){const list=element('dl');for(const [label,value] of findings)list.append(element('dt',label),element('dd',value));synthesis.append(list);}
- if(remaining)synthesis.append(element('p',remaining,'report-analysis-text'));
+ if(brief)synthesis.append(element('p',brief));
+ const extended=fullSummary.startsWith(brief)?fullSummary.slice(brief.length).trim():remaining;
+ if(extended.length>100){
+  const longAnalysis=element('details',null,'report-section');
+  longAnalysis.append(element('summary','展开完整分析'),element('p',extended,'report-analysis-text'));
+  synthesis.append(longAnalysis);
+ }else if(extended)synthesis.append(element('p',extended,'report-analysis-text'));
+ const detailedReasons=Object.entries(parts).filter(([key])=>r.management?.parts?.[key]?.points!=null&&r.analysis?.reasons?.[key]?.trim());
+ if(detailedReasons.length){
+  const list=element('dl');
+  for(const [key,label] of detailedReasons)list.append(element('dt',label),element('dd',r.analysis.reasons[key]));
+  synthesis.append(list);
+ }
  if(!findings.length&&!remaining)synthesis.append(element('p','当天暂无可用分析。'));
  details.append(synthesis);
  const plan=reportSection(details,'明日安排与买菜清单');
