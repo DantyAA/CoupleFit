@@ -940,3 +940,5 @@
 .day-message-dialog .message-intro {
   margin: 16px 0;
 }
+/* Landscape and keyboard-height viewports keep every control reachable. */
+@media(max-height:600px){.day-message-dialog[open]{display:block;height:auto;max-height:94dvh;overflow-y:auto}.day-message-list{max-height:36dvh;min-height:80px}.day-message-dialog .message-intro{margin:10px 0}.day-message-dialog textarea{min-height:64px;height:64px}}
