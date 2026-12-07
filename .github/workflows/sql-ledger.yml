@@ -215,3 +215,6 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261206124221_retire_daily_review.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261207014652_daily_photo_report_pipeline.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/daily_photo_report_pipeline.sql
+
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261207053854_daily_record_messages.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/sql/daily_messages.sql
