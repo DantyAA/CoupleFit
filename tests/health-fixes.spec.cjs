@@ -9,7 +9,7 @@ export function createClient(){
  return {auth:{getUser:async()=>{if(window.healthFixture.failUser)return {error:{name:'TypeError'}};return {data:{user:{id}}}},getSession:async()=>({data:{session:{expires_at:0,user:{id}}}}),refreshSession:async()=>{window.healthFixture.refreshes++;return {data:{session:{expires_at:9999999999,user:{id}}}}},startAutoRefresh(){},onAuthStateChange(){},signOut:async()=>({})},
  from:name=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'男方'}})}),order:async()=>({data:[]})})}),
  storage:{from:()=>({createSignedUrl:async()=>({data:{signedUrl:'/assets/2d/avatar-male.webp'}}),upload:async(path,file)=>{window.healthFixture.uploads.push({path,type:file.type,size:file.size});return {}},remove:async paths=>{window.healthFixture.removed.push(...paths);return {}}})},
- rpc:async(name,args)=>{if(name==='cf_daily_messages_read')return {data:window.healthFixture.messages};if(name==='cf_daily_message_send'){const m=window.healthFixture.messages;if(!m.some(x=>x.id===args.p_nonce))m.push({id:args.p_nonce,body:args.p_body,replyTo:args.p_reply_to,member:'男方',mine:true,deleted:false,createdAt:'2026-12-07T02:00:00Z'});if(window.healthFixture.dropMessageResponse){window.healthFixture.dropMessageResponse=false;return {error:{code:'network'}}}return {data:args.p_nonce}}if(name==='cf_daily_message_delete'){const m=window.healthFixture.messages.find(x=>x.id===args.p_id);m.body='';m.deleted=true;return {data:true}}if(name==='cf_daily_task_read'){window.healthFixture.reads++;return {data:read()}}if(name==='cf_daily_pair_records')return {data:[]};if(name==='cf_daily_report_history')return {data:[{day:'2026-12-06',member:'男方',status:'ready',cleanupPending:false,report:{rule:1,analysis:{summary:'合成 AI 日报',meals:[],reasons:{},uncertainties:[]},sleep:7,period:'off',measurement:{weight:140,unit:'jin',bodyFat:25,skeletalMuscle:28,water:52,confidence:.95},management:{score:87.5,coverage:100,parts:{nutrition:{weight:30,points:30,state:'met'},activity:{weight:30,points:30,state:'met'},sleep:{weight:25,points:12.5,state:'partial'},adaptation:{weight:15,points:15,state:'met'}}},fatReferee:{state:'insufficient',reason:'证据不足，不判胜'},nextDay:{meals:[{meal:'lunch',name:'合成蔬菜饭',ingredients:[{name:'胡萝卜',gramsForFour:400}],steps:'洗净煮熟'}],activity:'按状态休息',sleep:'合理睡眠',adaptation:'核对过敏'},disclaimer:'合成测试'}}]};if(name==='cf_daily_photo_remove'){tasks.weightPhotos=tasks.weightPhotos.filter(p=>p!==args.p_path);return {data:read()}}if(name==='cf_daily_photo_cleanup_list')return {data:[]};if(name==='cf_daily_task_save_v2'){tasks.sleep=args.p_sleep;tasks.period=args.p_period;tasks.meals=args.p_entries;tasks.weightPhotos=args.p_weight;return {data:read()}}return {error:{code:'PGRST202'}};
+ rpc:async(name,args)=>{if(name==='cf_daily_messages_read')return {data:window.healthFixture.messages};if(name==='cf_daily_message_send'){const m=window.healthFixture.messages;if(!m.some(x=>x.id===args.p_nonce))m.push({id:args.p_nonce,body:args.p_body,replyTo:args.p_reply_to,member:'男方',mine:true,deleted:false,createdAt:'2026-12-07T02:00:00Z'});if(window.healthFixture.dropMessageResponse){window.healthFixture.dropMessageResponse=false;return {error:{code:'network'}}}return {data:args.p_nonce}}if(name==='cf_daily_message_delete'){const m=window.healthFixture.messages.find(x=>x.id===args.p_id);m.body='';m.deleted=true;return {data:true}}if(name==='cf_daily_task_read'){window.healthFixture.reads++;return {data:read()}}if(name==='cf_daily_pair_records')return window.healthFixture.failRecords?{error:{code:'network'}}:{data:[]};if(name==='cf_daily_report_history'&&window.healthFixture.failReports)return {error:{code:'network'}};if(name==='cf_daily_report_history')return {data:[{day:'2026-12-06',member:'男方',status:'ready',cleanupPending:false,report:{rule:1,analysis:{summary:'合成 AI 日报',meals:[],reasons:{},uncertainties:[]},sleep:7,period:'off',measurement:{weight:140,unit:'jin',bodyFat:25,skeletalMuscle:28,water:52,confidence:.95},management:{score:87.5,coverage:100,parts:{nutrition:{weight:30,points:30,state:'met'},activity:{weight:30,points:30,state:'met'},sleep:{weight:25,points:12.5,state:'partial'},adaptation:{weight:15,points:15,state:'met'}}},fatReferee:{state:'insufficient',reason:'证据不足，不判胜'},nextDay:{meals:[{meal:'lunch',name:'合成蔬菜饭',ingredients:[{name:'胡萝卜',gramsForFour:400}],steps:'洗净煮熟'}],activity:'按状态休息',sleep:'合理睡眠',adaptation:'核对过敏'},disclaimer:'合成测试'}}]};if(name==='cf_daily_photo_remove'){tasks.weightPhotos=tasks.weightPhotos.filter(p=>p!==args.p_path);return {data:read()}}if(name==='cf_daily_photo_cleanup_list')return {data:[]};if(name==='cf_daily_task_save_v2'){tasks.sleep=args.p_sleep;tasks.period=args.p_period;tasks.meals=args.p_entries;tasks.weightPhotos=args.p_weight;return {data:read()}}return {error:{code:'PGRST202'}};
  }};
 }
 `;
@@ -82,4 +82,26 @@ test('home portraits render while check-in module is unavailable',async({page})=
  for(const image of await avatars.locator('img').all()){await expect(image).toBeVisible();await expect.poll(()=>image.evaluate(n=>n.complete&&n.naturalWidth>0)).toBe(true);}
  for(const avatar of await avatars.all()){const box=await avatar.boundingBox();expect(box.width).toBeGreaterThanOrEqual(44);expect(box.height).toBeGreaterThanOrEqual(44);}
  await page.screenshot({path:test.info().outputPath('home-static-portraits.png')});
+});
+
+
+test('history distinguishes partial network failures from empty data and offers retry',async({page})=>{
+ await open(page);await page.evaluate(()=>window.healthFixture.failRecords=true);
+ await page.locator('nav [data-tab=history]').click();
+ await expect(page.locator('#pairRecordStatus')).toContainText('打卡记录暂时读取失败');
+ await expect(page.locator('.daily-report')).toHaveCount(1);
+ const retry=page.getByRole('button',{name:'重新读取记录与日报'});await expect(retry).toBeVisible();
+ await page.evaluate(()=>{window.healthFixture.failRecords=false;window.healthFixture.failReports=true;});
+ await retry.click();await expect(page.locator('#pairRecordStatus')).toContainText('AI 日报暂时读取失败');
+ await expect(page.locator('#pairRecordStatus')).not.toContainText('本月还没有');
+ await page.evaluate(()=>window.healthFixture.failReports=false);await retry.click();
+ await expect(retry).toBeHidden();await expect(page.locator('.daily-report')).toHaveCount(1);
+ await page.locator('.daily-report>summary').click();
+ await page.evaluate(()=>{window.healthFixture.failReports=true;window.healthFixture.failRecords=true;});
+ await page.locator('nav [data-tab=history]').click();
+ await expect(page.locator('#pairRecordStatus')).toContainText('记录和日报暂时读取失败');
+ await expect(page.locator('.daily-report')).toHaveAttribute('open','');
+ await expect(page.locator('#pairRecordResults')).not.toHaveAttribute('aria-busy');
+ await page.evaluate(()=>window.cfSetDailyTaskBackend(null));
+ await expect(retry).toBeHidden();await expect(page.locator('.daily-report')).toHaveCount(0);
 });
