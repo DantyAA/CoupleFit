@@ -55,12 +55,13 @@ export function buildReport(job,a){
   if(['weight','bodyFat','skeletalMuscle','water'].some(key=>measurement[key]!==null))uncertainties.push('缺少体脂截图，模型返回的测量值未采纳。');
   measurement={weight:null,unit:null,bodyFat:null,skeletalMuscle:null,water:null,confidence:0};
  }
+ const savedMealKeys=new Set((job.mealEnergy||[]).filter(x=>x.result?.foods?.length).map(x=>x.kind));
  const meals=a.meals.filter(meal=>{
   const source=t?.meal_entries?.[meal.meal];
   if(!source?.photos?.length&&!t?.meal_photos?.length){uncertainties.push('缺少'+meal.meal+'餐图，模型返回的食物识别未采纳。');return false;}
   return true;
  });
- for(const key of ['breakfast','lunch','dinner','snack'])if(t?.meal_entries?.[key]?.photos?.length&&!meals.some(meal=>meal.meal===key))uncertainties.push(key+'餐图尚未得到完整识别，请保留原图复核。');
+ for(const key of ['breakfast','lunch','dinner','snack'])if(t?.meal_entries?.[key]?.photos?.length&&!savedMealKeys.has(key)&&!meals.some(meal=>meal.meal===key))uncertainties.push(key+'餐图尚未得到完整识别，请保留原图复核。');
  // Missing or ambiguous evidence never becomes a failing zero or an automatic winner.
  const answers={...a.answers};
  if(t?.sleep==null)answers.sleep='review';
@@ -68,12 +69,17 @@ export function buildReport(job,a){
  if(['breakfast','lunch','dinner'].some(key=>!t?.meal_entries?.[key]?.skipped&&!t?.meal_entries?.[key]?.photos?.length)&&!t?.meal_photos?.length)answers.nutrition='review';
  if(['breakfast','lunch','dinner'].every(key=>t?.meal_entries?.[key]?.skipped))answers.nutrition='review';
  for(const meal of a.meals)if(meal.confidence<.85)answers.nutrition='review';
- if(t?.weight_photos?.length&&(measurement.confidence<.85||measurement.weight===null||measurement.bodyFat===null))uncertainties.push('体脂截图辨识置信度不足，请核对原图。');
+ if(t?.weight_photos?.length){
+  const cached=job.energyEvidence;
+  if(measurement.weight===null&&!finite(cached?.weightKg,20,400))uncertainties.push('体测截图暂无可靠的体重读数。');
+  if(measurement.bodyFat===null&&!finite(cached?.bodyFat,1,75))uncertainties.push('体测截图暂无可靠的体脂率读数。');
+ }
  const score=managementScore(answers);
- const needsReview=uncertainties.length>0||a.meals.some(m=>m.confidence<.85);
+ const needsReview=uncertainties.length>0||(hasWeight&&measurement.confidence<.85)||a.meals.some(m=>m.confidence<.85);
  const planText=JSON.stringify(a.nextDay);
  if(/(?:每天|每日).{0,8}(?:500|600|700|800)\s*(?:千卡|大卡)|(?:建议|需要|应该|请).{0,8}(?:断食|脱水|催吐|泻药|带病运动)/.test(planText))throw Error('invalid_analysis');
  return {rule:1,needsReview,analysis:{summary:a.summary,meals,reasons:a.reasons,uncertainties},
+  mealRecordStatus:Object.fromEntries(Object.entries(t?.meal_entries||{}).map(([key,value])=>[key,{skipped:!!value.skipped,photoCount:value.photos?.length||0,hasNotes:!!value.notes?.trim()}])),
   measurement,period:t?.period??null,sleep:t?.sleep??null,sleepSessions:t?.sleep_sessions??null,management:score,
   confirmedManagement:job.management??null,fatReferee:fatReferee(job.day,measurement,job.history,t?.period),
   nextDay:a.nextDay,disclaimer:'AI 辅助识别与生活安排建议，可能出错，不是医疗诊断。图片不足不臆测热量、份量或健康结论；不自动发放奖金。'};
