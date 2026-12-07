@@ -57,17 +57,21 @@ export function renderDailyReport(row){
  const bodyFat=m.bodyFat??(Number.isFinite(cachedFat)&&cachedFat>=1&&cachedFat<=75?cachedFat:null);
  const weightKg=originalWeight??(Number.isFinite(cachedWeight)&&cachedWeight>0?cachedWeight:null);
  const body=reportSection(details,'体测与趋势');body.open=weightKg!=null;
- table(body,'体测截图识别',['指标','识别结果','单位 / 说明'],[
-  ['体重',m.weight==null?(weightKg==null?'未识别':num(weightKg)):num(m.weight),m.weight==null&&weightKg!=null?'kg（复用体测识别）':m.unit==='jin'?'斤（原图单位）':m.unit==='kg'?'kg（原图单位）':'单位待核对'],
-  ['体重（统一单位）',num(weightKg),'kg · 1 斤 = 0.5 kg'],['体脂率',num(bodyFat),m.bodyFat==null&&bodyFat!=null?'%（复用体测识别）':'%'],
-  ['脂肪量（估算）',weightKg!=null&&bodyFat!=null?num(weightKg*bodyFat/100):'—','kg · 体重 × 体脂率，非独立测量'],
-  ['骨骼肌量',num(m.skeletalMuscle),'kg · 只采用明确公斤读数'],['身体水分',num(m.water),'%'],
-  ['识别置信度',typeof m.confidence==='number'?num(m.confidence*100,0)+'%':'—','模型自评，不能替代人工核对'],
-  ...(row.member==='女方'?[['当前状态',r.period==='on'?'生理期中':'非生理期','未手动填写时按非生理期显示']]:[])
- ]);
+ const measurement=element('dl',null,'report-metrics');
+ const readings=[
+  ['体重',weightKg,'kg'],['体脂率',bodyFat,'%'],
+  ['骨骼肌量',m.skeletalMuscle,'kg'],['身体水分',m.water,'%']
+ ];
+ for(const [label,value,unit] of readings){
+  if(!Number.isFinite(value))continue;
+  const item=element('div');item.append(element('dt',label),element('dd',num(value)+(unit==='%'?'%':' '+unit)));measurement.append(item);
+ }
+ if(measurement.childElementCount)body.append(measurement);
+ else body.append(element('p','暂无可用体测读数。'));
+ if(row.member==='女方'&&r.period==='on')body.append(element('p','已记录生理期。'));
  const meals=r.analysis?.meals||[],food=reportSection(details,'三餐观察');
  food.open=Object.keys(labels).some(key=>mealFoods(key).length||meals.some(x=>x.meal===key&&x.foods?.length));
- table(food,'三餐图像观察',['餐次','可辨识食物','识别来源 / 置信度'],Object.entries(labels).map(([key,label])=>{const meal=meals.find(x=>x.meal===key);return [label,meal?.foods?.join('、')||mealFoods(key).join('、')||(r.mealRecordStatus?.[key]?.skipped?'已记录未吃':'无可用识别结果'),meal?.foods?.length?(typeof meal.confidence==='number'?num(meal.confidence*100,0)+'%':'—'):mealFoods(key).length?'复用逐餐识别':'—'];}));
+ table(food,'三餐图像观察',['餐次','可辨识食物','识别来源 / 置信度'],Object.entries(labels).map(([key,label])=>{const meal=meals.find(x=>x.meal===key),cachedConfidence=cachedMeals.find(x=>x.kind===key)?.result?.confidence;return [label,meal?.foods?.join('、')||mealFoods(key).join('、')||(r.mealRecordStatus?.[key]?.skipped?'已记录未吃':'无可用识别结果'),meal?.foods?.length?(typeof meal.confidence==='number'?num(meal.confidence*100,0)+'%':'—'):mealFoods(key).length?'复用逐餐识别 · '+(Number.isFinite(cachedConfidence)?num(cachedConfidence*100,0)+'%':'置信度未记录'):'—'];}));
  food.append(element('p','餐图不能可靠证明份量或热量，未提供的数据不补写。','report-note'));
  const f=r.fatReferee||{},coverage=f.coverage||{};
  table(body,'前后 7 日趋势对照',['指标','前 7 日窗口','近 7 日窗口','变化'],[
