@@ -44,7 +44,8 @@ test('motion is live across primary pages and respects reduced motion',async({pa
  await expect(page.locator('body')).toHaveAttribute('data-motion','full');
  await expect(page.locator('.motion-scene')).toHaveCount(5);
  const ambient=page.locator('.motion-atmosphere i').first();await expect(ambient).toBeAttached();
- const before=await ambient.evaluate(n=>getComputedStyle(n).transform);await page.waitForTimeout(150);expect(await ambient.evaluate(n=>getComputedStyle(n).transform)).not.toBe(before);
+ // Wait for an observed frame change rather than assuming the CI compositor starts within 150 ms.
+ const before=await ambient.evaluate(n=>getComputedStyle(n).transform);await expect.poll(()=>ambient.evaluate(n=>getComputedStyle(n).transform),{timeout:5000}).not.toBe(before);
  for(const tab of ['check','race','history','settings','home']){
   await page.locator(`nav [data-tab=${tab}]`).click();await expect(page.locator(`[data-page=${tab}] .motion-scene`)).toBeVisible();
  }
