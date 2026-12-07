@@ -68,8 +68,8 @@ export function buildReport(job,a){
  const reasons={...a.reasons};
  if(!t?.activity?.trim()){
   const basal=job.energyEvidence?.basalKcal;
-  answers.activity=finite(basal,300,8000)?'partial':'review';
-  reasons.activity=answers.activity==='partial'?'未填运动。已识别基础代谢 '+basal+' kcal，按基础档计 15/30 分。':'未填运动，也没有可靠的基础代谢读数。';
+  answers.activity='partial';
+  reasons.activity=finite(basal,300,8000)?'未填运动，按基础档计 15/30 分。基础代谢 '+basal+' kcal。':'未填运动，按基础档计 15/30 分。';
  }
  if(['breakfast','lunch','dinner'].some(key=>!t?.meal_entries?.[key]?.skipped&&!t?.meal_entries?.[key]?.photos?.length)&&!t?.meal_photos?.length)answers.nutrition='review';
  if(['breakfast','lunch','dinner'].every(key=>t?.meal_entries?.[key]?.skipped))answers.nutrition='review';

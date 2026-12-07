@@ -81,8 +81,8 @@ export function renderDailyReport(row){
  body.append(element('p',f.reason||'暂缺可靠趋势证据，不判胜负。','report-note'));
  const boilerplate=new Set(['日报综合了全天文字记录及已有逐餐分析，原图保留。']);
  if(weightKg!=null&&bodyFat!=null)boilerplate.add('体脂截图辨识置信度不足，请核对原图。');
- const uncertainties=[...new Set(r.analysis?.uncertainties||[])].filter(reason=>!boilerplate.has(reason)&&!recognized.some(key=>reason===key+'餐图尚未得到完整识别，请保留原图复核。'));
- if(uncertainties.length){const block=element('section',null,'report-review');block.append(element('h3','数据说明'));const list=element('ul');for(const reason of uncertainties)list.append(element('li',reason));block.append(list);details.append(block);}
+ const uncertainties=[...new Set(r.analysis?.uncertainties||[])].filter(reason=>!boilerplate.has(reason)&&/冲突|疑似错位|读数异常/.test(reason));
+ {const block=element('section',null,'report-review');block.append(element('h3','数据说明'),element('p','餐量和热量为估算。'));const list=element('ul');for(const reason of uncertainties)list.append(element('li',reason));if(uncertainties.length)block.append(list);details.append(block);}
  const synthesis=element('section',null,'report-review');
  synthesis.append(element('h3','综合分析'));
  const findings=[
