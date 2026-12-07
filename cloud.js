@@ -1528,7 +1528,7 @@ function connectDailyTaskBackend(owner,account){
      uploaded.push(path);photos.push(path);
     }
    }
-   return await rpc('cf_daily_task_save_v2',{p_day:day,p_sleep:values.sleep===''?null:Number(values.sleep),
+   return await rpc('cf_daily_task_save_v3',{p_day:day,p_sessions:values.sleepSessions,p_sleep:values.sleep===''?null:Number(values.sleep),
     p_entries:meals,p_weight:weight,p_activity:values.activity,p_period:values.period||null});
    }catch(error){if(active()&&uploaded.length)await sb.storage.from('cf-meal-photos').remove(uploaded);throw error;}
   },

@@ -62,7 +62,7 @@ function createReportHandler({ client, env, fetcher = fetch }) {
       if (!job || job.blocked) return json({ state: job?.blocked || "idle", removed });
       const args = { p_user: job.user_id, p_day: job.day, p_lease: job.lease };
       try {
-        const content = [{ type: "input_text", text: JSON.stringify({ day: job.day, member: job.member, tasks: { sleep: job.tasks?.sleep, meals: Object.fromEntries(Object.entries(job.tasks?.meal_entries || {}).map(([k, v]) => [k, { notes: v.notes, skipped: v.skipped, photoCount: v.photos?.length || 0 }])), activity: job.tasks?.activity, period: job.tasks?.period, condition: job.tasks?.condition }, history: job.history }) }];
+        const content = [{ type: "input_text", text: JSON.stringify({ day: job.day, member: job.member, tasks: { sleep: job.tasks?.sleep,sleepSessions:job.tasks?.sleep_sessions, meals: Object.fromEntries(Object.entries(job.tasks?.meal_entries || {}).map(([k, v]) => [k, { notes: v.notes, skipped: v.skipped, photoCount: v.photos?.length || 0 }])), activity: job.tasks?.activity, period: job.tasks?.period, condition: job.tasks?.condition }, history: job.history }) }];
         const photos = [];
         for (const kind of ["breakfast", "lunch", "dinner", "snack"]) for (const path of job.tasks?.meal_entries?.[kind]?.photos || []) photos.push({ kind, path });
         for (const path of job.tasks?.weight_photos || []) photos.push({ kind: "weight", path });

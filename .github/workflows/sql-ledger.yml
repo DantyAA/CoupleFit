@@ -225,3 +225,5 @@ jobs:
 
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261207094857_daily_energy_balance.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/daily_energy.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261207100649_sleep_times_and_incremental_energy.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/sql/sleep_incremental_energy.sql

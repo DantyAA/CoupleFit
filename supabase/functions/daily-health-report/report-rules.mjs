@@ -74,7 +74,7 @@ export function buildReport(job,a){
  const planText=JSON.stringify(a.nextDay);
  if(/(?:每天|每日).{0,8}(?:500|600|700|800)\s*(?:千卡|大卡)|(?:建议|需要|应该|请).{0,8}(?:断食|脱水|催吐|泻药|带病运动)/.test(planText))throw Error('invalid_analysis');
  return {rule:1,needsReview,analysis:{summary:a.summary,meals,reasons:a.reasons,uncertainties},
-  measurement,period:t?.period??null,sleep:t?.sleep??null,management:score,
+  measurement,period:t?.period??null,sleep:t?.sleep??null,sleepSessions:t?.sleep_sessions??null,management:score,
   confirmedManagement:job.management??null,fatReferee:fatReferee(job.day,measurement,job.history,t?.period),
   nextDay:a.nextDay,disclaimer:'AI 辅助识别与生活安排建议，可能出错，不是医疗诊断。图片不足不臆测热量、份量或健康结论；不自动发放奖金。'};
 }

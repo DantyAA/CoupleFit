@@ -239,7 +239,7 @@ test('daily photo and sleep tasks save independently and 23:00 counts every miss
  await expect(page.locator('#taskFields')).toBeEnabled();
  await expect(page.locator('#photos')).toBeHidden();
  await expect(page.locator('#habitCard')).toBeHidden();
- await page.locator('#taskSleep').fill('7.5');
+ const sleepDay=await page.evaluate(()=>new Date(Date.now()+8*3600000).toISOString().slice(0,10));await page.locator('#sleepStart').fill(sleepDay+'T00:00');await page.locator('#sleepEnd').fill(sleepDay+'T07:30');
  await page.locator('#taskNotes-breakfast').fill('燕麦');
  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=','base64');
  for(const key of ['breakfast','dinner'])

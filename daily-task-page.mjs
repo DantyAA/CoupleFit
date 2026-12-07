@@ -1,3 +1,5 @@
+import {setHistoryEnergyBackend,refreshHistoryEnergy} from './daily-energy-history.mjs';
+import {createSleepEditor} from './sleep-sessions.mjs';
 import {setMealFeedbackBackend,setMealFeedbackSnapshot,markMealFeedbackDirty,analyzeSavedMeals} from './meal-feedback.mjs';
 import {setProfileBackend,displayName,displayAvatar,memberNameNode} from './pair-profiles.mjs';
 import {setPairAssessmentBackend} from './pair-assessment.mjs';
@@ -16,6 +18,7 @@ const owner=get('who');
 const recordMonth=get('recordMonth');
 const historyPanel=get('pairRecordResults');
 let backend, current, celebrationTimer, editVersion=0, loadVersion=0, pending=false, accountVersion=0;
+const sleepEditor=createSleepEditor({day:()=>current?.day||shanghaiClock().day,changed:markDraft});
 const photoTypes=['image/jpeg','image/png','image/webp'];
 const groups=Object.entries({...FOOD_ENTRIES,weight:'面对现实 · 体重与体脂截图'}).map(([key,label])=>{
   const item=document.createElement(key==='weight'?'div':'details');item.className='task-photo-group';
@@ -221,7 +224,7 @@ function paintForm(snapshot){
   get('taskProgress').textContent=`已保存 ${complete}/3 项必交`;
   get('taskScore').textContent=`${complete}/3`;
   get('taskScore').parentElement.querySelectorAll('i').forEach((segment,index)=>segment.toggleAttribute('data-filled',index<complete));
-  get('taskSleep').value=tasks.sleep??'';
+  sleepEditor.set(tasks);
   get('taskActivity').value=tasks.activity??'';
   get('cycleTask').hidden=snapshot.member!=='女方';
   get('taskPeriod').value=snapshot.member==='女方'?tasks.period??'off':'';
@@ -278,7 +281,8 @@ checker.addEventListener('submit',async event=>{
   const meals=Object.fromEntries(groups.filter(group=>group.description).map(group=>[group.key,{
     photos:photosOf(snapshot.tasks,group.key),notes:group.description.value,skipped:isSkipped(group),
   }]));
-  const values={sleep:get('taskSleep').value,meals,weightPhotos:photosOf(snapshot.tasks,'weight'),
+  let sleepSessions;try{sleepSessions=sleepEditor.value();}catch(error){get('taskFeedback').textContent=error.message;return;}
+  const values={sleepSessions,sleep:get('taskSleep').value,meals,weightPhotos:photosOf(snapshot.tasks,'weight'),
     condition:snapshot.tasks.condition,activity:get('taskActivity').value,
     period:snapshot.member==='女方'?get('taskPeriod').value:null};
   pending=true;
@@ -393,7 +397,7 @@ async function refreshHistory(){
       const kind=document.createElement('span');kind.className='record-kind';kind.textContent='原始记录';
       summary.append(memberAvatar(row.member),memberNameNode(row.member),kind);detail.append(summary);
       const add=(name,text)=>{const p=document.createElement('p');p.textContent=name+' · '+text;detail.append(p);};
-      if(row.sleep!=null)add('睡眠',row.sleep+' 小时');
+      if(row.sleep!=null)add('睡眠',row.sleep+' 小时');for(const session of row.sleepSessions||[])add(session.kind==='night'?'主要睡眠':'小睡',session.start.replace('T',' ')+' 至 '+session.end.replace('T',' '));
       for(const [key,name] of Object.entries(FOOD_ENTRIES)){
         const meal=row.meals?.[key];
         if(!meal?.skipped&&!meal?.notes&&!meal?.photos?.length)continue;
@@ -425,7 +429,7 @@ document.querySelector('nav [data-tab=history]').addEventListener('click',()=>vo
 window.addEventListener('cf-cloud-resumed',()=>{void refresh({form:!checker.dataset.dirty&&!pending});if(document.body.dataset.screen==='history')void refreshHistory();});
 window.cfSetDailyTaskBackend=value=>{
   if(value===backend)return;
-  setDailyMessageBackend(value);setPairAssessmentBackend(value);setProfileBackend(value);setMealFeedbackBackend(value);
+  setHistoryEnergyBackend(value);setDailyMessageBackend(value);setPairAssessmentBackend(value);setProfileBackend(value);setMealFeedbackBackend(value);
   photoDialog?.close();backend=value;current=null;++loadVersion;++historyVersion;++accountVersion;++editVersion;
   get('taskFields').disabled=true;
   // Never retain a previous account's private draft, selected files, or progress.
@@ -433,7 +437,7 @@ window.cfSetDailyTaskBackend=value=>{
   delete checker.dataset.dirty;
   if(!pending)checker.removeAttribute('data-save-state');
   get('taskFeedback').textContent='';
-  get('taskSleep').value='';get('taskActivity').value='';get('taskPeriod').value='';get('cycleTask').hidden=true;
+  sleepEditor.set();get('taskSleep').value='';get('taskActivity').value='';get('taskPeriod').value='';get('cycleTask').hidden=true;
   for(const group of groups){
     group.input.value='';group.skip?.setAttribute('aria-pressed','false');
     if(group.description)group.description.value='';
