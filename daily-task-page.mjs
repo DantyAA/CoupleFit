@@ -95,11 +95,12 @@ function savedPhotoCard(group,path){
  const thumb=new Image(88,88);thumb.alt='';thumb.decoding='async';
  const load=async()=>{
   hint.textContent='读取缩略图…';
+  const timer=setTimeout(()=>{if(view.isConnected)hint.textContent='缩略图加载较慢，点击查看';},15000);
   try{const url=await host.photo(path);if(host!==backend||account!==accountVersion||!view.isConnected)return;
-   thumb.onload=()=>{if(view.isConnected)hint.textContent='点击查看';};
-   thumb.onerror=()=>{thumb.remove();hint.textContent='缩略图未加载，点击查看';};
+   thumb.onload=()=>{clearTimeout(timer);if(view.isConnected)hint.textContent='点击查看';};
+   thumb.onerror=()=>{clearTimeout(timer);thumb.remove();hint.textContent='缩略图未加载，点击查看';};
    thumb.src=url;view.prepend(thumb);
-  }catch{if(view.isConnected)hint.textContent='缩略图未加载，点击查看';}
+  }catch{clearTimeout(timer);if(view.isConnected)hint.textContent='缩略图未加载，点击查看';}
  };
  const remove=host?.removePhoto?async(dialog,message,button)=>{
   if(pending||!day||host!==backend||account!==accountVersion||!confirm('删除这张已保存照片？删除后该项打卡进度可能改变。'))return;

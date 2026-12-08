@@ -1,0 +1,21 @@
+begin;
+update cf_daily_ai_budget set enabled=true;
+insert into cf_members values('00000000-0000-4000-8000-000000000001','男方');
+insert into cf_daily_tasks(user_id,day,meal_entries) values('00000000-0000-4000-8000-000000000001',(now() at time zone 'Asia/Shanghai')::date,'{"breakfast":{"photos":["synthetic-photo"],"notes":"","skipped":false}}');
+do $$declare d date:=(now() at time zone 'Asia/Shanghai')::date;u uuid:='00000000-0000-4000-8000-000000000001';j jsonb;r jsonb;
+begin
+ j:=cf_meal_feedback_claim(u,d,'breakfast');
+ r:=jsonb_build_object('rule',2,'minKcal',null,'maxKcal',null,'photoHash',j->>'photoHash','sourceSnapshot',j->'sourceSnapshot','items','[]'::jsonb);
+ perform cf_meal_feedback_finish(u,d,'breakfast',(j->>'lease')::uuid,r);perform cf_ai_settle((j->>'lease')::uuid,10,10);
+ j:=cf_meal_feedback_claim(u,d,'breakfast');
+ if j->>'state'<>'claimed' or j->'previous'<>'null'::jsonb or jsonb_array_length(j->'source'->'photos')<>1 then raise exception 'legacy unknown did not reread photo %',j;end if;
+ r:=r||jsonb_build_object('visionVersion',1);
+ perform cf_meal_feedback_finish(u,d,'breakfast',(j->>'lease')::uuid,r);perform cf_ai_settle((j->>'lease')::uuid,10,10);
+ if cf_meal_feedback_claim(u,d,'breakfast')->>'state'<>'cached' then raise exception 'unreadable photo retried indefinitely';end if;
+ update cf_meal_feedback set result=result||'{"minKcal":100,"maxKcal":150}'::jsonb,last_ready=last_ready||'{"minKcal":100,"maxKcal":150}'::jsonb where user_id=u;
+ update cf_daily_tasks set meal_entries=jsonb_set(meal_entries,'{breakfast,notes}','"synthetic correction"') where user_id=u;
+ j:=cf_meal_feedback_claim(u,d,'breakfast');
+ if j->'previous'->>'minKcal'<>'100' or (j->'source')?'photos' then raise exception 'valid extraction was not reused %',j;end if;
+ if has_function_privilege('authenticated','cf_meal_feedback_claim(uuid,date,text)','execute') then raise exception 'claim exposed';end if;
+end $$;
+rollback;
