@@ -230,4 +230,5 @@ jobs:
 
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261207115000_incremental_analysis_limits.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261208013952_meal_vision_recovery.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261208074139_complete_meal_estimates.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/meal_vision_recovery.sql

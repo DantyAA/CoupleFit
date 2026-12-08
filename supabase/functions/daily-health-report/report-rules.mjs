@@ -86,7 +86,7 @@ export function buildReport(job,a){
  return {rule:1,needsReview,analysis:{summary:a.summary,meals,reasons,uncertainties},
   mealRecordStatus:Object.fromEntries(Object.entries(t?.meal_entries||{}).map(([key,value])=>[key,{skipped:!!value.skipped,photoCount:value.photos?.length||0,hasNotes:!!value.notes?.trim()}])),
   measurement,period:t?.period??null,sleep:t?.sleep??null,sleepSessions:t?.sleep_sessions??null,management:score,
-  confirmedManagement:job.management??null,fatReferee:fatReferee(job.day,measurement,job.history,t?.period),
+  fatReferee:fatReferee(job.day,measurement,job.history,t?.period),
   nextDay:a.nextDay,disclaimer:'AI 辅助识别与生活安排建议，可能出错，不是医疗诊断。图片不足不臆测热量、份量或健康结论；不自动发放奖金。'};
 }
 export function retryable(status){return status===429||status>=500&&status<=599;}

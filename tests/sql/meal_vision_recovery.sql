@@ -9,7 +9,7 @@ begin
  perform cf_meal_feedback_finish(u,d,'breakfast',(j->>'lease')::uuid,r);perform cf_ai_settle((j->>'lease')::uuid,10,10);
  j:=cf_meal_feedback_claim(u,d,'breakfast');
  if j->>'state'<>'claimed' or j->'previous'<>'null'::jsonb or jsonb_array_length(j->'source'->'photos')<>1 then raise exception 'legacy unknown did not reread photo %',j;end if;
- r:=r||jsonb_build_object('visionVersion',1);
+ r:=r||jsonb_build_object('visionVersion',2);
  perform cf_meal_feedback_finish(u,d,'breakfast',(j->>'lease')::uuid,r);perform cf_ai_settle((j->>'lease')::uuid,10,10);
  if cf_meal_feedback_claim(u,d,'breakfast')->>'state'<>'cached' then raise exception 'unreadable photo retried indefinitely';end if;
  update cf_meal_feedback set result=result||'{"minKcal":100,"maxKcal":150}'::jsonb,last_ready=last_ready||'{"minKcal":100,"maxKcal":150}'::jsonb where user_id=u;
