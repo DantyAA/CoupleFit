@@ -45,7 +45,6 @@ export function renderDailyReport(row){
  for(const [label,value,note] of [
   ['AI 辅助评分',scoreText,'缺失证据不计零'],
   ['评分证据覆盖',r.management?.coverage==null?'—':num(r.management.coverage)+'%','营养 / 活动 / 睡眠 / 调整'],
-  ['本人确认评分',r.confirmedManagement?.score==null?'未确认':num(r.confirmedManagement.score)+'/100','独立保留本人确认结果'],
   ['睡眠记录',r.sleep==null?'未记录':num(r.sleep)+' 小时','记录时长不等于睡眠质量']
  ]){const item=element('div');item.append(element('dt',label),element('dd',value),element('small',note));metrics.append(item);}root.append(metrics,details);
  const evidence=reportSection(details,'评分依据');
@@ -70,7 +69,7 @@ export function renderDailyReport(row){
  const meals=r.analysis?.meals||[],food=reportSection(details,'三餐观察');
  food.open=Object.keys(labels).some(key=>mealFoods(key).length||meals.some(x=>x.meal===key&&x.foods?.length));
  table(food,'三餐图像观察',['餐次','可辨识食物','识别来源 / 置信度'],Object.entries(labels).map(([key,label])=>{const meal=meals.find(x=>x.meal===key),cachedConfidence=cachedMeals.find(x=>x.kind===key)?.result?.confidence;return [label,meal?.foods?.join('、')||mealFoods(key).join('、')||(r.mealRecordStatus?.[key]?.skipped?'已记录未吃':'无可用识别结果'),meal?.foods?.length?(typeof meal.confidence==='number'?num(meal.confidence*100,0)+'%':'—'):mealFoods(key).length?'复用逐餐识别 · '+(Number.isFinite(cachedConfidence)?num(cachedConfidence*100,0)+'%':'置信度未记录'):'—'];}));
- food.append(element('p','餐图不能可靠证明份量或热量，未提供的数据不补写。','report-note'));
+ food.append(element('p','食物份量与热量根据餐图、备注和已保存分析综合估算。','report-note'));
  const f=r.fatReferee||{},coverage=f.coverage||{};
  table(body,'前后 7 日趋势对照',['指标','前 7 日窗口','近 7 日窗口','变化'],[
   ['有效体重 / 体脂样本',coverage.prior==null?'不足':coverage.prior+' 日',coverage.recent==null?'不足':coverage.recent+' 日','每窗口至少 3 个可信同日样本'],

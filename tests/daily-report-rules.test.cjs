@@ -13,3 +13,5 @@ test('missing image evidence cannot create measured trends or silently discard u
  a=fixture();a.meals=[];job.tasks.weight_photos=['synthetic-weight'];job.tasks.meal_entries.breakfast={photos:['synthetic-breakfast']};
  r=buildReport(job,a);assert.equal(r.needsReview,true);assert.ok(r.analysis.uncertainties.some(s=>s.includes('breakfast')));
 });
+
+test('formal AI report produces its score without a personal confirmation score',async()=>{const {buildReport}=await mods;const report=buildReport({day:'2026-12-07',tasks:{sleep:7,activity:'synthetic walk',weight_photos:['synthetic'],meal_entries:{breakfast:{photos:['synthetic']},lunch:{skipped:true},dinner:{skipped:true}}},management:{score:10}},fixture());assert.equal(report.management.score,87.5);assert.equal(Object.hasOwn(report,'confirmedManagement'),false);});

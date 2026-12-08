@@ -9,8 +9,8 @@ function breakdown(panel,result){
  const details=node('details'),toggle=analysisDisclosure('分析','完整饮食分析');details.append(toggle);
  if(result.advice)details.append(node('p',result.advice));
  const table=node('table');table.className='meal-breakdown';table.append(node('caption','逐项热量依据'));
- for(const item of result.items||[]){const row=node('tr'),name=node('th',item.name+' · '+item.portion);name.scope='row';row.append(name,node('td',range(item)||'待补充'));table.append(row);}if(result.items?.length)details.append(table);
- for(const item of result.items||[])details.append(node('p',item.name+'：'+item.basis));for(const missing of result.needsInfo||[])details.append(node('p',missing));panel.append(details);
+ for(const item of result.items||[]){const row=node('tr'),name=node('th',item.name+' · '+item.portion);name.scope='row';row.append(name,node('td',range(item)||'—'));table.append(row);}if(result.items?.length)details.append(table);
+ panel.append(details);
 }
 function paint(){
  for(const [kind,label]of Object.entries(FOOD_ENTRIES)){const item=document.querySelector(`.task-photo-group[data-kind="${kind}"]`);if(!item)continue;let badge=item.querySelector('.meal-energy');if(!badge){badge=node('span');badge.className='meal-energy';item.querySelector('summary').insertBefore(badge,item.querySelector('.meal-chevron'));}let panel=item.querySelector('.meal-feedback');if(!panel){panel=node('div');panel.className='meal-feedback';item.querySelector('.meal-content').append(panel);}const expanded=panel.querySelector('details')?.open;panel.replaceChildren();const source=snapshot?.tasks?.meals?.[kind],row=rows.find(r=>r.member===snapshot?.member&&r.kind===kind),stale=dirty.has(kind);const estimate=range(row?.result),saved=!!(source&&!source.skipped&&(source.photos?.length||source.notes));
@@ -18,6 +18,7 @@ function paint(){
  if(!backend||!snapshot){panel.hidden=true;continue;}panel.hidden=false;
  if(!stale&&(busy.has(kind)||row?.status==='processing')){badge.textContent='AI 分析中';panel.append(node('p','AI 分析中'));continue;}
  if(stale){panel.append(node('p','本餐已修改。保存后重新分析，旧估算不计入当前合计。'));continue;}
+ if(row?.status==='ready'&&!estimate){panel.append(node('p','正在更新本餐热量估算…'));continue;}
  if(row?.status==='ready'){panel.append(node('strong',estimate?'整餐估算 '+estimate:'暂不能可靠估算热量'),node('p',(row.result.foods||[]).join('、')));breakdown(panel,row.result);if(expanded)panel.querySelector('details')?.setAttribute('open','');}
  else panel.append(node('p',source?.skipped?'如实记录即可，无需识别。':row?.status==='failed'?'识别未成功，记录和图片仍已保存。':saved?'本餐已保存，正在读取图片分析结果…':'保存本餐后分析食物与热量，识别只提供估算。'));
 
@@ -47,6 +48,6 @@ async function refreshEnergy(analyze=false){const host=backend,day=snapshot?.day
  if(analyze&&!energyBusy&&data?.hasSource&&!['ready','processing'].includes(energyState)){energyBusy=true;paint();try{const r=await host.analyzeEnergy(day);if(host!==backend||v!==version)return;if(r?.state==='budget')energyState='budget';else if(!['ready','cached'].includes(r?.state))energyState='failed';else await refreshEnergy(false);}finally{if(host===backend&&v===version){energyBusy=false;paint();}}}
  }catch{if(host===backend&&v===version){energyState='failed';paint();}}
 }
-export async function analyzeSavedMeals(){const v=version;batch=true;clearTimeout(energyTimer);try{if(!await load())return;for(const kind of Object.keys(FOOD_ENTRIES)){if(v!==version)return;const source=snapshot?.tasks?.meals?.[kind],row=rows.find(r=>r.member===snapshot?.member&&r.kind===kind);if((!['ready','processing'].includes(row?.status)||(row?.status==='ready'&&row.result?.minKcal==null&&source?.photos?.length&&!row.result?.visionVersion))&&source&&!source.skipped&&(source.photos?.length||source.notes))await analyze(kind);}}finally{if(v===version){batch=false;void refreshEnergy(true);}}}
+export async function analyzeSavedMeals(){const v=version;batch=true;clearTimeout(energyTimer);try{if(!await load())return;for(const kind of Object.keys(FOOD_ENTRIES)){if(v!==version)return;const source=snapshot?.tasks?.meals?.[kind],row=rows.find(r=>r.member===snapshot?.member&&r.kind===kind);if((!['ready','processing'].includes(row?.status)||(row?.status==='ready'&&row.result?.minKcal==null&&source?.photos?.length&&Number(row.result?.visionVersion||0)<2))&&source&&!source.skipped&&(source.photos?.length||source.notes))await analyze(kind);}}finally{if(v===version){batch=false;void refreshEnergy(true);}}}
 export function setMealFeedbackSnapshot(value){clearTimeout(mealTimer);mealPollUntil=Date.now()+135000;snapshot=value;energyMeals=null;energyFeedback=null;rows=[];dirty.clear();energy=null;energyState='missing';paint();void load();clearTimeout(energyTimer);energyTimer=setTimeout(()=>{if(!batch)void analyzeSavedMeals();},800);}
 export function setMealFeedbackBackend(value){clearTimeout(mealTimer);mealPollUntil=0;clearTimeout(energyTimer);energyMeals=null;energyFeedback=null;energy=null;energyState='missing';energyBusy=false;batch=false;backend=value;snapshot=null;++version;rows=[];budget=null;busy=new Set();dirty=new Set();queued=new Set();notice='';paint();}
