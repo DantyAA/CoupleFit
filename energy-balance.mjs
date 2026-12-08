@@ -22,4 +22,4 @@ export function energyBalance(meals={},rows=[],member,dirty=new Set(),estimate=n
  return {intake:[min,max],count,complete,natural,exercise,total,fallback,noExercise,balance:complete&&total?[total[0]-max,total[1]-min]:null};
 }
 export const validRange=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&a>=0&&b>=a;
-export const energyRange=r=>r?`${Math.round(r[0])}–${Math.round(r[1])} kcal`:'待补充';
+export const energyRange=r=>r?`${Math.round(r[0])}–${Math.round(r[1])} kcal`:'—';

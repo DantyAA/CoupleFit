@@ -1063,3 +1063,21 @@ details[open]>.assessment-help .analysis-paw {animation:analysis-paw-pop 420ms c
 @keyframes analysis-paw-pop {0%{transform:scale(.85)}60%{transform:scale(1.16) rotate(-10deg)}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.assessment-help,.analysis-chevron{transition:none}.assessment-help .analysis-paw,details[open]>.assessment-help .analysis-paw{animation:none}}
 .report-analysis-text { white-space: pre-line; }
+
+/* Compact native date-time range: display stays short; actual picker retains dates. */
+.sleep-night{display:grid;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr);align-items:center;gap:6px}
+.sleep-time-field{position:relative;display:grid;gap:3px;min-width:0;min-height:55px;box-sizing:border-box;padding:8px 10px;border:1px solid #dfcbb8;border-radius:16px;background:#fffaf2;cursor:pointer;margin:0!important}
+.sleep-time-label{font-size:11px;line-height:1.2;color:var(--health-muted)}
+.sleep-time-display{display:flex;align-items:baseline;gap:5px;white-space:nowrap;font-size:13px;line-height:1.4;color:#76523d;pointer-events:none}
+.sleep-time-display small{font-size:10px;font-weight:500;color:var(--health-muted)}
+.sleep-time-display strong{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.sleep-time-field>input[type=datetime-local]{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer;touch-action:manipulation}
+.sleep-time-field:focus-within{outline:2px solid #be805e;outline-offset:3px;background:#fff2df}
+.sleep-range-separator{align-self:center;text-align:center;color:#b78d72;font-size:18px;line-height:1;pointer-events:none}
+.sleep-nap{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 14px minmax(0,1fr) 36px;align-items:center;gap:5px;padding:18px 8px 8px;margin:12px 0 0}
+.sleep-nap-title{position:absolute;top:4px;left:13px;font-size:10px;line-height:1;color:var(--health-muted);font-weight:500}
+.sleep-nap .sleep-time-field{padding:7px 6px;min-height:52px;border-radius:12px}
+.sleep-nap .sleep-time-display{gap:3px}.sleep-nap .sleep-time-display strong{font-size:15px}
+.sleep-nap .sleep-nap-remove{min-width:36px;min-height:44px;width:36px;margin:0;padding:0;border:0;background:transparent;box-shadow:none;color:#98715a;font-size:24px;justify-self:center}
+#sleepSummary{margin:8px 0;font-size:12px;line-height:1.5}
+#addSleepNap{min-height:40px;padding:7px 12px;font-size:12px;margin-top:8px}

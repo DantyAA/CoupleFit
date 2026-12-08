@@ -1,7 +1,7 @@
 import {analysisDisclosure} from './analysis-disclosure.mjs';
 import {energyBalance,energyRange} from './energy-balance.mjs';
 import {FOOD_ENTRIES} from './health-daily-tasks.mjs';
-let backend,snapshot,version=0,readVersion=0,rows=[],budget,busy=new Set(),dirty=new Set(),queued=new Set(),notice='',energyMeals=null,energyFeedback=null,energy=null,energyState='missing',energyBusy=false,energyTimer,batch=false,mealTimer,mealPollUntil=0;
+let backend,snapshot,version=0,readVersion=0,rows=[],budget,busy=new Set(),dirty=new Set(),queued=new Set(),notice='',energyMeals=null,energyFeedback=null,energy=null,energyState='missing',energyBusy=false,energyTimer,batch=false,mealTimer,mealPollUntil=0,billing=null,billingAt=0;
 const $=id=>document.getElementById(id),node=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n;};
 const range=r=>r?.minKcal!=null&&r?.maxKcal!=null?`${r.minKcal}–${r.maxKcal} kcal`:null;
 function breakdown(panel,result){
@@ -30,14 +30,17 @@ function paint(){
  const balance=ledger.querySelector('[data-energy=balance]');
  balance.textContent=e.balance?e.balance[0]>=0?'按已记录内容，估算缺口 '+energyRange(e.balance):e.balance[1]<0?'按已记录内容，估算盈余 '+energyRange([-e.balance[1],-e.balance[0]]):'摄入与消耗区间重叠，暂不能确定缺口。':'信息未齐，暂不计算缺口；未识别项不按 0 计算。';
  ledger.querySelector('[data-energy=evidence]').textContent=energyState==='ready'?(energy?.evidence||'')+' · 这是全天估算，不是实时实测；缺口越大不代表越健康。':'';
- $('energyStatus').textContent=(energyBusy||energyState==='processing')?'AI 分析中':dirty.size?'饮食有未保存修改，保存后自动更新综合计算。':energyState==='ready'?'已根据已保存记录自动更新 · 单位 kcal':energyState==='budget'?'本月分析额度暂不可用，记录仍可保存。':energyState==='failed'?'自动分析未完成，资料已保存；下次提交或重新进入时自动重试。':'保存饮食、运动或体测后自动计算；代谢信息不足时显示待补充。';
+ $('energyStatus').textContent=(energyBusy||energyState==='processing')?'AI 分析中':dirty.size?'饮食有未保存修改，保存后自动更新综合计算。':energyState==='ready'?'已根据已保存记录自动更新 · 单位 kcal':energyState==='budget'?'本月分析额度暂不可用，记录仍可保存。':energyState==='failed'?'自动分析未完成，资料已保存；下次提交或重新进入时自动重试。':'根据已保存的饮食、运动和体测记录自动计算。';
  }
  const service=$('mealAiStatus');if(service)service.textContent=notice||'保存饮食后自动识别，分析失败也不会丢失记录。';
- const setting=$('aiBudgetStatus'),meter=$('aiBudgetMeter'),used=Number(budget?.reservedAndUsed),limit=Number(budget?.limit);
- const available=!!budget&&Number.isFinite(used)&&used>=0&&Number.isFinite(limit)&&limit>0;
- if(setting)setting.textContent=available?`本月预算 ¥${limit.toFixed(0)} · 估算金额（含预留，实际扣费以 API 服务商账单为准） ¥${used.toFixed(2)}`:backend?'本月 AI 用量暂未返回，可稍后刷新。':'登录后查看本月预算与用量。';
- if(meter){meter.hidden=!available;if(available){meter.max=limit;meter.value=Math.min(used,limit);}}
+ const setting=$('aiBudgetStatus'),meter=$('aiBudgetMeter');
+ if(setting)setting.textContent=backend?'两人共用月预算 ¥30 · 每日最多 200 次 AI 调用 · 普通保存不限次数':'登录后查看 AI 使用情况。';
+ if(meter)meter.hidden=true;
+ const actual=$('aiActualCost');if(actual)actual.textContent=billing?.state==='ready'?`本项目本月已记录费用：$${Number(billing.amount).toFixed(6)} USD · OpenAI Costs API（UTC 账期，可能延迟入账）` :backend?'实际账单尚未连接，可打开 OpenAI 查看；此处不显示推算费用。':'登录后查看实际账单。';
+
 }
+async function loadBilling(){const host=backend,v=version;if(!host?.billing||Date.now()-billingAt<300000)return;billingAt=Date.now();try{const value=await host.billing();if(host===backend&&v===version){billing=value;paint();}}catch{if(host===backend&&v===version){billing={state:'billing_unavailable'};paint();}}}
+window.addEventListener('cf-screen-changed',()=>{if(document.body.dataset.screen==='settings')void loadBilling();});
 export function markMealFeedbackDirty(kind){dirty.add(kind);paint();}
 function pollMeals(){clearTimeout(mealTimer);if(Date.now()>=mealPollUntil)return;mealTimer=setTimeout(()=>{if(!document.hidden)void load();else pollMeals();},2500);}
 async function load(){const host=backend,v=version,day=snapshot?.day,read=++readVersion;if(!host?.feedback||!day)return;try{const data=await host.feedback(day);if(host!==backend||v!==version||day!==snapshot?.day||read!==readVersion)return;rows=data.rows||[];energyFeedback=null;budget=data.budget;paint();if(rows.some(r=>r.member===snapshot.member&&r.status==='processing')||busy.size)pollMeals();return true;}catch{if(host===backend){if($('mealAiStatus'))$('mealAiStatus').textContent='热量分析状态读取失败，普通保存不受影响。';pollMeals();}}}
@@ -50,4 +53,4 @@ async function refreshEnergy(analyze=false){const host=backend,day=snapshot?.day
 }
 export async function analyzeSavedMeals(){const v=version;batch=true;clearTimeout(energyTimer);try{if(!await load())return;for(const kind of Object.keys(FOOD_ENTRIES)){if(v!==version)return;const source=snapshot?.tasks?.meals?.[kind],row=rows.find(r=>r.member===snapshot?.member&&r.kind===kind);if((!['ready','processing'].includes(row?.status)||(row?.status==='ready'&&row.result?.minKcal==null&&source?.photos?.length&&Number(row.result?.visionVersion||0)<2))&&source&&!source.skipped&&(source.photos?.length||source.notes))await analyze(kind);}}finally{if(v===version){batch=false;void refreshEnergy(true);}}}
 export function setMealFeedbackSnapshot(value){clearTimeout(mealTimer);mealPollUntil=Date.now()+135000;snapshot=value;energyMeals=null;energyFeedback=null;rows=[];dirty.clear();energy=null;energyState='missing';paint();void load();clearTimeout(energyTimer);energyTimer=setTimeout(()=>{if(!batch)void analyzeSavedMeals();},800);}
-export function setMealFeedbackBackend(value){clearTimeout(mealTimer);mealPollUntil=0;clearTimeout(energyTimer);energyMeals=null;energyFeedback=null;energy=null;energyState='missing';energyBusy=false;batch=false;backend=value;snapshot=null;++version;rows=[];budget=null;busy=new Set();dirty=new Set();queued=new Set();notice='';paint();}
+export function setMealFeedbackBackend(value){billing=null;billingAt=0;clearTimeout(mealTimer);mealPollUntil=0;clearTimeout(energyTimer);energyMeals=null;energyFeedback=null;energy=null;energyState='missing';energyBusy=false;batch=false;backend=value;snapshot=null;++version;rows=[];budget=null;busy=new Set();dirty=new Set();queued=new Set();notice='';paint();}
