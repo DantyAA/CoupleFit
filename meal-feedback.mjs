@@ -1,7 +1,7 @@
 import {analysisDisclosure} from './analysis-disclosure.mjs';
 import {energyBalance,energyRange} from './energy-balance.mjs';
 import {FOOD_ENTRIES} from './health-daily-tasks.mjs';
-let backend,snapshot,version=0,readVersion=0,rows=[],budget,busy=new Set(),dirty=new Set(),queued=new Set(),notice='',energyMeals=null,energyFeedback=null,energy=null,energyState='missing',energyBusy=false,energyTimer,batch=false,mealTimer,mealPollUntil=0,billing=null,billingAt=0;
+let backend,snapshot,version=0,readVersion=0,rows=[],budget,busy=new Set(),dirty=new Set(),queued=new Set(),notice='',energyMeals=null,energyFeedback=null,energy=null,energyState='missing',energyBusy=false,energyTimer,batch=false,mealTimer,mealPollUntil=0,billing=null,billingAt=0,billingBusy=false;
 const $=id=>document.getElementById(id),node=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n;};
 const range=r=>r?.minKcal!=null&&r?.maxKcal!=null?`${r.minKcal}–${r.maxKcal} kcal`:null;
 function breakdown(panel,result){
@@ -36,11 +36,19 @@ function paint(){
  const setting=$('aiBudgetStatus'),meter=$('aiBudgetMeter');
  if(setting)setting.textContent=backend?'两人共用月预算 ¥30 · 每日最多 200 次 AI 调用 · 普通保存不限次数':'登录后查看 AI 使用情况。';
  if(meter)meter.hidden=true;
- const actual=$('aiActualCost');if(actual)actual.textContent=billing?.state==='ready'?`本项目本月已记录费用：$${Number(billing.amount).toFixed(6)} USD · OpenAI Costs API（UTC 账期，可能延迟入账）` :backend?'实际账单尚未连接，可打开 OpenAI 查看；此处不显示推算费用。':'登录后查看实际账单。';
-
+ const actual=$('aiActualCost');
+ if(actual){
+  const messages={billing_not_connected:'费用配置暂未生效，稍后自动重试。',billing_configuration_error:'项目编号配置有误，请检查服务端 OPENAI_PROJECT_ID。',billing_permission_required:'账单读取权限不足，请检查服务端管理密钥权限。',billing_unavailable:'费用暂时读取失败，正在自动重试；不影响图片分析。'};
+  actual.textContent=billing?.state==='ready'?`本项目本月已记录费用：$${Number(billing.amount).toFixed(6)} USD` :!backend?'登录后直接查看本月费用。':messages[billing?.state]||'正在读取 OpenAI 实际费用…';
+  const updated=$('aiBillingUpdated');if(updated)updated.textContent=billing?.state==='ready'?`更新于 ${new Date(billing.queriedAt).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})} · UTC 月度账期 · OpenAI 费用可能延迟入账`:'';
+ }
 }
-async function loadBilling(){const host=backend,v=version;if(!host?.billing||Date.now()-billingAt<300000)return;billingAt=Date.now();try{const value=await host.billing();if(host===backend&&v===version){billing=value;paint();}}catch{if(host===backend&&v===version){billing={state:'billing_unavailable'};paint();}}}
-window.addEventListener('cf-screen-changed',()=>{if(document.body.dataset.screen==='settings')void loadBilling();});
+async function loadBilling(){const host=backend,v=version;if(!host?.billing||billingBusy||Date.now()-billingAt<(billing?.state==='ready'?300000:15000))return;billingBusy=true;paint();try{const value=await host.billing();if(host===backend&&v===version){billing=value;billingAt=Date.now();}}catch{if(host===backend&&v===version){billing={state:'billing_unavailable'};billingAt=Date.now();}}finally{if(host===backend&&v===version){billingBusy=false;paint();}}}
+const billingVisible=()=>!document.hidden&&document.body.dataset.screen==='settings';
+window.addEventListener('cf-screen-changed',()=>{if(billingVisible())void loadBilling();});
+document.addEventListener('visibilitychange',()=>{if(billingVisible())void loadBilling();});
+setInterval(()=>{if(billingVisible())void loadBilling();},60000);
+
 export function markMealFeedbackDirty(kind){dirty.add(kind);paint();}
 function pollMeals(){clearTimeout(mealTimer);if(Date.now()>=mealPollUntil)return;mealTimer=setTimeout(()=>{if(!document.hidden)void load();else pollMeals();},2500);}
 async function load(){const host=backend,v=version,day=snapshot?.day,read=++readVersion;if(!host?.feedback||!day)return;try{const data=await host.feedback(day);if(host!==backend||v!==version||day!==snapshot?.day||read!==readVersion)return;rows=data.rows||[];energyFeedback=null;budget=data.budget;paint();if(rows.some(r=>r.member===snapshot.member&&r.status==='processing')||busy.size)pollMeals();return true;}catch{if(host===backend){if($('mealAiStatus'))$('mealAiStatus').textContent='热量分析状态读取失败，普通保存不受影响。';pollMeals();}}}
@@ -53,4 +61,4 @@ async function refreshEnergy(analyze=false){const host=backend,day=snapshot?.day
 }
 export async function analyzeSavedMeals(){const v=version;batch=true;clearTimeout(energyTimer);try{if(!await load())return;for(const kind of Object.keys(FOOD_ENTRIES)){if(v!==version)return;const source=snapshot?.tasks?.meals?.[kind],row=rows.find(r=>r.member===snapshot?.member&&r.kind===kind);if((!['ready','processing'].includes(row?.status)||(row?.status==='ready'&&row.result?.minKcal==null&&source?.photos?.length&&Number(row.result?.visionVersion||0)<2))&&source&&!source.skipped&&(source.photos?.length||source.notes))await analyze(kind);}}finally{if(v===version){batch=false;void refreshEnergy(true);}}}
 export function setMealFeedbackSnapshot(value){clearTimeout(mealTimer);mealPollUntil=Date.now()+135000;snapshot=value;energyMeals=null;energyFeedback=null;rows=[];dirty.clear();energy=null;energyState='missing';paint();void load();clearTimeout(energyTimer);energyTimer=setTimeout(()=>{if(!batch)void analyzeSavedMeals();},800);}
-export function setMealFeedbackBackend(value){billing=null;billingAt=0;clearTimeout(mealTimer);mealPollUntil=0;clearTimeout(energyTimer);energyMeals=null;energyFeedback=null;energy=null;energyState='missing';energyBusy=false;batch=false;backend=value;snapshot=null;++version;rows=[];budget=null;busy=new Set();dirty=new Set();queued=new Set();notice='';paint();}
+export function setMealFeedbackBackend(value){billing=null;billingAt=0;billingBusy=false;clearTimeout(mealTimer);mealPollUntil=0;clearTimeout(energyTimer);energyMeals=null;energyFeedback=null;energy=null;energyState='missing';energyBusy=false;batch=false;backend=value;snapshot=null;++version;rows=[];budget=null;busy=new Set();dirty=new Set();queued=new Set();notice='';paint();if(billingVisible())void loadBilling();}
