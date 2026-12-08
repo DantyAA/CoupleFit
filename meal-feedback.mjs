@@ -1,3 +1,4 @@
+import {analysisDisclosure} from './analysis-disclosure.mjs';
 import {energyBalance,energyRange} from './energy-balance.mjs';
 import {FOOD_ENTRIES} from './health-daily-tasks.mjs';
 let backend,snapshot,version=0,readVersion=0,rows=[],budget,busy=new Set(),dirty=new Set(),queued=new Set(),notice='',energyMeals=null,energyFeedback=null,energy=null,energyState='missing',energyBusy=false,energyTimer,batch=false,mealTimer,mealPollUntil=0;
@@ -5,19 +6,19 @@ const $=id=>document.getElementById(id),node=(tag,text)=>{const n=document.creat
 const range=r=>r?.minKcal!=null&&r?.maxKcal!=null?`${r.minKcal}–${r.maxKcal} kcal`:null;
 function breakdown(panel,result){
  if(!result.items?.length&&!result.needsInfo?.length&&!result.advice)return;
- const details=node('details'),toggle=node('summary','？');toggle.className='assessment-help';toggle.setAttribute('aria-label','完整饮食分析');toggle.title='完整饮食分析';details.append(toggle);
+ const details=node('details'),toggle=analysisDisclosure('分析','完整饮食分析');details.append(toggle);
  if(result.advice)details.append(node('p',result.advice));
  const table=node('table');table.className='meal-breakdown';table.append(node('caption','逐项热量依据'));
  for(const item of result.items||[]){const row=node('tr'),name=node('th',item.name+' · '+item.portion);name.scope='row';row.append(name,node('td',range(item)||'待补充'));table.append(row);}if(result.items?.length)details.append(table);
  for(const item of result.items||[])details.append(node('p',item.name+'：'+item.basis));for(const missing of result.needsInfo||[])details.append(node('p',missing));panel.append(details);
 }
 function paint(){
- for(const [kind,label]of Object.entries(FOOD_ENTRIES)){const item=document.querySelector(`.task-photo-group[data-kind="${kind}"]`);if(!item)continue;let badge=item.querySelector('.meal-energy');if(!badge){badge=node('span');badge.className='meal-energy';item.querySelector('summary').insertBefore(badge,item.querySelector('.meal-chevron'));}let panel=item.querySelector('.meal-feedback');if(!panel){panel=node('div');panel.className='meal-feedback';item.querySelector('.meal-content').append(panel);}panel.replaceChildren();const source=snapshot?.tasks?.meals?.[kind],row=rows.find(r=>r.member===snapshot?.member&&r.kind===kind),stale=dirty.has(kind);const estimate=range(row?.result),saved=!!(source&&!source.skipped&&(source.photos?.length||source.notes));
+ for(const [kind,label]of Object.entries(FOOD_ENTRIES)){const item=document.querySelector(`.task-photo-group[data-kind="${kind}"]`);if(!item)continue;let badge=item.querySelector('.meal-energy');if(!badge){badge=node('span');badge.className='meal-energy';item.querySelector('summary').insertBefore(badge,item.querySelector('.meal-chevron'));}let panel=item.querySelector('.meal-feedback');if(!panel){panel=node('div');panel.className='meal-feedback';item.querySelector('.meal-content').append(panel);}const expanded=panel.querySelector('details')?.open;panel.replaceChildren();const source=snapshot?.tasks?.meals?.[kind],row=rows.find(r=>r.member===snapshot?.member&&r.kind===kind),stale=dirty.has(kind);const estimate=range(row?.result),saved=!!(source&&!source.skipped&&(source.photos?.length||source.notes));
  badge.textContent=!stale&&row?.status==='ready'&&estimate?estimate:saved?(row?.status==='failed'?'分析未完成':row?.status==='ready'?'图片待辨认':'等待分析'):kind==='snack'?'':'待记录';
  if(!backend||!snapshot){panel.hidden=true;continue;}panel.hidden=false;
  if(!stale&&(busy.has(kind)||row?.status==='processing')){badge.textContent='AI 分析中';panel.append(node('p','AI 分析中'));continue;}
  if(stale){panel.append(node('p','本餐已修改。保存后重新分析，旧估算不计入当前合计。'));continue;}
- if(row?.status==='ready'){panel.append(node('strong',estimate?'整餐估算 '+estimate:'暂不能可靠估算热量'),node('p',(row.result.foods||[]).join('、')));breakdown(panel,row.result);}
+ if(row?.status==='ready'){panel.append(node('strong',estimate?'整餐估算 '+estimate:'暂不能可靠估算热量'),node('p',(row.result.foods||[]).join('、')));breakdown(panel,row.result);if(expanded)panel.querySelector('details')?.setAttribute('open','');}
  else panel.append(node('p',source?.skipped?'如实记录即可，无需识别。':row?.status==='failed'?'识别未成功，记录和图片仍已保存。':saved?'本餐已保存，正在读取图片分析结果…':'保存本餐后分析食物与热量，识别只提供估算。'));
 
  }
