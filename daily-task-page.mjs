@@ -1,3 +1,4 @@
+import {previousScoreMonth} from './daily-score.mjs';
 import {setHistoryEnergyBackend,refreshHistoryEnergy} from './daily-energy-history.mjs';
 import {createSleepEditor} from './sleep-sessions.mjs';
 import {setMealFeedbackBackend,setMealFeedbackSnapshot,markMealFeedbackDirty,analyzeSavedMeals} from './meal-feedback.mjs';
@@ -349,13 +350,13 @@ function appendPhotoLinks(host,paths,entry,container){
   }
   container.append(images);
 }
-function appendDailyReports(reports,container){
+function appendDailyReports(reports,container,history){
  if(!Array.isArray(reports))return;
  const states={queued:'等待生成',processing:'AI 分析中',retry:'等待重试',failed:'生成失败，原始资料保留',needs_review:'日报已生成',ready:'正式日报'};
  for(const row of reports){
   const detail=document.createElement('details');detail.className='pair-record daily-report';detail.open=Boolean(row.report)&&row.day===shanghaiClock().day;
   const summary=document.createElement('summary');summary.append(memberAvatar(row.member),`${displayName(row.member)} · ${states[row.status]||'状态待确认'}`);detail.append(summary);
-  detail.append(renderDailyReport(row));
+  detail.append(renderDailyReport(row,history));
   container.append(detail);
  }
 }
@@ -368,9 +369,9 @@ async function refreshHistory(){
   if(!host){historyPanel.removeAttribute('aria-busy');return;}
   status.textContent='读取双方记录与日报…';
   try{
-    const results=await Promise.allSettled([host.records(requestedMonth),host.reports?host.reports(requestedMonth):Promise.reject(new Error('reports unavailable'))]);
+    const results=await Promise.allSettled([host.records(requestedMonth),host.reports?host.reports(requestedMonth):Promise.reject(new Error('reports unavailable')),host.reports?host.reports(previousScoreMonth(requestedMonth)):[]]);
     if(version!==historyVersion||host!==backend)return;
-    const failed=results.map((result,i)=>result.status==='rejected'?['打卡记录','AI 日报'][i]:null).filter(Boolean);
+    const failed=results.slice(0,2).map((result,i)=>result.status==='rejected'?['打卡记录','AI 日报'][i]:null).filter(Boolean);
     historyRetry.hidden=!failed.length;
     if(failed.length===2){status.textContent='记录和日报暂时读取失败，请重试。';return;}
     const records=results[0].status==='fulfilled'?results[0].value:[];
@@ -391,7 +392,7 @@ async function refreshHistory(){
     for(const day of dates){const entry=dayContent(day);const dayReports=(reports||[]).filter(row=>row.day===day),dayRecords=records.filter(row=>row.day===day);
       const authors=MEMBERS.filter(member=>[...dayReports,...dayRecords].some(row=>row.member===member));
       entry.participants.textContent=authors.map(displayName).join(' · ')+' / '+dayReports.length+' 份日报 · '+dayRecords.length+' 份原始记录';
-      appendDailyReports(dayReports,entry.body);content.append(entry.section);
+      appendDailyReports(dayReports,entry.body,[...(results[2]?.value||[]),...reports]);content.append(entry.section);
     }
     status.textContent=failed.length?failed.join('、')+'暂时读取失败，已显示读取成功的内容。请重试。':records.length||reports?.length?'':'本月还没有已保存的打卡或日报。';
     for(const row of records){

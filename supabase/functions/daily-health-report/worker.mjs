@@ -122,6 +122,7 @@ function createReportHandler({ client, env, fetcher = fetch }) {
         try { analysis = JSON.parse(output || "null"); } catch { throw Error("invalid_analysis"); }
         if (analysis && typeof analysis === "object" && !Array.isArray(analysis)) {
           analysis.meals = [];
+          if(analysis.judgment?.activity&&!job.tasks?.activity?.trim())analysis.judgment.activity={score:null,basis:"当天没有填写运动或恢复记录，该项不计分。"};
           const cached = job.energyEvidence;
           const measured = scale.length && analysis.measurement ? analysis.measurement :
             {weight:null,unit:null,bodyFat:null,skeletalMuscle:null,water:null,confidence:0};

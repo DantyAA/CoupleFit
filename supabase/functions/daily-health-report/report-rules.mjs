@@ -12,7 +12,11 @@ export function managementScore(answers){
  return {rule:1,coverage,score:coverage===100?score:null,needs_review:coverage<100,parts};
 }
 export function validateAnalysis(a){
- if(!keys(a,['summary','meals','measurement','answers','reasons','uncertainties','nextDay']))return false;
+ const fields=['summary','meals','measurement','answers','reasons','uncertainties','nextDay'];
+ if(!keys(a,Object.hasOwn(a||{},'judgment')?[...fields,'judgment']:fields))return false;
+ if(a.judgment&&(!keys(a.judgment,['nutrition','activity','context'])||
+   Object.values(a.judgment).some(item=>!keys(item,['score','basis'])||!text(item.basis,600)||
+     (item.score!==null&&(!finite(item.score,0,100)||!item.basis.trim())))))return false;
  if(!text(a.summary)||!Array.isArray(a.meals)||a.meals.length>4||new Set(a.meals.map(m=>m?.meal)).size!==a.meals.length)return false;
  if(!a.meals.every(m=>keys(m,['meal','foods','confidence'])&&['breakfast','lunch','dinner','snack'].includes(m.meal)&&Array.isArray(m.foods)&&m.foods.length<=20&&m.foods.every(f=>text(f,100))&&finite(m.confidence,0,1)))return false;
  const m=a.measurement;
@@ -83,7 +87,7 @@ export function buildReport(job,a){
  const needsReview=uncertainties.length>0||(hasWeight&&measurement.confidence<.85)||a.meals.some(m=>m.confidence<.85);
  const planText=JSON.stringify(a.nextDay);
  if(/(?:每天|每日).{0,8}(?:500|600|700|800)\s*(?:千卡|大卡)|(?:建议|需要|应该|请).{0,8}(?:断食|脱水|催吐|泻药|带病运动)/.test(planText))throw Error('invalid_analysis');
- return {rule:1,needsReview,analysis:{summary:a.summary,meals,reasons,uncertainties},
+ return {rule:1,needsReview,analysis:{summary:a.summary,meals,reasons,uncertainties,judgment:a.judgment??null},
   mealRecordStatus:Object.fromEntries(Object.entries(t?.meal_entries||{}).map(([key,value])=>[key,{skipped:!!value.skipped,photoCount:value.photos?.length||0,hasNotes:!!value.notes?.trim()}])),
   measurement,period:t?.period??null,sleep:t?.sleep??null,sleepSessions:t?.sleep_sessions??null,management:score,
   fatReferee:fatReferee(job.day,measurement,job.history,t?.period),
