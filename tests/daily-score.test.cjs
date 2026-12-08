@@ -9,16 +9,17 @@ function report(sleep, intake){
 }
 test('small differences in recorded hours produce small differences in score',async()=>{
  const {dailyScore}=await scoreModule;
- assert.equal(dailyScore(report(6.8,1900)).label,'99/100');
- assert.equal(dailyScore(report(6.9,1900)).label,'99.5/100');
- assert.equal(dailyScore(report(7,1900)).label,'100/100');
+ assert.equal(dailyScore(report(6.8,1900)).label,'99.00/100');
+ assert.equal(dailyScore(report(6.9,1900)).label,'99.50/100');
+ assert.match(dailyScore(report(6.93,1900)).formula,/25.00 \+ 34.65 \+ 40.00 = 99.65/);
+ assert.equal(dailyScore(report(7,1900)).label,'100.00/100');
 });
 test('a large deficit does not outscore maintenance and missing kcal does not count as zero',async()=>{
  const {dailyScore}=await scoreModule;
- assert.equal(dailyScore(report(7,1140)).label,'70/100');
+ assert.equal(dailyScore(report(7,1140)).label,'70.00/100');
  const unknown=report(7,1900);
  unknown.mealEnergy.pop();
- assert.equal(dailyScore(unknown).label,'60/60（可计算项）');
+ assert.equal(dailyScore(unknown).label,'60.00/60（可计算项）');
  assert.equal(dailyScore(unknown).parts[2].points,null);
 });
 test('existing body weight feeds the energy fallback when watch expenditure is absent',async()=>{
