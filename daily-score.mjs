@@ -1,7 +1,8 @@
 import {energyBalance,energyRange} from './energy-balance.mjs';
 
 const meals=['breakfast','lunch','dinner'];
-const round=value=>Math.round(value*10)/10;
+const round=value=>Math.round((value+Number.EPSILON)*100)/100;
+export const formatScore=value=>value.toFixed(2);
 const middle=([min,max])=>(min+max)/2;
 const validSleep=value=>Number.isFinite(value)&&value>=0&&value<=24;
 
@@ -25,16 +26,19 @@ export function dailyScore(report){
   const expenditure=energy.total??energy.natural;
   const ratio=energy.complete&&expenditure&&middle(expenditure)>0?middle(energy.intake)/middle(expenditure):null;
   const outside=ratio===null?null:Math.max(.9-ratio,ratio-1.1,0);
+  const sleepPoints=hasSleep?round(35*Math.min(report.sleep/7,1)):null;
+  const energyPoints=outside===null?null:round(Math.max(0,40-outside*100));
   const parts=[
     {label:'打卡完整度',max:25,points:5*logs,available:weightKnown?25:20,
-      basis:`三餐 ${loggedMeals}/3 · 睡眠${hasSleep?'已记录':'未记录'} · 体测${hasWeight?'已记录':weightKnown?'未上传':'历史上传状态未保存'}。每项 5 分。`},
-    {label:'睡眠时长',max:35,points:hasSleep?round(35*Math.min(report.sleep/7,1)):null,available:hasSleep?35:0,
-      basis:hasSleep?`${round(report.sleep)} 小时 ÷ 7 小时 × 35 分，最高 35 分。`:'缺少睡眠时长。'},
-    {label:'摄入与消耗匹配',max:40,points:outside===null?null:round(40*Math.max(0,1-outside/.40)),available:outside===null?0:40,
+      basis:`三餐 ${loggedMeals}/3、睡眠 ${Number(hasSleep)}/1、体测 ${weightKnown?Number(hasWeight)+'/1':'历史上传状态未知'}。计算：5 × (${loggedMeals} + ${Number(hasSleep)} + ${Number(hasWeight)}) = ${formatScore(5*logs)} 分。`},
+    {label:'睡眠时长',max:35,points:sleepPoints,available:hasSleep?35:0,
+      basis:hasSleep?`min(${report.sleep} ÷ 7, 1) × 35 = ${formatScore(sleepPoints)} 分。单位为小时，封顶 35 分。`:'缺少睡眠时长。'},
+    {label:'摄入与消耗匹配',max:40,points:energyPoints,available:outside===null?0:40,
       basis:outside===null?'需要完整餐次热量与至少一项消耗估算。':
-        `摄入 ${energyRange(energy.intake)}，${energy.total?'全天':'日常'}消耗 ${energyRange(expenditure)}。区间中值之比 ${round(ratio*100)}%，90%–110% 为满分区，区间外每偏离 1 个百分点扣 1 分${energy.total?'':'，运动尚未计入'}。`}
+        `摄入 ${energyRange(energy.intake)}，${energy.total?'全天':'日常'}消耗 ${energyRange(expenditure)}。区间中值 = (下限 + 上限) ÷ 2。比例 = ${formatScore(middle(energy.intake))} ÷ ${formatScore(middle(expenditure))} × 100% ≈ ${formatScore(ratio*100)}%。偏离 = max(90 − 比例, 比例 − 110, 0) ≈ ${formatScore(outside*100)} 个百分点。得分 = max(0, 40 − 偏离) = ${formatScore(energyPoints)} 分${energy.total?'':'，暂按日常消耗，未计入运动'}。`}
   ];
   const available=parts.reduce((sum,part)=>sum+part.available,0);
   const points=round(parts.reduce((sum,part)=>sum+(part.points??0),0));
-  return {parts,available,points,label:`${points}/${available}${available<100?'（可计算项）':''}`};
+  const formula=parts.filter(part=>part.points!==null).map(part=>formatScore(part.points)).join(' + ')+' = '+formatScore(points)+' 分';
+  return {parts,available,points,formula,label:`${formatScore(points)}/${available}${available<100?'（可计算项）':''}`};
 }

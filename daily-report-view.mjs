@@ -1,4 +1,4 @@
-import {dailyScore} from './daily-score.mjs';
+import {dailyScore,formatScore} from './daily-score.mjs';
 import {energyBalance,energyRange} from './energy-balance.mjs';
 import {displayName} from './pair-profiles.mjs';
 // Native semantic tables: no extra grid library or client-side AI calls.
@@ -47,7 +47,8 @@ export function renderDailyReport(row){
   ['睡眠记录',r.sleep==null?'未记录':num(r.sleep)+' 小时','记录时长不等于睡眠质量']
  ]){const item=element('div');item.append(element('dt',label),element('dd',value),element('small',note));metrics.append(item);}root.append(metrics,details);
  const evidence=reportSection(details,'评分依据');
- table(evidence,'每日参考分明细',['项目','得分','计算依据'],score.parts.map(part=>[part.label,part.points==null?'待计算':num(part.points)+' / '+part.available,part.basis]));
+ evidence.append(element('p','总分 = '+score.formula));
+ table(evidence,'每日参考分明细',['项目','得分','计算依据'],score.parts.map(part=>[part.label,part.points==null?'待计算':formatScore(part.points)+' / '+part.available,part.basis]));
  const m=r.measurement||{},originalWeight=m.weight!=null&&['kg','jin'].includes(m.unit)?m.weight*(m.unit==='jin'?.5:1):null;
  const cachedWeight=r.energyExpenditure?.weightKg,cachedFat=r.energyExpenditure?.bodyFat;
  const bodyFat=m.bodyFat??(Number.isFinite(cachedFat)&&cachedFat>=1&&cachedFat<=75?cachedFat:null);
