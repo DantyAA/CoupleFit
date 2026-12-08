@@ -9,3 +9,7 @@ entrypoint = "./functions/daily-health-report/index.ts"
 [functions.daily-energy]
 verify_jwt = false
 entrypoint = "./functions/daily-energy/index.ts"
+
+[functions.ai-billing]
+verify_jwt = false
+entrypoint = "./functions/ai-billing/index.ts"

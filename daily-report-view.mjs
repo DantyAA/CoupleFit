@@ -5,7 +5,7 @@ const labels={breakfast:'早餐',lunch:'午餐',dinner:'晚餐',snack:'加餐与
 const parts={nutrition:'均衡营养',activity:'活动与恢复',sleep:'睡眠照护',adaptation:'安全计划调整'};
 const stateLabels={met:'证据支持',partial:'部分满足',notMet:'未满足',review:'证据不足'};
 const num=(v,d=1)=>typeof v==='number'&&Number.isFinite(v)?new Intl.NumberFormat('zh-CN',{maximumFractionDigits:d}).format(v):'—';
-const element=(tag,text,className)=>{const node=document.createElement(tag);if(text!=null)node.textContent=String(text);if(className)node.className=className;return node;};
+const element=(tag,text,className)=>{const node=document.createElement(tag);if(text!=null){const value=String(text).split(/(?<=[。！？\n])/u).filter(sentence=>!/(待补充|请补充|需要补充)/.test(sentence)).join('').trim();node.textContent=value||(['td','th','dd'].includes(tag)?'—':'');if(!value&&tag==='p')node.hidden=true;}if(className)node.className=className;return node;};
 function table(parent,title,columns,rows){
  const region=element('div',null,'report-table-wrap');region.tabIndex=0;region.setAttribute('role','region');region.setAttribute('aria-label',title+'，可横向滑动');
  const t=element('table');t.append(element('caption',title));const head=element('thead'),hr=element('tr');for(const name of columns){const th=element('th',name);th.scope='col';hr.append(th);}head.append(hr);t.append(head);
@@ -107,12 +107,12 @@ export function renderDailyReport(row){
  const plan=reportSection(details,'明日安排与买菜清单');
  const shopping=new Map();
  for(const meal of r.nextDay?.meals||[]){
-  const section=element('section',null,'report-recipe');section.append(element('h3','次日'+(labels[meal.meal]||'餐食')+' · '+(meal.name||'待补充')));
+  const section=element('section',null,'report-recipe');section.append(element('h3','次日'+(labels[meal.meal]||'餐食')+' · '+(meal.name||'餐食建议')));
   table(section,'四人份食材用量',['食材','四人合计','单位'],(meal.ingredients||[]).map(i=>[i.name,num(i.gramsForFour,0),'g']));section.append(element('p',meal.steps||'暂无做法','report-recipe-steps'));plan.append(section);
   for(const i of meal.ingredients||[])if(typeof i.gramsForFour==='number'&&Number.isFinite(i.gramsForFour))shopping.set(i.name,(shopping.get(i.name)||0)+i.gramsForFour);
  }
  if(shopping.size)table(plan,'四人份买菜清单',['食材','三餐合计用量','单位'],[...shopping].map(([name,grams])=>[name,num(grams,0),'g']));
- table(plan,'次日生活安排',['项目','建议'],[['活动与恢复',r.nextDay?.activity||'待补充'],['睡眠',r.nextDay?.sleep||'待补充'],['个体适配',r.nextDay?.adaptation||'待补充']]);
+ const arrangements=[['活动与恢复',r.nextDay?.activity],['睡眠',r.nextDay?.sleep],['个体适配',r.nextDay?.adaptation]].filter(([,value])=>value?.trim());if(arrangements.length)table(plan,'次日生活安排',['项目','建议'],arrangements);
  plan.append(element('p','食材克数为四人合计建议量；按食欲、过敏和身体情况调整。','report-note'));
  details.append(element('p',r.disclaimer||'AI 辅助报告可能出错，不是医疗诊断。','report-disclaimer'));
  return root;
