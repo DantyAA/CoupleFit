@@ -1,4 +1,4 @@
-import {dailyScore,formatScore} from './daily-score.mjs';
+import {dailyScore,formatScore,recentScoreReports} from './daily-score.mjs';
 import {energyBalance,energyRange} from './energy-balance.mjs';
 import {displayName} from './pair-profiles.mjs';
 // Native semantic tables: no extra grid library or client-side AI calls.
@@ -14,7 +14,7 @@ function table(parent,title,columns,rows){
 function reportSection(root,title){
  const section=element('details',null,'report-section');section.open=true;section.append(element('summary',title));root.append(section);return section;
 }
-export function renderDailyReport(row){
+export function renderDailyReport(row,reports=[]){
  const root=element('div',null,'report-body'),r=row.report;
  const state={queued:'等待生成',processing:'AI 分析中',retry:'等待重试',failed:'生成失败',needs_review:'日报已生成'};
  root.append(element('p',row.status==='ready'?(row.cleanupPending?'正式日报已保存 · 原图清理中':'正式日报已保存 · 原始资料已清理'):(state[row.status]||'状态待确认')+' · 原始打卡和图片保留','report-status'));
@@ -39,7 +39,7 @@ export function renderDailyReport(row){
  if(r.sleepSessions?.length){const section=reportSection(details,'睡眠时间与小睡');table(section,'实际记录的睡眠时间',['类型','入睡','起床'],r.sleepSessions.map(s=>[s.kind==='night'?'主要睡眠':'小睡',s.start.replace('T',' '),s.end.replace('T',' ')]));}
  if(r.energyExpenditure){const section=reportSection(details,'综合消耗账本'),e=energyBalance({},[],row.member,new Set(),r.energyExpenditure);table(section,'全天消耗预估',['类别','估算 kcal'],[['日常消耗（含基础代谢）',energyRange(e.natural)],['运动额外消耗',energyRange(e.exercise)],['全天总消耗',energyRange(e.total)]]);section.append(element('p',r.energyExpenditure.evidence));}
  if(r.mealEnergy?.length){const food=reportSection(details,'逐餐热量');table(food,'当天已识别饮食',['餐次','整餐估算 kcal','来源','识别食物'],r.mealEnergy.map(x=>[labels[x.kind]||x.kind,x.result?.minKcal==null?'无法可靠估算':x.result.minKcal+'–'+x.result.maxKcal,'LLM 识别估算',(x.result?.foods||[]).join('、')||'—']));}
- const score=dailyScore(r);
+ const score=dailyScore({...r,day:row.day},recentScoreReports(reports,row.day,row.member));
  const metrics=element('dl',null,'report-metrics');
  for(const [label,value,note] of [
   ['每日参考分',score.label,'按固定公式计算，热量项含估算'],
