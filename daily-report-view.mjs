@@ -1,9 +1,9 @@
+import {dailyScore} from './daily-score.mjs';
 import {energyBalance,energyRange} from './energy-balance.mjs';
 import {displayName} from './pair-profiles.mjs';
 // Native semantic tables: no extra grid library or client-side AI calls.
 const labels={breakfast:'早餐',lunch:'午餐',dinner:'晚餐',snack:'加餐与饮品'};
 const parts={nutrition:'均衡营养',activity:'活动与恢复',sleep:'睡眠照护',adaptation:'安全计划调整'};
-const stateLabels={met:'证据支持',partial:'部分满足',notMet:'未满足',review:'证据不足'};
 const num=(v,d=1)=>typeof v==='number'&&Number.isFinite(v)?new Intl.NumberFormat('zh-CN',{maximumFractionDigits:d}).format(v):'—';
 const element=(tag,text,className)=>{const node=document.createElement(tag);if(text!=null){const value=String(text).split(/(?<=[。！？\n])/u).filter(sentence=>!/(待补充|请补充|需要补充)/.test(sentence)).join('').trim();node.textContent=value||(['td','th','dd'].includes(tag)?'—':'');if(!value&&tag==='p')node.hidden=true;}if(className)node.className=className;return node;};
 function table(parent,title,columns,rows){
@@ -39,16 +39,15 @@ export function renderDailyReport(row){
  if(r.sleepSessions?.length){const section=reportSection(details,'睡眠时间与小睡');table(section,'实际记录的睡眠时间',['类型','入睡','起床'],r.sleepSessions.map(s=>[s.kind==='night'?'主要睡眠':'小睡',s.start.replace('T',' '),s.end.replace('T',' ')]));}
  if(r.energyExpenditure){const section=reportSection(details,'综合消耗账本'),e=energyBalance({},[],row.member,new Set(),r.energyExpenditure);table(section,'全天消耗预估',['类别','估算 kcal'],[['日常消耗（含基础代谢）',energyRange(e.natural)],['运动额外消耗',energyRange(e.exercise)],['全天总消耗',energyRange(e.total)]]);section.append(element('p',r.energyExpenditure.evidence));}
  if(r.mealEnergy?.length){const food=reportSection(details,'逐餐热量');table(food,'当天已识别饮食',['餐次','整餐估算 kcal','来源','识别食物'],r.mealEnergy.map(x=>[labels[x.kind]||x.kind,x.result?.minKcal==null?'无法可靠估算':x.result.minKcal+'–'+x.result.maxKcal,'LLM 识别估算',(x.result?.foods||[]).join('、')||'—']));}
- const scoredPoints=Object.values(r.management?.parts||{}).reduce((sum,part)=>sum+(part.points??0),0);
- const scoreText=r.management?.score!=null?num(r.management.score)+'/100':r.management?.coverage>0?num(scoredPoints)+'/'+num(r.management.coverage)+'（已评分项目）':'证据不足';
+ const score=dailyScore(r);
  const metrics=element('dl',null,'report-metrics');
  for(const [label,value,note] of [
-  ['AI 辅助评分',scoreText,'缺失证据不计零'],
-  ['评分证据覆盖',r.management?.coverage==null?'—':num(r.management.coverage)+'%','营养 / 活动 / 睡眠 / 调整'],
+  ['每日参考分',score.label,'按固定公式计算，热量项含估算'],
+  ['可计算满分',score.available+' 分','扣款与减脂趋势单独计算'],
   ['睡眠记录',r.sleep==null?'未记录':num(r.sleep)+' 小时','记录时长不等于睡眠质量']
  ]){const item=element('div');item.append(element('dt',label),element('dd',value),element('small',note));metrics.append(item);}root.append(metrics,details);
  const evidence=reportSection(details,'评分依据');
- table(evidence,'健康管理评分明细',['维度','权重','得分','证据状态','依据'],Object.entries(parts).map(([key,label])=>{const p=r.management?.parts?.[key];return [label,(p?.weight??{nutrition:30,activity:30,sleep:25,adaptation:15}[key])+'%',p?.points==null?'待评':num(p.points),stateLabels[p?.state]||'证据不足',r.analysis?.reasons?.[key]||'尚无可靠依据'];}));
+ table(evidence,'每日参考分明细',['项目','得分','计算依据'],score.parts.map(part=>[part.label,part.points==null?'待计算':num(part.points)+' / '+part.available,part.basis]));
  const m=r.measurement||{},originalWeight=m.weight!=null&&['kg','jin'].includes(m.unit)?m.weight*(m.unit==='jin'?.5:1):null;
  const cachedWeight=r.energyExpenditure?.weightKg,cachedFat=r.energyExpenditure?.bodyFat;
  const bodyFat=m.bodyFat??(Number.isFinite(cachedFat)&&cachedFat>=1&&cachedFat<=75?cachedFat:null);
@@ -96,7 +95,7 @@ export function renderDailyReport(row){
   longAnalysis.append(element('summary','展开完整分析'),element('p',extended,'report-analysis-text'));
   synthesis.append(longAnalysis);
  }else if(extended)synthesis.append(element('p',extended,'report-analysis-text'));
- const detailedReasons=Object.entries(parts).filter(([key])=>r.management?.parts?.[key]?.points!=null&&r.analysis?.reasons?.[key]?.trim());
+ const detailedReasons=Object.entries(parts).filter(([key])=>r.analysis?.reasons?.[key]?.trim());
  if(detailedReasons.length){
   const list=element('dl');
   for(const [key,label] of detailedReasons)list.append(element('dt',label),element('dd',r.analysis.reasons[key]));

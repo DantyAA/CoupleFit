@@ -35,7 +35,7 @@ function createReportHandler({ client, env, fetcher = fetch }) {
   }
   async function scaleEvidence(job, key) {
     const cached = job.energyEvidence;
-    if (Number.isFinite(cached?.weightKg) && Number.isFinite(cached?.bodyFat)) return [];
+    if (["weightKg","bodyFat","skeletalMuscle","water"].every(field=>Number.isFinite(cached?.[field]))) return [];
     const evidence = [];
     const prefix = job.user_id + '/' + job.day + '/weight/';
     for (const path of (job.tasks?.weight_photos || []).slice(0, 4)) {
@@ -128,6 +128,8 @@ function createReportHandler({ client, env, fetcher = fetch }) {
           analysis.measurement = {...measured,
             ...(Number.isFinite(cached?.weightKg) ? {weight:cached.weightKg,unit:"kg"} : {}),
             ...(Number.isFinite(cached?.bodyFat) ? {bodyFat:cached.bodyFat} : {}),
+            ...(Number.isFinite(cached?.skeletalMuscle) ? {skeletalMuscle:cached.skeletalMuscle} : {}),
+            ...(Number.isFinite(cached?.water) ? {water:cached.water} : {}),
             confidence: typeof measured.confidence==="number"?Math.min(measured.confidence,.84):0
           };
           if (!job.mealEnergy?.length && analysis.answers) analysis.answers.nutrition = "review";
@@ -136,6 +138,7 @@ function createReportHandler({ client, env, fetcher = fetch }) {
         }
         const report = buildReport(job, analysis);
         report.mealEnergy=job.mealEnergy||[];
+        report.weightPhotoCount=job.tasks?.weight_photos?.length||0;
         report.model=reportModel;
         if(job.energyEvidence||report.measurement.weight!=null)report.energyExpenditure={...job.energyEvidence,weightKg:report.measurement.weight==null?job.energyEvidence?.weightKg:report.measurement.weight*(report.measurement.unit==='jin'?.5:1),activityRecorded:!!job.tasks?.activity?.trim()};
         stage = "save";

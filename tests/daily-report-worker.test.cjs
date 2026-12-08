@@ -70,7 +70,7 @@ test('Pro uses scale OCR to fill a missing body fat reading and reuses a complet
   const f=setup(),originalRpc=f.client.rpc;
   f.client.rpc=async(name,args)=>{
    const result=await originalRpc(name,args);
-   if(name==='cf_daily_report_claim')result.data.energyEvidence={weightKg:70,...(cached?{bodyFat:24}:{})};
+   if(name==='cf_daily_report_claim')result.data.energyEvidence={weightKg:70,...(cached?{bodyFat:24,skeletalMuscle:29,water:51}:{})};
    return result;
   };
   let ocrCalls=0;
@@ -88,6 +88,8 @@ test('Pro uses scale OCR to fill a missing body fat reading and reuses a complet
   const report=f.events.find(e=>e.name==='cf_daily_report_finish').args.p_report;
   assert.equal(report.measurement.weight,70);
   assert.equal(report.measurement.bodyFat,cached?24:25);
+  assert.equal(report.measurement.skeletalMuscle,cached?29:28);
+  assert.equal(report.weightPhotoCount,1);
   assert.equal(f.events.find(e=>e.name==='model').body.input[0].content.some(part=>part.type==='input_image'),false);
  }
 });
