@@ -44,11 +44,11 @@ export function renderDailyReport(row,reports=[]){
  const metrics=element('dl',null,'report-metrics');
  for(const [label,value,note] of [
   ['每日参考分',score.label,'按固定公式计算，热量项含估算'],
-  ['可计算满分',score.available+' 分','历史积累项不扣分；扣款单独计算'],
+  ['原始得分 / 可评满分',formatScore(score.points)+' / '+score.available,'折算百分制；历史积累项不扣分'],
   ['睡眠记录',r.sleep==null?'未记录':num(r.sleep)+' 小时','记录时长不等于睡眠质量']
  ]){const item=element('div');item.append(element('dt',label),element('dd',value),element('small',note));metrics.append(item);}root.append(metrics,details);
  const evidence=reportSection(details,'评分依据');
- evidence.append(element('p','总分 = '+score.formula));
+ evidence.append(element('p','原始得分 = '+score.formula));
  evidence.append(renderScoreDetails(score));
  const m=r.measurement||{},originalWeight=m.weight!=null&&['kg','jin'].includes(m.unit)?m.weight*(m.unit==='jin'?.5:1):null;
  const cachedWeight=r.energyExpenditure?.weightKg,cachedFat=r.energyExpenditure?.bodyFat;

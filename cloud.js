@@ -1577,7 +1577,13 @@ function showEmailVerification(email,{sent=false}={}){
  msg(sent?'请查收验证邮件，填入验证码，或点邮件中的确认链接。':'这个邮箱还未验证。可用之前的邮件完成验证，也可以重发。');
  $('emailCode').focus();
 }
-async function loginState(){
+let loginPending=null,loginCheckedAt=0;
+function loginState(){
+ if(loginPending)return loginPending;
+ loginPending=readLoginState().finally(()=>{loginPending=null;loginCheckedAt=Date.now()});
+ return loginPending;
+}
+async function readLoginState(){
  publishDailyTaskBackend(null);
  allowLocalCheckin=false;recoveryOptIn=false;
  const session=++gameAccountVersion;++gameReadVersion;setGameBusy(false);
@@ -1585,7 +1591,10 @@ async function loginState(){
  clearCloudMeasurements();resetManagementAccount('正在检查云端账号…');
  $('cloudPetActionStatus').textContent='';clearGamePreview('正在检查云端账号…');
  const saved=await sb.auth.getSession?.();
- const {data,error}=saved?.data?.session?.user?{data:{user:saved.data.session.user}}:await sb.auth.getUser();
+ // A null persisted session is already the signed-out answer; do not add a network round trip.
+ const {data,error}=typeof sb.auth.getSession==='function'
+  ?{data:{user:saved?.data?.session?.user},error:saved?.error}
+  :await sb.auth.getUser();
  if(session!==gameAccountVersion)return;
  user=data?.user;
  if(!user){
@@ -1610,7 +1619,8 @@ async function loginState(){
  $('mode').textContent='云端同步 · '+member.role;
  showApp(true);msg('已登录 · '+member.role);resetManagementAccount('请选择日期并读取本人评价。',true);
  connectDailyTaskBackend(user.id,session);
- await Promise.all([refresh(),refreshGamePreview()]);
+ // Account controls are ready after the RLS member lookup, independently of optional legacy reads.
+ void Promise.allSettled([refresh(),refreshGamePreview()]);
 }
 $('authForm').onsubmit=async event=>{
  event.preventDefault();
@@ -1692,7 +1702,7 @@ function clearAppSession(){
  msg('登录后查看双方打卡。');
 }
 sb.auth.onAuthStateChange?.(event=>{
- if(event==='SIGNED_OUT'&&user)clearAppSession();
+ if(event==='SIGNED_OUT')clearAppSession();
 });
 $('logout').onclick=async()=>{
  clearAppSession();
@@ -1759,7 +1769,7 @@ $('form').addEventListener('submit',async e=>{
    if(!current())throw Error('账号已变化');
    const path=owner+'/'+day+'/'+crypto.randomUUID();
    const {error}=await sb.storage.from('cf-images').upload(path,f,{contentType:f.type});
-   if(error)throw error;uploaded.push(path);photos.push(path);savedFiles.push({path,file});
+   if(error)throw error;uploaded.push(path);photos.push(path);
   }
   if(!current())throw Error('账号已变化');
   const {error}=await sb.from('cf_records').upsert(row);if(error)throw error;
@@ -1784,9 +1794,13 @@ async function cleanupPhotos(){
 function connectionDeadline(promise){return new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new DOMException('连接恢复超时','TimeoutError')),15000);promise.then(value=>{clearTimeout(timer);resolve(value)},error=>{clearTimeout(timer);reject(error)});});}
 installForegroundRecovery({recover:async()=>{
  boundedFetch.abortOverdue();sb.auth.startAutoRefresh?.();
+ if(loginPending){await loginPending;return;}
+ // Initial pageshow follows module startup; do not immediately re-verify the same account.
+ if(Date.now()-loginCheckedAt<1000)return;
  if(typeof sb.auth.getSession!=='function'){window.dispatchEvent(new Event('cf-cloud-resumed'));return;}
  const {data,error}=await connectionDeadline(sb.auth.getSession());if(error)throw error;
  let session=data?.session;
+ if(!session){if(user)clearAppSession();return;}
  if(session&&session.expires_at*1000<Date.now()+90000){const refreshed=await connectionDeadline(sb.auth.refreshSession());if(refreshed.error)throw refreshed.error;session=refreshed.data?.session;}
  const {data:verified,error:verifyError}=await connectionDeadline(sb.auth.getUser());
  if(verifyError&&verifyError.name!=='AuthSessionMissingError')throw verifyError;

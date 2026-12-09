@@ -31,9 +31,9 @@ function scoreCard(member,record,prior){
     return card;
   }
   const total=node('div',null,'pair-score-total');
-  total.append(node('span','每日参考分'),node('strong',formatScore(score.points)),node('span','/ '+score.available+' 分'));
+  total.append(node('span','每日参考分'),node('strong',formatScore(score.percent)),node('span','/ 100 分'));
   card.append(total);
-  if(score.available<100)card.append(node('p','仅汇总可计算项目；历史积累中不等于漏交，也不扣分。','pair-score-empty'));
+  if(score.available<100)card.append(node('p','已按可评项目折算为百分制；历史积累项不按零分处理。','pair-score-empty'));
 
   card.append(renderScoreDetails(score));
   return card;

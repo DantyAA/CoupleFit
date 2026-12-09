@@ -55,3 +55,15 @@ test('body trends account for 55 points and require two windows of paired measur
  assert.equal(dailyScore(today,prior).parts[1].max,15);
  assert.equal(dailyScore(today,prior.slice(0,4)).parts[0].points,null);
 });
+
+test('partial scores normalize to 100 without changing evidence weights',async()=>{
+ const {dailyScore}=await scoreModule;
+ const score=dailyScore(report(7,1900));
+ assert.equal(score.available,34);assert.equal(score.points,31.33);
+ assert.equal(score.percent,92.15);assert.equal(score.label,'92.15/100');
+ assert.match(score.normalization,/31.33 ÷ 34 × 100 = 92.15/);
+ const empty=dailyScore({});assert.equal(empty.percent,null);assert.equal(empty.available,0);
+ assert.equal(empty.label,'暂无参考分');
+ const full=report(7,1900);full.analysis.judgment.nutrition.score=100;full.analysis.judgment.context.score=100;
+ assert.equal(dailyScore(full).percent,100);
+});
