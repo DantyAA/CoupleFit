@@ -1,3 +1,4 @@
+import {createPhotoUrlCache} from './photo-url-cache.mjs';
 import {createBoundedFetch,installForegroundRecovery} from './connection-recovery.mjs';
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
 const boundedFetch=createBoundedFetch();
@@ -1476,13 +1477,16 @@ const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable
    }finally{if(current())setManagementBusy(false)}
  };
 
-let allowLocalCheckin=false;
+let allowLocalCheckin=false,dailyPhotoCache;
 function publishDailyTaskBackend(value){
+ if(!value){dailyPhotoCache?.clear();dailyPhotoCache=null;}
  window.cfDailyTaskBackend=value;
  window.cfSetDailyTaskBackend?.(value);
 }
 function connectDailyTaskBackend(owner,account){
  const active=()=>account===gameAccountVersion&&user?.id===owner&&!!member;
+ dailyPhotoCache?.clear();
+ const photos=createPhotoUrlCache({storage:sb.storage.from('cf-meal-photos'),active});dailyPhotoCache=photos;
  const rpc=async(name,parameters)=>{
   if(!active())throw Error('账号已变化');
   const {data,error}=await sb.rpc(name,parameters);
@@ -1492,7 +1496,15 @@ function connectDailyTaskBackend(owner,account){
  publishDailyTaskBackend({
   role:member.role,
   feedback:day=>rpc('cf_meal_feedback_read',{p_day:day}),
-  async billing(){if(!active())throw Error('账号已变化');const {data,error}=await sb.functions.invoke('ai-billing',{body:{}});if(error||!active())throw error??Error('账号已变化');return data;},
+  async billing(){
+   if(!active())throw Error('账号已变化');
+   let result=await sb.functions.invoke('ai-billing',{body:{}});
+   if(result.error?.context?.status===401&&active()){
+    const refreshed=await sb.auth.refreshSession();if(refreshed.error||!active())throw refreshed.error||Error('账号已变化');
+    result=await sb.functions.invoke('ai-billing',{body:{}});
+   }
+   if(result.error||!active())throw result.error||Error('账号已变化');return result.data;
+  },
   energy:day=>rpc('cf_energy_read',{p_day:day}),
   async analyzeEnergy(day){if(!active())throw Error('账号已变化');const {data,error}=await sb.functions.invoke('daily-energy',{body:{day}});if(error||!active())throw error??Error('账号已变化');return data;},
   confirmMeal:(day,kind,hash)=>rpc('cf_meal_feedback_confirm',{p_day:day,p_kind:kind,p_hash:hash}),
@@ -1505,15 +1517,10 @@ function connectDailyTaskBackend(owner,account){
   deleteMessage:id=>rpc('cf_daily_message_delete',{p_id:id}),
   read:month=>rpc('cf_daily_task_read',{p_month:month+'-01'}),
   records:month=>rpc('cf_daily_pair_records',{p_month:month+'-01'}),
-  async photo(path){
-   if(!active())throw Error('账号已变化');
-   const {data,error}=await sb.storage.from('cf-meal-photos').createSignedUrl(path,60);
-   if(error||!active()||!data?.signedUrl)throw error??Error('无法读取截图');
-   return data.signedUrl;
-  },
+  photo:(path,options)=>photos.get(path,options),
   async removePhoto(day,kind,path,expected){
    const result=await rpc('cf_daily_photo_remove',{p_day:day,p_kind:kind,p_path:path,p_expected:expected});
-   void cleanupPhotos();return result;
+   photos.invalidate(path);void cleanupPhotos();return result;
   },
   reports:month=>rpc('cf_daily_report_history',{p_month:month+'-01'}),
   async save(day,values,files){

@@ -5,7 +5,7 @@ export function createBoundedFetch(fetcher=globalThis.fetch.bind(globalThis),tim
   const controller=new AbortController(),signal=options.signal??input?.signal;
   const abort=()=>controller.abort(signal?.reason);if(signal?.aborted)abort();else signal?.addEventListener('abort',abort,{once:true});
   const url=typeof input==='string'?input:input?.url??String(input);
-  const deadline=/\/functions\/v1\/(meal-feedback|daily-energy)(?:[/?#]|$)/.test(url)?75000:timeoutMs;
+  const deadline=/\/functions\/v1\/(meal-feedback|daily-energy)(?:[/?#]|$)/.test(url)?75000:/\/functions\/v1\/ai-billing(?:[/?#]|$)/.test(url)?40000:timeoutMs;
   const entry={started:Date.now(),controller,deadline};inflight.add(entry);
   const timer=setTimeout(()=>controller.abort(new DOMException('连接超时','TimeoutError')),deadline);
   try{return await fetcher(input,{...options,signal:controller.signal})}
