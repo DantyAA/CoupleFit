@@ -93,7 +93,9 @@ export function dailyScore(report,prior=[]){
   const available=parts.reduce((sum,item)=>sum+item.available,0);
   const points=round(parts.reduce((sum,item)=>sum+(item.points??0),0));
   const formula=parts.filter(item=>item.points!==null).map(item=>formatScore(item.points)).join(' + ')+' = '+formatScore(points)+' 分';
-  return {parts,available,points,formula,label:available?`${formatScore(points)}/${available}${available<100?'（可计算项）':''}`:'暂无参考分'};
+  const percent=available?round(points/available*100):null;
+  const normalization=available?`${formatScore(points)} ÷ ${available} × 100 = ${formatScore(percent)} 分`:'';
+  return {parts,available,points,percent,formula,normalization,label:available?`${formatScore(percent)}/100`:'暂无参考分'};
 }
 
 export function recentScoreReports(rows,day,member){

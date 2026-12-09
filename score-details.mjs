@@ -10,6 +10,7 @@ export function scorePartStatus(part){
 }
 export function renderScoreDetails(score){
  const root=node('div',null,'score-detail-list');
+ if(score.available)root.append(node('p','百分制折算：'+score.normalization+'。原始得分 '+formatScore(score.points)+' / '+score.available+'，以下保留各项原始权重；暂未评估项不按零分处理。','score-normalization'));
  const history=node('details',null,'score-history-group'),historySummary=node('summary','趋势与作息规律');
  history.append(historySummary,node('p','这些项目使用多日记录。历史尚未积累够不代表漏交，也不会扣分。','score-history-note'));
  for(const part of score.parts){
