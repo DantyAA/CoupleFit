@@ -1,3 +1,5 @@
+import {createPhotoFileCache,purgeExpiredPhotoFiles} from './photo-file-cache.mjs';
+void purgeExpiredPhotoFiles();
 import {createPhotoUrlCache} from './photo-url-cache.mjs';
 import {createBoundedFetch,installForegroundRecovery} from './connection-recovery.mjs';
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
@@ -1486,7 +1488,8 @@ function publishDailyTaskBackend(value){
 function connectDailyTaskBackend(owner,account){
  const active=()=>account===gameAccountVersion&&user?.id===owner&&!!member;
  dailyPhotoCache?.clear();
- const photos=createPhotoUrlCache({storage:sb.storage.from('cf-meal-photos'),active});dailyPhotoCache=photos;
+ const urls=createPhotoUrlCache({storage:sb.storage.from('cf-meal-photos'),active});
+ const photos=createPhotoFileCache({owner,urlCache:urls,active});dailyPhotoCache=photos;
  const rpc=async(name,parameters)=>{
   if(!active())throw Error('账号已变化');
   const {data,error}=await sb.rpc(name,parameters);
@@ -1520,11 +1523,11 @@ function connectDailyTaskBackend(owner,account){
   photo:(path,options)=>photos.get(path,options),
   async removePhoto(day,kind,path,expected){
    const result=await rpc('cf_daily_photo_remove',{p_day:day,p_kind:kind,p_path:path,p_expected:expected});
-   photos.invalidate(path);void cleanupPhotos();return result;
+   await photos.invalidate(path);void cleanupPhotos();return result;
   },
   reports:month=>rpc('cf_daily_report_history',{p_month:month+'-01'}),
   async save(day,values,files){
-   const meals=structuredClone(values.meals),weight=[...values.weightPhotos],uploaded=[];
+   const meals=structuredClone(values.meals),weight=[...values.weightPhotos],uploaded=[],savedFiles=[];
    try{
    for(const [kind,group] of Object.entries(files)){
     const photos=kind==='weight'?weight:meals[kind].photos;
@@ -1533,11 +1536,13 @@ function connectDailyTaskBackend(owner,account){
      const path=owner+'/'+day+'/'+kind+'/'+crypto.randomUUID();
      const {error}=await sb.storage.from('cf-meal-photos').upload(path,file,{contentType:file.type});
      if(error)throw error;
-     uploaded.push(path);photos.push(path);
+     uploaded.push(path);photos.push(path);savedFiles.push({path,file});
     }
    }
-   return await rpc('cf_daily_task_save_v3',{p_day:day,p_sessions:values.sleepSessions,p_sleep:values.sleep===''?null:Number(values.sleep),
+   const result=await rpc('cf_daily_task_save_v3',{p_day:day,p_sessions:values.sleepSessions,p_sleep:values.sleep===''?null:Number(values.sleep),
     p_entries:meals,p_weight:weight,p_activity:values.activity,p_period:values.period||null});
+   if(active())for(const item of savedFiles)await photos.seed(item.path,item.file);
+   return result;
    }catch(error){if(active()&&uploaded.length)await sb.storage.from('cf-meal-photos').remove(uploaded);throw error;}
   },
  });
@@ -1754,7 +1759,7 @@ $('form').addEventListener('submit',async e=>{
    if(!current())throw Error('账号已变化');
    const path=owner+'/'+day+'/'+crypto.randomUUID();
    const {error}=await sb.storage.from('cf-images').upload(path,f,{contentType:f.type});
-   if(error)throw error;uploaded.push(path);photos.push(path);
+   if(error)throw error;uploaded.push(path);photos.push(path);savedFiles.push({path,file});
   }
   if(!current())throw Error('账号已变化');
   const {error}=await sb.from('cf_records').upsert(row);if(error)throw error;

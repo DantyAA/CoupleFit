@@ -29,7 +29,7 @@ export function createPhotoUrlCache({storage,active=()=>true,now=()=>Date.now(),
    if(entry?.pending)return entry.promise;
    if(entry?.url&&entry.expires>now())return Promise.resolve(entry.url);
    entry={pending:true,started:false};entry.promise=new Promise((resolve,reject)=>{entry.resolve=resolve;entry.reject=reject;});entries.set(path,entry);
-   if(!queued){queued=true;queueMicrotask(()=>void flush());}return entry.promise;
+   if(!queued){queued=true;setTimeout(()=>void flush(),25);}return entry.promise;
   },
   invalidate(path){const entry=entries.get(path);entries.delete(path);if(entry?.pending)entry.reject(Error('照片请求已刷新'));},
   clear(){for(const entry of entries.values())if(entry.pending)entry.reject(Error('账号已变化'));entries.clear();},
