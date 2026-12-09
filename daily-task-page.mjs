@@ -3,12 +3,12 @@ import {previousScoreMonth} from './daily-score.mjs';
 import {setHistoryEnergyBackend} from './daily-energy-history.mjs';
 import {createSleepEditor} from './sleep-sessions.mjs';
 import {setMealFeedbackBackend,setMealFeedbackSnapshot,markMealFeedbackDirty,analyzeSavedMeals} from './meal-feedback.mjs';
-import {setProfileBackend,displayName,displayAvatar,memberNameNode} from './pair-profiles.mjs';
+import {setProfileBackend,displayName,displayAvatar,memberNameNode,MEMBER_DISPLAY_ORDER} from './pair-profiles.mjs';
 import {setPairAssessmentBackend} from './pair-assessment.mjs';
 import {setDailyMessageBackend,dayMessageButton} from './daily-messages.mjs';
 import {renderDailyReport} from './daily-report-view.mjs';
 import {PHOTO_ACCEPT,canPreparePhoto,preparePhoto} from './photo-upload.mjs';
-import {FOOD_ENTRIES, MEALS, MEMBERS, REQUIRED_TASKS, evaluateDailyTasks, shanghaiClock} from './health-daily-tasks.mjs';
+import {FOOD_ENTRIES, MEALS, REQUIRED_TASKS, evaluateDailyTasks, shanghaiClock} from './health-daily-tasks.mjs';
 
 const get=id=>document.getElementById(id);
 const checker=get('dailyTaskForm');
@@ -164,10 +164,10 @@ function paintHome({day,enabled,todayProgress,error,member,afterCutoff,tasks}){
   const label=error?'读取失败，请稍后重试':enabled===false?'打卡尚未开放':!todayProgress?'进度暂不可用':'云端记录';
   if(source.textContent!==label)source.textContent=label;
   const progress=enabled===false?{}:todayProgress;
-  const counts=MEMBERS.map(member=>progress?.[member]);
+  const counts=MEMBER_DISPLAY_ORDER.map(member=>progress?.[member]);
   const members=get('homeCheckinMembers').querySelectorAll('.health-member');
   members.forEach((item,index)=>{
-    if(!item.querySelector('.pair-avatar'))item.querySelector('strong').prepend(memberAvatar(MEMBERS[index],44));
+    if(!item.querySelector('.pair-avatar'))item.querySelector('strong').prepend(memberAvatar(MEMBER_DISPLAY_ORDER[index],44));
   });
   const own=progress?.[member||backend?.role];
   get('homeActionLabel').textContent=afterCutoff?'查看今日记录':Number.isInteger(own)&&own===3?'查看已保存记录':Number.isInteger(own)&&own>0?'继续记录今天':'填写今日记录';
@@ -202,7 +202,7 @@ function memberAvatar(member,size=40){
 function paintSummary({summaries,enabled,ai}){
   get('taskMonthStatus').textContent=!enabled?'两人完成身份绑定后开始统计。':ai?.enabled===false?'自动日报目前暂停，原始资料保留，可展开服务状态查看。':!summaries.length?'本月暂无可展示的汇总，已保存内容仍可在记录页查看。':'';
   get('taskServiceStatus').textContent=ai?`北京时间 23:00 后按已保存打卡生成 AI 日报 · 今日 AI 分析尝试 ${ai.dayCalls}/${ai.dailyLimit} · 本月 ${ai.monthCalls}/${ai.monthlyLimit}（不是保存次数，23:00 前可多次保存）${ai.enabled?'':' · 自动分析暂停'}。失败或待复核时保留原始资料。`:'日报服务状态暂未返回，可在记录页查看每份报告的生成进度。';
-  get('taskMonthResults').replaceChildren(...summaries.map(({member,amount,missingCount,days})=>{
+  get('taskMonthResults').replaceChildren(...[...summaries].sort((a,b)=>MEMBER_DISPLAY_ORDER.indexOf(a.member)-MEMBER_DISPLAY_ORDER.indexOf(b.member)).map(({member,amount,missingCount,days})=>{
     const section=document.createElement('article');section.className='task-month-member';
     const h=document.createElement('h2');h.append(memberAvatar(member),memberNameNode(member));
     const total=document.createElement('p');total.className='month-total';total.textContent=money.format(amount);

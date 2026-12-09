@@ -1,7 +1,7 @@
 import {Calendar,dayGridPlugin,interactionPlugin} from './assets/third-party/fullcalendar/calendar.mjs';
-import {displayName,displayAvatar} from './pair-profiles.mjs';
+import {displayName,displayAvatar,MEMBER_DISPLAY_ORDER} from './pair-profiles.mjs';
 import {shanghaiClock} from './health-daily-tasks.mjs';
-const roles=['男方','女方'],localDay=date=>[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+const roles=MEMBER_DISPLAY_ORDER,localDay=date=>[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
 const el=(tag,text,className)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(className)n.className=className;return n;};
 export function createJournalCalendar({mount,monthInput,onMonth,onPick}){
  let records=[],reports=[],own='男方',selected=shanghaiClock().day,member=own,available=false;
