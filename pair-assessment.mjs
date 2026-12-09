@@ -1,5 +1,5 @@
 import {dailyScore,formatScore,recentScoreReports,previousScoreMonth} from './daily-score.mjs';
-import {displayAvatar,displayName} from './pair-profiles.mjs';
+import {displayAvatar,displayName,MEMBER_DISPLAY_ORDER} from './pair-profiles.mjs';
 import {shanghaiClock} from './health-daily-tasks.mjs';
 
 const byId=id=>document.getElementById(id);
@@ -55,7 +55,7 @@ async function load(){
       host.reports&&Number(date.slice(8))<14?host.reports(previousScoreMonth(date.slice(0,7))).catch(()=>[]):[]
     ]);
     if(v!==version||host!==backend)return;
-    const cards=(data.members||[]).map(member=>scoreCard(member,
+    const cards=[...(data.members||[])].sort((a,b)=>MEMBER_DISPLAY_ORDER.indexOf(a.member)-MEMBER_DISPLAY_ORDER.indexOf(b.member)).map(member=>scoreCard(member,
       reports.find(row=>row.day===date&&row.member===member.member),
       recentScoreReports([...priorMonth,...reports],date,member.member)));
     results.replaceChildren(...cards);

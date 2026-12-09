@@ -368,7 +368,7 @@ section[inert] {
   border-left: 1px dashed #dec9b0;
   padding: 0 12px;
 }
-.health-member:nth-child(2) {
+.health-member[data-member-role="女方"] {
   --ring:#5e8765;
 }
 .health-member strong {
@@ -770,7 +770,7 @@ nav[aria-label=主导航] button:hover {
   height: auto;
   margin: 0;
 }
-.health-member:nth-child(2) .pair-avatar {
+.health-member .pair-avatar[data-member-avatar="女方"] {
   background: #e3ebd8;
 }
 .month-picker {

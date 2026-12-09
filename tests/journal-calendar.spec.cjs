@@ -11,7 +11,7 @@ async function open(page,role='男方'){
 }
 test('calendar selects a day, defaults to own records and switches one member at a time',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await open(page);await page.locator('nav [data-tab=history]').click();
- await expect(page.locator('.journal-calendar-grid')).toBeVisible();await expect(page.locator('[data-journal-date="2026-12-09"]')).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('.journal-calendar-grid')).toBeVisible();await expect(page.locator('.journal-member-tabs button').first()).toHaveAttribute('data-journal-member','女方');await expect(page.locator('#homeCheckinMembers .health-member').first().locator('[data-member-name]')).toHaveAttribute('data-member-name','女方');await expect(page.locator('#homeCheckinMembers .health-member').first()).toContainText('1 / 3');await expect(page.locator('#homeCheckinMembers .health-member').last()).toContainText('3 / 3');await expect(page.locator('[data-journal-date="2026-12-09"]')).toHaveAttribute('aria-pressed','true');
  await expect(page.locator('.journal-member-tabs [aria-pressed=true]')).toContainText('男方');await expect(page.locator('#pairRecordResults')).toContainText('男方合成早餐');await expect(page.locator('#pairRecordResults')).not.toContainText('女方合成早餐');
  await page.locator('[data-journal-member="女方"]').click();await expect(page.locator('#pairRecordResults')).toContainText('女方合成早餐');await expect(page.locator('#pairRecordResults')).not.toContainText('男方合成早餐');await expect(page.locator('#pairDailyEnergy')).toContainText('200–200');
  await page.evaluate(()=>{window.healthFixture.partnerEnergy=350;});await expect(page.locator('#pairDailyEnergy')).toContainText('350–350',{timeout:15000});
