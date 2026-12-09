@@ -25,6 +25,12 @@ test('female account defaults to herself and calendar keeps touch targets on nar
  await page.locator('[data-journal-member="男方"]').focus();await page.keyboard.press('Enter');await expect(page.locator('#pairRecordResults')).toContainText('男方合成早餐');
 });
 test('energy explanation is a compact dismissible tip and mascot reuses the home illustration',async({page})=>{
- await open(page);await page.locator('nav [data-tab=check]').click();const tip=page.getByLabel('查看热量计算说明');await expect(page.locator('#energyStatus')).not.toBeVisible();await tip.click();await expect(page.locator('#energyStatus')).toBeVisible();await expect(page.locator('.energy-tip-panel')).toContainText('全天估算');await page.keyboard.press('Escape');await expect(page.locator('#energyStatus')).not.toBeVisible();
+ await open(page);await page.locator('nav [data-tab=check]').click();const tip=page.getByLabel('查看热量计算说明');await expect(page.locator('#energyStatus')).not.toBeVisible();await tip.click();await expect(page.locator('#energyStatus')).toBeVisible();await expect(page.locator('.energy-tip-panel')).toContainText('全天估算');
+ await page.waitForTimeout(500);
+ const geometry=await page.locator('.energy-tip-panel').evaluate(n=>{const b=n.getBoundingClientRect(),tip=n.closest('details'),h=n.closest('header').getBoundingClientRect();return {width:b.width,left:b.left,right:b.right,headerWidth:h.width,tipWidth:tip.getBoundingClientRect().width,transform:getComputedStyle(tip).transform};});
+ expect(geometry.width).toBeGreaterThanOrEqual(Math.min(250,geometry.headerWidth-8));expect(geometry.right).toBeLessThanOrEqual(await page.evaluate(()=>innerWidth));expect(geometry.left).toBeGreaterThanOrEqual(0);
+ await page.locator('#dailyEnergyLedger').screenshot({path:test.info().outputPath('expanded-energy-tip.png'),style:'nav[aria-label="主导航"]{visibility:hidden}'});
+ for(const width of [360,320]){await page.setViewportSize({width,height:780});const box=await page.locator('.energy-tip-panel').boundingBox();expect(box.width).toBeGreaterThan(200);expect(box.x).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(width);expect((await page.locator('.energy-tip-panel h4').boundingBox()).height).toBeLessThan(80);}
+ await page.keyboard.press('Escape');await expect(page.locator('#energyStatus')).not.toBeVisible();
  const cat=page.locator('[data-page=check] .scene-kitten img');await expect(cat).toHaveAttribute('src','./assets/ui/peach-days-picnic.webp');await expect.poll(()=>cat.evaluate(n=>n.complete&&n.naturalWidth>0)).toBe(true);await page.locator('#dailyEnergyLedger').screenshot({path:test.info().outputPath('compact-energy-tip.png')});await page.locator('[data-page=check] .motion-scene').screenshot({path:test.info().outputPath('silver-kitten-mascot.png')});
 });
