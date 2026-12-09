@@ -279,3 +279,8 @@ body[data-motion=full] nav[aria-label=\4e3b\5bfc\822a] > button.active {
 .app-header .app-brand strong {
   color: #654535;
 }
+/* Reuse the original illustrated silver kitten; no second mascot design. */
+.motion-scene>.scene-kitten{display:block;position:relative;flex:0 0 112px;width:112px;height:112px;padding:0;overflow:hidden;background:none;mask-image:radial-gradient(ellipse at center,#000 58%,transparent 75%);animation:scene-kitten-breathe 4.8s ease-in-out infinite;transform-origin:center bottom}
+.scene-kitten img{display:block!important;width:205px!important;height:137px!important;max-width:none!important;object-fit:cover;position:absolute;right:-2px;bottom:-4px}
+@keyframes scene-kitten-breathe{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-3px) rotate(1deg)}}
+@media(prefers-reduced-motion:reduce){.motion-scene>.scene-kitten{animation:none}}
