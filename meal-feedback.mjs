@@ -29,7 +29,7 @@ function paint(){
  for(const key of ['natural','exercise','total'])ledger.querySelector(`[data-energy=${key}]`).textContent=key==='exercise'&&e.noExercise?'0 kcal（无运动记录）':energyRange(e[key])+(key==='natural'&&e.fallback?' · 低活动估算':'');
  const balance=ledger.querySelector('[data-energy=balance]');
  balance.textContent=e.balance?e.balance[0]>=0?'按已记录内容，估算缺口 '+energyRange(e.balance):e.balance[1]<0?'按已记录内容，估算盈余 '+energyRange([-e.balance[1],-e.balance[0]]):'摄入与消耗区间重叠，暂不能确定缺口。':'信息未齐，暂不计算缺口；未识别项不按 0 计算。';
- ledger.querySelector('[data-energy=evidence]').textContent=energyState==='ready'?(energy?.evidence||'')+' · 这是全天估算，不是实时实测；缺口越大不代表越健康。':'';
+ ledger.querySelector('[data-energy=evidence]').textContent=energyState==='ready'?(energy?.evidence||'').replace(/\bnull\b/g,'未单独记录'):'';
  $('energyStatus').textContent=(energyBusy||energyState==='processing')?'AI 分析中':dirty.size?'饮食有未保存修改，保存后自动更新综合计算。':energyState==='ready'?'已根据已保存记录自动更新 · 单位 kcal':energyState==='budget'?'本月分析额度暂不可用，记录仍可保存。':energyState==='failed'?'自动分析未完成，资料已保存；下次提交或重新进入时自动重试。':'根据已保存的饮食、运动和体测记录自动计算。';
  }
  const service=$('mealAiStatus');if(service)service.textContent=notice||'保存饮食后自动识别，分析失败也不会丢失记录。';
@@ -62,3 +62,7 @@ async function refreshEnergy(analyze=false){const host=backend,day=snapshot?.day
 export async function analyzeSavedMeals(){const v=version;batch=true;clearTimeout(energyTimer);try{if(!await load())return;for(const kind of Object.keys(FOOD_ENTRIES)){if(v!==version)return;const source=snapshot?.tasks?.meals?.[kind],row=rows.find(r=>r.member===snapshot?.member&&r.kind===kind);if((!['ready','processing'].includes(row?.status)||(row?.status==='ready'&&row.result?.minKcal==null&&source?.photos?.length&&Number(row.result?.visionVersion||0)<2))&&source&&!source.skipped&&(source.photos?.length||source.notes))await analyze(kind);}}finally{if(v===version){batch=false;void refreshEnergy(true);}}}
 export function setMealFeedbackSnapshot(value){clearTimeout(mealTimer);mealPollUntil=Date.now()+135000;snapshot=value;energyMeals=null;energyFeedback=null;rows=[];dirty.clear();energy=null;energyState='missing';paint();void load();clearTimeout(energyTimer);energyTimer=setTimeout(()=>{if(!batch)void analyzeSavedMeals();},800);}
 export function setMealFeedbackBackend(value){billing=null;billingAt=0;billingBusy=false;clearTimeout(mealTimer);mealPollUntil=0;clearTimeout(energyTimer);energyMeals=null;energyFeedback=null;energy=null;energyState='missing';energyBusy=false;batch=false;backend=value;snapshot=null;++version;rows=[];budget=null;busy=new Set();dirty=new Set();queued=new Set();notice='';paint();if(billingVisible())void loadBilling();}
+
+// Dismiss the local explanation without changing the calculation or record.
+addEventListener('keydown',event=>{if(event.key==='Escape')document.querySelector('.energy-tip')?.removeAttribute('open');});
+document.addEventListener('click',event=>{const tip=document.querySelector('.energy-tip[open]');if(tip&&!tip.contains(event.target))tip.removeAttribute('open');});
