@@ -29,8 +29,8 @@ const groups=Object.entries({...FOOD_ENTRIES,weight:'面对现实 · 体重与�
   item.innerHTML=`${weight?'':`<summary><span>${label}${snack?'（选填）':''}</span><span class="meal-completion" role="status">待记录</span><span class="meal-chevron" aria-hidden="true">⌄</span></summary><div class="meal-content">`}<div class="task-meal-heading">${weight?`<h2><span class="task-step" aria-hidden="true">03</span> ${label} <small>必交</small></h2>`:
     `<span class="task-note">${snack?'咖啡、饮料、零食都记在这里；选填，不影响三餐必交。':'有照片就传照片，这餐没吃可如实标记。'}</span>${snack?'':`<button type="button" aria-label="${label}没吃" aria-pressed="false"><span aria-hidden="true"></span>没吃</button>`}`}</div>
     <label class="check-upload"><span class="check-upload-icon" aria-hidden="true">+</span>
-     <span>上传${weight?label:label+'照片'}</span>
-     <input aria-describedby="photo-count-${key}" id="taskPhoto-${key}" name="taskPhoto-${key}" type="file" accept="${PHOTO_ACCEPT}" multiple>
+     <span>${weight?'上传体测截图':'添加照片'}</span>
+     <input aria-label="上传${weight?'体重与体脂截图':label+'照片'}" aria-describedby="photo-count-${key}" id="taskPhoto-${key}" name="taskPhoto-${key}" type="file" accept="${PHOTO_ACCEPT}" multiple>
     </label>
     <div class="check-thumbs" hidden></div><p class="task-note" id="photo-count-${key}" role="status"></p>
     ${weight?'':`<label class="check-notes">${label}说明（选填）<textarea id="taskNotes-${key}" name="taskNotes-${key}" maxlength="400" rows="2" placeholder="例如食物、份量；加餐可记下午喝的咖啡…"></textarea></label>`}${weight?'':'</div>'}`;
@@ -339,13 +339,13 @@ function appendPhotoLinks(host,paths,entry,container){
  if(!paths.length)return;
  const images=document.createElement('div');images.className='record-images';
  for(const path of paths){
-  const button=document.createElement('button');button.type='button';button.textContent='查看照片';button.setAttribute('aria-label','查看'+entry+'照片');
+  const button=document.createElement('button');button.type='button';button.className='record-photo-preview';button.textContent='读取预览…';button.setAttribute('aria-label','查看'+entry+'照片');
   button.onclick=()=>void showPhoto(host,path,entry+'照片');
   images.append(button);
   loadWhenVisible(button,async()=>{try{
    const url=await host.photo(path);if(host!==backend||!button.isConnected)return;
    const img=new Image(96,96);img.alt=entry+'照片';img.decoding='async';img.loading='lazy';
-   img.onload=()=>{if(button.isConnected)button.replaceChildren(img);};img.onerror=()=>{if(button.isConnected)button.textContent='点击查看照片';};img.src=url;
+   img.onload=()=>{if(button.isConnected)button.classList.add('is-loaded');};img.onerror=()=>{if(button.isConnected)button.textContent='点击重试照片';};button.replaceChildren(img);img.src=url;
   }catch{if(button.isConnected)button.textContent='点击查看照片';}});
  }
  container.append(images);
@@ -368,6 +368,14 @@ function renderHistoryDay(day,member){
  const selectedRecords=historyRecords.filter(row=>row.day===day&&row.member===member),selectedReports=historyReports.filter(row=>row.day===day&&row.member===member);
  const section=document.createElement('section');section.className='journal-day';section.dataset.day=day;
  const body=document.createElement('div');body.className='journal-day-content';section.append(body);
+ const gallery=document.createElement('section');gallery.className='journal-photo-gallery';
+ const galleryTitle=document.createElement('h3');galleryTitle.textContent='当天照片';gallery.append(galleryTitle);
+ const seenPhotos=new Set();
+ for(const row of selectedRecords){
+  const sets=[...Object.entries(FOOD_ENTRIES).map(([kind,label])=>[label,row.meals?.[kind]?.skipped?[]:row.meals?.[kind]?.photos||[]]),['体测截图',row.weightPhotos||[]],['饮食照片',row.legacyMealPhotos||[]]];
+  for(const [label,paths]of sets){const unique=paths.filter(path=>{if(seenPhotos.has(path))return false;seenPhotos.add(path);return true;});if(!unique.length)continue;const group=document.createElement('div'),caption=document.createElement('h4');caption.textContent=label;group.append(caption);appendPhotoLinks(host,unique,row.member+label,group);gallery.append(group);}
+ }
+ if(seenPhotos.size)body.append(gallery);
  appendDailyReports(selectedReports,body,[...historyPrior,...historyReports]);
   for(const row of selectedRecords){
       const detail=document.createElement('details'),summary=document.createElement('summary');
@@ -380,15 +388,15 @@ function renderHistoryDay(day,member){
         const meal=row.meals?.[key];
         if(!meal?.skipped&&!meal?.notes&&!meal?.photos?.length)continue;
         add(name,[meal.skipped?'没吃':'',meal.notes].filter(Boolean).join(' · ')||'已上传照片');
-        if(!meal.skipped)appendPhotoLinks(host,meal.photos??[],row.member+name,detail);
+
       }
       if(row.legacyMealPhotos?.length||row.legacyMealNotes){
         add('饮食',row.legacyMealNotes||'已上传照片');
-        appendPhotoLinks(host,row.legacyMealPhotos??[],row.member+'饮食',detail);
+
       }
       if(row.weightPhotos?.length){
         add('体重与体脂','已上传截图');
-        appendPhotoLinks(host,row.weightPhotos,row.member+'体重与体脂',detail);
+
       }
       if(row.activity)add('运动',row.activity);
       if(row.member==='女方'){const state=document.createElement('p');state.textContent=row.period==='on'?'生理期中':'非生理期';detail.append(state);}

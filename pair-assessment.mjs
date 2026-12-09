@@ -1,3 +1,4 @@
+import {renderScoreDetails} from './score-details.mjs';
 import {dailyScore,formatScore,recentScoreReports,previousScoreMonth} from './daily-score.mjs';
 import {displayAvatar,displayName,MEMBER_DISPLAY_ORDER} from './pair-profiles.mjs';
 import {shanghaiClock} from './health-daily-tasks.mjs';
@@ -25,21 +26,16 @@ function scoreCard(member,record,prior){
   header.append(avatar,node('h2',displayName(member.member)+(member.mine?' · 我':'')));
   card.append(header);
   if(!score?.available){
-    card.append(node('p','当天的日报评分还未生成。','pair-score-empty'));
+    card.append(node('p',record?.report?'日报已生成，当前暂无可计算分数；可展开各项查看原因。':'当天的日报评分还未生成。','pair-score-empty'));
+    if(score)card.append(renderScoreDetails(score));
     return card;
   }
   const total=node('div',null,'pair-score-total');
   total.append(node('span','每日参考分'),node('strong',formatScore(score.points)),node('span','/ '+score.available+' 分'));
   card.append(total);
-  if(score.available<100)card.append(node('p','当前仅计算已有数据的项目。','pair-score-empty'));
+  if(score.available<100)card.append(node('p','仅汇总可计算项目；历史积累中不等于漏交，也不扣分。','pair-score-empty'));
 
-  const summary=node('dl',null,'pair-score-breakdown');
-  for(const part of score.parts){
-    const line=node('div',null,'pair-score-line');
-    line.append(node('dt',part.label),node('dd',part.points==null?'未纳入':formatScore(part.points)+' / '+part.available));
-    summary.append(line);
-  }
-  card.append(summary);
+  card.append(renderScoreDetails(score));
   return card;
 }
 async function load(){

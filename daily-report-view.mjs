@@ -1,3 +1,4 @@
+import {renderScoreDetails} from './score-details.mjs';
 import {dailyScore,formatScore,recentScoreReports} from './daily-score.mjs';
 import {energyBalance,energyRange} from './energy-balance.mjs';
 import {displayName} from './pair-profiles.mjs';
@@ -43,12 +44,12 @@ export function renderDailyReport(row,reports=[]){
  const metrics=element('dl',null,'report-metrics');
  for(const [label,value,note] of [
   ['每日参考分',score.label,'按固定公式计算，热量项含估算'],
-  ['可计算满分',score.available+' 分','扣款与减脂趋势单独计算'],
+  ['可计算满分',score.available+' 分','历史积累项不扣分；扣款单独计算'],
   ['睡眠记录',r.sleep==null?'未记录':num(r.sleep)+' 小时','记录时长不等于睡眠质量']
  ]){const item=element('div');item.append(element('dt',label),element('dd',value),element('small',note));metrics.append(item);}root.append(metrics,details);
  const evidence=reportSection(details,'评分依据');
  evidence.append(element('p','总分 = '+score.formula));
- table(evidence,'每日参考分明细',['项目','得分','计算依据'],score.parts.map(part=>[part.label,part.points==null?'待计算':formatScore(part.points)+' / '+part.available,part.basis]));
+ evidence.append(renderScoreDetails(score));
  const m=r.measurement||{},originalWeight=m.weight!=null&&['kg','jin'].includes(m.unit)?m.weight*(m.unit==='jin'?.5:1):null;
  const cachedWeight=r.energyExpenditure?.weightKg,cachedFat=r.energyExpenditure?.bodyFat;
  const bodyFat=m.bodyFat??(Number.isFinite(cachedFat)&&cachedFat>=1&&cachedFat<=75?cachedFat:null);

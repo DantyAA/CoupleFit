@@ -1,5 +1,5 @@
 /** Reads provider-reported project charges; never calculates cost from token prices. */
-export function createBillingHandler({client,env,fetcher=fetch,now=()=>Date.now()}){
+export function createBillingHandler({client,memberClient=()=>client,env,fetcher=fetch,now=()=>Date.now()}){
  const headers={'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info','Access-Control-Allow-Methods':'POST,OPTIONS'},reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
  let cached=null;
  return async req=>{
@@ -12,7 +12,7 @@ export function createBillingHandler({client,env,fetcher=fetch,now=()=>Date.now(
    }else{
     const token=req.headers.get('authorization')?.replace(/^Bearer\s+/i,'');if(!token)return reply({error:'unauthorized'},401);
     const {data:user,error}=await client.auth.getUser(token);if(error||!user?.user)return reply({error:'unauthorized'},401);
-    const member=await client.from('cf_members').select('role').eq('user_id',user.user.id).maybeSingle();if(member.error||!member.data)return reply({error:'forbidden'},403);
+    const member=await memberClient(token).from('cf_members').select('role').eq('user_id',user.user.id).maybeSingle();if(member.error||!member.data)return reply({error:'forbidden'},403);
    }
    const key=env('OPENAI_ADMIN_KEY'),project=env('OPENAI_PROJECT_ID');if(!key||!project)return reply({state:'billing_not_connected',provider:'openai'});
    if(!/^proj_[A-Za-z0-9_-]+$/.test(project))return reply({state:'billing_configuration_error'});

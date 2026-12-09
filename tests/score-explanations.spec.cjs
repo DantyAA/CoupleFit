@@ -1,0 +1,14 @@
+const {test,expect}=require('@playwright/test'),fs=require('node:fs'),path=require('node:path');
+const sdk='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
+let fixture=fs.readFileSync(path.join(__dirname,'health-fixes.spec.cjs'),'utf8').split('const fixture=`')[1].split('`;')[0];
+fixture=fixture.replace('rpc:async(name,args)=>{',`rpc:async(name,args)=>{
+if(name==='cf_pair_management_day')return {data:{members:['男方','女方'].map(member=>({member,mine:member==='男方'}))}};
+if(name==='cf_daily_report_history')return {data:args.p_month==='2026-12-01'?['男方','女方'].map(member=>({day:'2026-12-08',member,status:'ready',report:{sleep:7,sleepSessions:[{kind:'night',start:'2026-12-07T23:30',end:'2026-12-08T06:30'}],measurement:{weight:70,unit:'kg',bodyFat:25},mealRecordStatus:{breakfast:{photoCount:1},lunch:{photoCount:1},dinner:{photoCount:1}},mealEnergy:['breakfast','lunch','dinner'].map(kind=>({kind,result:{foods:['合成食物'],minKcal:500,maxKcal:500}})),energyExpenditure:{mode:'total',totalMin:1800,totalMax:2000},analysis:{summary:'合成日报，所有餐图齐全。',judgment:{nutrition:{score:70,basis:'合成依据：有蛋白质记录，蔬菜与食物种类较少。'},activity:{score:75,basis:'合成活动记录有运动与恢复。'},context:{score:80,basis:'合成作息安排。'}},reasons:{},meals:[],uncertainties:[]}}})):[]};
+`);
+test('every reference score expands to saved evidence and deduction, history is not labeled missing submission',async({page})=>{
+ await page.route(sdk,r=>r.fulfill({contentType:'text/javascript',body:fixture}));await page.clock.setFixedTime(new Date('2026-12-08T02:00:00Z'));await page.goto('/#assessment');await expect(page.locator('.pair-assessment-card')).toHaveCount(2);
+ const card=page.locator('.pair-assessment-card').first(),nutrition=card.locator('[data-score-part="摄入与营养质量"]');await nutrition.locator('summary').click();await expect(nutrition).toContainText('合成依据');await expect(nutrition).toContainText('扣 3.00 分');await expect(nutrition).toContainText('70.00 ÷ 100 × 10');
+ await card.locator('.score-history-group>summary').click();const body=card.locator('[data-score-part="脂肪量变化"]');await expect(body.locator('summary')).toContainText('历史积累中');await body.locator('summary').click();await expect(body).toContainText('没有扣分');await expect(body).toContainText('1/3 天');await expect(card).not.toContainText('未纳入');
+ await page.setViewportSize({width:360,height:780});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await nutrition.screenshot({path:test.info().outputPath('score-evidence-and-deduction.png')});
+ await page.locator('nav [data-tab=history]').click();await page.locator('[data-journal-date="2026-12-08"]').click();const report=page.locator('.report-body');await expect(report.locator('.score-part-detail')).toHaveCount(9);await report.locator('[data-score-part="摄入与营养质量"]>summary').click();await expect(report.locator('[data-score-part="摄入与营养质量"]')).toContainText('扣 3.00 分');
+});
