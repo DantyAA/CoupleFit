@@ -19,10 +19,20 @@ export function createBillingHandler({client,env,fetcher=fetch,now=()=>Date.now(
    const end=Math.floor(now()/1000),d=new Date(now()),start=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1)/1000;
    if(cached?.project===project&&cached.start===start&&now()-cached.saved<300000)return reply(cached.result);
    let amount=0,page=null;
+   const deadline=Date.now()+20000;
+   async function requestCosts(url){
+    for(let attempt=0;attempt<2;attempt++){
+     try{
+      const response=await fetcher(url,{headers:{Authorization:'Bearer '+key},signal:AbortSignal.timeout(Math.max(1,Math.min(8000,deadline-Date.now())))});
+      if(![502,503,504].includes(response.status)||attempt||Date.now()+500>=deadline)return response;
+     }catch(error){if(attempt||Date.now()+500>=deadline)throw error;}
+     await new Promise(resolve=>setTimeout(resolve,250));
+    }
+   }
    for(let i=0;i<40;i++){
     const url=new URL('https://api.openai.com/v1/organization/costs');url.searchParams.set('start_time',String(start));url.searchParams.set('end_time',String(end));url.searchParams.set('limit','31');url.searchParams.append('project_ids[]',project);if(page)url.searchParams.set('page',page);
-    const response=await fetcher(url,{headers:{Authorization:'Bearer '+key},signal:AbortSignal.timeout(12000)});
-    if(!response.ok)return reply({state:[401,403].includes(response.status)?'billing_permission_required':'billing_unavailable',upstreamStatus:response.status});
+    const response=await requestCosts(url);
+    if(!response.ok)return reply({state:[401,403].includes(response.status)?'billing_permission_required':response.status===429?'billing_rate_limited':'billing_unavailable',upstreamStatus:response.status});
     const data=await response.json();if(!Array.isArray(data.data)||typeof data.has_more!=='boolean')throw Error('invalid bill');
     for(const bucket of data.data){if(!Array.isArray(bucket.results))throw Error('invalid bill');for(const row of bucket.results){if(!Number.isFinite(row.amount?.value)||row.amount?.currency?.toLowerCase()!=='usd'||(row.project_id!=null&&row.project_id!==project))throw Error('invalid bill');amount+=row.amount.value;}}
     if(!data.has_more){const result={state:'ready',provider:'openai',scope:'project',amount,currency:'USD',periodStart:new Date(start*1000).toISOString(),queriedAt:new Date(now()).toISOString(),source:'OpenAI Costs API'};cached={project,start,saved:now(),result};return reply(result);}

@@ -61,6 +61,7 @@ function paintPhotoCount(group){
   group.urls=[];
   const files=skipped?[]:Array.from(input.files).filter(canPreparePhoto).slice(0,3);
   thumbs.hidden=!files.length&&!saved;
+  const previous=new Map(group.cardAccount===accountVersion?[...thumbs.querySelectorAll('.saved-photo-card')].map(card=>[card.photoPath,card]):[]);group.cardAccount=accountVersion;
   thumbs.replaceChildren(...files.map(file=>{
     const img=new Image(64,64);
     img.alt=file.name;
@@ -68,7 +69,8 @@ function paintPhotoCount(group){
     group.urls.push(img.src);
     return img;
   }));
-  for(const path of paths)thumbs.append(savedPhotoCard(group,path));
+  for(const path of paths){thumbs.append(previous.get(path)||savedPhotoCard(group,path));previous.delete(path);}
+  for(const card of previous.values())photoObserver?.unobserve(card.querySelector('button'));
   paintMealProgress();
 }
 
@@ -88,13 +90,16 @@ function paintMealProgress(){
  get('mealProgressText').textContent=`云端已保存 ${saved}/3 餐${drafts?` · ${drafts} 餐修改待保存`:``}`;
 }
 
+const photoLoads=new WeakMap();
+const photoObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){photoObserver.unobserve(entry.target);photoLoads.get(entry.target)?.();}},{rootMargin:'120px'}):null;
+function loadWhenVisible(target,load){photoLoads.set(target,load);queueMicrotask(()=>{if(!target.isConnected)return;if(photoObserver)photoObserver.observe(target);else void load();});}
 let photoDialog;
 function savedPhotoCard(group,path){
  const host=backend,account=accountVersion,day=current?.day;
- const card=document.createElement('div');card.className='saved-photo-card';
+ const card=document.createElement('div');card.className='saved-photo-card';card.photoPath=path;
  const view=document.createElement('button');view.type='button';view.className='saved-photo-preview';view.setAttribute('aria-label','查看已保存照片');
  const hint=document.createElement('span');hint.textContent='读取缩略图…';view.append(hint);
- const thumb=new Image(88,88);thumb.alt='';thumb.decoding='async';
+ const thumb=new Image(88,88);thumb.alt='';thumb.decoding='async';thumb.loading='lazy';
  const load=async()=>{
   hint.textContent='读取缩略图…';
   const timer=setTimeout(()=>{if(view.isConnected)hint.textContent='缩略图加载较慢，点击查看';},15000);
@@ -120,7 +125,7 @@ function savedPhotoCard(group,path){
  }:null;
  view.onclick=()=>void showPhoto(host,path,group.label+'照片',remove);card.append(view);
  // Run after this card is inserted; signed URLs remain memory-only and account-bound.
- queueMicrotask(()=>{if(view.isConnected&&host?.photo)void load();});
+ if(host?.photo)loadWhenVisible(view,()=>void load());
  return card;
 }
 async function showPhoto(host,path,label,remove=null){
@@ -135,16 +140,16 @@ async function showPhoto(host,path,label,remove=null){
  const controls=document.createElement('footer');dialog.append(controls);
  const retry=document.createElement('button');retry.type='button';retry.textContent='重新加载照片';retry.hidden=true;controls.append(retry);
  if(remove){const button=document.createElement('button');button.type='button';button.className='photo-delete';button.textContent='删除这张照片';button.onclick=()=>void remove(dialog,status,button);controls.append(button);}
- const load=async()=>{
+ const load=async(force=false)=>{
   retry.hidden=true;status.textContent='正在读取照片…';area.replaceChildren();
   try{
-   const url=await host.photo(path);if(host!==backend||!dialog.open)return;
+   const url=await host.photo(path,{refresh:force});if(host!==backend||!dialog.open)return;
    const img=new Image();img.alt=label;img.src=url;
    img.onload=()=>{if(dialog.open)status.textContent='';};
    img.onerror=()=>{if(dialog.open){status.textContent='照片暂时读取失败，请重试。';retry.hidden=false;img.remove();}};area.append(img);
   }catch{if(dialog.open){status.textContent='照片暂时读取失败，请重试。';retry.hidden=false;}}
  };
- retry.onclick=()=>void load();await load();
+ retry.onclick=()=>void load(true);await load();
 }
 
 for(const link of document.querySelectorAll('[data-task-focus]'))link.addEventListener('click',event=>{
@@ -331,25 +336,19 @@ historyRetry.type="button";historyRetry.textContent="重新读取记录与日报
 historyRetry.onclick=()=>void refreshHistory();
 get("pairRecordStatus").after(historyRetry);
 function appendPhotoLinks(host,paths,entry,container){
-  if(!paths.length)return;
-  const images=document.createElement('div');
-  images.className='record-images';
-  for(const path of paths){
-    const button=document.createElement('button');button.type='button';button.textContent='查看照片';
-    button.addEventListener('click',async()=>{
-      button.disabled=true;
-      try{
-        const url=await host.photo(path);
-        if(host!==backend||!button.isConnected)return;
-        const img=new Image(96,96);
-        img.alt=entry+'照片';img.src=url;img.tabIndex=0;img.style.cursor='zoom-in';img.addEventListener('click',()=>void showPhoto(host,path,entry+'照片'));img.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();void showPhoto(host,path,entry+'照片');}});
-        img.addEventListener('error',()=>{button.disabled=false;button.textContent='重试照片';img.replaceWith(button);},{once:true});
-        button.replaceWith(img);
-      }catch{button.disabled=false;button.textContent='重试照片';}
-    });
-    images.append(button);
-  }
-  container.append(images);
+ if(!paths.length)return;
+ const images=document.createElement('div');images.className='record-images';
+ for(const path of paths){
+  const button=document.createElement('button');button.type='button';button.textContent='查看照片';button.setAttribute('aria-label','查看'+entry+'照片');
+  button.onclick=()=>void showPhoto(host,path,entry+'照片');
+  images.append(button);
+  loadWhenVisible(button,async()=>{try{
+   const url=await host.photo(path);if(host!==backend||!button.isConnected)return;
+   const img=new Image(96,96);img.alt=entry+'照片';img.decoding='async';img.loading='lazy';
+   img.onload=()=>{if(button.isConnected)button.replaceChildren(img);};img.onerror=()=>{if(button.isConnected)button.textContent='点击查看照片';};img.src=url;
+  }catch{if(button.isConnected)button.textContent='点击查看照片';}});
+ }
+ container.append(images);
 }
 function appendDailyReports(reports,container,history){
  if(!Array.isArray(reports))return;
@@ -436,7 +435,7 @@ window.cfSetDailyTaskBackend=value=>{
   if(value===backend)return;
   historyRecords=[];historyReports=[];historyPrior=[];journalCalendar.reset(value?.role);
   setHistoryEnergyBackend(value);setDailyMessageBackend(value);setPairAssessmentBackend(value);setProfileBackend(value);setMealFeedbackBackend(value);
-  photoDialog?.close();backend=value;current=null;++loadVersion;++historyVersion;++accountVersion;++editVersion;
+  photoObserver?.disconnect();photoDialog?.close();backend=value;current=null;++loadVersion;++historyVersion;++accountVersion;++editVersion;
   get('taskFields').disabled=true;
   // Never retain a previous account's private draft, selected files, or progress.
   clearTimeout(celebrationTimer);sparks.removeAttribute('data-celebrate');
