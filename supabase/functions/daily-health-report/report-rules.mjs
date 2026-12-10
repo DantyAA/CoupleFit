@@ -75,7 +75,7 @@ export function buildReport(job,a){
   answers.activity='partial';
   reasons.activity=finite(basal,300,8000)?'未填运动，按基础档计 15/30 分。基础代谢 '+basal+' kcal。':'未填运动，按基础档计 15/30 分。';
  }
- if(['breakfast','lunch','dinner'].some(key=>!t?.meal_entries?.[key]?.skipped&&!t?.meal_entries?.[key]?.photos?.length)&&!t?.meal_photos?.length)answers.nutrition='review';
+ if(['breakfast','lunch','dinner'].some(key=>!t?.meal_entries?.[key]?.skipped&&!t?.meal_entries?.[key]?.photos?.length&&!(t?.meal_entries?.[key]?.notes?.trim()&&(job.mealEnergy||[]).some(meal=>meal.kind===key&&finite(meal.result?.minKcal,0,6000)&&finite(meal.result?.maxKcal,meal.result.minKcal,6000))))&&!t?.meal_photos?.length)answers.nutrition='review';
  if(['breakfast','lunch','dinner'].every(key=>t?.meal_entries?.[key]?.skipped))answers.nutrition='review';
  for(const meal of a.meals)if(meal.confidence<.85)answers.nutrition='review';
  if(t?.weight_photos?.length){

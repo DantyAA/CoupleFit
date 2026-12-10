@@ -80,7 +80,7 @@ function paintMealProgress(){
  let saved=0,drafts=0;
  for(const group of groups){
   if(group.key==='weight')continue;
-  const value=current?.tasks?.meals?.[group.key],complete=group.key==='snack'?!!(value?.notes||value?.photos?.length):!!(value?.skipped||value?.photos?.length);
+  const value=current?.tasks?.meals?.[group.key],complete=group.key==='snack'?!!(value?.notes||value?.photos?.length):!!(value?.skipped||value?.photos?.length||value?.caloriesReady);
   const dirty=group.input.files.length>0||isSkipped(group)!==!!value?.skipped||(group.description?.value||'')!==(value?.notes||'');
   const text=dirty?'待保存':complete?'已保存 ✓':group.key==='snack'?'选填':'待记录';
   const status=group.item.querySelector('.meal-completion');if(status)status.textContent=text;
@@ -224,14 +224,19 @@ function paintSummary({summaries,enabled,ai}){
   }));
 }
 
-function paintForm(snapshot){
-  const {tasks,afterCutoff,enabled,day}=snapshot;
+function paintTaskProgress(snapshot){
+  const {tasks,afterCutoff,day}=snapshot;
   const normalized=evaluateDailyTasks(tasks);
   const complete=afterCutoff&&Number.isInteger(snapshot.todayProgress?.[snapshot.member])?snapshot.todayProgress[snapshot.member]:3-normalized.missing.length;
   get('taskDate').textContent=homeDate.format(new Date(day+'T00:00:00+08:00'))+(afterCutoff?' · 今日已截止':'');
   get('taskProgress').textContent=`已保存 ${complete}/3 项必交`;
   get('taskScore').textContent=`${complete}/3`;
   get('taskScore').parentElement.querySelectorAll('i').forEach((segment,index)=>segment.toggleAttribute('data-filled',index<complete));
+}
+
+function paintForm(snapshot){
+  const {tasks,afterCutoff,enabled}=snapshot;
+  paintTaskProgress(snapshot);
   sleepEditor.set(tasks);
   get('taskActivity').value=tasks.activity??'';
   get('cycleTask').hidden=snapshot.member!=='女方';
@@ -257,7 +262,17 @@ async function refresh({form=true}={}){
     paintHome(snapshot);
     paintSummary(snapshot);
     if(form&&draft===editVersion){current=snapshot;paintForm(snapshot);setMealFeedbackSnapshot(snapshot);}
-    else if(snapshot.afterCutoff)get('taskFields').disabled=true;
+    else {
+      if(current?.day===snapshot.day&&current.member===snapshot.member){
+        paintTaskProgress(snapshot);
+        for(const kind of Object.keys(MEALS)){
+          const meal=current.tasks?.meals?.[kind],saved=snapshot.tasks?.meals?.[kind];
+          if(meal&&saved&&meal.notes===saved.notes)meal.caloriesReady=saved.caloriesReady===true;
+        }
+        paintMealProgress();
+      }
+      if(snapshot.afterCutoff)get('taskFields').disabled=true;
+    }
   }catch{
     if(version===loadVersion){
       paintHome({...shanghaiClock(),error:true});
@@ -438,6 +453,7 @@ month.addEventListener('change',()=>void refresh({form:false}));
 recordMonth.addEventListener('change',()=>void refreshHistory());
 document.querySelector('nav [data-tab=race]').addEventListener('click',()=>void refresh({form:false}));
 document.querySelector('nav [data-tab=history]').addEventListener('click',()=>void refreshHistory());
+window.addEventListener('cf-text-meal-progress',()=>void refresh({form:false}));
 window.addEventListener('cf-cloud-resumed',()=>{void refresh({form:!checker.dataset.dirty&&!pending});if(document.body.dataset.screen==='history')void refreshHistory();});
 window.cfSetDailyTaskBackend=value=>{
   if(value===backend)return;
