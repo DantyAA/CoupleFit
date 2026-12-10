@@ -1,6 +1,6 @@
 export const REQUIRED_TASKS = Object.freeze({
   sleep: '睡眠',
-  meals: '三餐照片',
+  meals: '三餐记录',
   weight: '体重与体脂截图',
 });
 export const MEMBERS = ['男方', '女方'];
@@ -29,6 +29,7 @@ export function normalizeDailyTasks(values) {
       photos:Array.isArray(meal?.photos)?meal.photos.filter(photo=>typeof photo==='string'&&photo).slice(0,3):[],
       notes:typeof meal?.notes==='string'?meal.notes.trim().slice(0,400):'',
       skipped:meal?.skipped===true,
+      ...(meal?.caloriesReady===true?{caloriesReady:true}:{})
     }];
   }));
   const condition = ['normal','tired','unwell'].includes(values.condition) ? values.condition : null;
@@ -40,7 +41,7 @@ export function normalizeDailyTasks(values) {
 
 export function evaluateDailyTasks(values = {}) {
   const tasks = normalizeDailyTasks(values);
-  const missingMeals=Object.keys(MEALS).filter(key=>!tasks.meals[key].skipped&&!tasks.meals[key].photos.length);
+  const missingMeals=Object.keys(MEALS).filter(key=>!tasks.meals[key].skipped&&!tasks.meals[key].photos.length&&!tasks.meals[key].caloriesReady);
   const missing = Object.keys(REQUIRED_TASKS).filter(field=>field==='meals'?missingMeals.length>0:
     field==='weight'?!tasks.weightPhotos.length:tasks[field]===null);
   return {tasks, missing, missingMeals, amount:missing.length*PENALTY_YUAN};

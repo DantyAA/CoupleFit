@@ -14,3 +14,9 @@ test('device session estimates extra expenditure without double-counting resting
  assert.equal(reportedExercise('手环显示全天消耗1800千卡，步行25分钟',1440),null);
  assert.equal(reportedExercise('手环运动记录120千卡',1440),null);
 });
+
+test('a timed stair machine segment yields additional calories without BMR',async()=>{
+ const {stairExercise}=await handlerPromise;
+ assert.deepEqual(stairExercise('6分钟高强度爬楼机，举铁四组',75),{minutes:6,range:[52,72]});
+ assert.equal(stairExercise('爬楼机和负重训练',75),null);
+});
