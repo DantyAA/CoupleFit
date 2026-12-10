@@ -20,3 +20,10 @@ test('a timed stair machine segment yields additional calories without BMR',asyn
  assert.deepEqual(stairExercise('6分钟高强度爬楼机，举铁四组',75),{minutes:6,range:[52,72]});
  assert.equal(stairExercise('爬楼机和负重训练',75),null);
 });
+
+test('strength sets use estimated active time and exclude rest',async()=>{
+ const {strengthExercise}=await handlerPromise;
+ assert.deepEqual(strengthExercise('四个健身动作每个动作三组',75),{sets:12,range:[18,75]});
+ assert.deepEqual(strengthExercise('力量训练共4组',75),{sets:4,range:[6,25]});
+ assert.equal(strengthExercise('训练安排，组间休息四组',75),null);
+});

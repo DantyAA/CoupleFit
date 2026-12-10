@@ -11,11 +11,11 @@ function report(sleep,intake){
 test('continuous sleep and AI scores use their declared weights',async()=>{
  const {dailyScore}=await scoreModule;
  const first=dailyScore(report(6.8,1900)),second=dailyScore(report(6.9,1900));
- assert.equal(first.parts.find(part=>part.label==='主睡时长').points,9.71);
- assert.equal(second.parts.find(part=>part.label==='主睡时长').points,9.86);
- assert.equal(first.parts.find(part=>part.label==='摄入与营养质量').points,8.03);
- assert.match(first.formula,/8\.03/);
- assert.equal(first.available,34);
+ assert.equal(first.parts.find(part=>part.label==='主睡时长').points,5.83);
+ assert.equal(second.parts.find(part=>part.label==='主睡时长').points,5.91);
+ assert.equal(first.parts.find(part=>part.label==='摄入与营养质量').points,9.63);
+ assert.match(first.formula,/9\.63/);
+ assert.equal(first.available,26);
 });
 test('main sleep uses actual timestamps and regularity uses personal history across midnight',async()=>{
  const {dailyScore}=await scoreModule;
@@ -23,25 +23,27 @@ test('main sleep uses actual timestamps and regularity uses personal history acr
  row.sleepSessions=[{kind:'night',start:'2026-12-07T23:50',end:'2026-12-08T06:50'},{kind:'nap',start:'2026-12-08T13:00',end:'2026-12-08T15:00'}];
  const prior=[{sleepSessions:[{kind:'night',start:'2026-12-07T00:05',end:'2026-12-07T07:05'}]},{sleepSessions:[{kind:'night',start:'2026-12-06T00:10',end:'2026-12-06T07:10'}]}];
  const score=dailyScore(row,prior);
- assert.equal(score.parts.find(part=>part.label==='主睡时长').points,10);
+ assert.equal(score.parts.find(part=>part.label==='主睡时长').points,6);
  assert.match(score.parts.find(part=>part.label==='主睡时长').basis,/7\.00 小时/);
- assert.equal(score.parts.find(part=>part.label==='入睡规律').points,4);
- assert.equal(score.parts.find(part=>part.label==='起床规律').points,3);
+ assert.equal(score.parts.find(part=>part.label==='入睡规律').points,2);
+ assert.equal(score.parts.find(part=>part.label==='起床规律').points,2);
 });
 test('large deficits do not outscore maintenance and missing evidence does not count as zero',async()=>{
  const {dailyScore}=await scoreModule;
  assert.ok(dailyScore(report(7,1140)).points<dailyScore(report(7,1900)).points);
+ assert.ok(dailyScore(report(7,1710)).points>dailyScore(report(7,1900)).points);
+ assert.equal(dailyScore(report(7,1710)).parts.reduce((sum,p)=>sum+p.max,0),100);
  const unknown=report(7,1900);
  unknown.mealEnergy.pop();
- assert.equal(dailyScore(unknown).parts.find(p=>p.label==='能量匹配').points,null);
- assert.equal(dailyScore(unknown).available,24);
+ assert.equal(dailyScore(unknown).parts.find(p=>p.label==='减脂能量匹配').points,null);
+ assert.equal(dailyScore(unknown).available,18);
 });
 test('existing body weight feeds the energy fallback when watch expenditure is absent',async()=>{
  const {dailyScore}=await scoreModule;
  const row=report(7,1900);
  row.energyExpenditure={mode:'unknown',activityRecorded:false};
- assert.equal(dailyScore(row).parts.find(p=>p.label==='能量匹配').available,10);
- assert.match(dailyScore(row).parts.find(p=>p.label==='能量匹配').basis,/全天消耗/);
+ assert.equal(dailyScore(row).parts.find(p=>p.label==='减脂能量匹配').available,8);
+ assert.match(dailyScore(row).parts.find(p=>p.label==='减脂能量匹配').basis,/全天消耗/);
 });
 
 test('body trends account for 55 points and require two windows of paired measurements',async()=>{
@@ -59,11 +61,11 @@ test('body trends account for 55 points and require two windows of paired measur
 test('partial scores normalize to 100 without changing evidence weights',async()=>{
  const {dailyScore}=await scoreModule;
  const score=dailyScore(report(7,1900));
- assert.equal(score.available,34);assert.equal(score.points,31.33);
- assert.equal(score.percent,92.15);assert.equal(score.label,'92.15/100');
- assert.match(score.normalization,/31.33 ÷ 34 × 100 = 92.15/);
+ assert.equal(score.available,26);assert.equal(score.points,22.30);
+ assert.equal(score.percent,85.77);assert.equal(score.label,'85.77/100');
+ assert.match(score.normalization,/22.30 ÷ 26 × 100 = 85.77/);
  const empty=dailyScore({});assert.equal(empty.percent,null);assert.equal(empty.available,0);
  assert.equal(empty.label,'暂无参考分');
- const full=report(7,1900);full.analysis.judgment.nutrition.score=100;full.analysis.judgment.context.score=100;
+ const full=report(7,1710);full.analysis.judgment.nutrition.score=100;full.analysis.judgment.context.score=100;
  assert.equal(dailyScore(full).percent,100);
 });

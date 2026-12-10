@@ -25,10 +25,10 @@ function sleepParts(report,prior){
       `${time.slice(11,16)} 较本人近期中位时刻偏移 ${formatScore(shift)} 分钟。前30分钟免扣，得分 = ${max} × max(0, 1 − max(0, ${formatScore(shift)} − 30) ÷ 150)。`);
   };
   return [
-    part('主睡时长',10,hours===null?null:10*Math.min(hours/7,1),hours===null?'暂无有效睡眠时长。':
-      `${night?'主睡':'已记录总睡眠'} ${formatScore(hours)} 小时${naps?'，另有 '+naps+' 段小睡':''}。得分 = 10 × min(${formatScore(hours)} ÷ 7, 1)。`),
-    timing('入睡规律',4,starts,start,night?.start),
-    timing('起床规律',3,wakes,wake,night?.end)
+    part('主睡时长',6,hours===null?null:6*Math.min(hours/7,1),hours===null?'暂无有效睡眠时长。':
+      `${night?'主睡':'已记录总睡眠'} ${formatScore(hours)} 小时${naps?'，另有 '+naps+' 段小睡':''}。得分 = 6 × min(${formatScore(hours)} ÷ 7, 1)。`),
+    timing('入睡规律',2,starts,start,night?.start),
+    timing('起床规律',2,wakes,wake,night?.end)
   ];
 }
 function bodyParts(report,prior){
@@ -73,7 +73,7 @@ export function dailyScore(report,prior=[]){
   const energy=energyBalance(records,saved.map(meal=>({...meal,member:undefined,status:'ready'})),undefined,new Set(),estimate);
   const expenditure=energy.total??energy.natural;
   const ratio=energy.complete&&expenditure&&center(expenditure)>0?center(energy.intake)/center(expenditure):null;
-  const outside=ratio===null?null:Math.max(.9-ratio,ratio-1.1,0);
+  const outside=ratio===null?null:Math.max(.85-ratio,ratio-.95,0);
   const judgment=report.analysis?.judgment;
   const aiPart=(key,label,max,missing)=>{
     const input=judgment?.[key];
@@ -83,12 +83,11 @@ export function dailyScore(report,prior=[]){
   const sleepHistory=prior.filter(row=>!row.day||Date.parse(report.day+'T00:00:00Z')-Date.parse(row.day+'T00:00:00Z')<=7*86400000);
   const parts=[
     ...bodyParts(report,prior),
-    part('能量匹配',10,outside===null?null:10*clip(1-outside/.40),outside===null?'完整摄入或消耗估算尚未就绪。':
-      `摄入 ${energyRange(energy.intake)}，${energy.total?'全天':'日常'}消耗 ${energyRange(expenditure)}。中值比 = ${formatScore(center(energy.intake))} ÷ ${formatScore(center(expenditure))} × 100% ≈ ${formatScore(ratio*100)}%。偏离 = max(90 − 中值比, 中值比 − 110, 0) ≈ ${formatScore(outside*100)} 个百分点；得分 = 10 × max(0, 1 − 偏离 ÷ 40)${energy.total?'':'，运动未计入总消耗'}。`),
-    aiPart('nutrition','摄入与营养质量',10,'需要基于实际三餐的 AI 判断。'),
+    part('减脂能量匹配',8,outside===null?null:8*clip(1-outside/.30),outside===null?'完整摄入或消耗估算尚未就绪。':
+      `摄入 ${energyRange(energy.intake)}，${energy.total?'全天':'日常'}消耗 ${energyRange(expenditure)}。中值比 = ${formatScore(center(energy.intake))} ÷ ${formatScore(center(expenditure))} × 100% ≈ ${formatScore(ratio*100)}%。参考缺口为全天估算消耗的 5%–15%。偏离 = max(85 − 中值比, 中值比 − 95, 0) ≈ ${formatScore(outside*100)} 个百分点；得分 = 8 × max(0, 1 − 偏离 ÷ 30)${energy.total?'':'，运动未计入总消耗'}。`),
+    aiPart('nutrition','摄入与营养质量',12,'需要基于实际三餐的 AI 判断。'),
     ...sleepParts(report,sleepHistory),
-    aiPart('activity','运动与恢复',4,'运动为选填，资料不足时不纳入分数。'),
-    aiPart('context','全天安排',4,'需要饮食、睡眠、活动或体测之间相互印证的资料。')
+    aiPart('activity','运动与恢复',15,'运动为选填，资料不足时不纳入分数。')
   ];
   const available=parts.reduce((sum,item)=>sum+item.available,0);
   const points=round(parts.reduce((sum,item)=>sum+(item.points??0),0));

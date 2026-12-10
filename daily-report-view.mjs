@@ -48,6 +48,7 @@ export function renderDailyReport(row,reports=[]){
   ['睡眠记录',r.sleep==null?'未记录':num(r.sleep)+' 小时','记录时长不等于睡眠质量']
  ]){const item=element('div');item.append(element('dt',label),element('dd',value),element('small',note));metrics.append(item);}root.append(metrics,details);
  const evidence=reportSection(details,'评分依据');
+ evidence.append(element('p','体测趋势 55 分 · 饮食 20 分 · 运动与恢复 15 分 · 睡眠 10 分'));
  evidence.append(element('p','原始得分 = '+score.formula));
  evidence.append(renderScoreDetails(score));
  const m=r.measurement||{},originalWeight=m.weight!=null&&['kg','jin'].includes(m.unit)?m.weight*(m.unit==='jin'?.5:1):null;
