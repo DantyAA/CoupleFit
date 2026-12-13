@@ -2,7 +2,7 @@ import {createJournalCalendar} from './journal-calendar.mjs';
 import {previousScoreMonth} from './daily-score.mjs';
 import {setHistoryEnergyBackend} from './daily-energy-history.mjs';
 import {createSleepEditor} from './sleep-sessions.mjs';
-import {setMealFeedbackBackend,setMealFeedbackSnapshot,markMealFeedbackDirty,analyzeSavedMeals} from './meal-feedback.mjs';
+import {setMealFeedbackBackend,setMealFeedbackSnapshot,markMealFeedbackDirty,refreshSavedEnergy,analyzeSavedMeals} from './meal-feedback.mjs';
 import {setProfileBackend,displayName,displayAvatar,memberNameNode,MEMBER_DISPLAY_ORDER} from './pair-profiles.mjs';
 import {setPairAssessmentBackend} from './pair-assessment.mjs';
 import {setDailyMessageBackend,dayMessageButton} from './daily-messages.mjs';
@@ -319,7 +319,7 @@ checker.addEventListener('submit',async event=>{
   try{
     const prepared={};
     for(const [kind,files] of Object.entries(selected)){prepared[kind]=[];for(const file of files){prepared[kind].push(await preparePhoto(file));if(!active())return;}}
-    await host.save(snapshot.day,values,prepared);
+    const saved=await host.save(snapshot.day,values,prepared);
     if(active()){
       status.textContent='今日记录已保存。';
       checker.dataset.saveState='saved';
@@ -329,14 +329,27 @@ checker.addEventListener('submit',async event=>{
         celebrationTimer=setTimeout(()=>sparks.removeAttribute('data-celebrate'),460);
       }
       saveLabel.textContent='保存今日记录';
-      await refresh({form:draft===editVersion});
-      if(draft===editVersion)void analyzeSavedMeals();
+      if(saved?.day===snapshot.day&&saved.member===snapshot.member&&saved.tasks&&draft===editVersion){
+        ++loadVersion;
+        current=saved;paintForm(saved);setMealFeedbackSnapshot(saved);
+        void analyzeSavedMeals();
+        void refresh({form:false});
+      }else{
+        refreshSavedEnergy();
+        await refresh({form:draft===editVersion});
+        if(active()&&draft===editVersion)void analyzeSavedMeals();
+      }
       if(!historyPanel.closest('[hidden]'))void refreshHistory();
     }
   }catch(error){
     if(active()){
       checker.dataset.saveState='error';
-      status.textContent=error?.message?.startsWith('照片')||error?.message?.startsWith('原图')||error?.message?.startsWith('请选择')?error.message:'保存失败，请检查时间或网络后重试。';
+      const message=error?.message||'';
+      if(/daily submission closed/.test(message))status.textContent='该日期已截止，无法再保存。';
+      else if(/sleep/.test(message))status.textContent='请检查睡眠日期和时间，时段不能重叠或晚于现在。';
+      else if(/photo/.test(message))status.textContent='照片已变更或上传失败，请核对照片后重试。';
+      else if(/member required/.test(message)||error?.code==='42501')status.textContent='登录状态或成员权限已变化，请重新登录。';
+      else status.textContent=error?.message?.startsWith('照片')||error?.message?.startsWith('原图')||error?.message?.startsWith('请选择')?error.message:'保存失败，请检查时间或网络后重试。';
     }
   }finally{
     pending=false;
