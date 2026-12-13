@@ -69,3 +69,22 @@ test('partial scores normalize to 100 without changing evidence weights',async()
  const full=report(7,1710);full.analysis.judgment.nutrition.score=100;full.analysis.judgment.context.score=100;
  assert.equal(dailyScore(full).percent,100);
 });
+
+test('deficit tolerance, capped relative exercise and recovery',async()=>{
+ const {dailyScore}=await scoreModule;
+ const points=(r,label)=>dailyScore(r).parts.find(p=>p.label===label).points;
+ assert.equal(points(report(7,1520),'减脂能量匹配'),8);
+ assert.equal(points(report(7,1330),'减脂能量匹配'),6);
+ const exercise=(kcal,base=2000)=>{
+  const r=report(7,1800);
+  r.analysis.judgment.activity={score:80,basis:'合成训练或主动恢复'};
+  r.energyExpenditure={mode:'split',naturalMin:base,naturalMax:base,exerciseMin:kcal,exerciseMax:kcal};
+  return points(r,'运动与恢复');
+ };
+ assert.equal(exercise(200),12);
+ assert.equal(exercise(270,1500),exercise(360));
+ assert.equal(exercise(10),exercise(0));
+ assert.equal(exercise(400),13.6);
+ assert.equal(exercise(800),exercise(400));
+ assert.equal(exercise(0),12);
+});

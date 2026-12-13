@@ -27,3 +27,23 @@ test('strength sets use estimated active time and exclude rest',async()=>{
  assert.deepEqual(strengthExercise('力量训练共4组',75),{sets:4,range:[6,25]});
  assert.equal(strengthExercise('训练安排，组间休息四组',75),null);
 });
+
+test('replacing activity omits old calories and clearing does not retain stale output',async()=>{
+ const {createEnergyHandler}=await handlerPromise;
+ for(const activity of ['合成训练60分钟','']){
+  let saved,input;
+  const client={auth:{getUser:async()=>({data:{user:{id:'synthetic'}}})},rpc:async(name,args)=>{
+   if(name==='cf_energy_finish')saved=args.p_result;
+   return {data:name==='cf_energy_claim'?{state:'claimed',source:{activity,weightPhotos:[],previous:{...split,weightKg:70}}}:null};
+  }};
+  const fetcher=async(url,options)=>{
+   input=JSON.parse(JSON.parse(options.body).input[0].content[0].text);
+   return Response.json({status:'completed',usage:{input_tokens:10,output_tokens:10},output:[{content:[{type:'output_text',text:JSON.stringify({...split,exerciseMin:300,exerciseMax:400})}]}]});
+  };
+  const handler=createEnergyHandler({client,env:n=>({DAILY_REPORT_PROVIDER:'deepseek',DEEPSEEK_API_KEY:'synthetic'})[n],fetcher});
+  await handler(new Request('https://synthetic.invalid',{method:'POST',headers:{authorization:'Bearer fake'},body:JSON.stringify({day:'2026-12-07'})}));
+  assert.deepEqual(input.previous,{weightKg:70,naturalMin:1700,naturalMax:1900});
+  assert.equal(saved.exerciseMin,activity?300:null);
+  assert.equal(saved.activityRecorded,!!activity);
+ }
+});

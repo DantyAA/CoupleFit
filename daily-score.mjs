@@ -73,21 +73,35 @@ export function dailyScore(report,prior=[]){
   const energy=energyBalance(records,saved.map(meal=>({...meal,member:undefined,status:'ready'})),undefined,new Set(),estimate);
   const expenditure=energy.total??energy.natural;
   const ratio=energy.complete&&expenditure&&center(expenditure)>0?center(energy.intake)/center(expenditure):null;
-  const outside=ratio===null?null:Math.max(.85-ratio,ratio-.95,0);
+  const outside=ratio===null?null:Math.max(.80-ratio,ratio-.95,0);
   const judgment=report.analysis?.judgment;
   const aiPart=(key,label,max,missing)=>{
     const input=judgment?.[key];
     if(!Number.isFinite(input?.score)||input.score<0||input.score>100||!input.basis?.trim())return part(label,max,null,missing);
     return part(label,max,input.score*max/100,'AI 依据：'+input.basis+' 得分 = '+formatScore(input.score)+' ÷ 100 × '+max+'。');
   };
+  const activity=aiPart('activity','运动与恢复',15,'运动为选填，资料不足时不纳入分数。');
+  const extra=energy.exercise&&center(energy.exercise);
+  const baseline=energy.natural&&center(energy.natural);
+  if(extra>0&&baseline>0){
+    const fraction=extra/baseline;
+    const effort=8*clip(fraction/.20);
+    const explanation=`运动额外消耗中值 ${formatScore(extra)} ÷ 日常消耗中值 ${formatScore(baseline)} = ${formatScore(100*fraction)}%。运动量 = 8 × min(比例 ÷ 20%, 1) = ${formatScore(effort)}，封顶后不再奖励额外消耗。`;
+    if(activity.points===null)Object.assign(activity,{...part('运动与恢复',15,effort,explanation+' 暂无恢复判断，仅计运动量。'),available:8});
+    else{
+      const recovery=activity.points;
+      activity.points=Math.max(recovery,round(effort+judgment.activity.score*7/100));
+      activity.basis=explanation+' 运动与恢复质量 = '+formatScore(judgment.activity.score)+' ÷ 100 × 7。两项相加，与单按恢复和训练质量计分的 '+formatScore(recovery)+' 分取较高值，避免轻运动反而减分。AI 依据：'+judgment.activity.basis;
+    }
+  }
   const sleepHistory=prior.filter(row=>!row.day||Date.parse(report.day+'T00:00:00Z')-Date.parse(row.day+'T00:00:00Z')<=7*86400000);
   const parts=[
     ...bodyParts(report,prior),
-    part('减脂能量匹配',8,outside===null?null:8*clip(1-outside/.30),outside===null?'完整摄入或消耗估算尚未就绪。':
-      `摄入 ${energyRange(energy.intake)}，${energy.total?'全天':'日常'}消耗 ${energyRange(expenditure)}。中值比 = ${formatScore(center(energy.intake))} ÷ ${formatScore(center(expenditure))} × 100% ≈ ${formatScore(ratio*100)}%。参考缺口为全天估算消耗的 5%–15%。偏离 = max(85 − 中值比, 中值比 − 95, 0) ≈ ${formatScore(outside*100)} 个百分点；得分 = 8 × max(0, 1 − 偏离 ÷ 30)${energy.total?'':'，运动未计入总消耗'}。`),
+    part('减脂能量匹配',8,outside===null?null:8*clip(1-outside/(ratio < .80 ? .40 : .30)),outside===null?'完整摄入或消耗估算尚未就绪。':
+      `摄入 ${energyRange(energy.intake)}，${energy.total?'全天':'日常'}消耗 ${energyRange(expenditure)}。中值比 = ${formatScore(center(energy.intake))} ÷ ${formatScore(center(expenditure))} × 100% ≈ ${formatScore(ratio*100)}%。游戏满分区间为估算缺口 5%–20%，不作为个人饮食目标。偏离 = max(80 − 中值比, 中值比 − 95, 0) ≈ ${formatScore(outside*100)} 个百分点；得分 = 8 × max(0, 1 − 偏离 ÷ ${ratio<.80?40:30})${energy.total?'':'，运动未计入总消耗'}。`),
     aiPart('nutrition','摄入与营养质量',12,'需要基于实际三餐的 AI 判断。'),
     ...sleepParts(report,sleepHistory),
-    aiPart('activity','运动与恢复',15,'运动为选填，资料不足时不纳入分数。')
+    activity
   ];
   const available=parts.reduce((sum,item)=>sum+item.available,0);
   const points=round(parts.reduce((sum,item)=>sum+(item.points??0),0));

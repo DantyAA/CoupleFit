@@ -33,7 +33,7 @@ function scoreCard(member,record,prior){
   const total=node('div',null,'pair-score-total');
   total.append(node('span','每日参考分'),node('strong',formatScore(score.percent)),node('span','/ 100 分'));
   card.append(total);
-  if(score.available<100)card.append(node('p','已按可评项目折算为百分制；历史积累项不按零分处理。','pair-score-empty'));
+  if(score.available<100)card.append(node('p',`当前可评 ${score.available} 分，每差 1 原始分约影响 ${formatScore(100/score.available)} 分。可评项目不同时不宜直接比较。`,'pair-score-empty'));
 
   card.append(renderScoreDetails(score));
   return card;
