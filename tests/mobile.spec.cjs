@@ -2,7 +2,7 @@ const {test,expect}=require('@playwright/test');
 
 // All local tests use an explicit signed-out SDK fixture; no real account or network calls.
 // The cloud preview test overrides this route with a synthetic authenticated member.
-const sdkUrl='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
+const sdkUrl='**/supabase-client.mjs';
 const sdkFixture=(signedIn=false,{role='男方',sharedRecords=false}={})=>`
 export function createClient(){
  const user={id:'00000000-0000-4000-8000-00000000000${role==='男方'?1:2}'};

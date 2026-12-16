@@ -1,7 +1,7 @@
 const { test, expect } = require("@playwright/test"),
   fs = require("node:fs"),
   path = require("node:path");
-const sdk = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
+const sdk = "**/supabase-client.mjs";
 let fixture = fs
   .readFileSync(path.join(__dirname, "health-fixes.spec.cjs"), "utf8")
   .split("const fixture=`")[1]

@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test'),fs=require('node:fs'),path=require('node:path');
-const sdk='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
+const sdk='**/supabase-client.mjs';
 const base=fs.readFileSync(path.join(__dirname,'health-fixes.spec.cjs'),'utf8').split('const fixture=`')[1].split('`;')[0];
 async function open(page,role='男方'){
  const source=base.replace("day='2026-12-07'","day='2026-12-09'").replace("data:{role:'男方'}","data:{role:'"+role+"'}").replace("day,member:'男方',tasks","day,member:'"+role+"',tasks").replace('rpc:async(name,args)=>{',`rpc:async(name,args)=>{

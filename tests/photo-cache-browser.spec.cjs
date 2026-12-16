@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test'),fs=require('node:fs'),path=require('node:path');
-const sdk='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
+const sdk='**/supabase-client.mjs';
 const base=fs.readFileSync(path.join(__dirname,'health-fixes.spec.cjs'),'utf8').split('const fixture=`')[1].split('`;')[0];
 const fixture=base.replace("createSignedUrl:async()=>({data:{signedUrl:'/assets/2d/avatar-male.webp'}})",`createSignedUrl:async(path)=>{(window.healthFixture.signPaths??=[]).push(path);window.healthFixture.signs=(window.healthFixture.signs||0)+1;return {data:{signedUrl:'/assets/2d/avatar-male.webp?private-cache-synthetic=1'}}}`).replace("if(name==='cf_daily_pair_records')return",`if(name==='cf_daily_pair_records')return {data:[{day,member:'男方',sleep:7,meals:{breakfast:{photos:[id+'/'+day+'/breakfast/one'],notes:'合成早餐'}},weightPhotos:[]}]};if(name==='unused_records')return`);
 async function open(page){await page.route(sdk,r=>r.fulfill({contentType:'text/javascript',body:fixture}));await page.clock.setFixedTime(new Date('2026-12-07T02:00:00Z'));await page.goto('/');await expect(page.locator('#taskFields')).toBeEnabled();}

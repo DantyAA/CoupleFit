@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-const sdk='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
+const sdk='**/supabase-client.mjs';
 const fixture=`
 export function createClient(){
  const id='00000000-0000-4000-8000-000000000001',day='2026-12-07';let calls=0;

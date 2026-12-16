@@ -3,7 +3,18 @@
     <title>假装自律 · 双人健康手帐</title><link rel="stylesheet" href="./health-workspace.css"><link rel="stylesheet" href="./daily-checkin.css"><a class="health-skip" href="#health-content">跳到主要内容</a><main id="health-content" tabindex="-1" data-access="locked"><header class="app-header"><div class="app-brand"><span class="app-mark" aria-hidden="true">装</span><div><strong translate="no">假装自律</strong><span>夫妻科学减脂与电子宠物饲养协会</span></div></div><button id="accountToggle" type="button" aria-expanded="false" aria-controls="account">账号与同步 <svg class="home-chevron" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16"><path d="m7 10 5 5 5-5"/></svg></button></header><section id="account" class="account-stage">
  <div class="check-aurora" aria-hidden="true"></div><h1>登录 假装自律</h1>
  <p id="authStatus" role="status">检查登录状态…</p>
- <form id="authForm">
+ <button type="button" id="authRetry" hidden>重新连接</button>
+ <script>
+ {
+   const retry=document.getElementById('authRetry'),status=document.getElementById('authStatus');
+   retry.onclick=()=>location.reload();
+   window.cfLoginTimer=setTimeout(()=>{
+     status.textContent='连接时间较长，请重试。已保存的会话会保留。';
+     retry.hidden=false;
+   },12000);
+ }
+ </script>
+ <form id="authForm" hidden method="post">
   <label>邮箱<input id="email" name="email" type="email" autocomplete="email" required></label>
   <label>密码<input id="password" name="password" type="password" autocomplete="current-password" minlength="8" required></label>
   <label id="signupRoleField" hidden>成员身份<select id="signupRole" name="signupRole"><option value="">请选择</option><option>男方</option><option>女方</option></select></label>
