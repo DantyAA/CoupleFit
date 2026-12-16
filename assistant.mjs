@@ -1,9 +1,45 @@
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
+import { createBoundedFetch } from "./connection-recovery.mjs";
+const { createClient } = window.supabase;
+const network = createBoundedFetch(undefined, 12000);
+function uuid() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  return [...bytes]
+    .map(
+      (b, i) =>
+        ([4, 6, 8, 10].includes(i) ? "-" : "") +
+        b.toString(16).padStart(2, "0"),
+    )
+    .join("");
+}
+async function timed(task, ms = 12000) {
+  let timer;
+  try {
+    return await Promise.race([
+      task,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(Error("timeout")), ms);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 const $ = (id) => document.getElementById(id),
   sb = createClient(
     "https://uaedhyqvaiazpvfsixqg.supabase.co",
     "sb_publishable_Uwj6ZDUgUtkJ9w-UCinUCQ_wAglezjG",
-    { auth: { persistSession: true, autoRefreshToken: true } },
+    {
+      global: {
+        fetch: (input, init) =>
+          String(input).includes("/functions/v1/")
+            ? fetch(input, init)
+            : network(input, init),
+      },
+      auth: { persistSession: true, autoRefreshToken: true },
+    },
   );
 const node = (tag, text, cls) => {
   const n = document.createElement(tag);
@@ -72,7 +108,7 @@ const scroll = () =>
   });
 function clearChat() {
   ++chatVersion;
-  thread = crypto.randomUUID();
+  thread = uuid();
   before = null;
   $("conversation").replaceChildren();
   $("older").hidden = true;
@@ -196,7 +232,7 @@ $("relayForm").onsubmit = async (e) => {
   const body = $("relayBody").value.trim(),
     v = version;
   if (!body || !user || $("relaySend").disabled) return;
-  nonce ??= crypto.randomUUID();
+  nonce ??= uuid();
   $("relaySend").disabled = $("relayBody").disabled = true;
   try {
     const id = await rpc("cf_relay", { p_body: body, p_nonce: nonce });
@@ -517,14 +553,62 @@ function stopRoom() {
   disposeRoom?.();
   disposeRoom = null;
   $("roomLog").replaceChildren();
-  $("roomText").value = "";
+  $("roomSend").textContent = "↑";
+  $("mentionJump").hidden =
+    $("mentionMenu").hidden =
+    $("roomReconnect").hidden =
+      true;
+  delete $("mentionJump").dataset.seq;
+  if (user === null) $("roomText").value = "";
   $("roomNames").textContent = "正在连接…";
   $("roomStatus").textContent = "";
   $("roomSend").disabled = true;
   $("roomOlder").hidden = true;
   $("roomEmpty").hidden = false;
 }
-function startRoom(v) {
+function startRoom(v, initial) {
+  const other = role === "女方" ? "男方" : "女方",
+    tab = uuid();
+  const jump = $("mentionJump"),
+    menu = $("mentionMenu");
+  let peer = "连接中",
+    self = "在线",
+    pingVersion = 0;
+  function names() {
+    $("roomNames").textContent = ["女方", "男方"]
+      .map(
+        (m) =>
+          (m === role ? "我" : profileName(m)) +
+          " · " +
+          (m === role ? self : peer),
+      )
+      .join("　");
+    $("mentionOther").textContent = "@" + profileName(other);
+  }
+  async function ping(visible = !document.hidden) {
+    const id = ++pingVersion;
+    if (!navigator.onLine) {
+      self = "离线";
+      peer = "未知";
+      names();
+      return;
+    }
+    try {
+      const online = await timed(
+        rpc("cf_room_ping", { p_tab: tab, p_visible: visible }),
+        8000,
+      );
+      if (!current() || id !== pingVersion) return;
+      peer = online === true ? "在线" : online === false ? "离线" : "未知";
+      self = visible ? "在线" : "离线";
+    } catch {
+      if (!current() || id !== pingVersion) return;
+      peer = "未知";
+      self = "重连中";
+    }
+    names();
+  }
+
   const log = $("roomLog"),
     stream = $("roomStream"),
     field = $("roomText"),
@@ -541,8 +625,38 @@ function startRoom(v) {
     channel,
     active = true;
   const current = () => active && version === v;
-  $("roomNames").textContent =
-    ["女方", "男方"].map(profileName).join(" · ") + " · 猫";
+  names();
+  const labels = new Map();
+  const seenKey = "cf-room-mention-" + user.id;
+  let seen = 0;
+  try {
+    seen = Number(localStorage.getItem(seenKey)) || 0;
+  } catch {}
+  function label(row, box) {
+    const mine = row.speaker === role,
+      cat = row.speaker === "助手";
+    const n = cat ? "猫助手" : mine ? "我" : profileName(row.speaker);
+    const small = box.querySelector("small");
+    small.textContent = n + " · " + small.dataset.time;
+    if (!cat)
+      box.querySelector("img").src = $("members").querySelector(
+        '[data-member="' + row.speaker + '"] img',
+      ).src;
+    box.querySelector("p").textContent = row.body.replace(
+      /@(男方|女方)(?=\s|$)/g,
+      (_, m) => "@" + profileName(m),
+    );
+  }
+  void timed(rpc("cf_pair_profiles"))
+    .then((data) => {
+      if (!current() || !Array.isArray(data)) return;
+      profiles = data;
+      paintMembers();
+      names();
+      for (const [box, row] of labels) label(row, box);
+    })
+    .catch(() => {});
+
   function render(row) {
     const mine = row.speaker === role,
       cat = row.speaker === "助手";
@@ -564,6 +678,29 @@ function startRoom(v) {
     const content = node("div");
     content.append(node("small", name + " · " + time), node("p", row.body));
     box.append(avatar, content);
+    content.firstChild.dataset.time = time;
+    labels.set(box, row);
+    label(row, box);
+    if (!mine && !cat) {
+      avatar.onclick = () => tag(other);
+      avatar.style.cursor = "pointer";
+      if (row.body.includes("@" + role)) {
+        box.classList.add("mentioned");
+        if (row.seq > seen && row.seq > Number(jump.dataset.seq || 0)) {
+          jump.dataset.seq = row.seq;
+          jump.hidden = false;
+          jump.textContent = "有人 @ 了我 · 查看";
+          jump.onclick = () => {
+            box.scrollIntoView({ block: "center" });
+            jump.hidden = true;
+            seen = row.seq;
+            try {
+              localStorage.setItem(seenKey, seen);
+            } catch {}
+          };
+        }
+      }
+    }
     return box;
   }
   async function read(back = false) {
@@ -575,10 +712,12 @@ function startRoom(v) {
     loading = true;
     older.disabled = true;
     try {
-      const rows = await rpc(
-        "cf_room",
-        back ? { p_before: first } : { p_after: last },
-      );
+      const rows =
+        initial ??
+        (await timed(
+          rpc("cf_room", back ? { p_before: first } : { p_after: last }),
+        ));
+      initial = null;
       if (!current()) return;
       const bottom =
         stream.scrollHeight - stream.scrollTop - stream.clientHeight < 100;
@@ -638,28 +777,62 @@ function startRoom(v) {
         status.textContent = "消息已发出，猫暂时没连上。你们可以继续聊。";
     }
   }
-  $("callCat").onclick = () => {
-    if (!field.value.includes("@助手")) {
-      if (field.value.length > 996)
-        status.textContent = "再留 4 个字的位置就能叫猫啦。";
-      else field.value = "@助手 " + field.value;
+  function tag(m) {
+    const prefix = "@" + (m === "助手" ? m : profileName(m)) + " ";
+    const value = field.value.replace(/[@＠]$/, "") + prefix;
+    if (value.length > 1000) {
+      status.textContent = "字数已满，请先缩短消息。";
+      return;
     }
+    field.value = value;
+    field.oninput();
     field.focus();
+  }
+  $("callCat").onclick = $("mentionCat").onclick = () => tag("助手");
+  $("mentionOther").onclick = () => tag(other);
+  $("mention").onclick = () => {
+    menu.hidden = !menu.hidden;
+  };
+  field.onkeydown = (e) => {
+    if (
+      e.key === "Enter" &&
+      !e.isComposing &&
+      !e.shiftKey &&
+      e.keyCode !== 229
+    ) {
+      e.preventDefault();
+      $("roomForm").requestSubmit();
+    }
   };
   field.oninput = () => {
+    menu.hidden = !/[@＠]$/.test(field.value);
     field.style.height = "auto";
     field.style.height = field.scrollHeight + "px";
   };
   $("roomForm").onsubmit = async (e) => {
     e.preventDefault();
     const text = field.value.trim();
-    if (!current() || send.disabled || !text) return;
-    if (retry?.text !== text) retry = { text, id: crypto.randomUUID() };
+    if (!current() || send.disabled) return;
+    if (!text) {
+      field.focus();
+      return;
+    }
+    if (!navigator.onLine) {
+      status.textContent = "当前离线，联网后可重新发送。";
+      return;
+    }
+    const body = text.replaceAll("@" + profileName(other), "@" + other);
+    if (retry?.text !== text) retry = { text, body, id: uuid() };
     send.disabled = true;
-    status.textContent = "";
+    status.textContent = "发送中…";
+    send.textContent = "…";
     try {
-      const seq = await rpc("cf_room", { p_body: text, p_nonce: retry.id });
+      const seq = await timed(
+        rpc("cf_room", { p_body: retry.body, p_nonce: retry.id }),
+      );
+      if (!Number.isSafeInteger(seq)) throw Error();
       if (!current()) return;
+      status.textContent = "";
       retry = null;
       if (field.value.trim() === text) {
         field.value = "";
@@ -674,11 +847,26 @@ function startRoom(v) {
       if (current())
         status.textContent = "没有确认发送，原文已保留，再点一次试试。";
     } finally {
-      if (current()) send.disabled = false;
+      if (current()) {
+        send.disabled = false;
+        send.textContent = "↑";
+      }
     }
   };
   older.onclick = () => void read(true);
-  const resumeRoom = () => void read();
+  const resumeRoom = () => {
+    network.abortOverdue();
+    void ping();
+    void read();
+  };
+  const away = () => void ping(false);
+  const heartbeat = setInterval(() => {
+    if (!document.hidden) void ping();
+  }, 12000);
+  window.addEventListener("pagehide", away);
+  window.addEventListener("online", resumeRoom);
+  window.addEventListener("offline", resumeRoom);
+  void ping();
   document.addEventListener("visibilitychange", resumeRoom);
   window.addEventListener("pageshow", resumeRoom);
   const timer = setInterval(() => {
@@ -687,6 +875,10 @@ function startRoom(v) {
   const sync = setInterval(resumeRoom, 30000);
   disposeRoom = () => {
     active = false;
+    clearInterval(heartbeat);
+    window.removeEventListener("pagehide", away);
+    window.removeEventListener("online", resumeRoom);
+    window.removeEventListener("offline", resumeRoom);
     clearInterval(timer);
     clearInterval(sync);
     clearTimeout(delay);
@@ -712,7 +904,7 @@ function startRoom(v) {
 async function boot() {
   const v = ++version;
   reset();
-  const session = await sb.auth.getSession();
+  const session = await timed(sb.auth.getSession());
   if (v !== version) return;
   if (session.error || !session.data?.session?.user) {
     user = null;
@@ -722,14 +914,17 @@ async function boot() {
     return;
   }
   const owner = session.data.session.user;
-  const m = await sb
-    .from("cf_members")
-    .select("role")
-    .eq("user_id", owner.id)
-    .maybeSingle();
+  const m = inRoom
+    ? await timed(sb.rpc("cf_room_open", {}))
+    : await sb
+        .from("cf_members")
+        .select("role")
+        .eq("user_id", owner.id)
+        .maybeSingle();
   if (v !== version) return;
   if (m.error || !["女方", "男方"].includes(m.data?.role)) {
     user = null;
+    $("roomReconnect").hidden = false;
     $(inRoom ? "roomStatus" : "status").textContent =
       "暂时无法核验成员身份，请返回手帐检查登录。";
     return;
@@ -741,6 +936,11 @@ async function boot() {
   )
     ? new URL(location.href).searchParams.get("member")
     : role;
+  if (inRoom) {
+    paintMembers();
+    startRoom(v, m.data.rows);
+    return;
+  }
   try {
     profiles = await rpc("cf_pair_profiles");
   } catch {
@@ -748,10 +948,7 @@ async function boot() {
   }
   if (v !== version) return;
   paintMembers();
-  if (inRoom) {
-    startRoom(v);
-    return;
-  }
+
   if (new URL(location.href).searchParams.has("member")) {
     $("scope").value = "single";
     $("day").value = new URL(location.href).searchParams.get("day") || today;
@@ -769,7 +966,7 @@ sb.auth.onAuthStateChange?.((event, session) => {
     profiles = [];
     reset();
     $("members").replaceChildren();
-    setTimeout(() => void boot(), 0);
+    setTimeout(connect, 0);
     return;
   }
   if (event === "SIGNED_OUT") {
@@ -783,7 +980,16 @@ sb.auth.onAuthStateChange?.((event, session) => {
       "已退出账号，请返回手帐登录。";
   }
 });
-void boot().catch(() => {
-  $(inRoom ? "roomStatus" : "status").textContent =
-    "暂时无法连接云端，请刷新重试。";
+function connect() {
+  const expected = version + 1;
+  void boot().catch(() => {
+    if (version !== expected) return;
+    $("roomReconnect").hidden = false;
+    $(inRoom ? "roomStatus" : "status").textContent = "连接超时，请重新连接。";
+  });
+}
+$("roomReconnect").onclick = connect;
+window.addEventListener("online", () => {
+  if (inRoom && !$("roomReconnect").hidden) connect();
 });
+connect();

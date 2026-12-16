@@ -309,3 +309,31 @@ body {
   padding-bottom: 6px;
   color: #994a30;
 }
+#roomNames {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  color: #3d7055;
+}
+#room footer :is(#mentionMenu button, #mentionJump, #roomReconnect) {
+  background: #fbe2cd;
+  color: #603a25;
+  padding: 6px 12px;
+  border-radius: 16px;
+  margin: 2px;
+  font-size: 14px;
+  min-height: 36px;
+}
+#roomLog .mentioned p {
+  background: #fff0bf;
+  border: 1px solid #e4bd74;
+}
+#roomForm #mention {
+  font-size: 19px;
+  background: transparent;
+  color: #4c715d;
+  width: 32px;
+}
+#roomForm #roomSend {
+  touch-action: manipulation;
+}
