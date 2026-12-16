@@ -512,3 +512,34 @@ test("explicit entertainment resets stale topics, rotates games and preserves fo
   room.messages.push({ speaker: "女方", body: "我现在真的很难过" });
   assert.equal(roomTurn(room, "男方", "无聊").game, undefined);
 });
+test("Lele recalls one related joke only while playing and suppresses a repeated callback", async () => {
+  const { roomTurn } = await handler;
+  const room = {
+    messages: [{ speaker: "女方", seq: 40, body: "他又来了" }],
+    callbacks: [
+      { seq: 2, body: "我保证下棋输了就给猫交学费" },
+      { seq: 1, body: "哈哈我最会唱歌" },
+    ],
+  };
+  const play = roomTurn(room, "男方", "这盘棋敢不敢赌？");
+  assert.equal(play.mode, "callback");
+  assert.equal(play.context.oldJoke.seq, 2);
+  assert.equal(play.context.oldJoke.speaker, "男方");
+  assert.equal(play.context.callbacks, undefined);
+  for (const q of ["不想下棋，我很难过", "找个话题", "今晚几点回来"]) {
+    const r = roomTurn(room, "男方", q);
+    assert.equal(r.context.oldJoke, undefined);
+    assert.equal(r.context.callbacks, undefined);
+  }
+  room.messages.push({ speaker: "助手", seq: 41, body: "学费交了吗？" });
+  assert.notEqual(roomTurn(room, "男方", "这盘棋敢不敢赌？").mode, "callback");
+});
+test("Lele continues a bit, pays off a trap and stops on distress", async () => {
+  const { roomTurn } = await handler;
+  const messages = [{ speaker: "助手", seq: 11, body: "我正式辞职。" }];
+  const run = (q) => roomTurn({ messages }, "女方", q);
+  assert.equal(run("批准，走吧").mode, "scene");
+  messages.push({ speaker: "助手", seq: 13, body: "你俩谁当老板？" });
+  assert.equal(run("肯定是我").mode, "payoff");
+  assert.equal(run("别闹了，我真的生气了").mode, "listen");
+});

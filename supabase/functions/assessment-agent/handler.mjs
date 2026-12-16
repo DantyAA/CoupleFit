@@ -50,17 +50,60 @@ const games = [
 ];
 const bored =
   /^(?:[@＠](?:乐乐|助手|猫猫?|小猫|陪伴助手)\s*)?(?:那|快|你|给我|我|今天|现在|突然|感觉|好|真|太|很|有点|好像|有些|好他妈|好无聊啊|这也)*(?:无聊|没意思|没劲|整(?:个|点)?活|找个话题|来点乐子|玩个游戏|(?:来|讲|说|聊)(?:一)?(?:个|点|些)(?:好玩|有意思|有趣|搞笑)的?)(?:了|啊|呀|呗|吧|嘛|呢|死了|哈|[，。！？!？?~～ ])*$/u;
+// Derive the act from this room only. No separate mood or grievance ledger.
+const serious =
+  /别开玩笑|不开玩笑|别闹|别损|别提|说正事|认真的|烦死|生气|委屈|不想活|伤心|难过|吵架|受伤|家暴|分手|离婚|难受|不舒服|失望|哭了|忘了.*生日|生日.*忘|体重|疼|生病|减肥|热量|医生/;
+const tease =
+  /乐乐|[傻懒臭破笨蠢]猫|养你|谁给你的|你个猫|哈哈|笑死|吹牛|不服|敢不敢|我最|打赌|赌一|我保证|我发誓|嘴硬|就这|来怼|损我/;
+const acts = [
+  "困得要死，惜字如金。能四个字噎住就不用五个。",
+  "戏精上身，假装递辞职信、搬家或竞聘新岗位。直接说戏里的台词，把最后一句留给对方接。",
+  "这轮当个偏心的损友。替刚翻车的人强行辩护，越描越黑，别宣布在站队。",
+  "今天话多。先一本正经地夸，紧接着补一刀。最多两三句，别解释。",
+  "见风使舵。假装被一根猫条收买，临阵倒戈，给刚才的事找个离谱的证人。",
+  ...moves,
+];
+const topics = [
+  /下棋|盘棋|棋局|棋艺|棋王|棋手|棋力/,
+  /下厨|做饭|厨艺|掌勺|烧菜|炒菜/,
+  /起床|早起|赖床|闹钟/,
+  /倒车|停车|车位|车技/,
+  /省钱|存钱|攒钱|管钱|理财/,
+  /抓娃娃|夹娃娃|娃娃机/,
+  /辞职|离职|炒鱿鱼/,
+];
+function sharedDetail(a, b) {
+  if (topics.some((pattern) => pattern.test(a) && pattern.test(b))) return true;
+  const chunks =
+    a.replace(/[，。！？、,.!?@\s]/gu, " ").match(/[^ ]{2,}/gu) ?? [];
+  return chunks.some((part) =>
+    Array.from(part.slice(1), (_, i) => part.slice(i, i + 2)).some(
+      (pair) =>
+        !/(哈哈|乐乐|今天|我最|你们|我的|我就|这个|那个|一个|助手|女方|男方)/.test(
+          pair,
+        ) && b.includes(pair),
+    ),
+  );
+}
 export function roomTurn(room, speaker, question) {
-  const rows = room.messages;
-  const history = rows.filter((r) => r.speaker === "助手");
-  const recent = rows.slice(-5);
-  const challenge =
-    bored.test(question.trim()) &&
-    !recent.some((r) =>
-      /别开玩笑|别闹|真生气|不想活|伤心|难过|吵架|受伤|家暴/.test(r.body),
-    );
+  const { callbacks = [], ...base } = room;
+  const context = room.callbacks ? base : room;
+  const rows = room.messages,
+    recent = rows.slice(-5),
+    history = rows.filter((r) => r.speaker === "助手");
   const turn = Number(rows.at(-1)?.seq ?? history.length);
-  if (challenge) {
+  if (
+    serious.test(question) ||
+    recent.some((r) => r.speaker !== "助手" && serious.test(r.body))
+  ) {
+    return {
+      context,
+      mode: "listen",
+      voice:
+        "最近有正经事或不舒服的迹象。禁止翻旧梗和站队。先看最新一句，已换话题就正常接新话题，不追着安慰。",
+    };
+  }
+  if (bored.test(question.trim())) {
     const start = turn % games.length;
     const game =
       games
@@ -68,30 +111,81 @@ export function roomTurn(room, speaker, question) {
         .concat(games.slice(0, start))
         .find((g) => !history.some((r) => r.body === g)) ?? games[start];
     return {
+      mode: "game",
       game,
-      context: { ...room, messages: [] },
+      context: { ...context, messages: [] },
       voice:
         "本轮明确求整活。立即抛一个新坑，问一句他们用几个字就能回答的损友问题。独立新话题，别提之前的事。可以直接采用或改写：" +
         game,
     };
   }
-  const jab = rows
-    .slice(-8)
-    .reverse()
-    .find(
+  const last = history.at(-1)?.body || "";
+  if (
+    /[?？]/.test(last) &&
+    recent.some((r) => r.speaker === "助手" && r.body === last) &&
+    /你俩|谁先|第一集|选一个|打赌|我赌|投票|财务总监|二选一|卧底|嫌疑人|招聘|开庭/.test(
+      last,
+    )
+  ) {
+    return {
+      context,
+      mode: "payoff",
+      voice:
+        "上一轮是你挖的坑。如果这句话在接招，就用对方选的答案当场反转，接上原来的角色或赌注，还缺另一个人就给他留一次翻盘机会。别重复题目。若已换话题就放下这个游戏。",
+    };
+  }
+  if (
+    tease.test(question) ||
+    recent.slice(-2).some((r) => r.speaker !== "助手" && tease.test(r.body))
+  ) {
+    const old = callbacks.find(
       (r) =>
-        r.speaker === speaker &&
-        /(?:猫|助手|你这|你个).{0,10}(笨|蠢|傻|菜|欠|破|怂|废|丑|懒)|[笨蠢傻懒]猫/.test(
+        !recent.some((t) => t.seq === r.seq) &&
+        !serious.test(r.body) &&
+        (sharedDetail(r.body, question) ||
+          (/猫|乐乐|养你/.test(question) &&
+            /懒猫|傻猫|破猫|笨猫|养你/.test(r.body))) &&
+        !history.slice(-3).some((t) => sharedDetail(t.body, r.body)),
+    );
+    if (old)
+      return {
+        mode: "callback",
+        context: { ...context, oldJoke: { ...old, speaker } },
+        voice:
+          "oldJoke 是眼前这个人之前在群里说的，时间可能隔天。玩笑还在继续时，必须回扣 oldJoke.body 中最具体的赌注、称呼或承诺，直接让他兑现，别另编赌注替换它。若实际情绪不对或话题无关就略过。别把旧话当今天的，不要报日期或交代检索过程。",
+      };
+  }
+  const scene = history
+    .slice(-2)
+    .findLast(
+      (r) =>
+        recent.includes(r) &&
+        /辞职|罢工|搬家|离家出走|应聘|招聘|退货|工资|收买|猫条|加薪/.test(
           r.body,
         ),
     );
-  const voice =
-    "仅在玩笑时可用这一招：" +
-    moves[(turn + history.length) % moves.length] +
-    (jab
-      ? " 如果这位发言人又在怼你，你是这轮主角，直接用我和你对线。把他的指控说成他自己造成的，别扯第三个人。换话题就算了。"
-      : "");
-  return { voice, context: room };
+  if (
+    scene &&
+    /辞职|走吧|批准|罢工|搬|应聘|退货|工资|猫条|加薪|留下|别走|同意|驳回|赔偿|老板|你敢/.test(
+      question,
+    )
+  ) {
+    return {
+      context,
+      mode: "scene",
+      voice:
+        "两个人在接你的戏。沿用自己刚才的身份和剧情，对眼前这句做个意想不到的动作或开出荒唐条件。别另起话题，别跳出角色解说。",
+    };
+  }
+  const act = acts[turn % acts.length];
+  return {
+    context,
+    mode: "improv",
+    voice:
+      "只有玩笑时才采用这个状态：" +
+      act +
+      " 刚才已经演过这个戏就换个角度。对方配合表演时顺着原来的剧情演下去，别每轮重置。",
+  };
 }
 export function finishGame(answer, game) {
   if (!game) return answer;
@@ -109,6 +203,26 @@ const topicVoice = `
 这是你自己主动开场，没人刚刚问你问题。room.messages 里是过去的聊天，别替他们编经历，别提系统、在线状态或沉默时长。若最近仍在吵架、倾诉、要求安静或有人难受，只输出 [[quiet]]。
 平常直接给两人发一句值得回的群消息。用一个荒唐的赌注、假招聘、二选一、互相爆料的小挑战或旧梗续集，设计一个回答后才好补刀的坑。让人几个字就能接，别自己揭底。轮换玩法，避开上次问过的。比如“现在开庭。谁先说出对方最离谱的一笔消费，谁暂时当法官。” 别照抄，不要泛问今天怎么样，不要强迫披露隐私或拿感情试探对方。只发一句有明确问题的开场，不模拟后续。不要点评上一条消息。能套出有趣回答才算成功。`;
 const demos = new Map([
+  [
+    "old-joke",
+    {
+      room: true,
+      speaker: "男方",
+      question: "乐乐，今天这盘棋你敢不敢跟我赌？",
+      messages: [{ seq: 35, speaker: "女方", body: "他又来挑战了哈哈哈" }],
+      callbacks: [{ seq: 3, body: "我保证下棋再输一次我就管猫叫师父" }],
+    },
+  ],
+  [
+    "resign",
+    {
+      room: true,
+      speaker: "女方",
+      question: "乐乐，今天不给你发猫条了哈哈哈",
+      messages: [{ seq: 10, speaker: "男方", body: "这个月猫条预算全砍了" }],
+    },
+  ],
+
   [
     "spark",
     {
@@ -337,13 +451,18 @@ export function createAssessmentAgentHandler({
         });
         if (ctx.error) return reply({ state: "room_unavailable" }, 503);
         if (!ctx.data) return reply({ state: "quiet" });
-        room = { messages: ctx.data.messages, called: ctx.data.called };
+        room = {
+          messages: ctx.data.messages,
+          called: ctx.data.called,
+          callbacks: ctx.data.callbacks ?? [],
+        };
         input.question = ctx.data.question;
         input.day = localDay(new Date());
         input.member = speaker;
       } else if (probe?.room)
         room = {
           messages: probe.messages ?? [],
+          callbacks: probe.callbacks ?? [],
           called: false,
           topic: !!probe.topic,
         };
