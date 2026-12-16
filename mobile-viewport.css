@@ -1,0 +1,13 @@
+/* Allow scrolling on either axis, without double-tap or pinch zoom. */
+html, body {
+  touch-action: pan-x pan-y;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+@media (any-pointer: coarse), (max-width: 800px) {
+  /* Avoid focus zoom on small form controls in iOS. */
+  input:not([type=file],[type=checkbox],[type=radio],[type=range],[type=hidden]),
+  textarea, select, [contenteditable=true] {
+    font-size: 16px !important;
+  }
+}
