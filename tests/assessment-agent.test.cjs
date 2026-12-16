@@ -543,3 +543,23 @@ test("Lele continues a bit, pays off a trap and stops on distress", async () => 
   assert.equal(run("肯定是我").mode, "payoff");
   assert.equal(run("别闹了，我真的生气了").mode, "listen");
 });
+test("Lele drops its own recurring punchline without losing what people said", async () => {
+  const { roomTurn } = await handler;
+  for (const bit of ["Excel", "自动洗碗机"]) {
+    const messages = [{ speaker: "男方", body: "今天休息", seq: 1 },
+      { speaker: "助手", body: "你还记得" + bit + "吗？", seq: 2 }];
+    const run = question => roomTurn({ messages }, "女方", question).context.messages;
+    for (const q of ["哈哈哈哈", "@乐乐 温柔一点", "乐乐攻击性好强", "今天想去看电影，推荐哪部？"]) {
+      assert.deepEqual(run(q), [messages[0]]);
+    }
+    messages.push({ speaker: "助手", body: bit + "又来了", seq: 3 });
+    assert.deepEqual(run("回家啦"), [messages[0]]);
+    assert.equal(run("你刚才说什么").at(-1), messages[2]);
+    assert.equal(messages.length, 3);
+  }
+});
+test("calling the cat alone does not revive an unrelated joke", async () => {
+  const { roomTurn } = await handler;
+  const room = { messages: [], callbacks: [{ seq: 1, body: "乐乐，养你个傻猫" }] };
+  assert.equal(roomTurn(room, "男方", "@乐乐 你喜欢下雨吗").context.oldJoke, undefined);
+});
