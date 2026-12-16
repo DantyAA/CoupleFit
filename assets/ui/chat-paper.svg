@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="266" height="244" viewBox="0 0 266 244">
+ <defs>
+  <g id="paw" fill="#c98054" opacity=".15"><ellipse cy="3" rx="6.6" ry="5"/><ellipse cx="-7" cy="-3" rx="2.1" ry="3"/><ellipse cx="-2.5" cy="-7" rx="2.2" ry="3"/><ellipse cx="3" cy="-7" rx="2.2" ry="3"/><ellipse cx="7" cy="-2" rx="2" ry="3"/></g>
+  <path id="star" fill="#d49d43" opacity=".31" d="M0-7Q1-1 6 0Q1 1 0 7Q-1 1-6 0Q-1-1 0-7"/>
+ </defs>
+ <use href="#paw" transform="translate(35 59) rotate(-25)"/><use href="#paw" transform="translate(195 166) rotate(30)"/>
+ <use href="#star" x="116" y="20"/><use href="#star" x="234" y="95"/><use href="#star" x="63" y="186"/>
+ <g stroke="#ca7b59" stroke-width="1.6" fill="none" opacity=".22"><path d="M160 82c-18-10-6-17 0-10 6-9 17-2 0 10Z"/><path d="M102 228c-18-10-6-17 0-10 6-9 17-2 0 10Z"/></g>
+ <g fill="#bd885c" opacity=".18"><circle cx="214" cy="26" r="2"/><circle cx="24" cy="131" r="2"/><circle cx="125" cy="142" r="2"/><circle cx="238" cy="211" r="2"/></g>
+</svg>

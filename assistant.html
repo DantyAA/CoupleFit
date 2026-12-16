@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta
       name="viewport"
-      content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+      content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content"
     />
     <meta name="theme-color" content="#fff9ef" />
     <link rel="stylesheet" href="mobile-viewport.css" />
@@ -20,10 +20,10 @@
         <a href="index.html" aria-label="返回手帐">‹</a>
         <img src="assets/ui/meal-cat-head.webp" alt="" width="42" height="42" />
         <div>
-          <strong>咱仨的小窝 · 乐乐</strong
+          <strong>咱仨的小窝</strong
           ><small id="roomNames">正在连接…</small>
         </div>
-        <a class="soloLink" href="assistant.html?solo=1">单聊与历史</a>
+        <a class="soloLink" href="assistant.html?solo=1" aria-label="单聊与历史">单聊与历史</a>
       </header>
       <section id="roomStream">
         <button id="roomOlder" hidden>更早的消息</button>
@@ -63,7 +63,7 @@
             maxlength="1000"
             id="roomText"
             aria-label="群消息"
-            placeholder="说点什么，点猫 @乐乐"
+            placeholder="说点什么…"
           ></textarea>
           <button id="mention" type="button" aria-label="提及成员">@</button
           ><button type="submit" id="roomSend" disabled aria-label="发到群里">
