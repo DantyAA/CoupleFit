@@ -290,3 +290,26 @@ test("threaded chat reads automatic private recall, persists a completed turn, s
   assert.equal(JSON.parse(s.body.input).past[0].question, "本人历史");
   assert.doesNotMatch(s.body.input, /伪造/);
 });
+
+test("casual turns skip report scaffolding, including when a report stays attached", async () => {
+  const { createAssessmentAgentHandler } = await handler;
+  for (const scope of ["none", "single"]) {
+    const s = setup({ stream: true });
+    const response = await createAssessmentAgentHandler(s)(
+      new Request("https://synthetic.invalid", {
+        method: "POST",
+        headers: { Authorization: "Bearer synthetic" },
+        body: JSON.stringify({
+          action: "companion", scope, member: "女方", day: "2026-12-15",
+          question: "今天有点累，只想聊聊天。",
+        }),
+      }),
+    );
+    const prompt = s.body.agent.instructions;
+    assert.match(prompt, /不主动附话术/);
+    assert.doesNotMatch(prompt, /再给最多3条|给一句可以直接说/);
+    assert.equal(prompt.includes("即使附带报告"), scope === "single");
+    assert.equal(Boolean(JSON.parse(s.body.input).references), scope === "single");
+    assert.equal(Boolean((await response.json()).references), scope === "single");
+  }
+});
