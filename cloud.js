@@ -2,9 +2,13 @@ import {createPhotoFileCache,purgeExpiredPhotoFiles} from './photo-file-cache.mj
 void purgeExpiredPhotoFiles();
 import {createPhotoUrlCache} from './photo-url-cache.mjs';
 import {createBoundedFetch,installForegroundRecovery} from './connection-recovery.mjs';
-import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
+import {createClient} from './supabase-client.mjs';
 const boundedFetch=createBoundedFetch();
-const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable_Uwj6ZDUgUtkJ9w-UCinUCQ_wAglezjG',{global:{fetch:boundedFetch},auth:{persistSession:true,autoRefreshToken:true,lockAcquireTimeout:10000}});const $=id=>document.getElementById(id);let member=null,user=null,cloudRows=[];const msg=s=>$('authStatus').textContent=s;
+const sb=createClient('https://uaedhyqvaiazpvfsixqg.supabase.co','sb_publishable_Uwj6ZDUgUtkJ9w-UCinUCQ_wAglezjG',{global:{fetch:boundedFetch},auth:{persistSession:true,autoRefreshToken:true,lockAcquireTimeout:10000}});const $=id=>document.getElementById(id);let member=null,user=null,cloudRows=[];function msg(s){
+ clearTimeout(window.cfLoginTimer);
+ $('authRetry').hidden=!/暂时|超时|连接失败/.test(s);
+ $('authStatus').textContent=s;
+}
 
  // Independent cloud pet adoption, profile editing and deterministic keepsake redemption. No localStorage writes or automatic rewards.
  // A successful health login does not imply the game migrations are deployed.
@@ -1588,9 +1592,10 @@ async function readLoginState(){
  allowLocalCheckin=false;recoveryOptIn=false;
  const session=++gameAccountVersion;++gameReadVersion;setGameBusy(false);
  member=null;user=null;cloudRows=[];showApp(false);
+ $('authForm').hidden=true;
  clearCloudMeasurements();resetManagementAccount('正在检查云端账号…');
  $('cloudPetActionStatus').textContent='';clearGamePreview('正在检查云端账号…');
- const saved=await sb.auth.getSession?.();
+ const saved=await connectionDeadline(Promise.resolve(sb.auth.getSession?.()));
  // A null persisted session is already the signed-out answer; do not add a network round trip.
  const {data,error}=typeof sb.auth.getSession==='function'
   ?{data:{user:saved?.data?.session?.user},error:saved?.error}
@@ -1598,6 +1603,7 @@ async function readLoginState(){
  if(session!==gameAccountVersion)return;
  user=data?.user;
  if(!user){
+  showApp(false);
   msg(error&&error.name!=='AuthSessionMissingError'?'暂时无法登录，请检查网络后重试。':'登录后查看双方打卡。');
   return;
  }
@@ -1808,4 +1814,4 @@ installForegroundRecovery({recover:async()=>{
  if(!verified?.user){if(user)clearAppSession();return;}
  msg('已连接 · '+member.role);window.dispatchEvent(new Event('cf-cloud-resumed'));void cleanupPhotos();
  },onError:()=>{msg('暂时连接失败，记录与草稿已保留；网络恢复或回到前台后将重连。');}});
-try{await loginState()}catch{msg('暂时连接失败，网络恢复后会自动重试。')}
+try{await loginState()}catch{msg('暂时连接失败，请重新连接。')}

@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test'),fs=require('node:fs');
-const sdk='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
+const sdk='**/supabase-client.mjs';
 let fixture=fs.readFileSync(require('node:path').join(__dirname,'health-fixes.spec.cjs'),'utf8').split('const fixture=`')[1].split('`;')[0].replace("day:'2026-12-06',member:'男方',status:'ready'","day:'2026-12-07',member:'男方',status:'ready'");
 fixture=fixture.replace('window.healthFixture={uploads:',`window.healthFixture={tasks,profiles:[{role:'男方',name:'男方',avatar:'male',revision:0},{role:'女方',name:'女方',avatar:'female',revision:0}],feedback:[],analysis:0,uploads:`);
 fixture=fixture.replace('return {auth:',`return {functions:{invoke:async(name,{body})=>{if(name==='ai-billing')return {data:window.healthFixture.billingAmount!=null?{state:'ready',amount:window.healthFixture.billingAmount,currency:'USD'}:{state:'billing_not_connected'}};if(name==='daily-energy'){window.healthFixture.energyReady=true;window.healthFixture.energyCalls=(window.healthFixture.energyCalls||0)+1;return {data:{state:'ready'}};}window.healthFixture.analysis++;window.healthFixture.feedback=[{member:'男方',kind:body.kind,hash:'synthetic-hash',status:'ready',confirmed:false,result:{foods:['合成食物'],minKcal:100,maxKcal:180,assumptions:'一份约250g',advice:'核对实际份量'}}];return {data:{state:'ready'}}}},auth:`);

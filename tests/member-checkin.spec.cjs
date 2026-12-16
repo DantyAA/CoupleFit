@@ -1,6 +1,6 @@
 const {test,expect}=require('@playwright/test');
 
-const sdk='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
+const sdk='**/supabase-client.mjs';
 const fixture=`
 export function createClient(){
  let account,member,registered,progress={'男方':0,'女方':0};
