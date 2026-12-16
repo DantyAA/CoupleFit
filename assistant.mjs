@@ -88,6 +88,7 @@ function reset() {
   $("scope").value = "none";
   $("day").value = today;
   $("context").hidden = true;
+  resetMail();
   $("threads").replaceChildren();
   $("notes").replaceChildren();
   for (const d of document.querySelectorAll("dialog[open]")) d.close();
@@ -112,10 +113,118 @@ function changeContext() {
         (scope === "pair" ? "两人" : profileName(selected)) +
         "的报告";
 }
+let mailVersion = 0,
+  nonce = null;
+function resetMail() {
+  ++mailVersion;
+  nonce = null;
+  $("relayBody").value = "";
+  $("letters").replaceChildren();
+  $("incoming").hidden = true;
+  $("incoming").textContent = "";
+  $("relayState").textContent = "";
+  $("relaySend").disabled = false;
+  $("relayBody").disabled = false;
+}
+async function refreshMail() {
+  if (!user || document.hidden) return;
+  const v = ++mailVersion;
+  try {
+    const rows = await rpc("cf_relay_inbox", {});
+    if (v !== mailVersion) return;
+    const received = rows.filter((row) => !row.mine);
+    $("incoming").hidden = !received.length;
+    $("incoming").textContent = received.length
+      ? "来自 " +
+        profileName(received[0].member || (role === "女方" ? "男方" : "女方")) +
+        " 的留言 · " +
+        received[0].day +
+        "  ›"
+      : "";
+    $("letters").replaceChildren();
+    for (const row of rows) {
+      const card = node("article", null, "reference");
+      card.append(
+        node("strong", (row.mine ? "我" : "TA") + " · " + row.day),
+        node("p", row.body),
+      );
+      if (row.mine) {
+        const undo = node("button", "撤回留言");
+        undo.onclick = async () => {
+          if (!confirm("撤回这条留言？已有的聊天回答不会被删除。")) return;
+          try {
+            await rpc("cf_daily_message_delete", { p_id: row.id });
+            await refreshMail();
+          } catch {
+            $("relayState").textContent = "撤回失败，请重试";
+          }
+        };
+        card.append(undo);
+      }
+      $("letters").append(card);
+    }
+  } catch {
+    if (v === mailVersion)
+      $("relayState").textContent = "读取留言失败，请稍后重试";
+  }
+}
+function mail(draft = "") {
+  if (!user) return;
+  if (draft && draft !== $("relayBody").value) {
+    if ($("relayBody").value && !confirm("替换之前的留言草稿？")) return;
+    $("relayBody").value = draft;
+    nonce = null;
+  }
+  $("tools").close();
+  $("relayState").textContent = "";
+  $("relayLabel").textContent =
+    "写给 " +
+    profileName(role === "女方" ? "男方" : "女方") +
+    " · 仅发送下方文字";
+  $("mail").showModal();
+  void refreshMail();
+}
+$("relayBody").oninput = () => {
+  nonce = null;
+};
+$("relayForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const body = $("relayBody").value.trim(),
+    v = version;
+  if (!body || !user || $("relaySend").disabled) return;
+  nonce ??= crypto.randomUUID();
+  $("relaySend").disabled = $("relayBody").disabled = true;
+  try {
+    const id = await rpc("cf_relay", { p_body: body, p_nonce: nonce });
+    if (v !== version) return;
+    if (typeof id !== "string") throw Error("missing receipt");
+    nonce = null;
+    $("relayBody").value = "";
+    $("relayState").textContent = "已写入双人留言，TA 打开助手即可查看。";
+    await refreshMail();
+  } catch {
+    if (v === version)
+      $("relayState").textContent = "未确认发送成功，重试不会重复发送。";
+  } finally {
+    if (v === version)
+      $("relaySend").disabled = $("relayBody").disabled = false;
+  }
+};
+$("incoming").onclick = $("openMail").onclick = () => mail();
+document.addEventListener("visibilitychange", () => void refreshMail());
+setInterval(() => void refreshMail(), 30000);
 function bubble(q, a) {
   $("intro").hidden = true;
   const question = node("div", q, "message user"),
     answer = node("div", a, "message assistant");
+  const draft = q.match(
+    /^(?:请|麻烦你|你)?(?:帮我|替我)?(?:和|跟|告诉|提醒|转告|转达给|给)(?:我|我的)?(?:媳妇儿?|老婆|妻子|老公|丈夫|他|她|TA)(?:说一声|说|讲|留言)?[，,:： ]*(.{1,500})$/iu,
+  )?.[1];
+  if (draft) {
+    const send = node("button", "预览并转达");
+    send.onclick = () => mail(draft);
+    question.append(send);
+  }
   return [question, answer];
 }
 function newChat() {
@@ -266,7 +375,7 @@ $("question").onkeydown = (e) => {
   }
 };
 const agentMessages = {
-  available: "在线 · 仅自己可见",
+  available: "在线 · 共同记忆",
   permission_required: "当前 API Key 缺少 Agents 接口权限，基础评测仍可查看。",
   api_unavailable: "当前项目暂未开放代理服务，基础评测仍可查看。",
   key_invalid: "服务端 API Key 未通过验证。",
@@ -442,6 +551,7 @@ async function boot() {
   changeContext();
   if (!new URL(location.href).searchParams.has("member")) await list(true);
   if (v !== version) return;
+  void refreshMail();
   void capability();
 }
 sb.auth.onAuthStateChange?.((event, session) => {

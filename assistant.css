@@ -178,3 +178,17 @@ body {
     margin-top: 0;
   }
 }
+#incoming {
+  display: block;
+  margin: 0 auto 12px;
+  background: #f2eddb;
+  color: #665437;
+  font-size: 14px;
+}
+#mail article p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#openMail {
+  margin-bottom: 12px;
+}

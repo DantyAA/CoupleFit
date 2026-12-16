@@ -29,6 +29,7 @@
         <button id="history">历史</button><button id="clear">＋ 新聊</button>
       </header>
       <section id="stream">
+        <button id="incoming" hidden></button>
         <button id="older" hidden>查看更早的消息</button>
         <div id="intro">
           <img
@@ -40,6 +41,14 @@
           <h1>今天过得怎么样？</h1>
           <p>想聊聊 TA，还是一起看看最近的生活？</p>
           <div class="prompts">
+            <button
+              type="button"
+              data-question="请结合我们各自说过的事，帮我们理清这次分歧，哪些是事实，哪些是感受？"
+            >
+              帮我们评评理</button
+            ><button type="button" data-question="TA 最近有什么话想跟我说？">
+              TA 想对我说什么？
+            </button>
             <button
               type="button"
               data-question="根据可参考的偏好，意见不一致时我可以怎样开口？"
@@ -79,12 +88,28 @@
           ></textarea
           ><button id="send" disabled aria-label="发送">↑</button>
         </form>
-        <small>私聊自动保存 · AI 自动参考历史与沟通倾向</small>
+        <small>AI 可参考双方历史 · 对话列表仅本人可见</small>
       </footer>
+      <dialog id="mail" class="agent">
+        <button class="close" aria-label="关闭">×</button>
+        <h2>两人的留言</h2>
+        <form id="relayForm">
+          <label for="relayBody" id="relayLabel">捎句话</label
+          ><textarea
+            id="relayBody"
+            maxlength="500"
+            required
+            placeholder="只发送这里的文字"
+          ></textarea>
+          <button id="relaySend">发送到双人留言</button>
+        </form>
+        <p id="relayState" role="status"></p>
+        <div id="letters"></div>
+      </dialog>
       <dialog id="drawer">
         <button class="close" aria-label="关闭">×</button>
         <h2>我的对话</h2>
-        <p>仅本人可见，点击继续聊天</p>
+        <p>只有你能打开原对话。AI 会结合两人的记录回答。</p>
         <div id="threads"></div>
       </dialog>
       <dialog id="tools" class="agent">
@@ -105,14 +130,15 @@
         </div>
 
         <p><a id="reportLink" href="assessment.html">查看健康报告 ↗</a></p>
-        <h3>自动记忆</h3>
+        <button id="openMail">查看或发送双人留言</button>
+        <h3>共同记忆</h3>
         <p>
-          提问时，OpenAI 会参考本人最近 12 轮、最多 6
-          条过往问题、本人旧便签和所选报告。聊天按账号保存在云端。删除对话后不再调取这段记录。
+          助手会把两人当前绑定期间的相关历史发言、留言、本人旧便签和所选报告交给
+          OpenAI
+          参考，包括之前的聊天。对方不能打开你的对话列表，但可能从回答中了解你说过的事。
         </p>
         <p>
-          AI
-          会从你明确表达的需要中概括沟通倾向，例如先倾听。对方的助手可据此调整建议，可能让对方推测出你的偏好。不会向对方提供聊天原文、具体事件或私人便签。
+          删除对话后将不再检索该对话，已经生成的回答和单独发出的留言仍会保留。留言可由发送者撤回。
         </p>
         <div id="notes"></div>
         <p id="noteState" role="status"></p>

@@ -221,6 +221,24 @@ test("threaded chat reads automatic private recall, persists a completed turn, s
     s = setup({ stream: true }),
     account = s.memberClient();
   let saved;
+  const rpc = s.client.rpc;
+  s.client.rpc = async (name, args) => {
+    if (name === "cf_pair_context") {
+      assert.equal(args.p_user, "synthetic");
+      return {
+        data: [
+          {
+            speaker: "男方",
+            said: "和我媳妇儿说今天早点睡",
+            time: "2026-12-16T05:10Z",
+            id: "omit-me",
+          },
+          { speaker: "女方", said: "我需要先被倾听" },
+        ],
+      };
+    }
+    return rpc(name, args);
+  };
   account.rpc = async (name, args) => {
     if (name === "cf_chat_recall")
       return {
@@ -263,6 +281,12 @@ test("threaded chat reads automatic private recall, persists a completed turn, s
   assert.equal(output.stored, true);
   assert.equal(saved.p_settings.style, "先倾听");
   assert.equal(saved.p_answer, "好呀");
+  assert.equal(
+    JSON.parse(s.body.input).couple[0].said,
+    "和我媳妇儿说今天早点睡",
+  );
+  assert.equal(JSON.parse(s.body.input).couple[1].speaker, "女方");
+  assert.doesNotMatch(s.body.input, /omit-me/);
   assert.equal(JSON.parse(s.body.input).past[0].question, "本人历史");
   assert.doesNotMatch(s.body.input, /伪造/);
 });
