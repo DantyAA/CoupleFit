@@ -1,0 +1,72 @@
+const { test, expect } = require("@playwright/test");
+const sdk = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
+const fixture = `export function createClient(){window.agentCalls=[];const report={sleep:8,sleepSessions:[{kind:'night',start:'2026-12-14T23:00',end:'2026-12-15T06:30'},{kind:'nap',start:'2026-12-15T13:00',end:'2026-12-15T13:30'}],measurement:{weight:65,unit:'kg',bodyFat:25},mealRecordStatus:Object.fromEntries(['breakfast','lunch','dinner'].map(k=>[k,{hasNotes:true}])),mealEnergy:['breakfast','lunch','dinner'].map(kind=>({kind,result:{minKcal:400,maxKcal:500}})),energyExpenditure:{mode:'split',naturalMin:1800,naturalMax:1900,exerciseMin:100,exerciseMax:150}};return {auth:{getSession:async()=>({data:{session:{user:{id:'synthetic'}}}}),onAuthStateChange:cb=>{window.authEvent=cb}},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'男方'}})})})}),rpc:async(name,args)=>({data:name==='cf_pair_profiles'?[{role:'女方',name:'小桃',avatar:'female'},{role:'男方',name:'阿森',avatar:'male'}]:args?.p_month==='2026-12-01'?['女方','男方'].flatMap(member=>['2026-12-02','2026-12-03','2026-12-04','2026-12-10','2026-12-11','2026-12-15'].map(day=>({day,member,report:{...report,measurement:{...report.measurement,weight:day<'2026-12-09'?66:65},period:day==='2026-12-11'?'on':'off'}}))):[]}),functions:{invoke:async(name,args)=>{window.agentCalls.push(args.body);return {data:args.body.action==='capabilities'?{state:window.mockAgentState||'available'}:{state:'ready',answer:'合成回答：<img src=x onerror=alert(1)> 不作为HTML执行。'}}}}};}`;
+async function open(page, permission) {
+  await page.route(sdk, (r) =>
+    r.fulfill({ contentType: "text/javascript", body: fixture }),
+  );
+  if (permission)
+    await page.addInitScript(
+      () => (window.mockAgentState = "permission_required"),
+    );
+  await page.goto("/assessment.html?day=2026-12-15");
+  await expect(page.locator("#status")).toContainText("阿森");
+  await expect(page.locator("#energyMetrics")).toContainText("400–850 kcal");
+}
+test("scientific page shows real interval calculations, female-first tabs and separate evidence", async ({
+  page,
+}) => {
+  await open(page);
+  await expect(page.locator("#members button").first()).toContainText("小桃");
+  await expect(page.locator("#members [aria-pressed=true]")).toContainText(
+    "阿森",
+  );
+  await expect(page.locator("#sleepMetrics")).toContainText("8 小时");
+  await expect(page.locator("#trendMetrics")).toContainText("-1 kg");
+  await expect(page.locator("#references a")).toHaveCount(4);
+  await expect(page.locator("#bodyMetrics")).toContainText("25 %");
+  expect(
+    (await page.evaluate(() => window.agentCalls)).every(
+      (c) => c.action === "capabilities",
+    ),
+  ).toBe(true);
+  await page.locator("#members button").first().click();
+  await expect(page.locator("#status")).toContainText("小桃");
+  await page.setViewportSize({ width: 360, height: 780 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: test.info().outputPath("science-mobile.png"),
+    fullPage: true,
+  });
+});
+test("assistant uses selected member/date, prints text safely and sign-out clears private observations", async ({
+  page,
+}) => {
+  await open(page);
+  await expect(page.locator("#send")).toBeEnabled();
+  await page
+    .locator("#question")
+    .fill("为什么今天的体重变化不能当作减脂成绩？");
+  await page.locator("#send").click();
+  await expect(page.locator(".message.assistant")).toContainText("<img src=x");
+  await expect(page.locator(".conversation img")).toHaveCount(0);
+  const call = await page.evaluate(() => window.agentCalls.at(-1));
+  expect(call.member).toBe("男方");
+  expect(call.day).toBe("2026-12-15");
+  await page.evaluate(() => window.authEvent("SIGNED_OUT"));
+  await expect(page.locator("#status")).toContainText("已退出");
+  await expect(page.locator("#energyMetrics .metric")).toHaveCount(0);
+  await expect(page.locator(".message")).toHaveCount(0);
+});
+test("harness permission failure is explicit and prevents paid submissions", async ({
+  page,
+}) => {
+  await open(page, true);
+  await expect(page.locator("#agentState")).toContainText("缺少 Agents");
+  await expect(page.locator("#send")).toBeDisabled();
+  await expect(page.locator("#energyMetrics")).toContainText("400–850");
+});

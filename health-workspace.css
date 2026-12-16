@@ -1320,3 +1320,5 @@ main[data-access=locked] > #account {
 
 .record-kind {margin-left:auto;color:var(--health-muted);font-size:12px;}
 .record-images .record-photo-preview{width:96px;height:96px;padding:0;overflow:hidden;display:grid;place-items:center;border:1px solid #e4d6c5;border-radius:16px;background:#fbf2e7;font-size:12px;color:#8b715b}.record-images .record-photo-preview img{display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;border-radius:inherit;opacity:.5}.record-images .record-photo-preview.is-loaded img{opacity:1}
+
+.science-entry{display:inline-flex;align-items:center;min-height:48px;padding:10px 18px;border-radius:18px;background:#e5eddc;color:#365342;font-weight:700;text-decoration:none}.assessment-legacy{padding:14px 18px;border:1px solid #e7dfcf;border-radius:20px;margin-top:18px}.assessment-legacy>summary{cursor:pointer;min-height:44px}
