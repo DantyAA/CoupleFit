@@ -7,3 +7,17 @@
 明确托付的话可预览后单独发送到双人留言，收件人打开助手、回到前台或页面可见期间每 30 秒读取。留言有独立的收件人、去重凭据和撤回操作，不依赖当天已经打卡。没有系统推送和已读回执。
 
 数据库用合成记录在回滚事务中检查双方检索、原会话隔离、去重、撤回和删除。模型输入和移动端使用合成测试。
+
+## 双人聊天的语气和劝解
+
+参考 [Counseling Companion 的倾听与动机访谈提示](https://github.com/jinseok3639/counseling-companion/blob/d0e0c871fe43f6b3e9b033cc262ed331661a9cdc/SKILL.md)（[MIT](https://github.com/jinseok3639/counseling-companion/blob/d0e0c871fe43f6b3e9b033cc262ed331661a9cdc/LICENSE)）和 [ChatNVC 的非暴力沟通改写](https://github.com/JSAgile/ChatNVC/blob/e25223165373bc09308efd7d23bdbf71c5f7e62a/NVC/RephraseView.swift)（[MIT](https://github.com/JSAgile/ChatNVC/blob/e25223165373bc09308efd7d23bdbf71c5f7e62a/LICENSE)）。前者侧重个人倾听，后者侧重单句改写。双人聊天还需要区分当事人、时间、承诺与改口，因此提取沟通方法，独立编写中文提示和示例。未复制上游代码或提示原文，沿用现有单次模型调用。
+
+仅用虚构场景复核。shared-plan 要尊重值班后的拒绝，给出能保留期待的替代安排。pushback 要能纠正上轮忽略的分工失衡。listen 要允许用户只说不求解。线上诊断占用现有调用预算，单元测试使用模拟响应。
+
+## 咱仨的小窝
+
+默认打开绑定两人的群聊，单聊和历史保留在 assistant.html?solo=1，带 member 的报告入口继续单聊。沿用 [Supabase JS](https://github.com/supabase/supabase-js)（MIT）的 Realtime 订阅，断线时轮询，回到前台补读。群聊表仅允许绑定双方读取。写入由 RPC 核验身份和去重，模型回复只能由服务端写入。解绑删除成员会级联移除群聊记录。
+
+每页读取 50 条，模型使用当前消息和之前最多 24 条群消息，不把单聊或健康报告灌进群里。普通发言由发送页面等 1.3 秒合并连发，页面关闭可能中断唤起。点猫或 @助手 立即请求。简单确认直接略过。助手默认爱接话，开玩笑可以毒舌，认真或有冲突时先听清楚。使用既有共用预算，每次模型判断都可能计费，失败不自动重试。人发的消息先独立入库。
+
+用隔离的虚构成员在回滚事务中验证权限、消息去重、身份、助手认领及解绑。浏览器测试模拟消息接口，真实模型诊断只用固定的虚构对话。仍需双真机验证弱网和后台恢复。

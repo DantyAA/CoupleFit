@@ -192,3 +192,120 @@ body {
 #openMail {
   margin-bottom: 12px;
 }
+
+.chat[hidden],
+.chat [hidden] {
+  display: none !important;
+}
+#room header div {
+  min-width: 0;
+}
+#roomNames {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#room .soloLink {
+  background: #e1ecde;
+  border-radius: 20px;
+  font-size: 14px;
+  padding: 9px 12px;
+  white-space: nowrap;
+  color: #345845;
+}
+#roomStream {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 14px;
+}
+#roomEmpty {
+  text-align: center;
+  margin-top: 16vh;
+}
+#roomEmpty img {
+  animation: float 4s ease-in-out infinite;
+}
+#roomEmpty h1 {
+  font-size: 21px;
+}
+#roomEmpty p {
+  font-size: 14px;
+}
+#roomLog article {
+  display: flex;
+  gap: 9px;
+  margin: 12px 0 18px;
+}
+#roomLog img {
+  border-radius: 50%;
+  object-fit: cover;
+}
+#roomLog article > div {
+  max-width: 79%;
+  min-width: 0;
+}
+#roomLog .mine {
+  flex-direction: row-reverse;
+}
+#roomLog .mine small {
+  text-align: right;
+}
+#roomLog p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #fff;
+  border-radius: 4px 20px 20px;
+  padding: 10px 15px;
+  margin: 4px 0;
+  line-height: 1.6;
+  box-shadow: 0 3px 10px #73422a09;
+}
+#roomLog .mine p {
+  background: #fce2d2;
+  border-radius: 20px 4px 20px 20px;
+}
+#roomLog .cat p {
+  background: #e6f2e3;
+}
+#roomForm {
+  display: flex;
+  align-items: center;
+  border-radius: 25px;
+  padding: 4px;
+  background: white;
+  border: 1px solid #eadbc9;
+  gap: 5px;
+}
+#roomText {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  padding: 7px 0;
+  resize: none;
+  max-height: 120px;
+  line-height: 1.5;
+  background: white;
+}
+#roomForm button {
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #fff3e3;
+}
+#roomForm #roomSend {
+  background: #527561;
+  color: white;
+  font-size: 24px;
+}
+#room footer small {
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+#roomStatus:not(:empty) {
+  padding-bottom: 6px;
+  color: #994a30;
+}

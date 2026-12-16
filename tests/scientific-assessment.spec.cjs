@@ -103,7 +103,7 @@ test("private chat automatically resumes, switches, and deletes without manual m
   await page.route(sdk, (r) =>
     r.fulfill({ contentType: "text/javascript", body }),
   );
-  await page.goto("/assistant.html");
+  await page.goto("/assistant.html?solo=1");
   await expect(page.locator("#send")).toBeEnabled();
   await expect(page.locator("#useMemory,#note,#hint")).toHaveCount(0);
   await page.locator("#question").fill("我喜欢先被倾听");
@@ -167,7 +167,7 @@ test("relay preview sends only the intended message, once", async ({
   await page.route(sdk, (r) =>
     r.fulfill({ contentType: "text/javascript", body }),
   );
-  await page.goto("/assistant.html");
+  await page.goto("/assistant.html?solo=1");
   await expect(page.locator("#send")).toBeEnabled();
   await page.locator("#question").fill("和我媳妇儿说今天早点睡");
   await page.locator("#send").click();
@@ -177,4 +177,63 @@ test("relay preview sends only the intended message, once", async ({
   await page.locator("#relaySend").click();
   await expect(page.locator("#relayState")).toContainText("已写入");
   expect((await page.evaluate(() => window.relay)).p_body).toBe("今天早点睡");
+});
+test("room opens first, shows partner and cat, keeps private history separate", async ({
+  page,
+}) => {
+  const body = fixture.replace(
+    "rpc:async(name,args)=>(",
+    "rpc:async(name,args)=>name==='cf_room'?window.roomRpc(args):(",
+  );
+  await page.addInitScript(() => {
+    const rows = [
+      {
+        seq: 1,
+        speaker: "女方",
+        body: "回来吃饭吗",
+        created_at: new Date().toISOString(),
+      },
+    ];
+    window.roomRpc = (args) => {
+      if (args.p_body) {
+        rows.push({
+          seq: 2,
+          speaker: "男方",
+          body: args.p_body,
+          created_at: new Date().toISOString(),
+        });
+        rows.push({
+          seq: 3,
+          speaker: "助手",
+          body: "群聊回复",
+          created_at: new Date().toISOString(),
+        });
+        return { data: 2 };
+      }
+      return { data: rows.filter((r) => r.seq > args.p_after) };
+    };
+  });
+  await page.route(sdk, (r) =>
+    r.fulfill({ contentType: "text/javascript", body }),
+  );
+  await page.goto("/assistant.html");
+  await expect(page.locator("#roomLog")).toContainText("小桃");
+  await expect(page.locator("#solo")).toBeHidden();
+  await page.locator("#callCat").click();
+  await page.locator("#roomText").pressSequentially("hi");
+  await page.locator("#roomSend").click();
+  await expect(page.locator("#roomLog")).toContainText("@助手 hi");
+  await expect(page.locator("#roomLog .cat")).toContainText("群聊回复");
+  expect(await page.evaluate(() => window.agentCalls.at(-1))).toEqual({
+    action: "room",
+    seq: 2,
+  });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.locator(".soloLink").click();
+  await expect(page.locator("#solo")).toBeVisible();
+  await expect(page.locator("#room")).toBeHidden();
 });
