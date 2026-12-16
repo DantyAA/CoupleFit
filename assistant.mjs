@@ -76,16 +76,17 @@ fitChat();
 const proButton = document.querySelector(".chat:not([hidden]) .proSwitch");
 const proHint = proButton.nextElementSibling;
 let pro = null;
-function setProfessional(on, hint = inRoom ? "点猫叫乐乐，点头像提及对方" : "点击开启 · 按需联网查证") {
+function setProfessional(on) {
   pro = on ? {} : null;
   proButton.setAttribute("aria-pressed", String(on));
-  proHint.textContent = on ? "按需联网 · 换话题自动退出" : hint;
+  proHint.textContent = on ? "按需联网 · 换话题自动退出" : "";
 }
 proButton.onclick = () => setProfessional(!pro);
 function beginMode(question, seq) {
   if (!pro) return null;
-  if (pro.anchor && /^(?:[@＠]乐乐\s*)?(?:换个?话题|说点别的|不聊这个|退出专业模式|回到普通模式)/.test(question)) {
-    setProfessional(false, "已恢复日常聊天");
+  if (/(?:切回|恢复|回到|换回).{0,6}(?:毒舌|默认|日常|普通|邪恶|嘴欠)|(?:退出|关掉|关闭)专业模式|做你自己|来怼我/.test(question) ||
+      (pro.anchor && /^(?:[@＠]乐乐\s*)?(?:换个?话题|说点别的|不聊这个)/.test(question))) {
+    setProfessional(false);
     return null;
   }
   const mode = pro;
@@ -96,8 +97,8 @@ function beginMode(question, seq) {
   proHint.textContent = "正在分析…";
   return { fields, finish(data) {
     if (pro !== mode || mode.latest !== id) return;
-    if (data?.professional === false) setProfessional(false, "已恢复日常聊天");
-    else proHint.textContent = "详细分析 · 换话题自动退出";
+    if (data?.professional === false) setProfessional(false);
+    else proHint.textContent = "换题自动退出";
   }};
 }
 function linkSources(box) {

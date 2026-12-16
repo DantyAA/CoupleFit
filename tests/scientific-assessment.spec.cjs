@@ -362,6 +362,8 @@ test("professional mode follows a topic, links sources and returns to normal", a
   await localSdk(page, fixture.replace("answer:'合成回答：", "professional:!args.body.topicStart,answer:'https://example.org/ref 合成回答："));
   await page.goto("/assistant.html?solo=1");
   const toggle=page.locator("#solo .proSwitch");
+  const hint=page.locator("#solo .proBar span");
+  await expect(hint).toBeEmpty();
   await expect(page.locator("#send")).toBeEnabled();
   await toggle.click();
   const ask=async q=>{
@@ -374,6 +376,11 @@ test("professional mode follows a topic, links sources and returns to normal", a
   await expect(page.locator(".assistant a").first()).toHaveAttribute("href","https://example.org/ref");
   expect((await ask("换一件事")).topicStart).toBe("火星的颜色");
   await expect(toggle).toHaveAttribute("aria-pressed","false");
+  await expect(hint).toBeEmpty();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed","true");
+  await toggle.click();
+  await expect(hint).toBeEmpty();
   expect((await ask("回来了")).professional).toBeUndefined();
 });
 

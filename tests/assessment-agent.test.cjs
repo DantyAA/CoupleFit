@@ -623,3 +623,22 @@ test("professional requests fail closed when the dedicated monthly pool is exhau
   assert.equal(r.status,429);
   assert.equal(s.calls,0);
 });
+
+test("Lele leaves mediation for unrelated plans and can review its own prior analysis", async()=>{
+  const {roomTurn}=await handler;
+  const messages=[{speaker:"女方",body:"@乐乐 评评理，他跟我吵架了"},
+    {speaker:"助手",body:"要先听两人的说法。"}];
+  const run=q=>roomTurn({messages,called:true},"女方",q);
+  const review="@乐乐 你对专业版乐乐的回复怎么评价";
+  assert.equal(run(review).context.priorAnswer,messages[1].body);
+  messages.push({speaker:"女方",body:review});
+  assert.equal(run("那他的语气呢").mode,"mediate");
+  const sport="@乐乐 你说今晚我们要不要去打羽毛球";
+  assert.equal(run(sport).mode,"improv");
+  assert.deepEqual(run(sport).context.messages,[]);
+  messages.push({speaker:"女方",body:sport});
+  assert.equal(run("为什么").mode,"improv");
+  assert.equal(run("你就做你自己").mode,"improv");
+  assert.equal(run("我真的很伤心").mode,"listen");
+  assert.equal(run("回来评评理").mode,"mediate");
+});
