@@ -376,3 +376,32 @@ test("professional mode follows a topic, links sources and returns to normal", a
   await expect(toggle).toHaveAttribute("aria-pressed","false");
   expect((await ask("回来了")).professional).toBeUndefined();
 });
+
+test("chat fits a panned Android keyboard and keeps portrait and send button visible", async ({page},info)=>{
+  await page.addInitScript(()=>{
+    window.roomRpc=()=>({data:Array.from({length:12},(_,i)=>({
+      seq:i+1, speaker:["女方","男方","助手"][i%3],
+      body:["今天收工啦！晚上去散步吗？","好啊，等我十分钟。","十分钟？那我先眯一觉，你俩出门的时候记得叫我。"][i%3],created_at:new Date().toISOString()
+    }))});
+  });
+  await localSdk(page,fixture);
+  await page.setViewportSize({width:360,height:792});
+  await page.goto('/assistant.html');
+  await expect(page.locator('#roomLog .cat').first()).toBeVisible();
+  await page.locator('#roomText').focus();
+  await page.waitForTimeout(400);
+  await page.screenshot({path:info.outputPath('chat-mobile.png'),scale:'css'});
+  for(const [height,top] of [[375,48],[792,0]]){
+    await page.evaluate(([h,y])=>{
+      Object.defineProperties(visualViewport,{height:{value:h,configurable:true},offsetTop:{value:y,configurable:true}});
+      visualViewport.dispatchEvent(new Event('resize'));
+    },[height,top]);
+    await expect.poll(()=>page.locator('#room').evaluate(e=>e.getBoundingClientRect().height)).toBe(height);
+    const send=await page.locator('#roomSend').boundingBox();
+    expect(send.y+send.height).toBeLessThanOrEqual(height+top-8);
+    expect(send.x+send.width).toBeLessThanOrEqual(360);
+    const last=await page.locator('#roomLog article').last().boundingBox();
+    expect(last.y+last.height).toBeLessThanOrEqual((await page.locator('#room footer').boundingBox()).y+1);
+    expect(await page.locator('#roomLog .partner img').first().evaluate(img=>img.width>img.parentElement.clientWidth)).toBe(true);
+  }
+});

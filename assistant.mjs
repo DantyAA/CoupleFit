@@ -50,10 +50,33 @@ const node = (tag, text, cls) => {
 const params = new URL(location.href).searchParams;
 const inRoom = !params.has("member") && !params.has("solo");
 $(inRoom ? "room" : "solo").hidden = false;
+// Android keyboards can pan the visual viewport without resizing the layout.
+// Keep both edges in view and preserve the reading position in older messages.
+const viewport = window.visualViewport;
+const chat = $(inRoom ? "room" : "solo");
+const chatStream = $(inRoom ? "roomStream" : "stream");
+let resizeFrame;
+function fitChat() {
+  if (!viewport || resizeFrame) return;
+  resizeFrame = requestAnimationFrame(() => {
+    resizeFrame = 0;
+    if (!viewport.height || viewport.scale !== 1) return;
+    const atEnd = chatStream.scrollHeight - chatStream.clientHeight - chatStream.scrollTop < 40;
+    chat.style.height = viewport.height + "px";
+    chat.style.top = viewport.offsetTop + "px";
+    chat.classList.toggle("compact", viewport.height < 490);
+    if (atEnd) chatStream.scrollTop = chatStream.scrollHeight;
+  });
+}
+viewport?.addEventListener("resize", fitChat);
+viewport?.addEventListener("scroll", fitChat);
+window.addEventListener("pageshow", fitChat);
+window.addEventListener("resize", fitChat);
+fitChat();
 const proButton = document.querySelector(".chat:not([hidden]) .proSwitch");
 const proHint = proButton.nextElementSibling;
 let pro = null;
-function setProfessional(on, hint = "") {
+function setProfessional(on, hint = inRoom ? "点猫叫乐乐，点头像提及对方" : "点击开启 · 按需联网查证") {
   pro = on ? {} : null;
   proButton.setAttribute("aria-pressed", String(on));
   proHint.textContent = on ? "按需联网 · 换话题自动退出" : hint;
@@ -130,8 +153,10 @@ function paintMembers() {
     image.src = /^data:image\/(webp|jpeg);base64,/.test(a || "")
       ? a
       : `assets/2d/avatar-${a === "female" || (!a && member === "女方") ? "female" : "male"}.webp`;
+    const portrait = node("span", null, "portrait");
+    portrait.append(image);
     b.append(
-      image,
+      portrait,
       node("span", profileName(member) + (member === role ? " · 我" : "")),
     );
     b.onclick = () => {
@@ -716,7 +741,7 @@ function startRoom(v, initial) {
       cat = row.speaker === "助手";
     const n = cat ? "乐乐" : mine ? "我" : profileName(row.speaker);
     const small = box.querySelector("small");
-    small.textContent = n + " · " + small.dataset.time;
+    small.replaceChildren(node("b", n), node("time", small.dataset.time));
     if (!cat)
       box.querySelector("img").src = $("members").querySelector(
         '[data-member="' + row.speaker + '"] img',
@@ -741,10 +766,11 @@ function startRoom(v, initial) {
     const mine = row.speaker === role,
       cat = row.speaker === "助手";
     const box = node("article", null, mine ? "mine" : cat ? "cat" : "partner");
-    const time = new Date(row.created_at).toLocaleString("zh-CN", {
+    const date = new Date(row.created_at);
+    const sameDay = new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Shanghai"}).format(date) === today;
+    const time = date.toLocaleString("zh-CN", {
       timeZone: "Asia/Shanghai",
-      month: "numeric",
-      day: "numeric",
+      ...(sameDay ? {} : {month:"numeric",day:"numeric"}),
       hour: "2-digit",
       minute: "2-digit",
     });
@@ -757,7 +783,9 @@ function startRoom(v, initial) {
           .src;
     const content = node("div");
     content.append(node("small", name + " · " + time), node("p", row.body));
-    box.append(avatar, content);
+    const face = node("span", null, "portrait");
+    face.append(avatar);
+    box.append(face, content);
     content.firstChild.dataset.time = time;
     labels.set(box, row);
     label(row, box);
