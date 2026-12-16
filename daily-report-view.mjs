@@ -21,6 +21,7 @@ export function renderDailyReport(row,reports=[]){
  root.append(element('p',row.status==='ready'?(row.cleanupPending?'正式日报已保存 · 原图清理中':'正式日报已保存 · 原始资料已清理'):(state[row.status]||'状态待确认')+' · 原始打卡和图片保留','report-status'));
  if(!r){table(root,'生成进度',['项目','当前状态'],[['尝试次数',row.attempts??0],['处理状态',row.code==='provider_quota'?'API 额度或使用上限需核对':row.status==='failed'?'本次处理已失败':state[row.status]||'等待后台处理'],['原始资料','保留']]);return root;}
  root.append(element('p',(row.day||'')+' / '+(displayName(row.member)||''),'report-kicker'),element('h2','每日健康报告'));
+ const science=element('a','查看本日科学评测与依据','science-entry');science.href='assessment.html?day='+encodeURIComponent(row.day)+'&member='+encodeURIComponent(row.member);root.append(science);
  const cachedMeals=r.mealEnergy||[],mealFoods=key=>cachedMeals.find(x=>x.kind===key)?.result?.foods||[];
  const recognized=Object.keys(labels).filter(key=>mealFoods(key).length||r.analysis?.meals?.some(x=>x.meal===key&&x.foods?.length));
  const withHeat=cachedMeals.filter(x=>Number.isFinite(x.result?.minKcal)&&Number.isFinite(x.result?.maxKcal));
@@ -43,7 +44,7 @@ export function renderDailyReport(row,reports=[]){
  const score=dailyScore({...r,day:row.day},recentScoreReports(reports,row.day,row.member));
  const metrics=element('dl',null,'report-metrics');
  for(const [label,value,note] of [
-  ['每日参考分',score.label,'按固定公式计算，热量项含估算'],
+  ['旧版每日参考分',score.label,'旧版规则v1，独立科学评测不采用此综合分'],
   ['原始得分 / 可评满分',formatScore(score.points)+' / '+score.available,'折算百分制；历史积累项不扣分'],
   ['睡眠记录',r.sleep==null?'未记录':num(r.sleep)+' 小时','记录时长不等于睡眠质量']
  ]){const item=element('div');item.append(element('dt',label),element('dd',value),element('small',note));metrics.append(item);}root.append(metrics,details);
