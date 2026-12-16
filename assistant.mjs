@@ -50,6 +50,48 @@ const node = (tag, text, cls) => {
 const params = new URL(location.href).searchParams;
 const inRoom = !params.has("member") && !params.has("solo");
 $(inRoom ? "room" : "solo").hidden = false;
+const proButton = document.querySelector(".chat:not([hidden]) .proSwitch");
+const proHint = proButton.nextElementSibling;
+let pro = null;
+function setProfessional(on, hint = "") {
+  pro = on ? {} : null;
+  proButton.setAttribute("aria-pressed", String(on));
+  proHint.textContent = on ? "按需联网 · 换话题自动退出" : hint;
+}
+proButton.onclick = () => setProfessional(!pro);
+function beginMode(question, seq) {
+  if (!pro) return null;
+  if (pro.anchor && /^(?:[@＠]乐乐\s*)?(?:换个?话题|说点别的|不聊这个|退出专业模式|回到普通模式)/.test(question)) {
+    setProfessional(false, "已恢复日常聊天");
+    return null;
+  }
+  const mode = pro;
+  const fields = { professional: true, ...mode.anchor };
+  if (seq) mode.anchor = { topicSeq: seq };
+  else mode.anchor ||= { topicStart: question };
+  const id = mode.latest = Symbol();
+  proHint.textContent = "正在分析…";
+  return { fields, finish(data) {
+    if (pro !== mode || mode.latest !== id) return;
+    if (data?.professional === false) setProfessional(false, "已恢复日常聊天");
+    else proHint.textContent = "详细分析 · 换话题自动退出";
+  }};
+}
+function linkSources(box) {
+  const text = box.textContent;
+  if (!text.includes("https://")) return;
+  box.replaceChildren();
+  let start = 0;
+  for (const match of text.matchAll(/https:\/\/[a-zA-Z0-9.-]+(?:\/[^\s<>"'，。；、）】)\]]*)?/g)) {
+    const link = node("a", match[0]);
+    link.href = match[0];
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    box.append(text.slice(start, match.index), link);
+    start = match.index + match[0].length;
+  }
+  box.append(text.slice(start));
+}
 const today = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Asia/Shanghai",
   year: "numeric",
@@ -107,6 +149,7 @@ const scroll = () =>
     $("stream").scrollTop = $("stream").scrollHeight;
   });
 function clearChat() {
+  setProfessional(false);
   ++chatVersion;
   thread = uuid();
   before = null;
@@ -265,6 +308,7 @@ function bubble(q, a) {
     send.onclick = () => mail(draft);
     question.append(send);
   }
+  linkSources(answer);
   return [question, answer];
 }
 function newChat() {
@@ -322,6 +366,7 @@ async function resume(id, older = false) {
       return;
     }
     if (!older) {
+      if (thread !== id) setProfessional(false);
       thread = id;
       $("conversation").replaceChildren();
       $("question").value = "";
@@ -462,7 +507,8 @@ $("ask").onsubmit = async (event) => {
   $("send").disabled = true;
   const conversation = $("conversation");
 
-  const [outgoing, answer] = bubble(question, "让我想一想…");
+  const mode = beginMode(question);
+  const [outgoing, answer] = bubble(question, mode ? "正在整理依据…" : "让我想一想…");
   conversation.append(outgoing, answer);
   scroll();
   $("question").value = "";
@@ -476,6 +522,7 @@ $("ask").onsubmit = async (event) => {
     const r = await sb.functions.invoke("assessment-agent", {
       body: {
         action: "companion",
+        ...mode?.fields,
         day: date,
         member,
         question,
@@ -489,6 +536,8 @@ $("ask").onsubmit = async (event) => {
       if (v !== chatVersion) return;
       answer.textContent =
         {
+          session_budget_exceeded: "本轮达到费用上限，未能完成回答。可以缩小问题范围再试。",
+          incomplete_response: "本轮未完整返回，请稍后再试。",
           memory_unavailable: "历史暂时无法读取，请稍后再试。",
           budget_unavailable: "共用预算或次数已达上限。",
           records_unavailable: "报告读取失败，请稍后重试。",
@@ -508,6 +557,8 @@ $("ask").onsubmit = async (event) => {
             incomplete_response: "本次代理未完成回答，已有记录未受影响。",
           }[d?.state] || "本次未取得代理回答，记录未受影响。";
     if (d?.state === "ready") {
+      mode?.finish(d);
+      linkSources(answer);
       if (d.stored === false)
         answer.append(node("small", "本轮未保存，请保留当前页面。"));
       else {
@@ -528,6 +579,7 @@ $("ask").onsubmit = async (event) => {
         $("older").disabled =
           false;
       if (!answer.dataset.ready) {
+        mode?.finish();
         const retry = node("button", "重新编辑");
         retry.onclick = () => {
           $("question").value = question;
@@ -591,6 +643,7 @@ function startRoom(v, initial) {
     if (
       !current() ||
       document.hidden ||
+      pro ||
       field.value.trim() ||
       send.disabled ||
       Date.now() < nextTopicCheck
@@ -672,6 +725,7 @@ function startRoom(v, initial) {
       /@(男方|女方)(?=\s|$)/g,
       (_, m) => "@" + profileName(m),
     );
+    if (cat) linkSources(box.querySelector("p"));
   }
   void timed(rpc("cf_pair_profiles"))
     .then((data) => {
@@ -782,11 +836,11 @@ function startRoom(v, initial) {
       }
     }
   }
-  async function invite(seq) {
+  async function invite(seq, mode) {
     if (!current()) return;
     try {
       const r = await sb.functions.invoke("assessment-agent", {
-        body: { action: "room", seq },
+        body: { action: "room", seq, ...mode?.fields },
       });
       if (!current()) return;
       if (
@@ -797,12 +851,20 @@ function startRoom(v, initial) {
           "消息已送到群里。乐乐的 AI 额度用完了，你俩照常聊。";
         return;
       }
+      if (r.error?.context?.status === 502) {
+        const info = await r.error.context.json().catch(() => null);
+        if (current()) status.textContent = info?.state === "session_budget_exceeded"
+          ? "本轮达到费用上限，未能完成回答。可以缩小问题范围再试。"
+          : "消息已送达，乐乐本轮未能完成回答。";
+        return;
+      }
       if (r.error || !["ready", "quiet"].includes(r.data?.state)) throw Error();
+      mode?.finish(r.data);
       await read();
     } catch {
       if (current())
         status.textContent = "消息已发出，乐乐暂时没连上。你们可以继续聊。";
-    }
+    } finally { mode?.finish(); }
   }
   function tag(m) {
     const prefix = "@" + (m === "助手" ? "乐乐" : profileName(m)) + " ";
@@ -868,7 +930,8 @@ function startRoom(v, initial) {
       stream.scrollTop = stream.scrollHeight;
       void read();
       clearTimeout(delay);
-      if (/[@＠](乐乐|助手|猫|小猫|陪伴助手)/.test(text)) void invite(seq);
+      const mode = beginMode(text, seq);
+      if (mode || /[@＠](乐乐|助手|猫|小猫|陪伴助手)/.test(text)) void invite(seq, mode);
       else delay = setTimeout(() => void invite(seq), 1300);
     } catch {
       if (current())

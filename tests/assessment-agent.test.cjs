@@ -15,7 +15,7 @@ function setup({
       data:
         name === "cf_daily_worker_authorized" || name === "cf_ai_reserve"
           ? true
-          : name === "cf_daily_report_diagnostic_claim"
+          : name === "cf_daily_report_diagnostic_claim" || name === "cf_professional_claim"
             ? "synthetic-lease"
             : null,
     }),
@@ -594,4 +594,32 @@ test("direct dispute requests reach the model without comedy instructions", asyn
   assert.doesNotMatch(s.body.agent.instructions, /积极插话|互损|补刀/);
   assert.equal(s.body.agent.text.verbosity, "medium");
   assert.equal(JSON.parse(s.body.input).room.messages.length, 3);
+});
+
+test("professional topic change restores normal without leaking control tags",async()=>{
+  const {createAssessmentAgentHandler}=await handler;
+  const s=setup({stream:true,output:"[[normal]]\n今晚吃什么？"});
+  const res=await createAssessmentAgentHandler(s)(new Request("https://synthetic.invalid",{
+    method:"POST", headers:{"x-report-worker-key":"synthetic"},
+    body:JSON.stringify({action:"diagnostic",scenario:"professional-switch"}),
+  }));
+  const data=await res.json();
+  assert.equal(data.professional,false);
+  assert.equal(data.answer,"今晚吃什么？");
+  assert.equal(s.body.spend_control.limit,10);
+  assert.deepEqual(s.body.agent.tools,[{type:"web_search",mode:"live"}]);
+  assert.match(s.body.agent.instructions,/不要开玩笑/);
+  assert.equal(JSON.parse(s.body.input).topicStart,"火星为什么是红色");
+});
+
+test("professional requests fail closed when the dedicated monthly pool is exhausted",async()=>{
+  const {createAssessmentAgentHandler}=await handler;
+  const s=setup({stream:true}), rpc=s.client.rpc;
+  s.client.rpc=async(name,args)=>name==="cf_professional_claim"?{data:null}:rpc(name,args);
+  const r=await createAssessmentAgentHandler(s)(new Request("https://synthetic.invalid",{
+    method:"POST", headers:{"x-report-worker-key":"synthetic"},
+    body:JSON.stringify({action:"diagnostic",scenario:"professional"}),
+  }));
+  assert.equal(r.status,429);
+  assert.equal(s.calls,0);
 });

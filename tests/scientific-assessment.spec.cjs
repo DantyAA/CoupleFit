@@ -251,6 +251,10 @@ test("room opens first, shows partner and cat, keeps private history separate", 
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+  await page.locator("#room .proSwitch").click();
+  await page.locator("#roomText").fill("请查证");
+  await page.locator("#roomSend").click();
+  await expect.poll(()=>page.evaluate(()=>window.agentCalls.at(-1))).toMatchObject({action:"room", professional:true});
   await page.locator(".soloLink").click();
   await expect(page.locator("#solo")).toBeVisible();
   await expect(page.locator("#room")).toBeHidden();
@@ -352,4 +356,23 @@ test("idle foreground room can start a topic without a human message", async ({
   await expect
     .poll(() => page.evaluate(() => window.agentCalls), { timeout: 8000 })
     .toEqual([{ action: "topic" }]);
+});
+
+test("professional mode follows a topic, links sources and returns to normal", async ({page})=>{
+  await localSdk(page, fixture.replace("answer:'合成回答：", "professional:!args.body.topicStart,answer:'https://example.org/ref 合成回答："));
+  await page.goto("/assistant.html?solo=1");
+  const toggle=page.locator("#solo .proSwitch");
+  await expect(page.locator("#send")).toBeEnabled();
+  await toggle.click();
+  const ask=async q=>{
+    await page.locator("#question").fill(q);
+    await page.locator("#send").click();
+    await expect(page.locator("#send")).toBeEnabled();
+    return page.evaluate(()=>window.agentCalls.at(-1));
+  };
+  expect((await ask("火星的颜色")).professional).toBe(true);
+  await expect(page.locator(".assistant a").first()).toHaveAttribute("href","https://example.org/ref");
+  expect((await ask("换一件事")).topicStart).toBe("火星的颜色");
+  await expect(toggle).toHaveAttribute("aria-pressed","false");
+  expect((await ask("回来了")).professional).toBeUndefined();
 });
