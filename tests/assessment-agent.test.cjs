@@ -489,3 +489,26 @@ test("proactive topic requires a server lease, with no supplied or private chat"
     assert.equal(JSON.parse(s.body.input).currentTurn, undefined);
   }
 });
+test("explicit entertainment resets stale topics, rotates games and preserves followups", async () => {
+  const { roomTurn, finishGame } = await handler;
+  const room = { messages: [{ seq: 12, speaker: "助手", body: "旧话题" }] };
+  const first = roomTurn(room, "男方", "今天有点无聊");
+  assert.ok(first.game);
+  assert.deepEqual(first.context.messages, []);
+  assert.equal(finishGame("我又说废话了", first.game), first.game);
+  assert.equal(finishGame("你俩谁先来？", first.game), "你俩谁先来？");
+  room.messages.push({ speaker: "助手", body: first.game, seq: 18 });
+  const next = roomTurn(room, "男方", "那你说点有意思的");
+  assert.ok(next.game);
+  assert.notEqual(first.game, next.game);
+  assert.equal(roomTurn(room, "女方", "肯定是他！").context, room);
+  for (const q of [
+    "我难过得要命，太无聊了",
+    "我说他无聊，他生气了",
+    "不要开玩笑",
+    "最近有点头痛",
+  ])
+    assert.equal(roomTurn(room, "女方", q).game, undefined);
+  room.messages.push({ speaker: "女方", body: "我现在真的很难过" });
+  assert.equal(roomTurn(room, "男方", "无聊").game, undefined);
+});

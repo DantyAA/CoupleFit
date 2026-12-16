@@ -7,7 +7,7 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <meta name="theme-color" content="#fff9ef" />
-    <title>陪伴助手 · 假装自律</title>
+    <title>乐乐 · 假装自律</title>
     <link rel="icon" href="icon.svg" />
     <link rel="stylesheet" href="assessment-page.css" />
     <link rel="stylesheet" href="assistant.css" />
@@ -18,7 +18,8 @@
         <a href="index.html" aria-label="返回手帐">‹</a>
         <img src="assets/ui/meal-cat-head.webp" alt="" width="42" height="42" />
         <div>
-          <strong>咱仨的小窝</strong><small id="roomNames">正在连接…</small>
+          <strong>咱仨的小窝 · 乐乐</strong
+          ><small id="roomNames">正在连接…</small>
         </div>
         <a class="soloLink" href="assistant.html?solo=1">单聊与历史</a>
       </header>
@@ -26,7 +27,7 @@
         <button id="roomOlder" hidden>更早的消息</button>
         <div id="roomEmpty">
           <img src="assets/ui/meal-cat-head.webp" width="88" alt="" />
-          <h1>两个人，一只嘴欠的猫</h1>
+          <h1>我是乐乐，家里第三张嘴</h1>
           <p>你俩尽管聊，接梗劝架我都在行。</p>
         </div>
         <div id="roomLog" role="log"></div>
@@ -36,11 +37,11 @@
         <button id="mentionJump" hidden></button>
         <div id="mentionMenu" hidden>
           <button id="mentionOther"></button
-          ><button id="mentionCat">@助手</button>
+          ><button id="mentionCat">@乐乐</button>
         </div>
         <small id="roomStatus" role="status"></small>
         <form id="roomForm">
-          <button type="button" id="callCat" aria-label="呼叫助手">
+          <button type="button" id="callCat" aria-label="呼叫乐乐">
             <img
               src="assets/ui/meal-cat-head.webp"
               width="36"
@@ -53,14 +54,14 @@
             maxlength="1000"
             id="roomText"
             aria-label="群消息"
-            placeholder="说点什么，点猫 @助手"
+            placeholder="说点什么，点猫 @乐乐"
           ></textarea>
           <button id="mention" type="button" aria-label="提及成员">@</button
           ><button type="submit" id="roomSend" disabled aria-label="发到群里">
             ↑
           </button>
         </form>
-        <small>仅你俩可见 · 猫会用 OpenAI 读取群消息并主动接话</small>
+        <small>仅你俩可见 · 乐乐会用 OpenAI 读取群消息并主动接话</small>
       </footer>
     </main>
     <main class="chat" id="solo" hidden>
@@ -73,7 +74,7 @@
           height="42"
         />
         <div>
-          <strong>陪伴助手</strong
+          <strong>乐乐</strong
           ><small id="agentState" role="status">连接中…</small>
         </div>
         <button id="history">历史</button><button id="clear">＋ 新聊</button>
@@ -183,7 +184,7 @@
         <button id="openMail">查看或发送双人留言</button>
         <h3>共同记忆</h3>
         <p>
-          助手会把两人当前绑定期间的相关历史发言、留言、本人旧便签和所选报告交给
+          乐乐会把两人当前绑定期间的相关历史发言、留言、本人旧便签和所选报告交给
           OpenAI
           参考，包括之前的聊天。对方不能打开你的对话列表，但可能从回答中了解你说过的事。
         </p>

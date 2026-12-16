@@ -240,7 +240,7 @@ test("room opens first, shows partner and cat, keeps private history separate", 
   await page.locator("#callCat").click();
   await page.locator("#roomText").pressSequentially("hi");
   await page.locator("#roomSend").click();
-  await expect(page.locator("#roomLog")).toContainText("@助手 hi");
+  await expect(page.locator("#roomLog")).toContainText("@乐乐 hi");
   await expect(page.locator("#roomLog .cat")).toContainText("群聊回复");
   expect(await page.evaluate(() => window.agentCalls.at(-1))).toEqual({
     action: "room",

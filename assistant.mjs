@@ -661,7 +661,7 @@ function startRoom(v, initial) {
   function label(row, box) {
     const mine = row.speaker === role,
       cat = row.speaker === "助手";
-    const n = cat ? "猫助手" : mine ? "我" : profileName(row.speaker);
+    const n = cat ? "乐乐" : mine ? "我" : profileName(row.speaker);
     const small = box.querySelector("small");
     small.textContent = n + " · " + small.dataset.time;
     if (!cat)
@@ -694,7 +694,7 @@ function startRoom(v, initial) {
       hour: "2-digit",
       minute: "2-digit",
     });
-    const name = cat ? "猫助手" : mine ? "我" : profileName(row.speaker);
+    const name = cat ? "乐乐" : mine ? "我" : profileName(row.speaker);
     const avatar = new Image(34, 34);
     avatar.alt = "";
     avatar.src = cat
@@ -793,18 +793,19 @@ function startRoom(v, initial) {
         r.error?.context?.status === 429 ||
         r.data?.state === "budget_unavailable"
       ) {
-        status.textContent = "消息已送到群里。猫的 AI 额度用完了，你俩照常聊。";
+        status.textContent =
+          "消息已送到群里。乐乐的 AI 额度用完了，你俩照常聊。";
         return;
       }
       if (r.error || !["ready", "quiet"].includes(r.data?.state)) throw Error();
       await read();
     } catch {
       if (current())
-        status.textContent = "消息已发出，猫暂时没连上。你们可以继续聊。";
+        status.textContent = "消息已发出，乐乐暂时没连上。你们可以继续聊。";
     }
   }
   function tag(m) {
-    const prefix = "@" + (m === "助手" ? m : profileName(m)) + " ";
+    const prefix = "@" + (m === "助手" ? "乐乐" : profileName(m)) + " ";
     const value = field.value.replace(/[@＠]$/, "") + prefix;
     if (value.length > 1000) {
       status.textContent = "字数已满，请先缩短消息。";
@@ -867,7 +868,7 @@ function startRoom(v, initial) {
       stream.scrollTop = stream.scrollHeight;
       void read();
       clearTimeout(delay);
-      if (/[@＠](助手|猫|小猫|陪伴助手)/.test(text)) void invite(seq);
+      if (/[@＠](乐乐|助手|猫|小猫|陪伴助手)/.test(text)) void invite(seq);
       else delay = setTimeout(() => void invite(seq), 1300);
     } catch {
       if (current())
