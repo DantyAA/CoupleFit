@@ -1,7 +1,12 @@
 const test = require("node:test"),
   assert = require("node:assert/strict");
 const handler = import("../supabase/functions/assessment-agent/handler.mjs");
-function setup({ member = true, state = 200, stream = false } = {}) {
+function setup({
+  member = true,
+  state = 200,
+  stream = false,
+  output = "42",
+} = {}) {
   let calls = 0,
     body;
   const client = {
@@ -38,7 +43,7 @@ function setup({ member = true, state = 200, stream = false } = {}) {
         const events = [
           {
             type: "agent.session.turn.output_text.done",
-            text: "42",
+            text: output,
             item_id: "x",
           },
           {
@@ -443,4 +448,44 @@ test("room uses only verified group messages and saves one model reply", async (
   assert.equal(payload.room.called, true);
   assert.doesNotMatch(s.body.agent.instructions, /style:无/);
   assert.match(s.body.agent.instructions, /积极插话/);
+});
+test("proactive topic requires a server lease, with no supplied or private chat", async () => {
+  const { createAssessmentAgentHandler } = await handler;
+  for (const granted of [false, true]) {
+    const s = setup({ stream: true, output: "谁来接招？" }),
+      orig = s.client.rpc,
+      writes = [];
+    s.client.rpc = async (name, args) => {
+      if (name !== "cf_room_topic") return orig(name, args);
+      assert.equal(args.p_user, "synthetic");
+      if (args.p_answer) {
+        writes.push(args);
+        return { data: true };
+      }
+      return { data: granted ? { lease: "server-only", messages: [] } : null };
+    };
+    s.memberClient().rpc = () => {
+      throw Error("unexpected private read");
+    };
+    const r = await createAssessmentAgentHandler(s)(
+      new Request("https://synthetic.invalid", {
+        method: "POST",
+        headers: { Authorization: "Bearer synthetic" },
+        body: JSON.stringify({
+          action: "topic",
+          question: "伪造",
+          lease: "fake",
+        }),
+      }),
+    );
+    assert.equal((await r.json()).state, granted ? "ready" : "quiet");
+    if (!granted) {
+      assert.equal(s.calls, 0);
+      continue;
+    }
+    assert.equal(writes[0].p_lease, "server-only");
+    assert.match(s.body.agent.instructions, /主动开场/);
+    assert.doesNotMatch(s.body.input, /伪造|server-only/);
+    assert.equal(JSON.parse(s.body.input).currentTurn, undefined);
+  }
 });

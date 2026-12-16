@@ -343,3 +343,13 @@ test("actual bundled SDK opens room with one request and sends through PostgREST
   await expect(page.locator("#roomText")).toHaveValue("");
   expect(submitted).toBe(true);
 });
+test("idle foreground room can start a topic without a human message", async ({
+  page,
+}) => {
+  await localSdk(page, fixture);
+  await page.goto("/assistant.html");
+  await expect(page.locator("#roomSend")).toBeEnabled();
+  await expect
+    .poll(() => page.evaluate(() => window.agentCalls), { timeout: 8000 })
+    .toEqual([{ action: "topic" }]);
+});

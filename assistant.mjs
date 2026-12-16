@@ -585,6 +585,28 @@ function startRoom(v, initial) {
       .join("　");
     $("mentionOther").textContent = "@" + profileName(other);
   }
+  let nextTopicCheck = 0,
+    topicTimer;
+  function checkTopic() {
+    if (
+      !current() ||
+      document.hidden ||
+      field.value.trim() ||
+      send.disabled ||
+      Date.now() < nextTopicCheck
+    )
+      return;
+    const latest =
+      Date.parse(labels.get(log.lastElementChild)?.created_at) || 0;
+    if (Date.now() - latest < 1800000) return;
+    nextTopicCheck = Date.now() + 300000;
+    void sb.functions
+      .invoke("assessment-agent", { body: { action: "topic" } })
+      .then((r) => {
+        if (current() && r.data?.state === "ready") void read();
+      })
+      .catch(() => {});
+  }
   async function ping(visible = !document.hidden) {
     const id = ++pingVersion;
     if (!navigator.onLine) {
@@ -599,6 +621,10 @@ function startRoom(v, initial) {
         8000,
       );
       if (!current() || id !== pingVersion) return;
+      if (visible && Date.now() >= nextTopicCheck) {
+        clearTimeout(topicTimer);
+        topicTimer = setTimeout(checkTopic, 4000);
+      }
       peer = online === true ? "在线" : online === false ? "离线" : "未知";
       self = visible ? "在线" : "离线";
     } catch {
@@ -875,6 +901,7 @@ function startRoom(v, initial) {
   const sync = setInterval(resumeRoom, 30000);
   disposeRoom = () => {
     active = false;
+    clearTimeout(topicTimer);
     clearInterval(heartbeat);
     window.removeEventListener("pagehide", away);
     window.removeEventListener("online", resumeRoom);
