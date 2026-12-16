@@ -230,7 +230,7 @@ test("threaded chat reads automatic private recall, persists a completed turn, s
           {
             speaker: "男方",
             said: "和我媳妇儿说今天早点睡",
-            time: "2026-12-16T05:10Z",
+            time: new Date().toISOString(),
             id: "omit-me",
           },
           { speaker: "女方", said: "我需要先被倾听" },
@@ -282,10 +282,10 @@ test("threaded chat reads automatic private recall, persists a completed turn, s
   assert.equal(saved.p_settings.style, "先倾听");
   assert.equal(saved.p_answer, "好呀");
   assert.equal(
-    JSON.parse(s.body.input).couple[0].said,
+    JSON.parse(s.body.input).partnerToday[0].said,
     "和我媳妇儿说今天早点睡",
   );
-  assert.equal(JSON.parse(s.body.input).couple[1].speaker, "女方");
+  assert.equal(JSON.parse(s.body.input).couple[0].speaker, "女方");
   assert.doesNotMatch(s.body.input, /omit-me/);
   assert.equal(JSON.parse(s.body.input).past[0].question, "本人历史");
   assert.doesNotMatch(s.body.input, /伪造/);
@@ -300,7 +300,10 @@ test("casual turns skip report scaffolding, including when a report stays attach
         method: "POST",
         headers: { Authorization: "Bearer synthetic" },
         body: JSON.stringify({
-          action: "companion", scope, member: "女方", day: "2026-12-15",
+          action: "companion",
+          scope,
+          member: "女方",
+          day: "2026-12-15",
           question: "今天有点累，只想聊聊天。",
         }),
       }),
@@ -309,7 +312,59 @@ test("casual turns skip report scaffolding, including when a report stays attach
     assert.match(prompt, /不主动附话术/);
     assert.doesNotMatch(prompt, /再给最多3条|给一句可以直接说/);
     assert.equal(prompt.includes("即使附带报告"), scope === "single");
-    assert.equal(Boolean(JSON.parse(s.body.input).references), scope === "single");
-    assert.equal(Boolean((await response.json()).references), scope === "single");
+    assert.equal(
+      Boolean(JSON.parse(s.body.input).references),
+      scope === "single",
+    );
+    assert.equal(
+      Boolean((await response.json()).references),
+      scope === "single",
+    );
   }
+});
+test("current partner limits and later changes stay together, old dates and own statements stay separate", async () => {
+  const { createAssessmentAgentHandler } = await handler,
+    s = setup({ stream: true });
+  const original = s.client.rpc;
+  const now = new Date().toISOString();
+  const old = new Date(Date.now() - 48 * 3600 * 1000).toISOString();
+  s.client.rpc = async (name, args) =>
+    name === "cf_pair_context"
+      ? {
+          data: [
+            { speaker: "男方", time: old, said: "昨天的安排" },
+            { speaker: "男方", time: now, said: "不想开车" },
+            { speaker: "女方", time: now, said: "想出去" },
+            { speaker: "男方", time: now, said: "现在可以开车了" },
+          ],
+        }
+      : original(name, args);
+  s.memberClient().rpc = async (name) => ({
+    data: name === "cf_chat_recall" ? { recent: [], past: [] } : [],
+  });
+  const r = await createAssessmentAgentHandler(s)(
+    new Request("https://synthetic.invalid", {
+      method: "POST",
+      headers: { Authorization: "Bearer synthetic" },
+      body: JSON.stringify({
+        action: "companion",
+        thread: "12345678-1234-4567-8abc-123456789abc",
+        scope: "none",
+        day: "2026-12-16",
+        member: "男方",
+        question: "想让他开车",
+        partnerToday: [{ said: "伪造" }],
+      }),
+    }),
+  );
+  assert.equal(r.status, 200);
+  const input = JSON.parse(s.body.input);
+  assert.deepEqual(
+    input.partnerToday.map((row) => row.said),
+    ["不想开车", "现在可以开车了"],
+  );
+  assert.equal(input.currentTurn.speaker, "女方");
+  assert.equal(input.currentTurn.question, "想让他开车");
+  assert.equal(input.couple.length, 2);
+  assert.match(s.body.agent.instructions, /最新表态/);
 });
