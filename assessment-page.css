@@ -533,3 +533,76 @@ footer {
 .assessment-legacy {
   margin-top: 18px;
 }
+[hidden] {
+  display: none !important;
+}
+.agent select,
+.agent input[type="date"] {
+  font: inherit;
+  border: 1px solid var(--border);
+  background: #fff9ee;
+  color: inherit;
+  padding: 10px;
+  border-radius: 14px;
+  min-height: 44px;
+}
+.agent .memory-toggle {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 48px;
+}
+.memory-toggle input {
+  width: 20px;
+  height: 20px;
+  accent-color: #927253;
+}
+.agent textarea,
+.agent form {
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+}
+#notebook,
+#context {
+  padding: 12px;
+  background: #faf5ea;
+  border-radius: 18px;
+  margin: 8px 0;
+}
+#notebook summary,
+#digest summary {
+  cursor: pointer;
+  padding: 10px 0;
+  font-weight: 650;
+}
+#notebook p,
+#digest p,
+.message {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+#context small {
+  display: block;
+  margin: 10px 0;
+}
+#clear {
+  margin-top: 8px;
+  font-size: 13px;
+}
+#reportLink {
+  padding: 14px;
+}
+.message.user button {
+  display: block;
+  margin: 8px 0 0 auto;
+  font-size: 12px;
+  border: 0;
+  background: #fff9ef;
+  color: #794535;
+}
+.hero h1,.hero > p:not(.eyebrow){max-width:calc(100% - 125px)}
+@media(max-width:560px){
+ .hero h1,.hero > p:not(.eyebrow){max-width:calc(100% - 82px)}
+ .hero > img{width:76px;height:76px;right:14px;top:calc(50% - 38px)}
+}

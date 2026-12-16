@@ -47,6 +47,7 @@ test("assistant uses selected member/date, prints text safely and sign-out clear
   page,
 }) => {
   await open(page);
+  await page.locator("#chatLink").click();
   await expect(page.locator("#send")).toBeEnabled();
   await page
     .locator("#question")
@@ -66,7 +67,44 @@ test("harness permission failure is explicit and prevents paid submissions", asy
   page,
 }) => {
   await open(page, true);
+  await page.locator("#chatLink").click();
   await expect(page.locator("#agentState")).toContainText("缺少 Agents");
   await expect(page.locator("#send")).toBeDisabled();
-  await expect(page.locator("#energyMetrics")).toContainText("400–850");
+  await expect(page.locator("#scope")).toHaveValue("single");
+});
+test("chat without reports, follow-up and deliberate shared note drafting", async ({
+  page,
+}) => {
+  await page.route(sdk, (r) =>
+    r.fulfill({ contentType: "text/javascript", body: fixture }),
+  );
+  await page.goto("/assistant.html");
+  await expect(page.locator("#send")).toBeEnabled();
+  await page.locator("#question").fill("我喜欢先被倾听");
+  await page.locator("#send").click();
+  await expect(page.locator("#send")).toBeEnabled();
+  await page.locator(".message button").click();
+  await expect(page.locator("#note")).toHaveValue("我喜欢先被倾听");
+  await page.locator("#question").fill("怎么和 TA 说？");
+  await page.locator("#send").click();
+  await expect(page.locator("#send")).toBeEnabled();
+  const call = await page.evaluate(() => window.agentCalls.at(-1));
+  expect(call.scope).toBe("none");
+  expect(call.history).toHaveLength(1);
+  await page.locator("#useMemory").uncheck();
+  await expect(page.locator(".message")).toHaveCount(0);
+  await page.locator("#scope").selectOption("pair");
+  await expect(page.locator("#members")).toBeHidden();
+  await page.setViewportSize({ width: 360, height: 780 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: "/tmp/cf-chat-" + test.info().project.name + ".png",
+    fullPage: true,
+  });
+  await page.evaluate(() => window.authEvent("SIGNED_OUT"));
+  await expect(page.locator("#note")).toHaveValue("");
 });

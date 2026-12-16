@@ -7,7 +7,7 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <meta name="theme-color" content="#fff9ef" />
-    <title>科学评测中心 · 假装自律</title>
+    <title>健康报告 · 假装自律</title>
     <link rel="icon" href="icon.svg" />
     <link rel="stylesheet" href="assessment-page.css" />
   </head>
@@ -21,8 +21,8 @@
             width="44"
             height="44"
             alt=""
-          /><span>假装自律<small>两个人的科学评测中心</small></span></a
-        ><a class="back" href="index.html#assessment">返回手帐 ↗</a>
+          /><span>假装自律<small>两个人的健康报告</small></span></a
+        ><a class="back" href="index.html#history">返回手帐 ↗</a>
       </header>
       <section class="hero">
         <p class="eyebrow">LITTLE STEPS, REAL EVIDENCE</p>
@@ -46,6 +46,7 @@
       </div>
       <p id="status" role="status">正在检查登录状态…</p>
       <p id="freshness" class="subtle"></p>
+      <section id="digest" class="paper" hidden></section>
       <div id="observations" tabindex="-1">
         <section class="paper" id="energy">
           <div class="section-title">
@@ -125,51 +126,9 @@
           </details>
         </section>
       </div>
-      <section class="paper agent" id="coach">
-        <div class="section-title">
-          <span class="chapter">04</span>
-          <div>
-            <p class="eyebrow">ASK WITH CONTEXT</p>
-            <h2>有依据的 AI 解读</h2>
-          </div>
-        </div>
-        <p>结合所选成员当天及近期的已保存日报回答，资料由服务器读取。</p>
-        <p id="agentState" class="service-state" role="status">
-          登录后检查代理连接。
-        </p>
-        <div class="prompts">
-          <button
-            type="button"
-            data-question="结合当天饮食、消耗和睡眠，最值得调整的一件事是什么？"
-          >
-            今天最值得调整什么？</button
-          ><button
-            type="button"
-            data-question="根据近期记录，体重趋势能说明什么？哪些变化可能只是水分？"
-          >
-            这周的变化说明什么？
-          </button>
-        </div>
-        <div id="conversation" class="conversation" aria-live="polite"></div>
-        <form id="ask">
-          <label for="question">想了解什么？</label
-          ><textarea
-            id="question"
-            rows="2"
-            maxlength="1000"
-            placeholder="例如：为什么体重涨了，但不一定是变胖？"
-            required
-          ></textarea
-          ><button id="send" type="submit" disabled>问问小助手 ↗</button>
-        </form>
-        <small
-          >AI 解读按次使用现有 API
-          预算；打开页面不自动发起付费解读。计算与参考资料可直接查看。</small
-        >
-      </section>
       <section class="paper" id="sources">
         <div class="section-title">
-          <span class="chapter">05</span>
+          <span class="chapter">04</span>
           <div>
             <p class="eyebrow">KNOW THE WHY</p>
             <h2>每个判断，都有出处</h2>
@@ -182,27 +141,15 @@
             参考建议来自公开指南；加减运算由程序执行。前后7日中位数是本产品选用的展示方法，不是医学评分量表。
           </p>
           <p>
-            我们不再用缺项后重新分配权重的分数评价减脂。若保留双方比赛，应单独约定个体计划、执行标准、规则版本和生效日期；AI
-            不能临时改变权重、因体重下降直接发奖金，或把缺少分析当作零分。
-          </p>
-          <p>
-            本页不使用旧版“体脂55分 +
-            AI自由打分”的综合总分。已有报告与历史记录保留。科学解读不替代医疗诊断。
+            报告只展示已有数据与趋势。估算不用于自动决定比赛结果，也不能替代医疗诊断。
           </p>
         </details>
       </section>
-      <footer>
-        慢慢变好，也一起好好生活。<br /><a
-          href="https://developers.openai.com/api/docs/guides/agents-api/overview"
-          target="_blank"
-          rel="noopener"
-          >OpenAI Agents API 接入说明</a
-        >
-      </footer>
     </main>
     <nav class="page-nav" aria-label="评测导航">
       <a href="#energy">能量</a><a href="#trend">趋势</a
-      ><a href="#coach">AI 解读</a><a href="#sources">科学依据</a>
+      ><a id="chatLink" href="assistant.html">聊一聊</a
+      ><a href="#sources">科学依据</a>
     </nav>
     <script type="module" src="assessment-page.mjs"></script>
   </body>

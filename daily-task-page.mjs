@@ -4,7 +4,7 @@ import {setHistoryEnergyBackend} from './daily-energy-history.mjs';
 import {createSleepEditor} from './sleep-sessions.mjs';
 import {setMealFeedbackBackend,setMealFeedbackSnapshot,markMealFeedbackDirty,refreshSavedEnergy,analyzeSavedMeals} from './meal-feedback.mjs';
 import {setProfileBackend,displayName,displayAvatar,memberNameNode,MEMBER_DISPLAY_ORDER} from './pair-profiles.mjs';
-import {setPairAssessmentBackend} from './pair-assessment.mjs';
+
 import {setDailyMessageBackend,dayMessageButton} from './daily-messages.mjs';
 import {renderDailyReport} from './daily-report-view.mjs';
 import {PHOTO_ACCEPT,canPreparePhoto,preparePhoto} from './photo-upload.mjs';
@@ -471,7 +471,7 @@ window.addEventListener('cf-cloud-resumed',()=>{void refresh({form:!checker.data
 window.cfSetDailyTaskBackend=value=>{
   if(value===backend)return;
   historyRecords=[];historyReports=[];historyPrior=[];journalCalendar.reset(value?.role);
-  setHistoryEnergyBackend(value);setDailyMessageBackend(value);setPairAssessmentBackend(value);setProfileBackend(value);setMealFeedbackBackend(value);
+  setHistoryEnergyBackend(value);setDailyMessageBackend(value);setProfileBackend(value);setMealFeedbackBackend(value);
   photoObserver?.disconnect();photoDialog?.close();backend=value;current=null;++loadVersion;++historyVersion;++accountVersion;++editVersion;
   get('taskFields').disabled=true;
   // Never retain a previous account's private draft, selected files, or progress.

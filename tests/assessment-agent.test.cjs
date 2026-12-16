@@ -156,3 +156,52 @@ test("an idle session with text is not a completed assessment", async () => {
   assert.equal(r.status, 502);
   assert.equal((await r.json()).state, "incomplete_response");
 });
+test("companion uses verified speaker, shared notes and selected report scope", async () => {
+  for (const scope of ["none", "single", "pair"]) {
+    const { createAssessmentAgentHandler } = await handler,
+      s = setup({ stream: true }),
+      account = s.memberClient(),
+      calls = [];
+    account.rpc = async (name) => {
+      calls.push(name);
+      return {
+        data:
+          name === "cf_companion_memory"
+            ? [{ author: "男方", body: "合成偏好", id: "secret-id" }]
+            : ["女方", "男方"].map((member) => ({
+                member,
+                day: "2026-12-15",
+                report: { sleep: 7 },
+              })),
+      };
+    };
+    const response = await createAssessmentAgentHandler(s)(
+      new Request("https://synthetic.invalid", {
+        method: "POST",
+        headers: { Authorization: "Bearer synthetic" },
+        body: JSON.stringify({
+          action: "companion",
+          day: "2026-12-15",
+          member: "男方",
+          speaker: "男方",
+          question: "聊聊",
+          scope,
+          useMemory: scope !== "single",
+          memory: [{ body: "伪造" }],
+          history: Array(7).fill({ question: "q", answer: "a" }),
+        }),
+      }),
+    );
+    assert.equal((await response.json()).state, "ready");
+    const data = JSON.parse(s.body.input);
+    assert.equal(data.speaker, "女方");
+    assert.equal(data.history.length, 4);
+    assert.equal(data.reports.length, { none: 0, single: 1, pair: 2 }[scope]);
+    assert.equal(calls.includes("cf_daily_report_history"), scope !== "none");
+    assert.equal(calls.includes("cf_companion_memory"), scope !== "single");
+    assert.deepEqual(
+      data.memory,
+      scope === "single" ? [] : [{ author: "男方", body: "合成偏好" }],
+    );
+  }
+});
