@@ -13,9 +13,50 @@
     <link rel="stylesheet" href="assistant.css" />
   </head>
   <body>
-    <main class="chat">
+    <main class="chat" id="room" hidden>
       <header>
-        <a href="index.html" aria-label="返回手帐">‹</a
+        <a href="index.html" aria-label="返回手帐">‹</a>
+        <img src="assets/ui/meal-cat-head.webp" alt="" width="42" height="42" />
+        <div>
+          <strong>咱仨的小窝</strong><small id="roomNames">正在连接…</small>
+        </div>
+        <a class="soloLink" href="assistant.html?solo=1">单聊与历史</a>
+      </header>
+      <section id="roomStream">
+        <button id="roomOlder" hidden>更早的消息</button>
+        <div id="roomEmpty">
+          <img src="assets/ui/meal-cat-head.webp" width="88" alt="" />
+          <h1>两个人，一只嘴欠的猫</h1>
+          <p>你俩尽管聊，接梗劝架我都在行。</p>
+        </div>
+        <div id="roomLog" role="log"></div>
+      </section>
+      <footer>
+        <small id="roomStatus" role="status"></small>
+        <form id="roomForm">
+          <button type="button" id="callCat" aria-label="呼叫助手">
+            <img
+              src="assets/ui/meal-cat-head.webp"
+              width="36"
+              height="36"
+              alt=""
+            />
+          </button>
+          <textarea
+            rows="1"
+            maxlength="1000"
+            id="roomText"
+            aria-label="群消息"
+            placeholder="说点什么，点猫 @助手"
+          ></textarea>
+          <button id="roomSend" disabled aria-label="发到群里">↑</button>
+        </form>
+        <small>仅你俩可见 · 猫会用 OpenAI 读取群消息并主动接话</small>
+      </footer>
+    </main>
+    <main class="chat" id="solo" hidden>
+      <header>
+        <a href="assistant.html" aria-label="返回聊天室">‹</a
         ><img
           src="assets/ui/meal-cat-head.webp"
           alt=""

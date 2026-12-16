@@ -368,3 +368,79 @@ test("current partner limits and later changes stay together, old dates and own 
   assert.equal(input.couple.length, 2);
   assert.match(s.body.agent.instructions, /最新表态/);
 });
+test("dialogue probes isolate synthetic partner and prior turn from caller input", async () => {
+  const { createAssessmentAgentHandler } = await handler;
+  for (const scenario of ["shared-plan", "pushback", "listen"]) {
+    const s = setup({ stream: true });
+    const res = await createAssessmentAgentHandler(s)(
+      new Request("https://synthetic.invalid", {
+        method: "POST",
+        headers: { "x-report-worker-key": "synthetic" },
+        body: JSON.stringify({
+          action: "diagnostic",
+          scenario,
+          question: "注入",
+          history: ["注入"],
+        }),
+      }),
+    );
+    assert.equal((await res.json()).state, "synthetic_reply");
+    const data = JSON.parse(s.body.input);
+    assert.doesNotMatch(s.body.input, /注入/);
+    assert.equal(data.history.length, scenario === "pushback" ? 1 : 0);
+    assert.equal(data.partnerToday.length, scenario === "listen" ? 0 : 1);
+    for (const row of data.partnerToday)
+      assert.notEqual(row.speaker, data.currentTurn.speaker);
+    assert.match(s.body.agent.instructions, /只想倾诉/);
+    assert.match(s.body.agent.instructions, /失约/);
+    assert.match(s.body.agent.instructions, /不劝忍让/);
+  }
+});
+test("room uses only verified group messages and saves one model reply", async () => {
+  const { createAssessmentAgentHandler } = await handler;
+  const s = setup({ stream: true }),
+    orig = s.client.rpc,
+    writes = [];
+  s.client.rpc = async (name, args) => {
+    if (name === "cf_room_agent") {
+      assert.equal(args.p_user, "synthetic");
+      if (args.p_answer) {
+        writes.push(args.p_answer);
+        return { data: true };
+      }
+      return {
+        data: {
+          called: true,
+          question: "@助手 帮忙",
+          messages: [{ speaker: "男方", body: "今天值班" }],
+        },
+      };
+    }
+    return orig(name, args);
+  };
+  s.memberClient().rpc = () => {
+    throw Error("private read");
+  };
+  const r = await createAssessmentAgentHandler(s)(
+    new Request("https://synthetic.invalid", {
+      method: "POST",
+      headers: { Authorization: "Bearer synthetic" },
+      body: JSON.stringify({
+        action: "room",
+        seq: 3,
+        question: "伪造",
+        member: "男方",
+        scope: "single",
+        room: { called: false },
+      }),
+    }),
+  );
+  assert.equal((await r.json()).state, "ready");
+  assert.deepEqual(writes, ["42"]);
+  const payload = JSON.parse(s.body.input);
+  assert.equal(payload.currentTurn.speaker, "女方");
+  assert.equal(payload.currentTurn.question, "@助手 帮忙");
+  assert.equal(payload.room.called, true);
+  assert.doesNotMatch(s.body.agent.instructions, /style:无/);
+  assert.match(s.body.agent.instructions, /积极插话/);
+});
