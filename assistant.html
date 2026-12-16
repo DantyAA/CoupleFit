@@ -10,33 +10,86 @@
     <title>陪伴助手 · 假装自律</title>
     <link rel="icon" href="icon.svg" />
     <link rel="stylesheet" href="assessment-page.css" />
+    <link rel="stylesheet" href="assistant.css" />
   </head>
   <body>
-    <a class="skip" href="#ask">去提问</a>
-    <main class="wrap">
-      <header class="top">
-        <a class="brand" href="index.html"
-          ><img
-            src="assets/ui/meal-cat-head.webp"
-            width="44"
-            height="44"
-            alt=""
-          /><span>假装自律<small>两个人的陪伴助手</small></span></a
-        ><a class="back" href="index.html">返回手帐 ↗</a>
-      </header>
-      <section class="hero">
-        <p class="eyebrow">一起聊聊</p>
-        <h1>今天，想聊点什么？</h1>
-        <p>聊聊你和 TA，也能问热量、日报和手帐用法。</p>
-        <img
+    <main class="chat">
+      <header>
+        <a href="index.html" aria-label="返回手帐">‹</a
+        ><img
           src="assets/ui/meal-cat-head.webp"
-          width="116"
-          height="116"
           alt=""
+          width="42"
+          height="42"
         />
+        <div>
+          <strong>陪伴助手</strong
+          ><small id="agentState" role="status">连接中…</small>
+        </div>
+        <button id="history">历史</button><button id="clear">＋ 新聊</button>
+      </header>
+      <section id="stream">
+        <button id="older" hidden>查看更早的消息</button>
+        <div id="intro">
+          <img
+            src="assets/ui/meal-cat-head.webp"
+            width="90"
+            height="90"
+            alt=""
+          />
+          <h1>今天过得怎么样？</h1>
+          <p>想聊聊 TA，还是一起看看最近的生活？</p>
+          <div class="prompts">
+            <button
+              type="button"
+              data-question="根据可参考的偏好，意见不一致时我可以怎样开口？"
+            >
+              想和 TA 好好说</button
+            ><button type="button" data-question="怎样查看另一半的历史报告？">
+              手帐怎么用？
+            </button>
+            <button
+              type="button"
+              data-health
+              data-question="结合当天饮食、消耗和睡眠，最值得调整的一件事是什么？"
+            >
+              今天最值得调整什么？</button
+            ><button
+              type="button"
+              data-health
+              data-question="根据近期记录，体重趋势能说明什么？哪些变化可能只是水分？"
+            >
+              这周的变化说明什么？
+            </button>
+          </div>
+        </div>
+        <div id="conversation" class="conversation" role="log"></div>
       </section>
-      <section class="paper agent">
-        <p id="status" role="status">正在连接手帐…</p>
+      <footer>
+        <p id="status" role="status"></p>
+        <form id="ask">
+          <button id="options" type="button" aria-label="报告与记忆">＋</button
+          ><textarea
+            id="question"
+            rows="1"
+            maxlength="1000"
+            placeholder="慢慢说，我在听…"
+            aria-label="消息"
+            required
+          ></textarea
+          ><button id="send" disabled aria-label="发送">↑</button>
+        </form>
+        <small>私聊自动保存 · AI 自动参考历史与沟通倾向</small>
+      </footer>
+      <dialog id="drawer">
+        <button class="close" aria-label="关闭">×</button>
+        <h2>我的对话</h2>
+        <p>仅本人可见，点击继续聊天</p>
+        <div id="threads"></div>
+      </dialog>
+      <dialog id="tools" class="agent">
+        <button class="close" aria-label="关闭">×</button>
+        <h2>报告与记忆</h2>
         <label
           >附带的健康报告
           <select id="scope">
@@ -50,74 +103,21 @@
           <label>截至 <input type="date" id="day" min="2026-12-07" /></label
           ><small>含所选日期在内的近 14 天已保存日报</small>
         </div>
-        <label class="memory-toggle"
-          ><input type="checkbox" id="useMemory" checked />
-          参考两人的共享记忆</label
-        >
-        <details id="notebook">
-          <summary>我们的长期记忆 · <span id="count">查看</span></summary>
-          <p>只保存你主动写下的便签。双方都能查看和删除，解除绑定后清空。</p>
-          <div id="notes"></div>
-          <form id="saveNote">
-            <label for="note">给我们记一件事</label
-            ><textarea
-              id="note"
-              required
-              maxlength="300"
-              placeholder="比如：我累的时候，希望先听我说完，再给建议。"
-            ></textarea
-            ><button>保存并共享</button>
-          </form>
-          <p role="status" id="noteState"></p>
-        </details>
-        <p id="agentState" class="service-state" role="status">
-          登录后检查代理连接。
-        </p>
-        <div class="prompts">
-          <button
-            type="button"
-            data-question="根据我们写下的偏好，意见不一致时我可以怎样开口？"
-          >
-            想和 TA 好好说</button
-          ><button type="button" data-question="怎样查看另一半的历史报告？">
-            手帐怎么用？
-          </button>
-          <button
-            type="button"
-            data-health
-            data-question="结合当天饮食、消耗和睡眠，最值得调整的一件事是什么？"
-          >
-            今天最值得调整什么？</button
-          ><button
-            type="button"
-            data-health
-            data-question="根据近期记录，体重趋势能说明什么？哪些变化可能只是水分？"
-          >
-            这周的变化说明什么？
-          </button>
-        </div>
-        <div id="conversation" class="conversation" aria-live="polite"></div>
-        <form id="ask">
-          <label for="question">想了解什么？</label
-          ><textarea
-            id="question"
-            rows="2"
-            maxlength="1000"
-            placeholder="例如：为什么体重涨了，但不一定是变胖？"
-            required
-          ></textarea
-          ><button id="send" type="submit" disabled>问问小助手 ↗</button>
-        </form>
 
-        <button type="button" id="clear">清空本页对话</button>
-        <small
-          >发送时会将问题、最近 4 轮对话及勾选的内容交给
-          OpenAI，计入共用预算。对话不会写入共享便签。切换资料范围会清空对话。</small
-        >
-      </section>
-      <footer>
-        <a id="reportLink" href="assessment.html">去看健康报告 ↗</a>
-      </footer>
+        <p><a id="reportLink" href="assessment.html">查看健康报告 ↗</a></p>
+        <h3>自动记忆</h3>
+        <p>
+          提问时，OpenAI 会参考本人最近 12 轮、最多 6
+          条过往问题、本人旧便签和所选报告。聊天按账号保存在云端。删除对话后不再调取这段记录。
+        </p>
+        <p>
+          AI
+          会从你明确表达的需要中概括沟通倾向，例如先倾听。对方的助手可据此调整建议，可能让对方推测出你的偏好。不会向对方提供聊天原文、具体事件或私人便签。
+        </p>
+        <div id="notes"></div>
+        <p id="noteState" role="status"></p>
+        <small>使用 OpenAI 共用预算，回答仅供参考。</small>
+      </dialog>
     </main>
     <script type="module" src="assistant.mjs"></script>
   </body>

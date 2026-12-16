@@ -156,18 +156,27 @@ test("an idle session with text is not a completed assessment", async () => {
   assert.equal(r.status, 502);
   assert.equal((await r.json()).state, "incomplete_response");
 });
-test("companion uses verified speaker, shared notes and selected report scope", async () => {
+test("companion uses verified speaker, private notes and selected report scope", async () => {
   for (const scope of ["none", "single", "pair"]) {
     const { createAssessmentAgentHandler } = await handler,
       s = setup({ stream: true }),
       account = s.memberClient(),
       calls = [];
+    const original = s.client.rpc;
+    s.client.rpc = async (name, args) => {
+      if (name !== "cf_companion_styles") return original(name, args);
+      assert.equal(args.p_speaker, "synthetic");
+      return { data: ["先倾听", "private-text"] };
+    };
     account.rpc = async (name) => {
       calls.push(name);
       return {
         data:
           name === "cf_companion_memory"
-            ? [{ author: "男方", body: "合成偏好", id: "secret-id" }]
+            ? [
+                { author: "男方", body: "other-private", id: "secret-id" },
+                { author: "女方", body: "合成偏好" },
+              ]
             : ["女方", "男方"].map((member) => ({
                 member,
                 day: "2026-12-15",
@@ -194,6 +203,8 @@ test("companion uses verified speaker, shared notes and selected report scope", 
     );
     assert.equal((await response.json()).state, "ready");
     const data = JSON.parse(s.body.input);
+    assert.deepEqual(data.styles, scope === "single" ? [] : ["先倾听"]);
+    assert.doesNotMatch(s.body.input, /other-private|private-text/);
     assert.equal(data.speaker, "女方");
     assert.equal(data.history.length, 4);
     assert.equal(data.reports.length, { none: 0, single: 1, pair: 2 }[scope]);
@@ -201,7 +212,57 @@ test("companion uses verified speaker, shared notes and selected report scope", 
     assert.equal(calls.includes("cf_companion_memory"), scope !== "single");
     assert.deepEqual(
       data.memory,
-      scope === "single" ? [] : [{ author: "男方", body: "合成偏好" }],
+      scope === "single" ? [] : [{ author: "女方", body: "合成偏好" }],
     );
   }
+});
+test("threaded chat reads automatic private recall, persists a completed turn, strips coaching metadata", async () => {
+  const { createAssessmentAgentHandler } = await handler,
+    s = setup({ stream: true }),
+    account = s.memberClient();
+  let saved;
+  account.rpc = async (name, args) => {
+    if (name === "cf_chat_recall")
+      return {
+        data: {
+          recent: [{ question: "之前", answer: "上次" }],
+          past: [{ question: "本人历史" }],
+        },
+      };
+    if (name === "cf_private_chat") {
+      saved = args;
+      return { data: [] };
+    }
+    return { data: [] };
+  };
+  const original = s.fetcher;
+  s.fetcher = async (...args) =>
+    new Response(
+      (await (await original(...args)).text()).replace(
+        '"42"',
+        '"好呀 [[style:先倾听]]"',
+      ),
+    );
+  const r = await createAssessmentAgentHandler(s)(
+    new Request("https://synthetic.invalid", {
+      method: "POST",
+      headers: { Authorization: "Bearer synthetic" },
+      body: JSON.stringify({
+        thread: "12345678-1234-4567-8abc-123456789abc",
+        scope: "none",
+        action: "companion",
+        day: "2026-12-15",
+        member: "男方",
+        question: "我想先被听见",
+        history: [{ question: "伪造", answer: "x" }],
+      }),
+    }),
+  );
+  const output = await r.json();
+  assert.equal(output.answer, "好呀");
+  assert.equal(output.stored, true);
+  assert.equal(saved.p_settings.style, "先倾听");
+  assert.equal(saved.p_answer, "好呀");
+  assert.equal(JSON.parse(s.body.input).past[0].question, "本人历史");
+  assert.doesNotMatch(s.body.input, /伪造/);
 });

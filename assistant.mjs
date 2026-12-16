@@ -62,95 +62,211 @@ function paintMembers() {
   }
 }
 
-let turns = [],
-  revision = 0;
+let thread, before;
+const scroll = () =>
+  requestAnimationFrame(() => {
+    $("stream").scrollTop = $("stream").scrollHeight;
+  });
 function clearChat() {
   ++chatVersion;
-  turns = [];
+  thread = crypto.randomUUID();
+  before = null;
   $("conversation").replaceChildren();
+  $("older").hidden = true;
+  $("intro").hidden = false;
+  $("question").value = "";
   $("send").disabled = !agentAvailable;
 }
 function reset() {
-  ++revision;
   agentAvailable = false;
   clearChat();
-  $("question").value = "";
-  $("note").value = "";
+  $("history").disabled =
+    $("clear").disabled =
+    $("options").disabled =
+    $("older").disabled =
+      false;
+  $("scope").value = "none";
+  $("day").value = today;
+  $("context").hidden = true;
+  $("threads").replaceChildren();
   $("notes").replaceChildren();
-  $("noteState").textContent = "";
-  $("count").textContent = "查看";
+  for (const d of document.querySelectorAll("dialog[open]")) d.close();
   $("status").textContent = "";
   $("agentState").textContent = "";
 }
 function changeContext() {
-  clearChat();
   const scope = $("scope").value;
   $("context").hidden = scope === "none";
   $("members").hidden = scope !== "single";
   $("reportLink").href =
-    "assessment.html?" +
-    new URLSearchParams({ member: selected, day: $("day").value });
-  $("status").textContent = user
-    ? profileName(role) + " · 正在以本人身份聊天"
-    : "请先登录";
+    scope === "none"
+      ? "assessment.html"
+      : "assessment.html?" +
+        new URLSearchParams({ member: selected, day: $("day").value });
+  $("status").textContent = !user
+    ? "请登录"
+    : scope === "none"
+      ? ""
+      : $("day").value +
+        " · " +
+        (scope === "pair" ? "两人" : profileName(selected)) +
+        "的报告";
 }
-$("clear").onclick = () => {
+function bubble(q, a) {
+  $("intro").hidden = true;
+  const question = node("div", q, "message user"),
+    answer = node("div", a, "message assistant");
+  return [question, answer];
+}
+function newChat() {
   clearChat();
-  $("question").value = "";
-};
-for (const id of ["day", "scope", "useMemory"]) $(id).onchange = changeContext;
-async function memory(args = {}) {
+  $("scope").value = "none";
+  selected = role;
+  $("day").value = today;
+  paintMembers();
+  changeContext();
+}
+$("clear").onclick = newChat;
+for (const id of ["day", "scope"]) $(id).onchange = changeContext;
+for (const button of document.querySelectorAll(".close"))
+  button.onclick = () => button.closest("dialog").close();
+$("options").onclick = async () => {
+  $("tools").showModal();
   if (!user) return;
-  const current = ++revision;
-  $("noteState").textContent = "同步中…";
-  $("saveNote").querySelector("button").disabled = true;
+  const v = version;
   try {
-    const rows = await rpc("cf_companion_memory", args);
-    if (current !== revision) return;
+    const notes = await rpc("cf_companion_memory", {});
+    if (v !== version) return;
     $("notes").replaceChildren();
-    $("count").textContent = rows.length + " / 30";
-    for (const row of rows) {
-      const card = node("article", null, "reference"),
-        remove = node("button", "删除");
-      remove.onclick = () => {
-        if (confirm("双方都会移除这条记忆，确定删除？"))
-          void memory({ p_remove: row.id });
+    $("noteState").textContent = "";
+    for (const row of notes.filter((r) => r.author === role)) {
+      const item = node("article", null, "reference"),
+        remove = node("button", "删除旧便签");
+      item.append(node("p", row.body), remove);
+      $("notes").append(item);
+      remove.onclick = async () => {
+        if (!confirm("删除这条私人便签？")) return;
+        try {
+          await rpc("cf_companion_memory", { p_remove: row.id });
+          item.remove();
+        } catch {
+          $("noteState").textContent = "删除失败";
+        }
       };
-      card.append(
-        node(
-          "strong",
-          profileName(row.author) +
-            " · " +
-            new Date(row.created).toLocaleDateString("zh-CN"),
-        ),
-        node("p", row.body),
-        remove,
-      );
-      $("notes").append(card);
     }
-    if (args.p_body) $("note").value = "";
-    if (args.p_remove) clearChat();
-    $("noteState").textContent = rows.length ? "已同步" : "还没有共享便签";
-  } catch (e) {
-    if (current === revision)
-      $("noteState").textContent = e.message?.includes("memory_full")
-        ? "已存满，请先删除一条。"
-        : "同步失败，请确认两人已绑定后重新展开。";
+  } catch {
+    $("noteState").textContent = "旧记忆读取失败";
+  }
+};
+async function resume(id, older = false) {
+  const v = ++chatVersion;
+  $("send").disabled = true;
+  $("older").disabled = true;
+  try {
+    const rows = await rpc("cf_private_chat", {
+      p_thread: id,
+      p_before: older ? before : null,
+    });
+    if (v !== chatVersion) return;
+    if (!rows?.length) {
+      $("older").hidden = true;
+      return;
+    }
+    if (!older) {
+      thread = id;
+      $("conversation").replaceChildren();
+      $("question").value = "";
+      const settings = rows.at(-1).settings || {};
+      selected = settings.member || role;
+      $("day").value = settings.day || today;
+      $("scope").value = settings.scope || "none";
+      paintMembers();
+      changeContext();
+      $("drawer").close();
+    }
+    const height = $("stream").scrollHeight;
+    before = rows[0].seq;
+    $("older").hidden = rows.length < 40;
+    $("conversation").prepend(
+      ...rows.flatMap((row) => bubble(row.question, row.answer)),
+    );
+    if (older) $("stream").scrollTop += $("stream").scrollHeight - height;
+    else scroll();
+  } catch {
+    if (v === chatVersion)
+      $("status").textContent = "对话读取失败，请从历史重试";
   } finally {
-    if (current === revision)
-      $("saveNote").querySelector("button").disabled = false;
+    if (v === chatVersion) {
+      $("send").disabled = !agentAvailable;
+      $("older").disabled = false;
+    }
   }
 }
-$("saveNote").onsubmit = (e) => {
-  e.preventDefault();
-  const body = $("note").value.trim();
-  if (body) void memory({ p_body: body });
+$("older").onclick = () => void resume(thread, true);
+async function list(auto = false) {
+  const v = chatVersion;
+  if (!user) return;
+  if (!auto) {
+    $("drawer").showModal();
+    $("threads").textContent = "正在读取…";
+  }
+  try {
+    const rows = await rpc("cf_private_chat", {});
+    if (v !== chatVersion) return;
+    if (auto) {
+      if (rows?.length && !$("question").value) await resume(rows[0].thread_id);
+      return;
+    }
+    $("threads").replaceChildren();
+    if (!rows.length) $("threads").textContent = "还没有已保存的对话";
+    for (const row of rows) {
+      const item = node("article"),
+        open = node("button", row.title),
+        remove = node("button", "删除");
+      open.append(
+        node("small", new Date(row.created_at).toLocaleString("zh-CN")),
+      );
+      open.onclick = () => void resume(row.thread_id);
+      remove.onclick = async () => {
+        if (!confirm("永久删除这段对话？助手将不再调取它。")) return;
+        try {
+          await rpc("cf_private_chat", {
+            p_thread: row.thread_id,
+            p_delete: true,
+          });
+          item.remove();
+          if (thread === row.thread_id) newChat();
+        } catch {
+          remove.textContent = "重试删除";
+        }
+      };
+      item.append(open, remove);
+      $("threads").append(item);
+    }
+  } catch {
+    if (v === chatVersion)
+      $(auto ? "status" : "threads").textContent = "历史同步失败，请稍后重试";
+  }
+}
+$("history").onclick = () => void list();
+$("question").oninput = () => {
+  const q = $("question");
+  q.style.height = "auto";
+  q.style.height = q.scrollHeight + "px";
 };
-$("notebook").ontoggle = () => {
-  if ($("notebook").open) void memory();
+$("question").onkeydown = (e) => {
+  if (
+    e.key === "Enter" &&
+    !e.shiftKey &&
+    !e.isComposing &&
+    matchMedia("(pointer:fine)").matches
+  ) {
+    e.preventDefault();
+    $("ask").requestSubmit();
+  }
 };
 const agentMessages = {
-  available: "官方代理接口已连接 · OpenAI Agents API",
+  available: "在线 · 仅自己可见",
   permission_required: "当前 API Key 缺少 Agents 接口权限，基础评测仍可查看。",
   api_unavailable: "当前项目暂未开放代理服务，基础评测仍可查看。",
   key_invalid: "服务端 API Key 未通过验证。",
@@ -183,6 +299,7 @@ $("ask").onsubmit = async (event) => {
     $("scope").value !== "none" &&
     (!$("day").value || !$("day").reportValidity())
   ) {
+    $("tools").showModal();
     $("day").focus();
     return;
   }
@@ -195,19 +312,17 @@ $("ask").onsubmit = async (event) => {
     date = $("day").value;
   $("send").disabled = true;
   const conversation = $("conversation");
-  const bubble = node("div", question, "message user");
-  const remember = node("button", "写进共享便签");
-  remember.type = "button";
-  remember.onclick = () => {
-    if ($("note").value && !confirm("替换还没保存的便签草稿？")) return;
-    $("notebook").open = true;
-    $("note").value = question.slice(0, 300);
-    $("note").focus();
-  };
-  bubble.append(remember);
-  conversation.append(bubble);
-  const answer = node("div", "让我想一想…", "message assistant");
-  conversation.append(answer);
+
+  const [outgoing, answer] = bubble(question, "让我想一想…");
+  conversation.append(outgoing, answer);
+  scroll();
+  $("question").value = "";
+  $("question").oninput();
+  $("history").disabled =
+    $("clear").disabled =
+    $("options").disabled =
+    $("older").disabled =
+      true;
   try {
     const r = await sb.functions.invoke("assessment-agent", {
       body: {
@@ -216,8 +331,7 @@ $("ask").onsubmit = async (event) => {
         member,
         question,
         scope: $("scope").value,
-        useMemory: $("useMemory").checked,
-        history: turns,
+        thread,
       },
     });
     if (v !== chatVersion || owner !== user?.id) return;
@@ -226,7 +340,7 @@ $("ask").onsubmit = async (event) => {
       if (v !== chatVersion) return;
       answer.textContent =
         {
-          memory_unavailable: "记忆读取失败，可关闭参考记忆再试。",
+          memory_unavailable: "历史暂时无法读取，请稍后再试。",
           budget_unavailable: "共用预算或次数已达上限。",
           records_unavailable: "报告读取失败，请稍后重试。",
         }[info?.state] || "连接失败，请稍后再试。";
@@ -245,14 +359,34 @@ $("ask").onsubmit = async (event) => {
             incomplete_response: "本次代理未完成回答，已有记录未受影响。",
           }[d?.state] || "本次未取得代理回答，记录未受影响。";
     if (d?.state === "ready") {
-      turns = [...turns, { question, answer: d.answer }].slice(-4);
-      if ($("question").value.trim() === question) $("question").value = "";
+      if (d.stored === false)
+        answer.append(node("small", "本轮未保存，请保留当前页面。"));
+      else {
+        answer.dataset.ready = "1";
+        if (location.search) history.replaceState(null, "", location.pathname);
+      }
     }
   } catch {
     if (v === chatVersion)
       answer.textContent = "暂时没有取得回答，请稍后重试。";
   } finally {
-    if (v === chatVersion) $("send").disabled = !agentAvailable;
+    if (v === chatVersion) {
+      $("send").disabled = !agentAvailable;
+      $("history").disabled =
+        $("clear").disabled =
+        $("options").disabled =
+        $("older").disabled =
+          false;
+      if (!answer.dataset.ready) {
+        const retry = node("button", "重新编辑");
+        retry.onclick = () => {
+          $("question").value = question;
+          $("question").focus();
+        };
+        answer.append(retry);
+      }
+      answer.scrollIntoView({ block: "nearest" });
+    }
   }
 };
 for (const button of document.querySelectorAll("[data-question]"))
@@ -301,10 +435,13 @@ async function boot() {
   }
   if (v !== version) return;
   paintMembers();
-  if (new URL(location.href).searchParams.has("member"))
+  if (new URL(location.href).searchParams.has("member")) {
     $("scope").value = "single";
+    $("day").value = new URL(location.href).searchParams.get("day") || today;
+  }
   changeContext();
-  void memory();
+  if (!new URL(location.href).searchParams.has("member")) await list(true);
+  if (v !== version) return;
   void capability();
 }
 sb.auth.onAuthStateChange?.((event, session) => {
