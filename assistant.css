@@ -337,3 +337,29 @@ body {
 #roomForm #roomSend {
   touch-action: manipulation;
 }
+.chat .proBar {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 5px;
+  font-size: 12px;
+  color: #6a6155;
+}
+.chat .proSwitch {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border: 1px solid #d4ded2;
+  color: #456651;
+  background: #fffef9;
+  font-size: 13px;
+  min-height: 34px;
+  border-radius: 20px;
+  white-space: nowrap;
+  transition: background .15s, color .15s;
+}
+.chat .proSwitch[aria-pressed=true] { background:#38654e; color:white; }
+.chat .proSwitch:active { transform:scale(.97); }
+.chat .message.assistant { white-space:pre-wrap; overflow-wrap:anywhere; }
+.chat .message a, #roomLog .cat a { color:#225b49; text-decoration:underline; }
