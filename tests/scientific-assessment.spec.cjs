@@ -72,29 +72,72 @@ test("harness permission failure is explicit and prevents paid submissions", asy
   await expect(page.locator("#send")).toBeDisabled();
   await expect(page.locator("#scope")).toHaveValue("single");
 });
-test("chat without reports, follow-up and deliberate shared note drafting", async ({
+test("private chat automatically resumes, switches, and deletes without manual memory controls", async ({
   page,
 }) => {
+  const body = fixture.replace(
+    "rpc:async(name,args)=>(",
+    "rpc:async(name,args)=>name==='cf_private_chat'?window.savedChats(args):(",
+  );
+  await page.addInitScript(() => {
+    window.savedChats = (args) => {
+      const old = JSON.parse(sessionStorage.getItem("chat") || "null");
+      if (args?.p_delete) {
+        sessionStorage.removeItem("chat");
+        return { data: [] };
+      }
+      if (!old) return { data: [] };
+      return {
+        data: args?.p_thread
+          ? [old]
+          : [
+              {
+                title: old.question,
+                thread_id: old.thread,
+                created_at: old.created_at,
+              },
+            ],
+      };
+    };
+  });
   await page.route(sdk, (r) =>
-    r.fulfill({ contentType: "text/javascript", body: fixture }),
+    r.fulfill({ contentType: "text/javascript", body }),
   );
   await page.goto("/assistant.html");
   await expect(page.locator("#send")).toBeEnabled();
+  await expect(page.locator("#useMemory,#note,#hint")).toHaveCount(0);
   await page.locator("#question").fill("我喜欢先被倾听");
-  await page.locator("#send").click();
-  await expect(page.locator("#send")).toBeEnabled();
-  await page.locator(".message button").click();
-  await expect(page.locator("#note")).toHaveValue("我喜欢先被倾听");
-  await page.locator("#question").fill("怎么和 TA 说？");
   await page.locator("#send").click();
   await expect(page.locator("#send")).toBeEnabled();
   const call = await page.evaluate(() => window.agentCalls.at(-1));
   expect(call.scope).toBe("none");
-  expect(call.history).toHaveLength(1);
-  await page.locator("#useMemory").uncheck();
-  await expect(page.locator(".message")).toHaveCount(0);
+  expect(call.thread).toBeTruthy();
+  await page.evaluate(
+    (c) =>
+      sessionStorage.setItem(
+        "chat",
+        JSON.stringify({
+          ...c,
+          answer: "上次的回答",
+          settings: c,
+          created_at: new Date().toISOString(),
+          seq: 1,
+        }),
+      ),
+    call,
+  );
+  await page.reload();
+  await expect(page.locator(".assistant")).toHaveText("上次的回答");
+  await page.locator("#question").fill("怎么和 TA 说？");
+  await page.locator("#send").click();
+  await expect(page.locator(".assistant")).toHaveCount(2);
+  expect(await page.evaluate(() => window.agentCalls.at(-1).thread)).toBe(
+    call.thread,
+  );
+  await page.locator("#options").click();
   await page.locator("#scope").selectOption("pair");
   await expect(page.locator("#members")).toBeHidden();
+  await page.locator("#tools .close").click();
   await page.setViewportSize({ width: 360, height: 780 });
   expect(
     await page.evaluate(
@@ -103,8 +146,14 @@ test("chat without reports, follow-up and deliberate shared note drafting", asyn
   ).toBe(true);
   await page.screenshot({
     path: "/tmp/cf-chat-" + test.info().project.name + ".png",
-    fullPage: true,
   });
-  await page.evaluate(() => window.authEvent("SIGNED_OUT"));
-  await expect(page.locator("#note")).toHaveValue("");
+  await page.locator("#clear").click();
+  await expect(page.locator(".message")).toHaveCount(0);
+  await page.locator("#history").click();
+  await page.locator("#threads button").first().click();
+  await expect(page.locator(".assistant")).toHaveText("上次的回答");
+  page.on("dialog", (d) => d.accept());
+  await page.locator("#history").click();
+  await page.getByText("删除", { exact: true }).click();
+  await expect(page.locator(".message")).toHaveCount(0);
 });
