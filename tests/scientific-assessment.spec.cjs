@@ -157,3 +157,24 @@ test("private chat automatically resumes, switches, and deletes without manual m
   await page.getByText("删除", { exact: true }).click();
   await expect(page.locator(".message")).toHaveCount(0);
 });
+test("relay preview sends only the intended message, once", async ({
+  page,
+}) => {
+  const body = fixture.replace(
+    "rpc:async(name,args)=>(",
+    "rpc:async(name,args)=>name==='cf_relay'?(window.relay=args,{data:'receipt'}):(",
+  );
+  await page.route(sdk, (r) =>
+    r.fulfill({ contentType: "text/javascript", body }),
+  );
+  await page.goto("/assistant.html");
+  await expect(page.locator("#send")).toBeEnabled();
+  await page.locator("#question").fill("和我媳妇儿说今天早点睡");
+  await page.locator("#send").click();
+  await page.getByText("预览并转达").click();
+  await expect(page.locator("#relayBody")).toHaveValue("今天早点睡");
+  expect(await page.evaluate(() => window.relay)).toBeUndefined();
+  await page.locator("#relaySend").click();
+  await expect(page.locator("#relayState")).toContainText("已写入");
+  expect((await page.evaluate(() => window.relay)).p_body).toBe("今天早点睡");
+});
