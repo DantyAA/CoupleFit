@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#fff9ef" />
+    <title>陪伴助手 · 假装自律</title>
+    <link rel="icon" href="icon.svg" />
+    <link rel="stylesheet" href="assessment-page.css" />
+  </head>
+  <body>
+    <a class="skip" href="#ask">去提问</a>
+    <main class="wrap">
+      <header class="top">
+        <a class="brand" href="index.html"
+          ><img
+            src="assets/ui/meal-cat-head.webp"
+            width="44"
+            height="44"
+            alt=""
+          /><span>假装自律<small>两个人的陪伴助手</small></span></a
+        ><a class="back" href="index.html">返回手帐 ↗</a>
+      </header>
+      <section class="hero">
+        <p class="eyebrow">一起聊聊</p>
+        <h1>今天，想聊点什么？</h1>
+        <p>聊聊你和 TA，也能问热量、日报和手帐用法。</p>
+        <img
+          src="assets/ui/meal-cat-head.webp"
+          width="116"
+          height="116"
+          alt=""
+        />
+      </section>
+      <section class="paper agent">
+        <p id="status" role="status">正在连接手帐…</p>
+        <label
+          >附带的健康报告
+          <select id="scope">
+            <option value="none">不附带</option>
+            <option value="single">一个人的报告</option>
+            <option value="pair">两个人的报告</option>
+          </select></label
+        >
+        <div id="context" hidden>
+          <div class="members" id="members"></div>
+          <label>截至 <input type="date" id="day" min="2026-12-07" /></label
+          ><small>含所选日期在内的近 14 天已保存日报</small>
+        </div>
+        <label class="memory-toggle"
+          ><input type="checkbox" id="useMemory" checked />
+          参考两人的共享记忆</label
+        >
+        <details id="notebook">
+          <summary>我们的长期记忆 · <span id="count">查看</span></summary>
+          <p>只保存你主动写下的便签。双方都能查看和删除，解除绑定后清空。</p>
+          <div id="notes"></div>
+          <form id="saveNote">
+            <label for="note">给我们记一件事</label
+            ><textarea
+              id="note"
+              required
+              maxlength="300"
+              placeholder="比如：我累的时候，希望先听我说完，再给建议。"
+            ></textarea
+            ><button>保存并共享</button>
+          </form>
+          <p role="status" id="noteState"></p>
+        </details>
+        <p id="agentState" class="service-state" role="status">
+          登录后检查代理连接。
+        </p>
+        <div class="prompts">
+          <button
+            type="button"
+            data-question="根据我们写下的偏好，意见不一致时我可以怎样开口？"
+          >
+            想和 TA 好好说</button
+          ><button type="button" data-question="怎样查看另一半的历史报告？">
+            手帐怎么用？
+          </button>
+          <button
+            type="button"
+            data-health
+            data-question="结合当天饮食、消耗和睡眠，最值得调整的一件事是什么？"
+          >
+            今天最值得调整什么？</button
+          ><button
+            type="button"
+            data-health
+            data-question="根据近期记录，体重趋势能说明什么？哪些变化可能只是水分？"
+          >
+            这周的变化说明什么？
+          </button>
+        </div>
+        <div id="conversation" class="conversation" aria-live="polite"></div>
+        <form id="ask">
+          <label for="question">想了解什么？</label
+          ><textarea
+            id="question"
+            rows="2"
+            maxlength="1000"
+            placeholder="例如：为什么体重涨了，但不一定是变胖？"
+            required
+          ></textarea
+          ><button id="send" type="submit" disabled>问问小助手 ↗</button>
+        </form>
+
+        <button type="button" id="clear">清空本页对话</button>
+        <small
+          >发送时会将问题、最近 4 轮对话及勾选的内容交给
+          OpenAI，计入共用预算。对话不会写入共享便签。切换资料范围会清空对话。</small
+        >
+      </section>
+      <footer>
+        <a id="reportLink" href="assessment.html">去看健康报告 ↗</a>
+      </footer>
+    </main>
+    <script type="module" src="assistant.mjs"></script>
+  </body>
+</html>

@@ -31,8 +31,6 @@ let user = null,
   profiles = [],
   reports = [],
   version = 0,
-  chatVersion = 0,
-  agentAvailable = false,
   selectLatest = !new URL(location.href).searchParams.has("day");
 const fmt = (n) =>
   Number.isFinite(n)
@@ -65,14 +63,13 @@ function reset() {
     "trendMetrics",
     "trendChart",
     "meals",
-    "conversation",
   ])
     $(id).replaceChildren();
   for (const id of ["energyNote", "sleepNote", "trendNote", "freshness"])
     $(id).textContent = "";
-  $("send").disabled = true;
-  agentAvailable = false;
-  ++chatVersion;
+  $("digest").hidden = true;
+  $("digest").replaceChildren();
+  $("chatLink").href = "assistant.html";
 }
 function profileName(member) {
   return profiles.find((p) => p.role === member)?.name || member;
@@ -186,6 +183,72 @@ function plot(trend) {
       `${trend.samples.length} 个记录日 · ${fmt(Math.min(...values))}–${fmt(Math.max(...values))} kg${trend.periodDays ? " · 桃色点表示生理期" : ""}`,
     ),
   );
+}
+function renderDigest(report) {
+  const box = $("digest");
+  box.hidden = false;
+  box.append(
+    node("p", "每日回顾", "eyebrow"),
+    node("h2", profileName(selected) + " 的一天"),
+  );
+  const a = report.analysis || {};
+  if (a.summary) box.append(node("p", a.summary));
+  const facts = node("details");
+  facts.append(node("summary", "记录明细与分析依据"));
+  for (const session of report.sleepSessions || [])
+    facts.append(
+      node(
+        "p",
+        (session.kind === "nap" ? "小睡" : "主睡眠") +
+          " · " +
+          session.start.replace("T", " ") +
+          " 至 " +
+          session.end.replace("T", " "),
+      ),
+    );
+  for (const [key, label] of Object.entries({
+    nutrition: "饮食",
+    activity: "活动与恢复",
+    sleep: "睡眠",
+    adaptation: "调整",
+  }))
+    if (a.reasons?.[key])
+      facts.append(node("p", label + " · " + a.reasons[key]));
+  if (report.energyExpenditure?.evidence)
+    facts.append(node("p", report.energyExpenditure.evidence));
+  for (const [key, label] of Object.entries(names)) {
+    const foods = report.mealEnergy?.find((x) => x.kind === key)?.result?.foods;
+    const list = foods?.length
+      ? foods
+      : a.meals?.find((x) => x.meal === key)?.foods;
+    if (list?.length) box.append(node("p", label + " · " + list.join("、")));
+  }
+  if (facts.childElementCount > 1) box.append(facts);
+  if (report.period === "on") box.append(node("p", "生理期"));
+  const plan = report.nextDay || {};
+  const detail = node("details");
+  detail.append(node("summary", "次日安排与食材"));
+  for (const meal of plan.meals || []) {
+    detail.append(
+      node("h3", meal.name),
+      node(
+        "p",
+        (meal.ingredients || [])
+          .map(
+            (x) =>
+              x.name +
+              (Number.isFinite(x.gramsForFour)
+                ? " " + x.gramsForFour + "g（四人）"
+                : ""),
+          )
+          .join("、"),
+      ),
+      node("p", meal.steps),
+    );
+  }
+  for (const item of [plan.activity, plan.sleep, plan.adaptation])
+    if (item) detail.append(node("p", item));
+  if (detail.childElementCount > 1) box.append(detail);
 }
 function paint() {
   const date = $("day").value,
@@ -312,39 +375,9 @@ function paint() {
     ? "可以观察本人趋势。读数下降不等于全是脂肪，读数上涨也不能单独判定变胖。"
     : "历史正在积累，两个窗口各有至少3个记录日后再展示变化比较；不会因此扣分。";
   $("trendMethod").textContent = trend.method;
-  $("send").disabled = !report || !agentAvailable;
-  void capability();
-}
-const agentMessages = {
-  available: "官方代理接口已连接 · OpenAI Agents API",
-  permission_required: "当前 API Key 缺少 Agents 接口权限，基础评测仍可查看。",
-  api_unavailable: "当前项目暂未开放代理服务，基础评测仍可查看。",
-  key_invalid: "服务端 API Key 未通过验证。",
-  connection_unavailable: "代理暂时无法连接，基础评测仍可查看。",
-  not_configured: "服务端尚未配置 OpenAI 密钥。",
-};
-async function capability() {
-  if (!user) return;
-  const v = version;
-  $("agentState").textContent = "正在检查代理接口…";
-  try {
-    const r = await sb.functions.invoke("assessment-agent", {
-      body: { action: "capabilities" },
-    });
-    if (v !== version) return;
-    const data = r.data;
-    agentAvailable = !r.error && data?.state === "available";
-    $("agentState").textContent =
-      agentMessages[data?.state] || "代理暂时无法连接，基础评测仍可查看。";
-    $("send").disabled =
-      !agentAvailable ||
-      !reports.some(
-        (r) => r.member === selected && r.day === $("day").value && r.report,
-      );
-  } catch {
-    if (v === version)
-      $("agentState").textContent = agentMessages.connection_unavailable;
-  }
+  $("chatLink").href =
+    "assistant.html?" + new URLSearchParams({ day: date, member: selected });
+  if (report) renderDigest(report);
 }
 async function load() {
   const v = ++version,
@@ -403,55 +436,6 @@ $("day").onchange = () => {
   selectLatest = false;
   void load();
 };
-$("ask").onsubmit = async (event) => {
-  event.preventDefault();
-  if (!agentAvailable || !user) return;
-  const question = $("question").value.trim();
-  if (!question) return;
-  const v = ++chatVersion,
-    owner = user.id,
-    member = selected,
-    date = $("day").value;
-  $("send").disabled = true;
-  const conversation = $("conversation");
-  conversation.append(node("div", question, "message user"));
-  const answer = node(
-    "div",
-    "正在结合这一天与近期的记录分析…",
-    "message assistant",
-  );
-  conversation.append(answer);
-  try {
-    const r = await sb.functions.invoke("assessment-agent", {
-      body: { day: date, member, question },
-    });
-    if (v !== chatVersion || owner !== user?.id) return;
-    if (r.error) throw Error("connection");
-    const d = r.data;
-    answer.textContent =
-      d?.state === "ready"
-        ? d.answer
-        : {
-            budget_unavailable:
-              "当前AI预算或次数已达到限制，计算与已保存报告仍可查看。",
-            no_report: "这一天还没有已保存日报。",
-            permission_required: "当前密钥缺少 Agents 接口权限。",
-            provider_limit: "API额度或调用限额暂不可用。",
-            incomplete_response: "本次代理未完成回答，已有记录未受影响。",
-          }[d?.state] || "本次未取得代理回答，记录未受影响。";
-    if (d?.state === "ready") $("question").value = "";
-  } catch {
-    if (v === chatVersion)
-      answer.textContent = "暂时没有取得回答，请稍后重试。";
-  } finally {
-    if (v === chatVersion) $("send").disabled = !agentAvailable;
-  }
-};
-for (const button of document.querySelectorAll("[data-question]"))
-  button.onclick = () => {
-    $("question").value = button.dataset.question;
-    $("question").focus();
-  };
 for (const r of scienceReferences) {
   const article = node("article", null, "reference"),
     a = node("a", r.title);
@@ -505,7 +489,16 @@ async function boot() {
   paintMembers();
   await load();
 }
-sb.auth.onAuthStateChange?.((event) => {
+sb.auth.onAuthStateChange?.((event, session) => {
+  if (event === "SIGNED_IN" && session?.user?.id !== user?.id) {
+    ++version;
+    user = null;
+    profiles = [];
+    reset();
+    $("members").replaceChildren();
+    setTimeout(() => void boot(), 0);
+    return;
+  }
   if (event === "SIGNED_OUT") {
     ++version;
     user = null;
