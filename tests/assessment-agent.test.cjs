@@ -563,3 +563,35 @@ test("calling the cat alone does not revive an unrelated joke", async () => {
   const room = { messages: [], callbacks: [{ seq: 1, body: "乐乐，养你个傻猫" }] };
   assert.equal(roomTurn(room, "男方", "@乐乐 你喜欢下雨吗").context.oldJoke, undefined);
 });
+test("mediation follows speakers and corrections, not the cat's earlier guesses", async () => {
+  const { roomTurn } = await handler;
+  const messages = [
+    { speaker: "女方", body: "评评理，我说他唱歌跑调。" },
+    { speaker: "助手", body: "他大喊了。" },
+    { speaker: "男方", body: "我声音很小。" },
+  ];
+  const room = { messages, callbacks: [{ body: "哈哈旧梗" }] };
+  const run = (q, who = "女方") => roomTurn(room, who, q);
+  assert.equal(run("哈哈哈哈").mode, "quiet");
+  assert.equal(run("他很严肃").mode, "mediate");
+  const next = run("我再说一遍，声音很小", "男方");
+  assert.equal(next.mode, "mediate");
+  assert.deepEqual(next.context.messages.map(r => r.relation), ["伴侣", "当前提问者"]);
+  assert.doesNotMatch(JSON.stringify(next.context), /大喊|旧梗/);
+  assert.equal(run("换个话题").mode, "improv");
+  messages.push({ speaker: "女方", body: "不评了" });
+  assert.notEqual(run("乐乐来怼我").mode, "mediate");
+  assert.equal(run("刚才那事谁的问题").context.messages[0].body, messages[0].body);
+});
+test("direct dispute requests reach the model without comedy instructions", async () => {
+  const { createAssessmentAgentHandler } = await handler;
+  const s = setup({ stream: true });
+  await createAssessmentAgentHandler(s)(new Request("https://synthetic.invalid", {
+    method: "POST", headers: { "x-report-worker-key": "synthetic" },
+    body: JSON.stringify({action: "diagnostic", scenario: "mediation"}),
+  }));
+  assert.match(s.body.agent.instructions, /区分起因/);
+  assert.doesNotMatch(s.body.agent.instructions, /积极插话|互损|补刀/);
+  assert.equal(s.body.agent.text.verbosity, "medium");
+  assert.equal(JSON.parse(s.body.input).room.messages.length, 3);
+});
