@@ -32,6 +32,12 @@
         <div id="roomLog" role="log"></div>
       </section>
       <footer>
+        <button id="roomReconnect" hidden>重新连接</button>
+        <button id="mentionJump" hidden></button>
+        <div id="mentionMenu" hidden>
+          <button id="mentionOther"></button
+          ><button id="mentionCat">@助手</button>
+        </div>
         <small id="roomStatus" role="status"></small>
         <form id="roomForm">
           <button type="button" id="callCat" aria-label="呼叫助手">
@@ -49,7 +55,10 @@
             aria-label="群消息"
             placeholder="说点什么，点猫 @助手"
           ></textarea>
-          <button id="roomSend" disabled aria-label="发到群里">↑</button>
+          <button id="mention" type="button" aria-label="提及成员">@</button
+          ><button type="submit" id="roomSend" disabled aria-label="发到群里">
+            ↑
+          </button>
         </form>
         <small>仅你俩可见 · 猫会用 OpenAI 读取群消息并主动接话</small>
       </footer>
@@ -186,6 +195,7 @@
         <small>使用 OpenAI 共用预算，回答仅供参考。</small>
       </dialog>
     </main>
+    <script defer src="assets/third-party/supabase-js/supabase.js"></script>
     <script type="module" src="assistant.mjs"></script>
   </body>
 </html>

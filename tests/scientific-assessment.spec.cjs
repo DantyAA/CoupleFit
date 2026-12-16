@@ -1,7 +1,22 @@
 const { test, expect } = require("@playwright/test");
 const sdk = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
 const fixture = `export function createClient(){window.agentCalls=[];const report={sleep:8,sleepSessions:[{kind:'night',start:'2026-12-14T23:00',end:'2026-12-15T06:30'},{kind:'nap',start:'2026-12-15T13:00',end:'2026-12-15T13:30'}],measurement:{weight:65,unit:'kg',bodyFat:25},mealRecordStatus:Object.fromEntries(['breakfast','lunch','dinner'].map(k=>[k,{hasNotes:true}])),mealEnergy:['breakfast','lunch','dinner'].map(kind=>({kind,result:{minKcal:400,maxKcal:500}})),energyExpenditure:{mode:'split',naturalMin:1800,naturalMax:1900,exerciseMin:100,exerciseMax:150}};return {auth:{getSession:async()=>({data:{session:{user:{id:'synthetic'}}}}),onAuthStateChange:cb=>{window.authEvent=cb}},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'男方'}})})})}),rpc:async(name,args)=>({data:name==='cf_pair_profiles'?[{role:'女方',name:'小桃',avatar:'female'},{role:'男方',name:'阿森',avatar:'male'}]:args?.p_month==='2026-12-01'?['女方','男方'].flatMap(member=>['2026-12-02','2026-12-03','2026-12-04','2026-12-10','2026-12-11','2026-12-15'].map(day=>({day,member,report:{...report,measurement:{...report.measurement,weight:day<'2026-12-09'?66:65},period:day==='2026-12-11'?'on':'off'}}))):[]}),functions:{invoke:async(name,args)=>{window.agentCalls.push(args.body);return {data:args.body.action==='capabilities'?{state:window.mockAgentState||'available'}:{state:'ready',answer:'合成回答：<img src=x onerror=alert(1)> 不作为HTML执行。'}}}}};}`;
+async function localSdk(page, body) {
+  await page.route("**/assets/third-party/supabase-js/supabase.js", (r) =>
+    r.fulfill({
+      contentType: "text/javascript",
+      body:
+        body
+          .replace("export function createClient", "function createClient")
+          .replace(
+            "rpc:async(name,args)=>",
+            "rpc:async(name,args)=>name==='cf_room_open'?{data:{role:'男方',rows:window.roomRpc?.({p_after:0}).data||[]}}:name==='cf_room_ping'?{data:true}:",
+          ) + ";window.supabase={createClient};",
+    }),
+  );
+}
 async function open(page, permission) {
+  await localSdk(page, fixture);
   await page.route(sdk, (r) =>
     r.fulfill({ contentType: "text/javascript", body: fixture }),
   );
@@ -100,6 +115,7 @@ test("private chat automatically resumes, switches, and deletes without manual m
       };
     };
   });
+  await localSdk(page, body);
   await page.route(sdk, (r) =>
     r.fulfill({ contentType: "text/javascript", body }),
   );
@@ -164,6 +180,7 @@ test("relay preview sends only the intended message, once", async ({
     "rpc:async(name,args)=>(",
     "rpc:async(name,args)=>name==='cf_relay'?(window.relay=args,{data:'receipt'}):(",
   );
+  await localSdk(page, body);
   await page.route(sdk, (r) =>
     r.fulfill({ contentType: "text/javascript", body }),
   );
@@ -213,6 +230,7 @@ test("room opens first, shows partner and cat, keeps private history separate", 
       return { data: rows.filter((r) => r.seq > args.p_after) };
     };
   });
+  await localSdk(page, body);
   await page.route(sdk, (r) =>
     r.fulfill({ contentType: "text/javascript", body }),
   );
@@ -236,4 +254,92 @@ test("room opens first, shows partner and cat, keeps private history separate", 
   await page.locator(".soloLink").click();
   await expect(page.locator("#solo")).toBeVisible();
   await expect(page.locator("#room")).toBeHidden();
+});
+test("send before profile download, mention, live badge, retry after failure with same nonce", async ({
+  page,
+}) => {
+  await localSdk(
+    page,
+    fixture.replace(
+      "rpc:async(name,args)=>(",
+      "rpc:async(name,args)=>name==='cf_pair_profiles'?new Promise(()=>{}):name==='cf_room'?window.roomRpc(args):(",
+    ),
+  );
+  await page.addInitScript(() => {
+    window.pending = [];
+    Object.defineProperty(crypto, "randomUUID", { value: undefined });
+    window.roomRpc = (args) => {
+      if (args.p_body) {
+        window.pending.push(args);
+        return window.pending.length === 1
+          ? { error: { code: "offline" } }
+          : { data: 2 };
+      }
+      return {
+        data: args.p_after
+          ? []
+          : [
+              {
+                seq: 1,
+                speaker: "女方",
+                created_at: new Date().toISOString(),
+                body: "@男方 你好",
+              },
+            ],
+      };
+    };
+  });
+  await page.goto("/assistant.html");
+  await expect(page.locator("#roomNames")).toContainText("女方 · 在线");
+  await page.locator("#mentionJump").click();
+  await page.locator("#mention").click();
+  await page.locator("#mentionOther").click();
+  await page.locator("#roomText").pressSequentially("hi");
+  await page.locator("#roomSend").click();
+  await expect(page.locator("#roomText")).toHaveValue("@女方 hi");
+  await page.locator("#roomSend").click();
+  await expect(page.locator("#roomText")).toHaveValue("");
+  const sent = await page.evaluate(() => window.pending);
+  expect(sent[0]).toEqual(sent[1]);
+  await expect
+    .poll(() => page.evaluate(() => window.agentCalls.at(-1)))
+    .toEqual({ action: "room", seq: 2 });
+});
+test("actual bundled SDK opens room with one request and sends through PostgREST", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "sb-uaedhyqvaiazpvfsixqg-auth-token",
+      JSON.stringify({
+        access_token: "synthetic",
+        refresh_token: "synthetic",
+        expires_at: Math.floor(Date.now() / 1000) + 3600,
+        user: { id: "synthetic" },
+      }),
+    ),
+  );
+  await page.routeWebSocket(/supabase/, () => {});
+  let submitted = false;
+  await page.route("https://*.supabase.co/**", async (r) => {
+    const path = new URL(r.request().url()).pathname.split("/").pop();
+    const payload = r.request().postDataJSON() || {};
+    if (path === "cf_room" && payload.p_body === "hello") submitted = true;
+    await r.fulfill({
+      json:
+        path === "cf_room_open"
+          ? { role: "女方", rows: [] }
+          : path === "cf_room_ping"
+            ? false
+            : path === "cf_room" && payload.p_body
+              ? 1
+              : [],
+    });
+  });
+  await page.goto("/assistant.html");
+  await expect(page.locator("#roomSend")).toBeEnabled();
+  await page.locator("#roomText").fill("hello");
+  await page.locator("#roomSend").click();
+  await expect(page.locator("#roomText")).toHaveValue("");
+  expect(submitted).toBe(true);
 });
