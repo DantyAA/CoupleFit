@@ -28,7 +28,7 @@ test('DeepSeek uses its own key, official Responses endpoint and the same report
   const call=f.events.find(e=>e.name==='model');
   assert.equal(call.url,provider==='deepseek'?'https://api.deepseek.com/responses':'https://api.openai.com/v1/responses');
   assert.equal(call.authorization,'Bearer synthetic-'+provider);
-  assert.equal(call.body.model,provider==='deepseek'?'deepseek-v4-pro':'gpt-4.1-mini');
+  assert.equal(call.body.model,provider==='deepseek'?'deepseek-v4-pro':'gpt-6-luna');
   assert.equal(call.body.input[0].content.some(p=>p.type==='input_image'),false);
   assert.equal(call.body.text.format.strict,true);
  }

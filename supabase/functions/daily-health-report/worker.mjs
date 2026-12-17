@@ -6,7 +6,7 @@ function createReportHandler({ client, env, fetcher = fetch }) {
   const provider = ["openai", "deepseek"].includes(selectedProvider) ? selectedProvider : "unsupported";
   // Official compatible APIs only. Never reuse one provider's key at another host.
   const config = {
-    openai: { key: "OPENAI_API_KEY", model: "gpt-4.1-mini", endpoint: "https://api.openai.com/v1/responses" },
+    openai: { key: "OPENAI_API_KEY", model: "gpt-6-luna", endpoint: "https://api.openai.com/v1/responses" },
     deepseek: { key: "DEEPSEEK_API_KEY", model: "deepseek-flash", endpoint: "https://api.deepseek.com/responses" }
   }[provider];
   const model = env(provider === "deepseek" ? "DEEPSEEK_REPORT_MODEL" : "DAILY_REPORT_MODEL") || config?.model;
@@ -80,10 +80,10 @@ function createReportHandler({ client, env, fetcher = fetch }) {
       if (input.mode === "diagnostic") {
         const lease = await rpc("cf_daily_report_diagnostic_claim");
         if (!lease || !await rpc("cf_ai_reserve",{p_lease:lease})) return json({ state: "budget_or_disabled" }, 429);
-        const response = await fetcher(config.endpoint, { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, signal: AbortSignal.timeout(45e3), body: JSON.stringify({ model: config.model, store: false, ...(provider==="deepseek"?{reasoning:{effort:"none"}}:{}), max_output_tokens: 512, input: [{role:"user", content:[{type:"input_text", text:"Read the large number in this synthetic test card. Return it as number; if unreadable return -1. Do not guess."},{type:"input_image", image_url:diagnosticImage, detail:"high"}]}], text: { format: { type: "json_schema", name: "synthetic_check", strict: true, schema: { type: "object", properties: { number: { type: "integer" } }, required: ["number"], additionalProperties: false } } } }) });
+        const response = await fetcher(config.endpoint, { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, signal: AbortSignal.timeout(45e3), body: JSON.stringify({ model: config.model, store: false, reasoning:{effort:"none"}, max_output_tokens: 512, input: [{role:"user", content:[{type:"input_text", text:"Read the large number in this synthetic test card. Return it as number; if unreadable return -1. Do not guess."},{type:"input_image", image_url:diagnosticImage, detail:"high"}]}], text: { format: { type: "json_schema", name: "synthetic_check", strict: true, schema: { type: "object", properties: { number: { type: "integer" } }, required: ["number"], additionalProperties: false } } } }) });
         if (!response.ok) return json({ state: "provider_error", status: response.status, code: (await providerError(response)).code }, 502);
         const value = await response.json();
-        await rpc("cf_ai_settle",{p_lease:lease,p_input:value.usage?.input_tokens??null,p_output:value.usage?.output_tokens??null});
+        await rpc(provider==="openai"?"cf_ai_settle_luna":"cf_ai_settle",{p_lease:lease,p_input:value.usage?.input_tokens??null,p_output:value.usage?.output_tokens??null,...(provider==="openai"?{p_cached:value.usage?.input_tokens_details?.cached_tokens??0}:{})});
         const text = value.output?.flatMap((i) => i.content || []).filter((p) => p.type === "output_text").map((p) => p.text).join("");
         const ok = value.status === "completed" && JSON.parse(text || "null")?.number === 42;
         await client.from("cf_daily_ai_attempts").update({ input_tokens: value.usage?.input_tokens || 0, output_tokens: value.usage?.output_tokens || 0, response_id: value.id }).eq("lease", lease);
@@ -108,13 +108,13 @@ function createReportHandler({ client, env, fetcher = fetch }) {
         });
         content.push(...scale);
         stage = "provider";
-        const response = await fetcher(config.endpoint, { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, signal: AbortSignal.timeout(9e4), body: JSON.stringify({ model:reportModel, store: false, ...(provider==="deepseek"?{reasoning:{effort:"none"}}:{}), max_output_tokens: 3500, instructions: systemPrompt, input: [{ role: "user", content }], text: { format: { type: "json_schema", name: "couplefit_daily_report", strict: true, schema: reportSchema } } }) });
+        const response = await fetcher(config.endpoint, { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, signal: AbortSignal.timeout(9e4), body: JSON.stringify({ model:reportModel, store: false, reasoning:{effort:"none"}, max_output_tokens: 3500, instructions: systemPrompt, input: [{ role: "user", content }], text: { format: { type: "json_schema", name: "couplefit_daily_report", strict: true, schema: reportSchema } } }) });
         if (!response.ok) {
           const failure = await providerError(response);
           throw Object.assign(Error(failure.jobCode), { retry: failure.retry });
         }
         const body = await response.json();
-        await rpc(reportModel==="deepseek-v4-pro"?"cf_ai_settle_report_pro":"cf_ai_settle",{p_lease:job.lease,p_input:body.usage?.input_tokens??null,p_output:body.usage?.output_tokens??null});
+        await rpc(reportModel==="gpt-6-luna"?"cf_ai_settle_luna":reportModel==="deepseek-v4-pro"?"cf_ai_settle_report_pro":"cf_ai_settle",{p_lease:job.lease,p_input:body.usage?.input_tokens??null,p_output:body.usage?.output_tokens??null,...(reportModel==="gpt-6-luna"?{p_cached:body.usage?.input_tokens_details?.cached_tokens??0}:{})});
         if (body.status !== "completed") throw Object.assign(Error("incomplete_response"), { retry: false });
         const output = body.output?.flatMap((item) => item.content || []).filter((part) => part.type === "output_text").map((part) => part.text).join("");
         stage = "analysis";
