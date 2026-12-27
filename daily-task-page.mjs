@@ -1,3 +1,4 @@
+import {weekDays,activitySummary} from './energy-diary.mjs';
 import {createJournalCalendar} from './journal-calendar.mjs';
 import {previousScoreMonth} from './daily-score.mjs';
 import {setHistoryEnergyBackend} from './daily-energy-history.mjs';
@@ -22,7 +23,7 @@ const historyPanel=get('pairRecordResults');
 let backend, current, celebrationTimer, editVersion=0, loadVersion=0, pending=false, accountVersion=0;
 const sleepEditor=createSleepEditor({day:()=>current?.day||shanghaiClock().day,changed:markDraft});
 const photoTypes=['image/jpeg','image/png','image/webp'];
-const groups=Object.entries({...FOOD_ENTRIES,weight:'面对现实 · 体重与体脂截图'}).map(([key,label])=>{
+const groups=Object.entries({...FOOD_ENTRIES,weight:'体重与体脂截图'}).map(([key,label])=>{
   const item=document.createElement(key==='weight'?'div':'details');item.className='task-photo-group';
   item.dataset.kind=key;
   const weight=key==='weight',snack=key==='snack';
@@ -117,7 +118,7 @@ function savedPhotoCard(group,path){
    if(host!==backend||account!==accountVersion)return;
    current=result;paintHome(result);paintSummary(result);setMealFeedbackSnapshot(result);
    const complete=3-evaluateDailyTasks(result.tasks).missing.length;
-   get('taskProgress').textContent=`已保存 ${complete}/3 项必交`;get('taskScore').textContent=`${complete}/3`;
+   get('taskProgress').textContent=`已保存 ${complete}/3 项必交`;get('diaryProgress').textContent=get('taskProgress').textContent+' · 北京时间 23:00 截止';get('taskScore').textContent=`${complete}/3`;
    get('taskScore').parentElement.querySelectorAll('i').forEach((segment,index)=>segment.toggleAttribute('data-filled',index<complete));
    paintPhotoCount(group);get('taskFeedback').textContent='照片已从打卡移除，存储清理会自动重试。';dialog.close();
   }catch(error){if(host===backend&&account===accountVersion)message.textContent=error?.code==='40001'?'照片已被另一设备修改，请关闭后刷新记录。':'未能删除照片，请重试。';}
@@ -228,13 +229,45 @@ function paintTaskProgress(snapshot){
   const {tasks,afterCutoff,day}=snapshot;
   const normalized=evaluateDailyTasks(tasks);
   const complete=afterCutoff&&Number.isInteger(snapshot.todayProgress?.[snapshot.member])?snapshot.todayProgress[snapshot.member]:3-normalized.missing.length;
-  get('taskDate').textContent=homeDate.format(new Date(day+'T00:00:00+08:00'))+(afterCutoff?' · 今日已截止':'');
+  get('taskDate').textContent=day.replaceAll('-','.')+(afterCutoff?' · 截止':'');
   get('taskProgress').textContent=`已保存 ${complete}/3 项必交`;
+  get('diaryProgress').textContent=get('taskProgress').textContent+' · 北京时间 23:00 截止';
   get('taskScore').textContent=`${complete}/3`;
   get('taskScore').parentElement.querySelectorAll('i').forEach((segment,index)=>segment.toggleAttribute('data-filled',index<complete));
 }
 
+let weekRequest=0;
+async function updateActivity(snapshot){
+ const host=backend,seq=++weekRequest,{member,day}=snapshot;
+ const status=get('weekExercise'),link=get('walkHint');
+ const days=weekDays(day);
+ get('checkWeek').replaceChildren(...days.map((d,i)=>{
+   const a=document.createElement(d<day?'a':'span');
+   a.textContent='一二三四五六日'[i];a.setAttribute('aria-label',d);
+   if(d<day){a.href='assessment.html?'+new URLSearchParams({day:d,member});a.target='_blank';a.rel='noopener';}
+   if(d===day)a.setAttribute('aria-current','date');
+   return a;
+ }));
+ link.textContent='查看运动安排 ›';status.textContent='正在读取本周快捷记录…';
+ try{
+  const months=new Set(weekDays(day).filter(d=>d<=day).map(d=>d.slice(0,7)));
+  const rows=(await Promise.all([...months].map(m=>host.records(m)))).flat();
+  if(seq!==weekRequest||host!==backend)return;
+  const summary=activitySummary([{member,day,activity:snapshot.tasks.activity},...rows],member,day);
+  status.textContent='本周快捷记录 · 有氧折合 '+summary.minutes+' / 150 分钟 · 力量 '+summary.strength+' / 2 天';
+  link.textContent=snapshot.afterCutoff?'已截止 · 查看本周运动 ›':snapshot.tasks.activity?.trim()&&!/^(中等强度快走|中等强度骑行|高强度跑步|力量训练) \d+ 分钟$/m.test(snapshot.tasks.activity)?'已记录运动 · 查看本周安排 ›':summary.suggested?'今日可选 · 快走 '+summary.suggested+' 分钟，量力分段 ›':'今日可安排恢复 · 查看运动 ›';
+ }catch{if(seq===weekRequest&&host===backend)status.textContent='本周记录读取失败，仍可填写运动。';}
+}
+get('walkHint').addEventListener('click',event=>{event.preventDefault();get('taskActivity').closest('.task-movement').scrollIntoView({block:'center'});});
+get('addMove').addEventListener('click',()=>{
+ const field=get('taskActivity'),line=get('moveKind').value+' '+get('moveTime').value;
+ const next=[field.value.trim(),line].filter(Boolean).join('\n');
+ if(next.length>field.maxLength){get('taskFeedback').textContent='运动记录已满，请精简后再添加。';return;}
+ field.value=next;field.dispatchEvent(new Event('input',{bubbles:true}));
+ get('taskFeedback').textContent='已加入运动草稿，保存后更新。';
+});
 function paintForm(snapshot){
+  void updateActivity(snapshot);
   const {tasks,afterCutoff,enabled}=snapshot;
   paintTaskProgress(snapshot);
   sleepEditor.set(tasks);
@@ -471,6 +504,7 @@ window.addEventListener('cf-cloud-resumed',()=>{void refresh({form:!checker.data
 window.cfSetDailyTaskBackend=value=>{
   if(value===backend)return;
   historyRecords=[];historyReports=[];historyPrior=[];journalCalendar.reset(value?.role);
+  ++weekRequest;get('diaryProgress').textContent='';get('checkWeek').replaceChildren();get('weekExercise').textContent='';get('walkHint').textContent='查看运动安排 ›';
   setHistoryEnergyBackend(value);setDailyMessageBackend(value);setProfileBackend(value);setMealFeedbackBackend(value);
   photoObserver?.disconnect();photoDialog?.close();backend=value;current=null;++loadVersion;++historyVersion;++accountVersion;++editVersion;
   get('taskFields').disabled=true;

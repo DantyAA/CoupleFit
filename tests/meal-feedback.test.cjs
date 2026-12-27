@@ -15,3 +15,11 @@ test('new saved photos are sent to vision with visual portion estimation even wi
 test('visually ambiguous edible categories still have numeric estimates and a complete total',async()=>{const {validateMeal,mealSchema}=await modulePromise;const result=validateMeal({items:[{name:'synthetic vegetable',portion:'estimated small portion',minKcal:20,maxKcal:55,basis:'common cooked vegetable portion'},{name:'synthetic protein',portion:'estimated small portion',minKcal:40,maxKcal:75,basis:'common cooked protein portion'}],needsInfo:[],minKcal:60,maxKcal:130,advice:''});assert.equal(result.minKcal,60);assert.equal(result.maxKcal,130);assert.equal(mealSchema.properties.items.items.properties.minKcal.type,'integer');assert.equal(mealSchema.properties.needsInfo.maxItems,0);});
 
 test('meal output does not turn uncertainty into a request for more information',async()=>{const {validateMeal}=await modulePromise;const r=validateMeal({items:[{name:'synthetic vegetable',portion:'small portion',minKcal:20,maxKcal:60,basis:'estimated'}],needsInfo:[],minKcal:20,maxKcal:60,advice:'无法判断具体品种，请补充照片。下一餐搭配蛋白质。'});assert.equal(r.advice,'下一餐搭配蛋白质。');});
+
+test('numeric meal macros survive validation, invalid grams cannot spoil calories',async()=>{
+ const {validateMeal,mealSchema}=await modulePromise;
+ assert.ok(mealSchema.required.includes('macros'));
+ const base={items:[{name:'合成食物',portion:'1份',basis:'合成数据',minKcal:120,maxKcal:160}],needsInfo:[],advice:'',minKcal:120,maxKcal:160};
+ assert.equal(validateMeal({...base,macros:{carbs:12,fat:5,protein:10}}).macros.protein,10);
+ assert.equal(validateMeal({...base,macros:{carbs:-1,fat:5,protein:10}}).macros,undefined);
+});
