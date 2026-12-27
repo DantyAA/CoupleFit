@@ -86,7 +86,7 @@ export function energyObservation(report) {
       continue;
     }
     const value = range(result?.minKcal, result?.maxKcal);
-    if (kind === "snack" && !record?.photoCount && !record?.hasNotes && !result)
+    if (kind === "snack" && !record?.photoCount && !record?.hasNotes && !record?.notes && !result)
       continue;
     if (!value) complete = false;
     meals.push({ kind, range: value, skipped: false });
@@ -100,7 +100,7 @@ export function energyObservation(report) {
       : null;
   const e = report?.energyExpenditure;
   const natural = range(e?.naturalMin, e?.naturalMax),
-    exercise = range(e?.exerciseMin, e?.exerciseMax);
+    exercise = range(e?.exerciseMin, e?.exerciseMax) ?? (e?.mode !== 'total' && e?.activityRecorded === false ? [0, 0] : null);
   const total =
     e?.mode === "total"
       ? range(e.totalMin, e.totalMax)

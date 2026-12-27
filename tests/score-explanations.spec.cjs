@@ -27,7 +27,8 @@ test("calendar opens one current report for the selected historical member and d
     "href",
     /assessment.html.*2026-12-08.*member=/,
   );
-  await expect(page.locator(".score-part-detail")).toHaveCount(0);
+  await expect(page.locator(".report-body .score-part-detail")).toHaveCount(8);
   await link.click();
+  await expect(page.locator("#digest .score-part-detail")).toHaveCount(8);
   await expect(page.locator("#day")).toHaveValue("2026-12-08");
 });

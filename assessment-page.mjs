@@ -1,3 +1,5 @@
+import {dailyScore,recentScoreReports} from './daily-score.mjs';
+import {renderScorePanel,renderScoreRules} from './score-details.mjs';
 import { createClient } from "./supabase-client.mjs";
 import {
   energyObservation,
@@ -377,7 +379,13 @@ function paint() {
   $("trendMethod").textContent = trend.method;
   $("chatLink").href =
     "assistant.html?" + new URLSearchParams({ day: date, member: selected });
-  if (report) renderDigest(report);
+  if (!report) {
+    $("digest").hidden=false;
+    $("digest").append(renderScoreRules());
+  } else {
+    renderDigest(report);
+    $("digest").prepend(renderScorePanel(dailyScore({...report,day:date},recentScoreReports(reports,date,selected))));
+  }
 }
 async function load() {
   const v = ++version,

@@ -38,11 +38,11 @@ test('large deficits do not outscore maintenance and missing evidence does not c
  assert.equal(dailyScore(unknown).parts.find(p=>p.label==='减脂能量匹配').points,null);
  assert.equal(dailyScore(unknown).available,18);
 });
-test('existing body weight feeds the energy fallback when watch expenditure is absent',async()=>{
+test('weight alone never creates an energy score',async()=>{
  const {dailyScore}=await scoreModule;
  const row=report(7,1900);
  row.energyExpenditure={mode:'unknown',activityRecorded:false};
- assert.equal(dailyScore(row).parts.find(p=>p.label==='减脂能量匹配').available,8);
+ assert.equal(dailyScore(row).parts.find(p=>p.label==='减脂能量匹配').available,0);
  assert.match(dailyScore(row).parts.find(p=>p.label==='减脂能量匹配').basis,/全天消耗/);
 });
 
@@ -87,4 +87,18 @@ test('deficit tolerance, capped relative exercise and recovery',async()=>{
  assert.equal(exercise(400),13.6);
  assert.equal(exercise(800),exercise(400));
  assert.equal(exercise(0),12);
+});
+
+test('single-domain days stay unranked and trends do not affect execution',async()=>{
+ const {dailyScore}=await scoreModule;
+ assert.equal(dailyScore({sleep:8}).percent,null);
+ const rows=Array.from({length:7},(_,i)=>({...report(7,1700),day:'2026-12-0'+(i+1),measurement:{weight:70,unit:'kg',bodyFat:22}}));
+ const before=dailyScore(rows[6]),after=dailyScore(rows[6],rows.slice(0,6));
+ assert.equal(before.dailyPercent,after.dailyPercent);
+ assert.equal(before.trendPoints,null);
+ assert.equal(after.available,after.dailyMax+55);
+ assert.match(after.parts[0].basis,/初步趋势/);
+ const missing=report(7,1700);
+ missing.mealRecordStatus.snack={notes:'recorded'};
+ assert.equal(dailyScore(missing).percent,null);
 });

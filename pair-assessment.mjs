@@ -25,7 +25,7 @@ function scoreCard(member,record,prior){
   avatar.alt='';
   header.append(avatar,node('h2',displayName(member.member)+(member.mine?' · 我':'')));
   card.append(header);
-  if(!score?.available){
+  if(score?.percent==null){
     card.append(node('p',record?.report?'日报已生成，当前暂无可计算分数；可展开各项查看原因。':'当天的日报评分还未生成。','pair-score-empty'));
     if(score)card.append(renderScoreDetails(score));
     return card;

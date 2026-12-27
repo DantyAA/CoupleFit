@@ -606,3 +606,17 @@ footer {
  .hero h1,.hero > p:not(.eyebrow){max-width:calc(100% - 82px)}
  .hero > img{width:76px;height:76px;right:14px;top:calc(50% - 38px)}
 }
+
+.daily-score-panel {margin-bottom:24px; padding-bottom:20px; border-bottom:1px solid #dbcdb7; overflow-wrap:anywhere}
+.daily-score-panel h3 {font-size:1.35rem; margin:0 0 14px}
+.score-overview {display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px}
+.score-overview>div {display:grid;gap:5px;background:#eef3e9;color:#39553b;border-radius:16px;padding:16px}
+.score-overview>div:nth-child(2) {background:#fbecdf;color:#784a32}
+.score-overview strong {font-size:1.2rem;font-variant-numeric:tabular-nums}
+.daily-score-panel .score-part-detail summary {display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+.score-part-detail summary strong {margin-left:auto;font-variant-numeric:tabular-nums}
+.score-part-detail summary:after {content:'＋'}
+.score-part-detail[open]>summary:after {content:'−'}
+.score-part-explanation h4 {margin:14px 0 4px}
+.daily-score-panel p {line-height:1.65;font-size:.92rem}
+@media(max-width:520px){.score-overview{grid-template-columns:1fr 1fr}.score-overview>div{padding:11px}.score-overview>div:last-child{grid-column:1/-1}.score-overview strong{font-size:1rem}}
