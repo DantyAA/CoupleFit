@@ -35,10 +35,10 @@ begin
  update public.cf_daily_tasks set meal_entries=jsonb_set(meal_entries,'{snack,notes}','"改成两杯咖啡"') where user_id=u and day=t;
  if jsonb_array_length(public.cf_meal_feedback_read(t)->'rows')<>0 then raise exception 'stale estimate displayed';end if;
  if cardinality(public.cf_split_daily_missing(7,'{"breakfast":{"skipped":true},"lunch":{"skipped":true},"dinner":{"skipped":true}}',array['synthetic']))<>0 then raise exception 'optional snack became required';end if;
- -- Track requests without holding funds.
- for n in 1..12 loop
-  if not public.cf_ai_reserve(gen_random_uuid()) then raise exception 'unexpected budget cap';end if;
- end loop;
+ -- ¥30 global cap with ¥4 conservative holds; prior usage is not reset.
+ for n in 1..10 loop perform public.cf_ai_reserve(gen_random_uuid());end loop;
+ if (select sum(amount) from public.cf_ai_spend)>30 then raise exception 'money cap exceeded';end if;
+ if public.cf_ai_reserve(gen_random_uuid()) then raise exception 'budget admitted over cap';end if;
 end $$;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',true);
