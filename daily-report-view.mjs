@@ -1,3 +1,5 @@
+import {dailyScore,recentScoreReports} from './daily-score.mjs';
+import {renderScorePanel} from './score-details.mjs';
 import {
   energyObservation,
   sleepObservation,
@@ -105,6 +107,9 @@ export function renderDailyReport(row, reports = []) {
   link.href =
     "assessment.html?" +
     new URLSearchParams({ day: row.day, member: row.member });
-  root.append(link);
+  const details=element("details");
+  const score=dailyScore({...r,day:row.day},recentScoreReports(reports,row.day,row.member));
+  details.append(element("summary","每日评分明细 · "+score.label),renderScorePanel(score));
+  root.append(details,link);
   return root;
 }

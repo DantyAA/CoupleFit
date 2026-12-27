@@ -1,5 +1,6 @@
-import {energyBalance,energyRange} from './energy-balance.mjs';
+import {energyRange} from './energy-balance.mjs';
 
+import {energyObservation} from './scientific-assessment.mjs';
 const round=value=>Math.round((value+Number.EPSILON)*100)/100;
 export const formatScore=value=>value.toFixed(2);
 const center=([min,max])=>(min+max)/2;
@@ -43,9 +44,15 @@ function bodyParts(report,prior){
     return Number.isFinite(kg)&&kg>=20&&Number.isFinite(fat)&&fat>=1&&fat<=75&&age>=0&&age<14?
       [{kg,fatMass:kg*fat/100,leanMass:kg*(1-fat/100),age}]:[];
   });
-  const recent=samples.filter(x=>x.age<7),previous=samples.filter(x=>x.age>=7);
+  let recent=samples.filter(x=>x.age<7),previous=samples.filter(x=>x.age>=7);
+  let windowLabel='两段7日中值';
+  if(previous.length<3&&samples.length>=6&&samples.some(x=>x.age>=6)){
+    const ordered=[...samples].sort((a,b)=>a.age-b.age);
+    recent=ordered.slice(0,3);previous=ordered.slice(-3);
+    windowLabel='初步趋势（最早与最近各3个有效日中值）';
+  }
   if(recent.length<3||previous.length<3){
-    const note='近7天 '+recent.length+'/3 天，前7天 '+previous.length+'/3 天；使用同日体重和体脂率。';
+    const note='初评需覆盖至少7天、6次有效同日体测，当前 '+samples.length+' 次。双周对比需每周至少3次。'+'近7天 '+recent.length+'/3 天，前7天 '+previous.length+'/3 天；使用同日体重和体脂率。';
     return [part('脂肪量变化',40,null,note),part('去脂体重保持',15,null,note)];
   }
   const weight=median(previous.map(x=>x.kg));
@@ -54,25 +61,17 @@ function bodyParts(report,prior){
   const fatChange=100*(fatBefore-fatNow)/weight,leanLoss=100*(leanBefore-leanNow)/weight;
   return [
     part('脂肪量变化',40,40*clip((fatChange+.25)/.75),
-      '脂肪量 = 体重 × 体脂率。两段7日中值 '+formatScore(fatBefore)+' → '+formatScore(fatNow)+' kg；变化 ÷ 前期体重中值 '+formatScore(weight)+' kg ≈ '+formatScore(fatChange)+'%。得分 = 40 × clamp((变化百分数 + 0.25) ÷ 0.75, 0, 1)，超过计分区间后不加分。'),
+      '脂肪量 = 体重 × 体脂率。'+windowLabel+' '+formatScore(fatBefore)+' → '+formatScore(fatNow)+' kg；变化 ÷ 前期体重中值 '+formatScore(weight)+' kg ≈ '+formatScore(fatChange)+'%。得分 = 40 × clamp((变化百分数 + 0.25) ÷ 0.75, 0, 1)，超过计分区间后不加分。'),
     part('去脂体重保持',15,15*clip(1-Math.max(0,leanLoss-.15)/.6),
-      '去脂体重 = 体重 − 估算脂肪量。两段7日中值 '+formatScore(leanBefore)+' → '+formatScore(leanNow)+' kg；下降约占前期体重 '+formatScore(leanLoss)+'%。得分 = 15 × clamp(1 − max(0, 下降百分数 − 0.15) ÷ 0.60, 0, 1)。去脂体重包含水分。')
+      '去脂体重 = 体重 − 估算脂肪量。'+windowLabel+' '+formatScore(leanBefore)+' → '+formatScore(leanNow)+' kg；下降约占前期体重 '+formatScore(leanLoss)+'%。得分 = 15 × clamp(1 − max(0, 下降百分数 − 0.15) ÷ 0.60, 0, 1)。去脂体重包含水分。')
   ];
 }
 
 export function dailyScore(report,prior=[]){
   if(!report)return null;
-  const saved=report.mealEnergy||[];
-  const records={...report.mealRecordStatus};
-  for(const {kind,result} of saved)if(!records[kind]&&result)records[kind]={hasNotes:true};
-  const measurement=report.measurement;
-  const measuredWeight=Number.isFinite(measurement?.weight)&&['kg','jin'].includes(measurement?.unit)
-    ?measurement.weight*(measurement.unit==='jin'?.5:1):null;
-  const estimate={...report.energyExpenditure};
-  estimate.weightKg??=measuredWeight;
-  const energy=energyBalance(records,saved.map(meal=>({...meal,member:undefined,status:'ready'})),undefined,new Set(),estimate);
-  const expenditure=energy.total??energy.natural;
-  const ratio=energy.complete&&expenditure&&center(expenditure)>0?center(energy.intake)/center(expenditure):null;
+  const energy=energyObservation(report);
+  const expenditure=energy.total;
+  const ratio=energy.complete&&energy.intake&&expenditure&&center(expenditure)>0?center(energy.intake)/center(expenditure):null;
   const outside=ratio===null?null:Math.max(.80-ratio,ratio-.95,0);
   const judgment=report.analysis?.judgment;
   const aiPart=(key,label,max,missing)=>{
@@ -94,11 +93,11 @@ export function dailyScore(report,prior=[]){
       activity.basis=explanation+' 运动与恢复质量 = '+formatScore(judgment.activity.score)+' ÷ 100 × 7。两项相加，与单按恢复和训练质量计分的 '+formatScore(recovery)+' 分取较高值，避免轻运动反而减分。AI 依据：'+judgment.activity.basis;
     }
   }
-  const sleepHistory=prior.filter(row=>!row.day||Date.parse(report.day+'T00:00:00Z')-Date.parse(row.day+'T00:00:00Z')<=7*86400000);
+  const sleepHistory=prior.filter(row=>!row.day||(row.day<report.day&&Date.parse(report.day+'T00:00:00Z')-Date.parse(row.day+'T00:00:00Z')<=7*86400000));
   const parts=[
     ...bodyParts(report,prior),
-    part('减脂能量匹配',8,outside===null?null:8*clip(1-outside/(ratio < .80 ? .40 : .30)),outside===null?'完整摄入或消耗估算尚未就绪。':
-      `摄入 ${energyRange(energy.intake)}，${energy.total?'全天':'日常'}消耗 ${energyRange(expenditure)}。中值比 = ${formatScore(center(energy.intake))} ÷ ${formatScore(center(expenditure))} × 100% ≈ ${formatScore(ratio*100)}%。游戏满分区间为估算缺口 5%–20%，不作为个人饮食目标。偏离 = max(80 − 中值比, 中值比 − 95, 0) ≈ ${formatScore(outside*100)} 个百分点；得分 = 8 × max(0, 1 − 偏离 ÷ ${ratio<.80?40:30})${energy.total?'':'，运动未计入总消耗'}。`),
+    part('减脂能量匹配',8,outside===null?null:8*clip(1-outside/(ratio < .80 ? .40 : .30)),outside===null?'需完整三餐和已记录的加餐热量、全天消耗。只凭体重或部分运动记录不推算全天缺口。':
+      `摄入 ${energyRange(energy.intake)}，${energy.total?'全天':'日常'}消耗 ${energyRange(expenditure)}。中值比 = ${formatScore(center(energy.intake))} ÷ ${formatScore(center(expenditure))} × 100% ≈ ${formatScore(ratio*100)}%。估算缺口率 ${formatScore((1-ratio)*100)}%。比赛满分区间为估算缺口 5%–20%，不作为个人饮食目标。偏离 = max(80 − 中值比, 中值比 − 95, 0) ≈ ${formatScore(outside*100)} 个百分点；得分 = 8 × max(0, 1 − 偏离 ÷ ${ratio<.80?40:30})${energy.total?'':'，运动未计入总消耗'}。`),
     aiPart('nutrition','摄入与营养质量',12,'需要基于实际三餐的 AI 判断。'),
     ...sleepParts(report,sleepHistory),
     activity
@@ -106,9 +105,16 @@ export function dailyScore(report,prior=[]){
   const available=parts.reduce((sum,item)=>sum+item.available,0);
   const points=round(parts.reduce((sum,item)=>sum+(item.points??0),0));
   const formula=parts.filter(item=>item.points!==null).map(item=>formatScore(item.points)).join(' + ')+' = '+formatScore(points)+' 分';
-  const percent=available?round(points/available*100):null;
-  const normalization=available?`${formatScore(points)} ÷ ${available} × 100 = ${formatScore(percent)} 分`:'';
-  return {parts,available,points,percent,formula,normalization,label:available?`${formatScore(percent)}/100`:'暂无参考分'};
+  const daily=parts.slice(2);
+  const dailyMax=daily.reduce((sum,item)=>sum+item.available,0);
+  const dailyPoints=round(daily.reduce((sum,item)=>sum+(item.points??0),0));
+  const trendPoints=parts[0].available?round(parts[0].points+parts[1].points):null;
+  const hasEnergy=parts[2].points!==null;
+  const enough=hasEnergy&&dailyMax>=23;
+  const dailyPercent=enough?round(dailyPoints/dailyMax*100):null;
+  const percent=enough?round(points/available*100):null;
+  const normalization=enough?`${formatScore(points)} ÷ ${available} × 100 = ${formatScore(percent)} 分`:'';
+  return {parts,available,points,percent,formula,normalization,dailyMax,dailyPoints,dailyPercent,trendPoints,hasEnergy,label:enough?`${formatScore(percent)}/100`:'暂无参考分'};
 }
 
 export function recentScoreReports(rows,day,member){

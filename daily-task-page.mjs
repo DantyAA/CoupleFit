@@ -206,7 +206,7 @@ function memberAvatar(member,size=40){
 }
 function paintSummary({summaries,enabled,ai}){
   get('taskMonthStatus').textContent=!enabled?'两人完成身份绑定后开始统计。':ai?.enabled===false?'自动日报目前暂停，原始资料保留，可展开服务状态查看。':!summaries.length?'本月暂无可展示的汇总，已保存内容仍可在记录页查看。':'';
-  get('taskServiceStatus').textContent=ai?`北京时间 23:00 后按已保存打卡生成 AI 日报 · 今日 AI 分析尝试 ${ai.dayCalls}/${ai.dailyLimit} · 本月 ${ai.monthCalls}/${ai.monthlyLimit}（不是保存次数，23:00 前可多次保存）${ai.enabled?'':' · 自动分析暂停'}。失败或待复核时保留原始资料。`:'日报服务状态暂未返回，可在记录页查看每份报告的生成进度。';
+  get('taskServiceStatus').textContent=ai?`北京时间 23:00 后按已保存打卡生成 AI 日报 · 今日 AI 分析尝试 ${ai.dayCalls} 次 · 本月 ${ai.monthCalls} 次（不是保存次数，23:00 前可多次保存）${ai.enabled?'':' · 自动分析暂停'}。失败或待复核时保留原始资料。`:'日报服务状态暂未返回，可在记录页查看每份报告的生成进度。';
   get('taskMonthResults').replaceChildren(...[...summaries].sort((a,b)=>MEMBER_DISPLAY_ORDER.indexOf(a.member)-MEMBER_DISPLAY_ORDER.indexOf(b.member)).map(({member,amount,missingCount,days})=>{
     const section=document.createElement('article');section.className='task-month-member';
     const h=document.createElement('h2');h.append(memberAvatar(member),memberNameNode(member));

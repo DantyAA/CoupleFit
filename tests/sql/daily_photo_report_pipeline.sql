@@ -36,7 +36,7 @@ begin
  perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',true);
  if public.cf_daily_photo_cleanup_list()<>'[]'::jsonb then raise exception 'partner cleanup leak';end if;
  update public.cf_daily_ai_budget set daily_attempt_limit=1;
- if public.cf_daily_report_claim()->>'blocked'<>'budget' then raise exception 'budget bypass';end if;
+ if public.cf_daily_report_claim()->>'blocked'='budget' then raise exception 'legacy cap still applied';end if;
 end $$;
 set local role authenticated;
 do $$begin

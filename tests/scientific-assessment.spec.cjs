@@ -36,6 +36,12 @@ test("scientific page shows real interval calculations, female-first tabs and se
   await expect(page.locator("#members [aria-pressed=true]")).toContainText(
     "阿森",
   );
+  const score=page.locator('#digest .daily-score-panel');
+  await expect(score.locator('.score-rules')).toContainText('运动与恢复');
+  await expect(score.locator('.score-part-detail')).toHaveCount(8);
+  await score.locator('[data-score-part="减脂能量匹配"] summary').click();
+  await expect(score).toContainText('估算缺口率');
+  await expect(score).toContainText('扣分说明');
   await expect(page.locator("#sleepMetrics")).toContainText("8 小时");
   await expect(page.locator("#trendMetrics")).toContainText("-1 kg");
   await expect(page.locator("#references a")).toHaveCount(4);
