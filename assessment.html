@@ -11,7 +11,7 @@
     <script defer src="mobile-viewport.js"></script>
     <title>健康报告 · 假装自律</title>
     <link rel="icon" href="icon.svg" />
-    <link rel="stylesheet" href="assessment-page.css" />
+    <link rel="stylesheet" href="assessment-page.css" /><link rel="stylesheet" href="energy-diary.css" />
   </head>
   <body>
     <a class="skip" href="#observations">跳到评测内容</a>
@@ -26,45 +26,32 @@
           /><span>假装自律<small>两个人的健康报告</small></span></a
         ><a class="back" href="index.html#history">返回手帐 ↗</a>
       </header>
-      <section class="hero">
-        <p class="eyebrow">LITTLE STEPS, REAL EVIDENCE</p>
-        <h1>了解身体，<br />也照顾心情。</h1>
-        <p>看每天的生活，也看慢慢发生的变化。</p>
-        <div class="hero-tags">
-          <span>有来源</span><span>可复算</span><span>两人都能看</span>
-        </div>
-        <img
-          src="assets/ui/meal-cat-head.webp"
-          width="128"
-          height="128"
-          alt="陪你慢慢变好的小猫"
-        />
-      </section>
+
       <div class="toolbar">
         <div id="members" class="members" aria-label="选择成员"></div>
         <label class="date-label"
           >评测日期<input type="date" id="day" min="2026-12-07" /></label
         ><button type="button" id="reload" aria-label="刷新评测">↻</button>
       </div>
-      <p id="status" role="status">正在检查登录状态…</p>
+      <div id="weekSwitch" aria-label="本周日期"></div><p id="status" role="status">正在检查登录状态…</p>
       <p id="freshness" class="subtle"></p>
-      <section id="digest" class="paper" hidden></section>
+
       <div id="observations" tabindex="-1">
         <section class="paper" id="energy">
           <div class="section-title">
             <span class="chapter">01</span>
             <div>
               <p class="eyebrow">DAILY BALANCE</p>
-              <h2>今天的能量账本</h2>
+              <h2>当日热量 · 千卡</h2>
             </div>
             <a href="#sources">依据 ↗</a>
           </div>
-          <div id="energyMetrics" class="metrics"></div>
+          <div id="reportDial"></div><details><summary>查看热量区间 · 千卡</summary><div id="energyMetrics" class="metrics"></div></details>
           <p id="energyNote"></p>
           <details>
             <summary>热量是怎样计算的？</summary>
             <p>
-              已识别三餐和加餐相加得到摄入。全天消耗只采用保存的全天总量，或日常消耗加运动额外消耗，基础代谢不重复相加。
+              圆环表示摄入占全天消耗的比例，营养条表示估算供能占比。缺少营养克数时显示横线。已识别三餐和加餐相加得到摄入。全天消耗只采用保存的全天总量，或日常消耗加运动额外消耗，基础代谢不重复相加。
             </p>
             <p>
               缺口区间 = 消耗下限 − 摄入上限，到消耗上限 −
@@ -81,7 +68,7 @@
           </details>
           <div id="meals" class="meal-list"></div>
         </section>
-        <section class="paper" id="recovery">
+        <section id="digest" class="paper" hidden></section><section class="paper" id="recovery">
           <div class="section-title">
             <span class="chapter">02</span>
             <div>
@@ -149,7 +136,7 @@
       </section>
     </main>
     <nav class="page-nav" aria-label="评测导航">
-      <a href="#energy">能量</a><a href="#trend">趋势</a
+      <a href="#energy">能量</a><a href="#digest">评分</a><a href="#trend">趋势</a
       ><a id="chatLink" href="assistant.html">聊一聊</a
       ><a href="#sources">科学依据</a>
     </nav>

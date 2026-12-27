@@ -1,3 +1,4 @@
+import {paintDiary,foodLines,weekDays} from './energy-diary.mjs';
 import {dailyScore,recentScoreReports} from './daily-score.mjs';
 import {renderScorePanel,renderScoreRules} from './score-details.mjs';
 import { createClient } from "./supabase-client.mjs";
@@ -59,7 +60,7 @@ function metric(parent, label, value, note, highlight = false) {
 }
 function reset() {
   for (const id of [
-    "energyMetrics",
+    "reportDial","weekSwitch","energyMetrics",
     "sleepMetrics",
     "bodyMetrics",
     "trendMetrics",
@@ -219,6 +220,7 @@ function renderDigest(report) {
   if (report.energyExpenditure?.evidence)
     facts.append(node("p", report.energyExpenditure.evidence));
   for (const [key, label] of Object.entries(names)) {
+    if(report.mealEnergy?.some(x=>x.kind===key&&(x.result?.foods?.length||x.result?.items?.length)))continue;
     const foods = report.mealEnergy?.find((x) => x.kind === key)?.result?.foods;
     const list = foods?.length
       ? foods
@@ -265,6 +267,14 @@ function paint() {
     : "";
   const e = energyObservation(report),
     em = $("energyMetrics");
+  weekDays(date).forEach((day,i)=>{
+    const btn=node("button",null);
+    btn.type="button";btn.append(node("span","一二三四五六日"[i]),node("b",Number(day.slice(-2))));
+    btn.disabled=day>today||day<$("day").min;
+    btn.setAttribute("aria-label",day);btn.setAttribute("aria-pressed",String(day===date));
+    btn.onclick=()=>{$("day").value=day;$("day").onchange();};$("weekSwitch").append(btn);
+  });
+  if(report)paintDiary($("reportDial"),e,e.meals.map(m=>({...m,result:report.mealEnergy?.find(x=>x.kind===m.kind)?.result})));
   metric(
     em,
     "已识别摄入",
@@ -302,6 +312,8 @@ function paint() {
         m.skipped ? "已记录未吃" : m.range ? kcal(m.range) : "无已保存分析",
       ),
     );
+    const saved=report?.mealEnergy?.find(x=>x.kind===m.kind)?.result;
+    if(saved&&!m.skipped)r.append(foodLines(saved));
     list.append(r);
   }
   const s = sleepObservation(report);

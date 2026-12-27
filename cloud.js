@@ -1501,7 +1501,7 @@ function connectDailyTaskBackend(owner,account){
   return data;
  };
  publishDailyTaskBackend({
-  role:member.role,
+  role:member.role,diaryOwner:owner,
   feedback:day=>rpc('cf_meal_feedback_read',{p_day:day}),
   async billing(){
    if(!active())throw Error('账号已变化');
