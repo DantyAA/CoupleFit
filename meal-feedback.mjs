@@ -97,7 +97,7 @@ function paint(){
  badge.textContent=!stale&&row?.status==='ready'&&estimate?Math.round((row.result.minKcal+row.result.maxKcal)/2)+' 千卡':source?.skipped?'没吃':saved?(row?.status==='failed'?'分析未完成':row?.status==='ready'?source.photos?.length?'图片待辨认':'文字待估算':'等待分析'):kind==='snack'?'':'待记录';
  if(!backend||!snapshot){panel.hidden=true;continue;}panel.hidden=false;
  if(!stale&&(busy.has(kind)||row?.status==='processing')){badge.textContent='AI 分析中';panel.append(node('p','AI 分析中'));continue;}
- if(stale){panel.append(node('p','本餐已修改。保存后重新分析，旧估算不计入当前合计。'));continue;}
+ if(stale){badge.textContent='待保存';panel.append(node('p','本餐已修改。保存后重新分析，旧估算不计入当前合计。'));continue;}
  if(row?.status==='ready'&&!estimate){panel.append(node('p','正在更新本餐热量估算…'));continue;}
  if(row?.status==='ready'){panel.append(node('strong',estimate?'整餐估算 '+estimate:'暂不能可靠估算热量'),node('p',(row.result.foods||[]).join('、')));breakdown(panel,row.result);if(expanded)panel.querySelector('details')?.setAttribute('open','');}
  else panel.append(node('p',source?.skipped?'如实记录即可，无需识别。':row?.status==='failed'?'识别未成功，记录和图片仍已保存。':saved?'本餐已保存，等待热量估算。':'保存本餐后分析食物与热量，识别只提供估算。'));
@@ -105,10 +105,14 @@ function paint(){
  }
  const ledger=$('dailyEnergyLedger');
  const changed=snapshot&&$('taskActivity')&&$('taskActivity').value.trim()!==(snapshot.tasks?.activity||'').trim();
- if(ledger){const e=energyBalance(energyMeals||snapshot?.tasks?.meals,energyFeedback||rows,snapshot?.member,dirty,energyState==='ready'?energy:null);
+ if(ledger){
+ const meals=snapshot?.tasks?.meals||energyMeals||{};
+ const pending=new Set([...dirty,...busy]);
+ const feedback=(energyFeedback||rows).filter(row=>!pending.has(row.kind));
+ const e=energyBalance(meals,feedback,snapshot?.member,pending,energyState==='ready'?energy:null);
  const parts=Object.keys(FOOD_ENTRIES).flatMap(kind=>{
-  const meal=(energyMeals||snapshot?.tasks?.meals)?.[kind];
-  const r=(energyFeedback||rows).find(x=>x.member===snapshot?.member&&x.kind===kind&&x.status==='ready')?.result;
+  const meal=meals?.[kind];
+  const r=feedback.find(x=>x.member===snapshot?.member&&x.kind===kind&&x.status==='ready')?.result;
   if(kind==='snack'&&!meal?.notes&&!meal?.photos?.length&&!meal?.hasNotes&&!meal?.photoCount&&!r)return [];
   return [{kind,result:r,skipped:!dirty.has(kind)&&meal?.skipped,range:!dirty.has(kind)&&r?.minKcal!=null&&r?.maxKcal!=null?[r.minKcal,r.maxKcal]:null}];
  });
@@ -152,9 +156,9 @@ setInterval(()=>{if(billingVisible())void loadBilling();},60000);
 
 export function markMealFeedbackDirty(kind){dirty.add(kind);paint();}
 function pollMeals(){clearTimeout(mealTimer);if(Date.now()>=mealPollUntil)return;mealTimer=setTimeout(()=>{if(!document.hidden)void load();else pollMeals();},2500);}
-async function load(){const host=backend,v=version,day=snapshot?.day,read=++readVersion;if(!host?.feedback||!day)return;try{const data=await host.feedback(day);if(host!==backend||v!==version||day!==snapshot?.day||read!==readVersion)return;rows=data.rows||[];const completed=rows.filter(row=>{const meal=snapshot.tasks?.meals?.[row.kind];return row.member===snapshot.member&&row.status==='ready'&&meal?.notes&&!meal?.photos?.length&&Number.isFinite(row.result?.minKcal)&&Number.isFinite(row.result?.maxKcal);}).map(row=>row.kind).sort();const key=completed.length?day+':'+completed.join(','):'';if(key!==completedTextMeals){completedTextMeals=key;window.dispatchEvent(new Event('cf-text-meal-progress'));}energyFeedback=null;budget=data.budget;paint();if(rows.some(r=>r.member===snapshot.member&&r.status==='processing')||busy.size)pollMeals();return true;}catch{if(host===backend){if($('mealAiStatus'))$('mealAiStatus').textContent='热量分析状态读取失败，普通保存不受影响。';pollMeals();}}}
+async function load(){const host=backend,v=version,day=snapshot?.day,read=++readVersion;if(!host?.feedback||!day)return;try{const data=await host.feedback(day);if(host!==backend||v!==version||day!==snapshot?.day||read!==readVersion)return;rows=data.rows||[];const completed=rows.filter(row=>{const meal=snapshot.tasks?.meals?.[row.kind];return row.member===snapshot.member&&row.status==='ready'&&meal?.notes&&!meal?.photos?.length&&Number.isFinite(row.result?.minKcal)&&Number.isFinite(row.result?.maxKcal);}).map(row=>row.kind+':'+snapshot.tasks.meals[row.kind].notes).sort();const key=completed.length?day+':'+completed.join(','):'';if(key!==completedTextMeals){completedTextMeals=key;window.dispatchEvent(new Event('cf-text-meal-progress'));}energyFeedback=null;feedbackLoaded=true;budget=data.budget;paint();if(rows.some(r=>r.member===snapshot.member&&r.status==='processing')||busy.size)pollMeals();return true;}catch{if(host===backend){if($('mealAiStatus'))$('mealAiStatus').textContent='热量分析状态读取失败，普通保存不受影响。';pollMeals();}}}
 async function analyze(kind){const host=backend,day=snapshot?.day,v=version;if(!host?.analyzeMeal||!day)return;if(busy.has(kind)){queued.add(kind);return;}busy.add(kind);mealPollUntil=Date.now()+135000;pollMeals();notice='';paint();try{const result=await host.analyzeMeal(day,kind);if(v!==version||host!==backend)return;if(result?.state==='budget')notice='AI 分析已暂停，可在设置查看服务状态。记录仍可保存。';else if(result?.state==='provider_unavailable')notice='AI 服务暂不可用，记录已保存。';await load();if(result?.state==='budget')notice='AI 分析已暂停，可在设置查看服务状态。记录仍可保存。';}catch{if(host===backend){notice='分析请求失败，记录已保存。请检查服务商余额或网络。';await load();}}finally{if(v===version){busy.delete(kind);paint();if(queued.delete(kind))void analyze(kind);}}}
-let energyRevision=0,mealStart;
+let energyRevision=0,mealStart,feedbackLoaded=false;
 export function refreshSavedEnergy(){
  clearTimeout(energyTimer);
  const revision=++energyRevision;
@@ -168,7 +172,7 @@ async function refreshEnergy(revision,analyze=true){
  try{
   const data=await host.energy(day);
   if(!active())return;
-  energyMeals=data?.meals||null;energyFeedback=data?.feedback||null;
+  energyMeals=data?.meals||null;energyFeedback=feedbackLoaded?null:data?.feedback||null;
   energy=data?.result||null;energyState=data?.status||'missing';paint();
   if(energyState==='processing'){
    energyTimer=setTimeout(()=>{if(active())void refreshEnergy(revision,false);},2500);
@@ -191,8 +195,15 @@ async function refreshEnergy(revision,analyze=true){
   }
  }catch{if(active()){energyState='failed';paint();}}
 }
-export async function analyzeSavedMeals(){const v=version;batch=true;clearTimeout(mealStart);try{if(!await load())return;for(const kind of Object.keys(FOOD_ENTRIES)){if(v!==version)return;const source=snapshot?.tasks?.meals?.[kind],row=rows.find(r=>r.member===snapshot?.member&&r.kind===kind);if((!['ready','processing'].includes(row?.status)||(row?.status==='ready'&&row.result?.minKcal==null&&source?.photos?.length&&Number(row.result?.visionVersion||0)<2))&&source&&!source.skipped&&(source.photos?.length||source.notes))await analyze(kind);}}finally{if(v===version){batch=false;}}}
-export function setMealFeedbackSnapshot(value){clearTimeout(mealTimer);mealPollUntil=Date.now()+135000;snapshot=value;energyMeals=null;energyFeedback=null;rows=[];dirty.clear();energy=null;energyState='missing';paint();void load();refreshSavedEnergy();clearTimeout(mealStart);mealStart=setTimeout(()=>{if(!batch)void analyzeSavedMeals();},800);}
+export async function analyzeSavedMeals(changed){
+ // A successful save is authoritative even if a concurrent poll returns stale rows.
+ if(changed){
+  clearTimeout(mealStart);
+  await Promise.all(changed.map(analyze));
+  return;
+ }
+ const v=version;batch=true;clearTimeout(mealStart);try{if(!await load())return;for(const kind of Object.keys(FOOD_ENTRIES)){if(v!==version)return;const source=snapshot?.tasks?.meals?.[kind],row=rows.find(r=>r.member===snapshot?.member&&r.kind===kind);if((!['ready','processing'].includes(row?.status)||(row?.status==='ready'&&row.result?.minKcal==null&&source?.photos?.length&&Number(row.result?.visionVersion||0)<2))&&source&&!source.skipped&&(source.photos?.length||source.notes))await analyze(kind);}}finally{if(v===version){batch=false;}}}
+export function setMealFeedbackSnapshot(value,changed){feedbackLoaded=false;clearTimeout(mealTimer);mealPollUntil=Date.now()+135000;snapshot=value;energyMeals=null;energyFeedback=null;rows=[];dirty.clear();energy=null;energyState='missing';paint();void load();refreshSavedEnergy();clearTimeout(mealStart);if(changed)void analyzeSavedMeals(changed);else mealStart=setTimeout(()=>{if(!batch)void analyzeSavedMeals();},800);}
 export function setMealFeedbackBackend(value){clearTimeout(mealStart);completedTextMeals='';billing=null;billingLastGood=null;billingAt=0;billingBusy=false;clearTimeout(billingTimer);clearTimeout(mealTimer);mealPollUntil=0;clearTimeout(energyTimer);energyMeals=null;energyFeedback=null;energy=null;energyState='missing';energyBusy=false;batch=false;backend=value;loadGoals();snapshot=null;++version;rows=[];budget=null;busy=new Set();dirty=new Set();queued=new Set();notice='';paint();if(billingVisible())void loadBilling();}
 
 // Dismiss the local explanation without changing the calculation or record.

@@ -39,7 +39,15 @@ const groups=Object.entries({...FOOD_ENTRIES,weight:'体重与体脂截图'}).ma
   const input=item.querySelector('input'),note=item.querySelector('p'),description=item.querySelector('textarea'),skip=item.querySelector('button');
   const group={key,label,item,input,note,description,skip,thumbs:item.querySelector('.check-thumbs'),urls:[]};
   input.addEventListener('change',()=>{markDraft();paintPhotoCount(group);if(key!=='weight')markMealFeedbackDirty(key);});
-  description?.addEventListener('input',()=>{paintMealProgress();markMealFeedbackDirty(key);});
+  const onNotes=()=>{
+    if(description.value.trim()&&isSkipped(group)){
+      skip.setAttribute('aria-pressed','false');
+      paintPhotoCount(group);
+    }else paintMealProgress();
+    markMealFeedbackDirty(key);
+  };
+  description?.addEventListener('input',onNotes);
+  description?.addEventListener('change',onNotes);
   skip?.addEventListener('click',()=>{
     markDraft();
     skip.setAttribute('aria-pressed',String(!isSkipped(group)));
@@ -339,6 +347,11 @@ checker.addEventListener('submit',async event=>{
   const meals=Object.fromEntries(groups.filter(group=>group.description).map(group=>[group.key,{
     photos:photosOf(snapshot.tasks,group.key),notes:group.description.value,skipped:isSkipped(group),
   }]));
+  const changedMeals=Object.keys(meals).filter(kind=>{
+    const before=snapshot.tasks.meals?.[kind], meal=meals[kind];
+    if(meal.skipped||!(meal.notes.trim()||meal.photos.length||selected[kind].length))return false;
+    return selected[kind].length>0||before?.skipped||meal.notes.trim()!==(before?.notes||'').trim();
+  });
   let sleepSessions;try{sleepSessions=sleepEditor.value();}catch(error){get('taskFeedback').textContent=error.message;return;}
   const values={sleepSessions,sleep:get('taskSleep').value,meals,weightPhotos:photosOf(snapshot.tasks,'weight'),
     condition:snapshot.tasks.condition,activity:get('taskActivity').value,
@@ -364,13 +377,12 @@ checker.addEventListener('submit',async event=>{
       saveLabel.textContent='保存今日记录';
       if(saved?.day===snapshot.day&&saved.member===snapshot.member&&saved.tasks&&draft===editVersion){
         ++loadVersion;
-        current=saved;paintForm(saved);setMealFeedbackSnapshot(saved);
-        void analyzeSavedMeals();
+        current=saved;paintForm(saved);setMealFeedbackSnapshot(saved,changedMeals);
         void refresh({form:false});
       }else{
+        void analyzeSavedMeals(changedMeals);
         refreshSavedEnergy();
         await refresh({form:draft===editVersion});
-        if(active()&&draft===editVersion)void analyzeSavedMeals();
       }
       if(!historyPanel.closest('[hidden]'))void refreshHistory();
     }

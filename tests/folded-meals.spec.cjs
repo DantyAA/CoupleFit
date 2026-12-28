@@ -78,3 +78,22 @@ test('automatic nutrition plan previews, guards and persists',async({page})=>{
  await expect(page.locator('#checkDial')).toContainText('目标 1627');
  await expect(form.locator('[name=target]')).toHaveValue('62');
 });
+
+test('text only breakfast replaces skipped, recalculates on edit and reuses unchanged totals',async({page})=>{
+ const mock=fixture.replace('minKcal:100,maxKcal:180','minKcal:100*window.healthFixture.analysis,maxKcal:180*window.healthFixture.analysis');
+ await page.route(sdk,r=>r.fulfill({contentType:'text/javascript',body:mock}));
+ await page.clock.setFixedTime(new Date('2026-12-07T02:00:00Z'));
+ await page.goto('/');
+ await page.locator('nav [data-tab=check]').click();
+ const header=page.locator('[data-kind=breakfast]>summary'),note=page.locator('#taskNotes-breakfast');
+ for(const n of [1,2]){
+  if(!await note.isVisible())await header.click();
+  await note.fill('米饭'+n+'碗');
+  await page.locator('#saveDailyTasks').click();
+  await expect(header).toContainText(140*n+' 千卡');
+  await expect(page.locator('#mealEnergyTotal')).toContainText(100*n+'–'+180*n);
+ }
+ await page.locator('#saveDailyTasks').click();
+ await expect(page.locator('#taskFeedback')).toContainText('已保存');
+ expect(await page.evaluate(()=>[window.healthFixture.analysis,window.healthFixture.uploads.length])).toEqual([2,0]);
+});
