@@ -125,3 +125,21 @@ body[data-screen=check] #accountToggle:after{content:'•••';font-size:16px;
 #energy .section-title{display:flex}
 #energy .section-title h2{font-size:15px}
 @media(max-width:360px){.diary-stat span,.diary-ring small{font-size:11px}.diary-bar b{font-size:11px}.diary-bar{font-size:13px}.diary-stat b{font-size:20px}.diary-ring b{font-size:23px}.health-check .task-meal .task-photo-group>summary{gap:8px 3px;padding:13px}}
+
+#diaryGoal>summary{color:#26755f;font-size:14px;font-weight:650;padding:14px 0;cursor:pointer}
+#diaryGoal>summary::after{content:' ⌄'}
+#diaryGoal[open]>summary::after{content:' ⌃'}
+#goalForm .goal-inputs{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 9px}
+#goalForm label{min-width:0;font-size:13px;color:#485461}
+#goalForm .goal-wide{grid-column:1/-1}
+#goalForm :is(input,select){display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:44px;font-size:16px;padding:6px;margin-top:5px;border:1px solid #d4dfdb;border-radius:12px;background:white;color:#283e38}
+#goalForm input[type=date]{font-size:14px;appearance:none}
+#goalPreview{display:grid;gap:6px;background:#eef9f5;color:#285e50;padding:14px;border-radius:16px;font-size:13px;line-height:1.6}
+#goalPreview strong{font-size:20px}
+#goalPreview[data-error=true]{background:#fff4e6;color:#824823}
+#goalForm button{width:100%;background:#277a64;color:white;border:0;border-radius:14px}
+#goalForm button:disabled{opacity:.5}
+#goalForm label,#goalForm :is(input,select){margin-bottom:0;margin-top:0}
+#goalForm label{display:grid;gap:5px;margin:0}
+#goalForm p{margin:10px 0;color:#596770}
+#goalForm select{appearance:none;background:linear-gradient(45deg,transparent 50%,#367460 50%) right 16px center/5px 5px no-repeat,linear-gradient(135deg,#367460 50%,transparent 50%) right 11px center/5px 5px no-repeat,#fff;padding-right:24px}

@@ -55,3 +55,26 @@ test('latest saved workout wins during inference and clearing removes calories',
  await expect(extra).toContainText('0 kcal');
  await expect(page.locator('[data-energy=total]')).toContainText('1700–1900');
 });
+
+test('automatic nutrition plan previews, guards and persists',async({page})=>{
+ await open(page);
+ await page.locator('nav [data-tab=check]').click();
+ await page.locator('#diaryGoal summary').click();
+ const form=page.locator('#goalForm');
+ await form.locator('[name=sex]').selectOption('女');
+ await form.locator('[name=activity]').selectOption('1.375');
+ for(const [name,value] of Object.entries({weight:'65',target:'62',height:'165',age:'30',date:'2026-12-09'}))
+  await form.locator('[name='+name+']').fill(value);
+ await expect(form.locator('button')).toBeDisabled();
+ await expect(page.locator('#goalPreview')).toContainText('延长');
+ await form.locator('[name=date]').fill('2027-03-07');
+ await expect(page.locator('#goalPreview')).toContainText('1627');
+ expect(await form.evaluate(n=>n.scrollWidth-n.clientWidth)).toBeLessThan(2);
+ await form.screenshot({path:test.info().outputPath('goal.png')});
+ await form.locator('button').click();
+ await expect(page.locator('#checkDial')).toContainText('目标 1627');
+ await page.reload();
+ await expect(page.locator('#taskFields')).toBeEnabled();
+ await expect(page.locator('#checkDial')).toContainText('目标 1627');
+ await expect(form.locator('[name=target]')).toHaveValue('62');
+});
