@@ -23,3 +23,21 @@ test('numeric meal macros survive validation, invalid grams cannot spoil calorie
  assert.equal(validateMeal({...base,macros:{carbs:12,fat:5,protein:10}}).macros.protein,10);
  assert.equal(validateMeal({...base,macros:{carbs:-1,fat:5,protein:10}}).macros,undefined);
 });
+
+test('edited text without photos replaces the previous meal',async()=>{
+ const {createMealHandler}=await modulePromise,f=fixture(),rpc=f.client.rpc;
+ f.client.rpc=async(n,a)=>{
+  const r=await rpc(n,a);
+  if(n==='cf_meal_feedback_claim'){
+   r.data.sourceSnapshot=r.data.source;
+   r.data.previous={items:[{name:'旧食物'}]};
+  }
+  return r;
+ };
+ const result=await createMealHandler({...f,env})(f.req());
+ assert.equal((await result.json()).state,'ready');
+ const content=f.calls.find(c=>c.name==='fetch').body.input[0].content;
+ assert.equal(content.length,1);
+ assert.equal(JSON.parse(content[0].text).notes,'合成一杯牛奶');
+ assert.equal(JSON.parse(content[0].text).previous,null);
+});
