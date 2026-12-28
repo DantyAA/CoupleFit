@@ -1,7 +1,8 @@
+import {nutritionPlan} from './nutrition-plan.mjs';
 import {paintDiary,foodLines} from './energy-diary.mjs';
 import {analysisDisclosure} from './analysis-disclosure.mjs';
 import {energyBalance,energyRange} from './energy-balance.mjs';
-import {FOOD_ENTRIES} from './health-daily-tasks.mjs';
+import {FOOD_ENTRIES,shanghaiClock} from './health-daily-tasks.mjs';
 let backend,snapshot,version=0,readVersion=0,rows=[],budget,busy=new Set(),dirty=new Set(),queued=new Set(),notice='',energyMeals=null,energyFeedback=null,energy=null,energyState='missing',energyBusy=false,energyTimer,batch=false,mealTimer,mealPollUntil=0,billing=null,billingLastGood=null,billingAt=0,billingBusy=false,billingTimer;
 let completedTextMeals='';
 const $=id=>document.getElementById(id),node=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n;};
@@ -16,21 +17,61 @@ function breakdown(panel,result){
 }
 let goals={};
 const goalKey=()=>backend?.diaryOwner?'couplefit-diary-'+backend.diaryOwner:null;
+const goalForm=$('goalForm'),goalSummary=$('diaryGoal').querySelector('summary');
+function previewGoal(){
+ const input=Object.fromEntries(new FormData(goalForm));
+ const preview=$('goalPreview'),submit=goalForm.querySelector('button');
+ goalForm.querySelector('small').textContent='';
+ submit.disabled=true;
+ preview.dataset.error='false';
+ if(Object.values(input).some(v=>!v)){
+  preview.textContent='填完后自动显示每日热量和三大营养素。';
+  return;
+ }
+ const start=shanghaiClock().day;
+ const plan=nutritionPlan(input,start);
+ if(plan.error||!goalForm.checkValidity()){
+  preview.dataset.error='true';
+  preview.textContent=plan.error||'请核对输入，体重和身高最多保留一位小数。';
+  return;
+ }
+ const {days,kcal,maintenance,carbs,protein,fat}=plan;
+ const diff=kcal-maintenance;
+ preview.replaceChildren(node('strong','建议每天约 '+kcal+' 千卡'),
+  node('span','碳水 '+carbs+' 克 · 蛋白质 '+protein+' 克 · 脂肪 '+fat+' 克'),
+  node('span',days+' 天 · 维持约 '+maintenance+' 千卡/天'+(diff?' · 每天'+(diff>0?'增加':'减少')+Math.abs(diff)+' 千卡':'')),
+  node('span','静息代谢估算 × 活动系数，按每公斤约 7700 千卡粗算调整量。供能比例为 50% / 20% / 30%，实际进度因人而异。'));
+ submit.disabled=false;
+ return {...plan,input,start};
+}
 function loadGoals(){
  goals={};
  try{if(goalKey())goals=JSON.parse(localStorage.getItem(goalKey()))||{};}catch{}
- const form=$('goalForm');
- form.reset();form.querySelector('small').textContent='';
- for(const input of form.querySelectorAll('input'))input.value=goals[input.name]||'';
+ goalForm.reset();
+ goalForm.elements.sex.value=backend?.role==='女方'?'女':backend?.role==='男方'?'男':'';
+ for(const field of goalForm.querySelectorAll('input,select')){
+  if(goals.input?.[field.name])field.value=goals.input[field.name];
+ }
  $('diaryGoal').open=false;
+ previewGoal();
 }
-$('goalForm').addEventListener('submit',event=>{
+function activeGoals(){
+ const expired=goals.input&&goals.input.date<=shanghaiClock().day;
+ goalSummary.textContent=expired?'计划已到期 · 更新体重重新计算':goals.kcal?
+  (goals.input?'每日约 '+goals.kcal+' 千卡 · 调整计划':'原目标 '+goals.kcal+' 千卡 · 重新计算'):'计算我的每日目标';
+ return expired?{}:goals;
+}
+goalForm.addEventListener('input',previewGoal);
+$('diaryGoal').addEventListener('toggle',()=>{if($('diaryGoal').open)previewGoal();});
+goalForm.addEventListener('submit',event=>{
  event.preventDefault();
- const next=Object.fromEntries([...new FormData(event.target)].filter(([,v])=>v).map(([k,v])=>[k,Number(v)]));
+ const next=previewGoal();
+ if(!next)return;
  try{
   if(!goalKey())throw Error();
-  localStorage.setItem(goalKey(),JSON.stringify(next));goals=next;paint();$('diaryGoal').open=false;
- }catch{event.target.querySelector('small').textContent='无法保存到此设备。';}
+  localStorage.setItem(goalKey(),JSON.stringify(next));
+ }catch{goalForm.querySelector('small').textContent='无法保存到此设备。';return;}
+ goals=next;paint();$('diaryGoal').open=false;
 });
 function paint(){
  for(const [kind,label]of Object.entries(FOOD_ENTRIES)){const item=document.querySelector(`.task-photo-group[data-kind="${kind}"]`);if(!item)continue;let badge=item.querySelector('.meal-energy');if(!badge){badge=node('span');badge.className='meal-energy';item.querySelector('summary').insertBefore(badge,item.querySelector('.meal-chevron'));}let panel=item.querySelector('.meal-feedback');if(!panel){panel=node('div');panel.className='meal-feedback';item.querySelector('.meal-content').append(panel);}const expanded=panel.querySelector('details')?.open;panel.replaceChildren();const source=snapshot?.tasks?.meals?.[kind],row=rows.find(r=>r.member===snapshot?.member&&r.kind===kind),stale=dirty.has(kind);const estimate=range(row?.result),saved=!!(source&&!source.skipped&&(source.photos?.length||source.notes));
@@ -71,7 +112,7 @@ function paint(){
   if(kind==='snack'&&!meal?.notes&&!meal?.photos?.length&&!meal?.hasNotes&&!meal?.photoCount&&!r)return [];
   return [{kind,result:r,skipped:!dirty.has(kind)&&meal?.skipped,range:!dirty.has(kind)&&r?.minKcal!=null&&r?.maxKcal!=null?[r.minKcal,r.maxKcal]:null}];
  });
- paintDiary($('checkDial'),{...e,intake:e.count||e.complete?e.intake:null,...(changed?{exercise:null,total:null,balance:null}:{})},parts,goals);
+ paintDiary($('checkDial'),{...e,intake:e.count||e.complete?e.intake:null,...(changed?{exercise:null,total:null,balance:null}:{})},parts,activeGoals());
  const advice=parts.filter(m=>m.range&&!m.skipped&&m.result?.advice).map(m=>node('p',FOOD_ENTRIES[m.kind]+' · '+m.result.advice));
  $('mealAdvice').replaceChildren(...(advice.length?advice:[node('p','保存餐食并完成分析后，这里会显示逐餐建议。')]));
 
